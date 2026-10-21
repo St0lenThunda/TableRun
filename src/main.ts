@@ -1,5 +1,35 @@
+/**
+ * @file main.ts
+ * @description Application entry point for TableRun.
+ * Mounts Vue 3, Pinia state store, registers PWA Service Worker, and global styles.
+ */
+
 import { createApp } from 'vue'
+import { createPinia } from 'pinia'
 import './style.css'
 import App from './App.vue'
+import { usePwaStore } from './stores/pwaStore'
+import { registerSW } from 'virtual:pwa-register'
 
-createApp(App).mount('#app')
+const app = createApp(App)
+const pinia = createPinia()
+
+app.use(pinia)
+app.mount('#app')
+
+// Initialize PWA store for offline network listening and installation triggers
+const pwaStore = usePwaStore(pinia)
+pwaStore.init()
+
+// Register Workbox Service Worker for offline pool hall resilience
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      pwaStore.setSwCallbacks({ needRefresh: true, updateServiceWorker: updateSW })
+    },
+    onOfflineReady() {
+      pwaStore.setSwCallbacks({ offlineReady: true })
+    },
+  })
+}

@@ -27,6 +27,28 @@ Built with maximum architectural parity to the **Spectral Suite** ecosystem:
 
 ---
 
+## 🏷️ Bracket Codes & Abbreviations Reference
+
+TableRun utilizes standardized, compact codes on bracket cards, table indicators, and mobile views:
+
+| Category | Code | Meaning |
+| :--- | :--- | :--- |
+| **Single Elimination** | `R{round}-M{match}` | Round and Match number (e.g. `R1-M1`, `R2-M3`). |
+| **Winners Bracket** | `W{round}-M{match}` | Winners bracket round and match (e.g. `W1-M1`, `W2-M2`). |
+| **Winners Finals** | `WF` | Concluding match of the undefeated Winners bracket. |
+| **Losers Bracket** | `L{round}-M{match}` | Losers (one-loss) bracket round and match (e.g. `L1-M1`, `L4-M2`). |
+| **Losers Finals** | `LF` | Concluding match of the Losers bracket. |
+| **Grand Finals** | `GF-1` | Championship match between Winners champion and Losers champion. |
+| **Grand Finals Reset** | `GF-RESET` | Sudden-death match triggered if the Losers champion beats the Winners champion in `GF-1`. |
+| **Competitors** | `P1` / `P2` | Top competitor (`P1`) / Bottom competitor (`P2`). |
+| **Ratings** | `FR` / `SL` | FargoRate numerical rating (`FR 720`) / APA Skill Level (`SL 6`). |
+| **Table Indicators** | `tbl-{N}` / `Table ?` | Assigned venue table ID / Green pill indicating a match is ready for table allocation. |
+| **Device Routes** | `#display` / `#player` | Overhead Bar TV signage kiosk / Mobile read-only player phone portal. |
+
+*For complete details, see [docs/vault/07 - UX & Language/Abbreviations & Nomenclature.md](docs/vault/07%20-%20UX%20&%20Language/Abbreviations%20&%20Nomenclature.md).*
+
+---
+
 ## 🚀 Quickstart
 
 ```bash

@@ -1,0 +1,493 @@
+<script setup lang="ts">
+/**
+ * @file TournamentControls.vue
+ * @description Unified Master Director Header for TableRun.
+ * Integrates brand identity, tournament metadata, sub-bracket navigation,
+ * table allocation shelf toggles, and director actions into a single 52px bar.
+ */
+
+import { ref, computed } from 'vue';
+import { useBracketStore } from '../../stores/bracketStore';
+import { useTableStore } from '../../stores/tableStore';
+import { useShotClockStore } from '../../stores/shotClockStore';
+import { useDisplayStore } from '../../stores/displayStore';
+import { useQrStore } from '../../stores/qrStore';
+import type { BracketFormat, GameDiscipline } from '../../types/bracket';
+import ResetTournamentModal from './ResetTournamentModal.vue';
+import TournamentSetupModal from '../setup/TournamentSetupModal.vue';
+import DirectorOverflowMenu from './DirectorOverflowMenu.vue';
+import {
+  Trophy,
+  Swords,
+  ShieldAlert,
+  Plus,
+  Dices,
+  Zap,
+  Grid,
+  Timer,
+  Tv,
+  QrCode,
+  HelpCircle,
+} from 'lucide-vue-next';
+import { useHelpStore } from '../../stores/helpStore';
+
+const bracketStore = useBracketStore();
+const tableStore = useTableStore();
+const shotClockStore = useShotClockStore();
+const displayStore = useDisplayStore();
+const qrStore = useQrStore();
+const helpStore = useHelpStore();
+
+const isResetModalOpen = ref(false);
+const isSetupModalOpen = ref(false);
+
+/** Can only shuffle draw if tournament has not completed any matches */
+const canShuffle = computed(() => {
+  return bracketStore.completedMatchesCount === 0 && bracketStore.matches.length > 0;
+});
+
+function handlePreset(format: BracketFormat, count: number, discipline: GameDiscipline) {
+  bracketStore.initDemoTournament(format, count, discipline, 3);
+}
+
+async function handleAutoAssign() {
+  await tableStore.autoAssignReadyMatches();
+}
+</script>
+
+<template>
+  <header class="unified-header">
+    <!-- Left: Brand & Tournament Info -->
+    <div class="header-left">
+      <div class="brand-group">
+        <div class="ball-icon"><span>8</span></div>
+        <span class="brand-name">TableRun</span>
+      </div>
+
+      <div class="header-divider"></div>
+
+      <div class="tournament-info">
+        <h1 class="tournament-title" :title="bracketStore.activeTournament?.name">
+          {{ bracketStore.activeTournament?.name ?? 'TableRun Tournament' }}
+        </h1>
+
+        <div class="meta-badges">
+          <span
+            class="badge race-badge"
+            :class="{ 'flat-race': bracketStore.activeTournament?.handicapType === 'NONE' }"
+          >
+            {{ bracketStore.activeTournament?.handicapType === 'NONE' ? '🍺 Flat Race to ' : '🎯 Race to ' }}
+            {{ bracketStore.activeTournament?.defaultRaceTo ?? 3 }}
+          </span>
+
+          <span class="badge discipline-badge">
+            {{ bracketStore.activeTournament?.discipline ?? '8-BALL' }}
+          </span>
+
+          <span
+            v-if="bracketStore.activeTournament?.handicapType && bracketStore.activeTournament?.handicapType !== 'NONE'"
+            class="badge handicap-badge"
+          >
+            {{ bracketStore.activeTournament?.handicapType === 'FARGO' ? 'Fargo' : 'APA' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Segmented Sub-Bracket Switcher -->
+    <div class="header-center">
+      <div
+        v-if="bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION'"
+        class="bracket-segmented-control"
+      >
+        <button
+          type="button"
+          class="segment-btn"
+          :class="{ active: bracketStore.activeBracketTab === 'WINNERS' }"
+          @click="bracketStore.activeBracketTab = 'WINNERS'"
+        >
+          <Swords :size="13" />
+          <span>Winners</span>
+          <span class="count-pill">{{ bracketStore.winnersRounds.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="segment-btn"
+          :class="{ active: bracketStore.activeBracketTab === 'LOSERS' }"
+          @click="bracketStore.activeBracketTab = 'LOSERS'"
+        >
+          <ShieldAlert :size="13" />
+          <span>Losers</span>
+          <span class="count-pill">{{ bracketStore.losersRounds.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="segment-btn segment-finals"
+          :class="{ active: bracketStore.activeBracketTab === 'FINALS' }"
+          @click="bracketStore.activeBracketTab = 'FINALS'"
+        >
+          <Trophy :size="13" />
+          <span>Finals</span>
+          <span v-if="bracketStore.champion" class="champion-dot"></span>
+        </button>
+      </div>
+
+      <div v-else class="single-elim-label">
+        <Trophy :size="14" class="trophy-gold" />
+        <span>Knockout Bracket</span>
+      </div>
+    </div>
+
+    <!-- Right: Operational Controls & Shelf Toggles -->
+    <div class="header-right">
+      <!-- Venue Tables Shelf Pill Trigger -->
+      <button
+        type="button"
+        class="btn-table-shelf"
+        :class="{ active: tableStore.isDockExpanded }"
+        :title="tableStore.isDockExpanded ? 'Close Table Shelf' : 'Open Venue Table Allocator'"
+        @click="tableStore.isDockExpanded = !tableStore.isDockExpanded"
+      >
+        <Grid :size="13" />
+        <span>{{ tableStore.openTableCount }} Open</span>
+        <span v-if="bracketStore.readyQueue.length > 0" class="ready-dot" title="Ready matches waiting"></span>
+      </button>
+
+      <!-- Quick Auto-Assign: available as long as matches to be played exist -->
+      <button
+        v-if="bracketStore.readyQueue.length > 0"
+        type="button"
+        class="btn-quick-auto"
+        :class="{ 'is-waiting': tableStore.openTableCount === 0 }"
+        :disabled="tableStore.openTableCount === 0"
+        :title="
+          tableStore.openTableCount > 0
+            ? `Instantly pair ${Math.min(bracketStore.readyQueue.length, tableStore.openTableCount)} ready matches to free tables`
+            : `All ${tableStore.tables.length} tables in match (${bracketStore.readyQueue.length} matches waiting)`
+        "
+        @click="handleAutoAssign"
+      >
+        <Zap :size="12" />
+        <span v-if="tableStore.openTableCount > 0">Auto ({{ Math.min(bracketStore.readyQueue.length, tableStore.openTableCount) }})</span>
+        <span v-else>Queued ({{ bracketStore.readyQueue.length }})</span>
+      </button>
+
+      <!-- Shuffle Draw (Blind Draw) -->
+      <button
+        type="button"
+        class="btn-shuffle"
+        :class="{ disabled: !canShuffle }"
+        :disabled="!canShuffle"
+        :title="canShuffle ? 'Randomize / Blind Draw (Shuffle players into bracket)' : 'Draw locked: matches completed'"
+        @click="bracketStore.shuffleTournamentDraw"
+      >
+        <Dices :size="14" />
+        <span class="btn-text">Shuffle</span>
+      </button>
+
+      <!-- Shot Clock Quick Trigger -->
+      <button
+        type="button"
+        class="btn-timer"
+        :class="{ active: shotClockStore.isOpen }"
+        title="Open Match Shot Clock [Space, R, B, E]"
+        @click="shotClockStore.toggleClock()"
+      >
+        <Timer :size="13" />
+        <span class="btn-text">Clock</span>
+      </button>
+
+      <!-- Bar TV Signage Mode Trigger -->
+      <button
+        type="button"
+        class="btn-tv"
+        title="Switch to Fullscreen Bar TV Signage Mode (#display)"
+        @click="displayStore.toggleTvMode(true)"
+      >
+        <Tv :size="13" />
+        <span class="btn-text">TV</span>
+      </button>
+
+      <!-- Player Phone QR Code Share -->
+      <button
+        type="button"
+        class="btn-qr"
+        :class="{ active: qrStore.isOpen }"
+        title="Share Player Phone Bracket QR Code (#player)"
+        @click="qrStore.openModal()"
+      >
+        <QrCode :size="13" />
+        <span class="btn-text">QR</span>
+      </button>
+
+      <!-- Help & Support / Suggestions -->
+      <button
+        type="button"
+        class="btn-help"
+        :class="{ active: helpStore.isOpen }"
+        title="Help, Support & Suggestions (Report issue or suggest a feature)"
+        @click="helpStore.openModal()"
+      >
+        <HelpCircle :size="13" />
+        <span class="btn-text">Help</span>
+      </button>
+
+      <!-- New Tournament Button -->
+      <button
+        type="button"
+        class="btn-new"
+        title="Create New Tournament / Custom Roster"
+        @click="isSetupModalOpen = true"
+      >
+        <Plus :size="14" />
+        <span>New</span>
+      </button>
+
+      <!-- Compact Progress Pill -->
+      <div class="progress-pill" title="Tournament Progression">
+        <span class="progress-ratio">{{ bracketStore.completedMatchesCount }}/{{ bracketStore.playableMatchesTotal }}</span>
+        <span class="progress-pct">{{ bracketStore.progressPercent }}%</span>
+      </div>
+
+      <!-- Overflow Menu (Presets, TV view, Reset) -->
+      <DirectorOverflowMenu
+        @select-preset="handlePreset"
+        @open-reset="isResetModalOpen = true"
+      />
+    </div>
+
+    <!-- Modals -->
+    <ResetTournamentModal
+      :is-open="isResetModalOpen"
+      @close="isResetModalOpen = false"
+    />
+
+    <TournamentSetupModal
+      :is-open="isSetupModalOpen"
+      @close="isSetupModalOpen = false"
+    />
+  </header>
+</template>
+
+<style scoped>
+.unified-header {
+  height: 52px;
+  background: rgba(10, 14, 24, 0.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-sizing: border-box;
+  user-select: none;
+  gap: 12px;
+}
+
+.header-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex-shrink: 1; }
+.brand-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ball-icon {
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 35% 35%, #334155, #020617);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.ball-icon span { font-family: var(--mono); font-size: 11px; font-weight: 900; color: #fff; }
+.brand-name { font-weight: 800; font-size: 15px; letter-spacing: -0.3px; color: #f8fafc; }
+.header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+
+.tournament-info { display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; }
+.tournament-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.meta-badges { display: flex; align-items: center; gap: 5px; }
+.badge { font-size: 10px; font-weight: 700; padding: 1.5px 6px; border-radius: 5px; }
+.race-badge { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+.race-badge.flat-race { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+.discipline-badge { background: rgba(6, 182, 212, 0.12); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.25); }
+.handicap-badge { background: rgba(139, 92, 246, 0.15); color: #c084fc; }
+
+.header-center { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.bracket-segmented-control {
+  display: flex;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.segment-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+.segment-btn:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.06); }
+.segment-btn.active {
+  background: rgba(6, 182, 212, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(6, 182, 212, 0.4);
+}
+.segment-finals.active {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+.count-pill { font-size: 9.5px; background: rgba(255, 255, 255, 0.08); padding: 1px 4px; border-radius: 4px; }
+.champion-dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+.single-elim-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #f1f5f9; }
+.trophy-gold { color: #f59e0b; }
+
+.header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.btn-table-shelf {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+.btn-table-shelf:hover, .btn-table-shelf.active {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: rgba(6, 182, 212, 0.4);
+  color: #38bdf8;
+}
+.ready-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; }
+
+.btn-quick-auto {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-quick-auto:hover:not(:disabled) { background: rgba(16, 185, 129, 0.25); }
+.btn-quick-auto.is-waiting {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+.btn-shuffle {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.btn-shuffle:hover:not(.disabled) { background: rgba(245, 158, 11, 0.22); }
+.btn-shuffle.disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-timer,
+.btn-tv,
+.btn-qr,
+.btn-help {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.btn-timer:hover, .btn-timer.active {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: rgba(6, 182, 212, 0.4);
+  color: #38bdf8;
+}
+.btn-tv:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+.btn-qr:hover, .btn-qr.active {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #a78bfa;
+}
+.btn-help:hover, .btn-help.active {
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(14, 165, 233, 0.4);
+  color: #38bdf8;
+}
+
+.btn-new {
+  background: linear-gradient(135deg, #0284c7, #06b6d4);
+  border: none;
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.btn-new:hover { box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35); }
+
+.progress-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+.progress-ratio { color: #94a3b8; font-weight: 600; }
+.progress-pct { color: #38bdf8; font-weight: 700; }
+</style>

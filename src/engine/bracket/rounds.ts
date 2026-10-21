@@ -1,0 +1,94 @@
+/**
+ * @file rounds.ts
+ * @description Bracket round grouping and categorization utilities.
+ * Extracts round segmentation logic from stores into pure, testable domain functions.
+ */
+
+import type { Match, BracketRound, BracketFormat } from '../../types/bracket';
+
+/**
+ * Groups matches belonging strictly to the Winners bracket into sequential BracketRound objects.
+ *
+ * @param matches - Array of tournament matches
+ * @param format - Tournament format ('SINGLE_ELIMINATION' or 'DOUBLE_ELIMINATION')
+ * @returns Ordered array of Winners bracket rounds with human-readable titles
+ */
+export function groupWinnersRounds(
+  matches: Match[],
+  format: BracketFormat = 'DOUBLE_ELIMINATION'
+): BracketRound[] {
+  if (!matches.length) return [];
+  const wMatches = matches.filter((m) => m.bracketType === 'WINNERS');
+  const roundsMap = new Map<number, Match[]>();
+
+  for (const m of wMatches) {
+    if (!roundsMap.has(m.round)) roundsMap.set(m.round, []);
+    roundsMap.get(m.round)!.push(m);
+  }
+
+  const maxRound = Math.max(...Array.from(roundsMap.keys()), 1);
+  const result: BracketRound[] = [];
+
+  for (let r = 1; r <= maxRound; r++) {
+    const isFinal = r === maxRound;
+    const isDE = format === 'DOUBLE_ELIMINATION';
+    const name = isFinal && isDE ? 'Winners Finals' : isFinal ? 'Championship' : `Round ${r}`;
+    result.push({
+      round: r,
+      name,
+      bracketType: 'WINNERS',
+      matches: roundsMap.get(r) ?? [],
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Groups matches belonging strictly to the Losers bracket into sequential BracketRound objects.
+ *
+ * @param matches - Array of tournament matches
+ * @returns Ordered array of Losers bracket rounds
+ */
+export function groupLosersRounds(matches: Match[]): BracketRound[] {
+  if (!matches.length) return [];
+  const lMatches = matches.filter((m) => m.bracketType === 'LOSERS');
+  const roundsMap = new Map<number, Match[]>();
+
+  for (const m of lMatches) {
+    if (!roundsMap.has(m.round)) roundsMap.set(m.round, []);
+    roundsMap.get(m.round)!.push(m);
+  }
+
+  const maxRound = Math.max(...Array.from(roundsMap.keys()), 0);
+  const result: BracketRound[] = [];
+
+  for (let r = 1; r <= maxRound; r++) {
+    const name =
+      r === maxRound
+        ? 'Losers Finals'
+        : r === maxRound - 1
+          ? 'Losers Semifinals'
+          : `Losers Round ${r}`;
+    result.push({
+      round: r,
+      name,
+      bracketType: 'LOSERS',
+      matches: roundsMap.get(r) ?? [],
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Filters and returns championship and grand finals reset matches.
+ *
+ * @param matches - Array of tournament matches
+ * @returns Finals matches array
+ */
+export function filterFinalsMatches(matches: Match[]): Match[] {
+  return matches.filter(
+    (m) => m.bracketType === 'FINALS' || m.bracketType === 'FINALS_RESET'
+  );
+}

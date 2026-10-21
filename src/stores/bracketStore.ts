@@ -1,0 +1,491 @@
+/**
+ * @file bracketStore.ts
+ * @description Pinia state management store for the TableRun Bracket Elimination Engine.
+ * Serves as the Single Source of Truth (SSOT) for the active tournament, player rosters,
+ * match progression states, and local persistence in Dexie.js (IndexedDB).
+ */
+
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import type {
+  Tournament,
+  Player,
+  Match,
+  BracketRound,
+  BracketFormat,
+  GameDiscipline,
+} from '../types/bracket';
+import {
+  generateTournamentBracket,
+  recordMatchScore,
+  updateMatchLiveScore,
+  shufflePlayers,
+  DEFAULT_DEMO_PLAYERS,
+  groupWinnersRounds,
+  groupLosersRounds,
+  filterFinalsMatches,
+  type GeneratedBracketResult,
+} from '../engine/bracket';
+import { db } from '../db';
+import { logger } from '../utils/logger';
+
+export { DEFAULT_DEMO_PLAYERS };
+
+export const useBracketStore = defineStore('bracket', () => {
+  // ==========================================
+  // STATE (SSOT)
+  // ==========================================
+  const activeTournament = ref<Tournament | null>(null);
+  const players = ref<Player[]>([]);
+  const matches = ref<Match[]>([]);
+  const selectedMatch = ref<Match | null>(null);
+  const isScoreModalOpen = ref(false);
+  const activeBracketTab = ref<'WINNERS' | 'LOSERS' | 'FINALS'>('WINNERS');
+  const notificationMessage = ref<string | null>(null);
+  const deviceCreatorToken = ref<string | null>(null);
+
+  // ==========================================
+  // COMPUTED PROPERTIES
+  // ==========================================
+
+  /** Rounds belonging strictly to the Winners bracket */
+  const winnersRounds = computed<BracketRound[]>(() =>
+    groupWinnersRounds(matches.value, activeTournament.value?.format)
+  );
+
+  /** Rounds belonging strictly to the Losers bracket (for Double Elimination) */
+  const losersRounds = computed<BracketRound[]>(() =>
+    groupLosersRounds(matches.value)
+  );
+
+  /** Championship and sudden-death reset matches */
+  const finalsMatches = computed<Match[]>(() =>
+    filterFinalsMatches(matches.value)
+  );
+
+  /** Matches ready for table scheduling (both players present, not finished, not on a table) */
+  const readyQueue = computed<Match[]>(() =>
+    matches.value.filter(
+      (m) =>
+        m.status !== 'COMPLETED' &&
+        m.status !== 'BYE' &&
+        !(m.tableId && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')) &&
+        !!(m.player1.player && m.player2.player)
+    )
+  );
+
+  /** Matches currently in progress */
+  const inProgressMatches = computed<Match[]>(() =>
+    matches.value.filter((m) => m.status === 'IN_PROGRESS' || m.status === 'ASSIGNED')
+  );
+
+  /** Total count of completed matches (excluding automated BYEs) */
+  const completedMatchesCount = computed<number>(() => matches.value.filter((m) => m.status === 'COMPLETED').length);
+
+  /** Playable matches total (excluding pure BYE matches) */
+  const playableMatchesTotal = computed<number>(() => matches.value.filter((m) => m.status !== 'BYE').length);
+
+  /** Tournament progress percentage (0 - 100%) */
+  const progressPercent = computed<number>(() =>
+    playableMatchesTotal.value === 0
+      ? 0
+      : Math.round((completedMatchesCount.value / playableMatchesTotal.value) * 100)
+  );
+
+  /** Crowned champion player if tournament completed */
+  const champion = computed<Player | null>(() =>
+    activeTournament.value?.championId
+      ? players.value.find((p) => p.id === activeTournament.value?.championId) ?? null
+      : null
+  );
+
+  /** Runner-up player */
+  const runnerUp = computed<Player | null>(() =>
+    activeTournament.value?.runnerUpId
+      ? players.value.find((p) => p.id === activeTournament.value?.runnerUpId) ?? null
+      : null
+  );
+
+  /**
+   * Whether this browser / device is the verified creator of the active tournament.
+   * Only the creator holds reset permissions and primary admin capabilities.
+   */
+  const isCurrentDeviceCreator = computed<boolean>(() => {
+    if (!activeTournament.value) return false;
+    if (!activeTournament.value.creatorToken) return true;
+    const token =
+      deviceCreatorToken.value ??
+      (typeof localStorage !== 'undefined'
+        ? localStorage.getItem(`tablerun_creator_${activeTournament.value.id}`)
+        : null);
+    return !!token && token === activeTournament.value.creatorToken;
+  });
+
+  /**
+   * Whether the current session has permission to record scores and assign tables.
+   */
+  const canEditMatches = computed<boolean>(() => {
+    return isCurrentDeviceCreator.value;
+  });
+
+  // ==========================================
+  // ACTIONS
+  // ==========================================
+
+  /**
+   * Loads the existing active tournament, players, and matches from IndexedDB (Dexie).
+   * Prevents page refreshes from wiping active tournament progress.
+   *
+   * @returns true if an active tournament was restored from storage, false otherwise.
+   */
+  async function loadActiveTournament(): Promise<boolean> {
+    try {
+      const allTourneys = await db.tournaments.toArray();
+      if (!allTourneys.length) return false;
+
+      // Pick the most recent tournament
+      allTourneys.sort(
+        (a, b) =>
+          new Date(b.updatedAt || b.createdAt).getTime() -
+          new Date(a.updatedAt || a.createdAt).getTime()
+      );
+      const tourney = allTourneys[0];
+      const tourneyMatches = await db.matches.where('tournamentId').equals(tourney.id).toArray();
+      const allPlayers = await db.players.toArray();
+
+      if (tourneyMatches.length > 0) {
+        activeTournament.value = tourney;
+        matches.value = tourneyMatches;
+        players.value = allPlayers;
+
+        if (typeof localStorage !== 'undefined' && tourney.creatorToken) {
+          const storedToken = localStorage.getItem(`tablerun_creator_${tourney.id}`);
+          if (storedToken) {
+            deviceCreatorToken.value = storedToken;
+          }
+        }
+        logger.info(`Restored active tournament "${tourney.name}" with ${tourneyMatches.length} matches from Dexie.`);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      logger.error('Failed to load active tournament from Dexie', err);
+      return false;
+    }
+  }
+
+  /**
+   * Replaces in-memory bracket state with a remote snapshot received from sync.
+   *
+   * @param snapshot - Received state snapshot
+   */
+  function applyRemoteSnapshot(snapshot: {
+    tournament?: Tournament | null;
+    matches?: Match[];
+    players?: Player[];
+  }): void {
+    if (!snapshot) return;
+    if (snapshot.tournament !== undefined) activeTournament.value = snapshot.tournament;
+    if (snapshot.matches) matches.value = snapshot.matches;
+    if (snapshot.players) players.value = snapshot.players;
+  }
+
+  /**
+   * Internal helper to commit and persist tournament, roster, and bracket matches.
+   */
+  async function commitTournamentState(
+    newTournament: Tournament,
+    roster: Player[],
+    bracketResult: GeneratedBracketResult,
+    bannerMsg: string
+  ): Promise<void> {
+    deviceCreatorToken.value = newTournament.creatorToken ?? null;
+    if (typeof localStorage !== 'undefined' && newTournament.creatorToken) {
+      localStorage.setItem(`tablerun_creator_${newTournament.id}`, newTournament.creatorToken);
+    }
+    activeTournament.value = newTournament;
+    players.value = roster;
+    matches.value = bracketResult.matches;
+    activeBracketTab.value = 'WINNERS';
+    notificationMessage.value = bannerMsg;
+
+    try {
+      await db.tournaments.put(newTournament);
+      await db.players.bulkPut(roster);
+      await db.matches.bulkPut(bracketResult.matches);
+      logger.info(`Committed tournament "${newTournament.name}" to Dexie.`);
+    } catch (err) {
+      logger.error('Failed to persist tournament to Dexie', err);
+    }
+  }
+
+  /**
+   * Initializes or resets a demo tournament with realistic pool hall data.
+   *
+   * @param format - Single or Double Elimination
+   * @param count - Participant count (e.g. 8, 16, 30)
+   * @param discipline - 8-Ball, 9-Ball, or 10-Ball
+   * @param raceTo - Default race (e.g. 3)
+   */
+  async function initDemoTournament(
+    format: BracketFormat = 'DOUBLE_ELIMINATION',
+    count: number = 8,
+    discipline: GameDiscipline = '8-BALL',
+    raceTo: number = 3
+  ): Promise<void> {
+    const selectedPlayers = DEFAULT_DEMO_PLAYERS.slice(0, count);
+    const tourneyId = `tourney-${Date.now()}`;
+    const creatorToken = `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+    const newTournament: Tournament = {
+      id: tourneyId,
+      name: count === 30 ? `TableRun ${discipline} 30-Player Open` : `TableRun ${discipline} Championship`,
+      format,
+      discipline,
+      defaultRaceTo: raceTo,
+      handicapType: 'NONE',
+      status: 'IN_PROGRESS',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      creatorToken,
+      creatorPin: '8888',
+    };
+
+    const bracketResult = generateTournamentBracket(newTournament, selectedPlayers);
+    await commitTournamentState(
+      newTournament,
+      selectedPlayers,
+      bracketResult,
+      `Seeded ${count} players in ${format === 'DOUBLE_ELIMINATION' ? 'True Double Elimination' : 'Single Elimination'}.`
+    );
+  }
+
+  /**
+   * Creates a custom tournament with custom player roster, discipline, and rules.
+   */
+  async function createNewTournament(params: {
+    name: string;
+    format: BracketFormat;
+    discipline: GameDiscipline;
+    defaultRaceTo: number;
+    handicapType?: 'NONE' | 'FARGO' | 'APA';
+    customPlayers: Player[];
+    creatorPin?: string;
+  }): Promise<void> {
+    if (params.customPlayers.length < 2) {
+      throw new Error('At least 2 players are required to generate a tournament bracket.');
+    }
+
+    const tourneyId = `tourney-${Date.now()}`;
+    const creatorToken = `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+    const newTournament: Tournament = {
+      id: tourneyId,
+      name: params.name || `TableRun ${params.discipline} Tournament`,
+      format: params.format,
+      discipline: params.discipline,
+      defaultRaceTo: params.defaultRaceTo,
+      handicapType: params.handicapType ?? 'NONE',
+      status: 'IN_PROGRESS',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      creatorToken,
+      creatorPin: params.creatorPin || '8888',
+    };
+
+    const bracketResult = generateTournamentBracket(newTournament, params.customPlayers);
+    await commitTournamentState(
+      newTournament,
+      params.customPlayers,
+      bracketResult,
+      `Seeded ${params.customPlayers.length} players into ${params.format === 'DOUBLE_ELIMINATION' ? 'True Double Elimination' : 'Single Elimination'}.`
+    );
+  }
+
+  /**
+   * Opens the score recording modal for a given match.
+   */
+  function openScoreModal(match: Match): void {
+    selectedMatch.value = match;
+    isScoreModalOpen.value = true;
+  }
+
+  /**
+   * Closes the score modal and deselects the match.
+   */
+  function closeScoreModal(): void {
+    selectedMatch.value = null;
+    isScoreModalOpen.value = false;
+  }
+
+  /**
+   * Records final rack scores, progresses winners/losers, and syncs with Dexie DB.
+   */
+  async function submitMatchScore(matchId: string, score1: number, score2: number): Promise<void> {
+    if (!activeTournament.value) return;
+    try {
+      const result = recordMatchScore(matches.value, matchId, score1, score2, activeTournament.value);
+      try {
+        if (result.tournamentUpdated) await db.tournaments.put(activeTournament.value);
+        await db.matches.bulkPut(result.updatedMatches);
+      } catch (dbErr) {
+        logger.error('Failed to persist match scores to Dexie', dbErr);
+      }
+      notificationMessage.value = result.message;
+      closeScoreModal();
+      logger.info(`Match score recorded successfully: ${result.message}`);
+    } catch (err) {
+      logger.error('Failed to record match score', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Updates in-progress rack scores in real time without concluding the match.
+   */
+  async function updateLiveScore(matchId: string, score1: number, score2: number): Promise<void> {
+    try {
+      const updatedMatch = updateMatchLiveScore(matches.value, matchId, score1, score2);
+      try {
+        await db.matches.put(updatedMatch);
+      } catch (dbErr) {
+        logger.error('Failed to persist live score to Dexie', dbErr);
+      }
+    } catch (err) {
+      logger.error('Failed to update live match score', err);
+    }
+  }
+
+  /**
+   * Claims creator privileges on this device using the tournament's 4-digit Creator PIN.
+   *
+   * @param pin - 4-digit creator PIN (default: '8888')
+   * @returns true if verified and stored, false otherwise
+   */
+  function claimCreatorWithPin(pin: string): boolean {
+    if (!activeTournament.value) return false;
+    const targetPin = activeTournament.value.creatorPin || '8888';
+    if (pin.trim() === targetPin && activeTournament.value.creatorToken) {
+      deviceCreatorToken.value = activeTournament.value.creatorToken;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(`tablerun_creator_${activeTournament.value.id}`, activeTournament.value.creatorToken);
+      }
+      notificationMessage.value = 'Creator permissions verified on this device.';
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Clears current tournament and resets state.
+   * Strictly enforces that only the person/device who created the tournament has reset capabilities.
+   *
+   * @param pinOrToken - Optional creator PIN or token for cross-device authentication
+   */
+  async function resetTournament(pinOrToken?: string): Promise<boolean> {
+    if (!activeTournament.value) return false;
+
+    const isCreator = isCurrentDeviceCreator.value;
+    const pinMatches = !!pinOrToken && (
+      pinOrToken.trim() === (activeTournament.value.creatorPin || '8888') ||
+      pinOrToken.trim() === activeTournament.value.creatorToken
+    );
+
+    if (!isCreator && !pinMatches) {
+      logger.warn('[BracketStore] Reset rejected: device is not the tournament creator.');
+      notificationMessage.value = 'Reset blocked: Only the creator of this tournament can reset it.';
+      return false;
+    }
+
+    const tid = activeTournament.value.id;
+    try {
+      await db.matches.where('tournamentId').equals(tid).delete();
+      await db.tournaments.delete(tid);
+    } catch (dbErr) {
+      logger.error('Failed to clear tournament records in Dexie', dbErr);
+    }
+
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(`tablerun_creator_${tid}`);
+    }
+    deviceCreatorToken.value = null;
+    activeTournament.value = null;
+    matches.value = [];
+    players.value = [];
+    selectedMatch.value = null;
+    isScoreModalOpen.value = false;
+    notificationMessage.value = 'Tournament cleared.';
+    return true;
+  }
+
+  /**
+   * Performs a random blind draw shuffle of the current player roster,
+   * re-seeds the bracket, and updates the tournament draw.
+   */
+  async function shuffleTournamentDraw(): Promise<void> {
+    if (!activeTournament.value || players.value.length < 2) return;
+
+    // Shuffle players and re-assign seeds
+    const randomized = shufflePlayers(players.value);
+    players.value = randomized;
+
+    // Regenerate tournament bracket
+    const bracketResult = generateTournamentBracket(activeTournament.value, randomized);
+    matches.value = bracketResult.matches;
+    notificationMessage.value = '🎲 Bracket draw randomized via blind shuffle!';
+
+    // Persist to Dexie
+    try {
+      await db.players.bulkPut(randomized);
+      await db.matches.bulkPut(bracketResult.matches);
+      logger.info('Tournament draw randomized and saved to Dexie.');
+    } catch (err) {
+      logger.error('Failed to save randomized draw to Dexie', err);
+    }
+  }
+
+  return {
+    // State
+    activeTournament,
+    players,
+    matches,
+    selectedMatch,
+    isScoreModalOpen,
+    activeBracketTab,
+    notificationMessage,
+    deviceCreatorToken,
+
+    // Computeds
+    winnersRounds,
+    losersRounds,
+    finalsMatches,
+    readyQueue,
+    inProgressMatches,
+    completedMatchesCount,
+    playableMatchesTotal,
+    progressPercent,
+    champion,
+    runnerUp,
+    isCurrentDeviceCreator,
+    canEditMatches,
+
+    // Actions
+    initDemoTournament,
+    createNewTournament,
+    shuffleTournamentDraw,
+    openScoreModal,
+    closeScoreModal,
+    updateLiveScore,
+    submitMatchScore,
+    claimCreatorWithPin,
+    resetTournament,
+    loadActiveTournament,
+    applyRemoteSnapshot,
+  };
+});

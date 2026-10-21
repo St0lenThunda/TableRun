@@ -1,0 +1,375 @@
+/**
+ * @file bracketEngine.test.ts
+ * @description Unit tests for the TableRun Bracket Elimination Engine.
+ * Tests seeding math, single elimination knockout, double elimination drop routing,
+ * and True Double Elimination Grand Finals Reset rules.
+ */
+
+import { describe, it, expect } from 'vitest';
+import type { Player, Tournament } from '../../../types/bracket';
+import {
+  calculateBracketSize,
+  getBracketSeeds,
+  seedPlayers,
+  pairRound1Slots,
+  shufflePlayers,
+  parseRosterText,
+} from '../seeding';
+import { generateSingleEliminationBracket } from '../singleElimination';
+import { generateDoubleEliminationBracket } from '../doubleElimination';
+import { recordMatchScore, updateMatchLiveScore } from '../progression';
+import { DEFAULT_DEMO_PLAYERS, DEFAULT_30_DEMO_PLAYERS } from '../demoPlayers';
+
+/** Helper to generate mock players */
+function createMockPlayers(count: number): Player[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `player-${i + 1}`,
+    name: `Player ${i + 1}`,
+    fargoRate: 500 + (count - i) * 10, // Higher index has lower Fargo
+  }));
+}
+
+/** Helper to generate a mock tournament */
+function createMockTournament(format: 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION'): Tournament {
+  return {
+    id: 'test-tourney',
+    name: 'Test 9-Ball Open',
+    format,
+    discipline: '9-BALL',
+    defaultRaceTo: 5,
+    handicapType: 'NONE',
+    status: 'IN_PROGRESS',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    championId: null,
+    runnerUpId: null,
+    thirdPlaceId: null,
+  };
+}
+
+describe('Bracket Elimination Engine — Seeding Math', () => {
+  it('correctly calculates nearest power of 2 bracket size', () => {
+    expect(calculateBracketSize(2)).toBe(2);
+    expect(calculateBracketSize(3)).toBe(4);
+    expect(calculateBracketSize(4)).toBe(4);
+    expect(calculateBracketSize(5)).toBe(8);
+    expect(calculateBracketSize(8)).toBe(8);
+    expect(calculateBracketSize(9)).toBe(16);
+    expect(calculateBracketSize(16)).toBe(16);
+    expect(calculateBracketSize(17)).toBe(32);
+  });
+
+  it('generates canonical binary fold seeds', () => {
+    // 4-player seeds: [1, 4, 2, 3] -> Match 1: 1 vs 4, Match 2: 2 vs 3
+    expect(getBracketSeeds(4)).toEqual([1, 4, 2, 3]);
+
+    // 8-player seeds: [1, 8, 4, 5, 2, 7, 3, 6]
+    // Seed 1 is in upper half (match 1), Seed 2 is in lower half (match 3)
+    const seeds8 = getBracketSeeds(8);
+    expect(seeds8).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
+    expect(seeds8[0]).toBe(1);
+    expect(seeds8[4]).toBe(2); // Opposite half!
+  });
+
+  it('seeds players based on FargoRate in descending order', () => {
+    const players: Player[] = [
+      { id: 'p1', name: 'Low Fargo', fargoRate: 400 },
+      { id: 'p2', name: 'High Fargo', fargoRate: 650 },
+      { id: 'p3', name: 'Mid Fargo', fargoRate: 520 },
+    ];
+    const seeded = seedPlayers(players);
+    expect(seeded[0].name).toBe('High Fargo');
+    expect(seeded[0].seed).toBe(1);
+    expect(seeded[1].name).toBe('Mid Fargo');
+    expect(seeded[1].seed).toBe(2);
+    expect(seeded[2].name).toBe('Low Fargo');
+    expect(seeded[2].seed).toBe(3);
+  });
+
+  it('allocates BYEs to top seed when player count is less than bracket size', () => {
+    const players = createMockPlayers(3); // 3 players in 4-slot bracket (1 BYE)
+    const seeded = seedPlayers(players);
+    const pairings = pairRound1Slots(seeded, 4, 5);
+
+    // Match 1: Seed 1 vs Seed 4 (BYE) -> Seed 1 should have isWinner = true automatically
+    expect(pairings[0].slot1.player?.name).toBe('Player 1');
+    expect(pairings[0].slot2.isBye).toBe(true);
+    expect(pairings[0].slot1.isWinner).toBe(true);
+
+    // Match 2: Seed 3 vs Seed 2
+    expect(pairings[1].slot1.player).not.toBeNull();
+    expect(pairings[1].slot2.player).not.toBeNull();
+  });
+});
+
+describe('Single Elimination Engine', () => {
+  it('generates correct match tree for 4 players', () => {
+    const players = createMockPlayers(4);
+    const { matches, rounds } = generateSingleEliminationBracket('tourney-1', players, 5);
+
+    // 4 players -> 2 rounds (Semifinals = 2 matches, Championship = 1 match)
+    expect(rounds.length).toBe(2);
+    expect(rounds[0].name).toBe('Semifinals');
+    expect(rounds[0].matches.length).toBe(2);
+    expect(rounds[1].name).toBe('Championship');
+    expect(rounds[1].matches.length).toBe(1);
+
+    expect(matches.length).toBe(3);
+
+    // Check forward links
+    const r1m1 = matches.find((m) => m.code === 'R1-M1')!;
+    const r1m2 = matches.find((m) => m.code === 'R1-M2')!;
+    const champ = matches.find((m) => m.code === 'R2-M1')!;
+
+    expect(r1m1.nextMatchId).toBe(champ.id);
+    expect(r1m1.nextMatchSlot).toBe(1);
+    expect(r1m2.nextMatchId).toBe(champ.id);
+    expect(r1m2.nextMatchSlot).toBe(2);
+  });
+
+  it('advances winner through single elimination and crowns champion', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 5);
+
+    // 1. Play Semifinal 1 (Player 1 vs Player 4) -> Player 1 wins 5-2
+    const res1 = recordMatchScore(matches, `${tournament.id}-R1-M1`, 5, 2, tournament);
+    expect(res1.match.winnerId).toBe('player-1');
+    expect(res1.match.status).toBe('COMPLETED');
+
+    const champMatch = matches.find((m) => m.code === 'R2-M1')!;
+    expect(champMatch.player1.player?.id).toBe('player-1');
+    expect(champMatch.status).toBe('PENDING'); // Waiting for other semi
+
+    // 2. Play Semifinal 2 (Player 2 vs Player 3) -> Player 2 wins 5-4
+    const res2 = recordMatchScore(matches, `${tournament.id}-R1-M2`, 5, 4, tournament);
+    expect(res2.match.winnerId).toBe('player-2');
+    expect(champMatch.player2.player?.id).toBe('player-2');
+    expect(champMatch.status).toBe('READY'); // Both finalists ready!
+
+    // 3. Play Championship -> Player 1 wins 5-3
+    const finalRes = recordMatchScore(matches, champMatch.id, 5, 3, tournament);
+    expect(finalRes.tournamentUpdated?.status).toBe('COMPLETED');
+    expect(finalRes.tournamentUpdated?.championId).toBe('player-1');
+    expect(finalRes.tournamentUpdated?.runnerUpId).toBe('player-2');
+  });
+});
+
+describe('True Double Elimination Engine', () => {
+  it('generates Winners, Losers, and Grand Finals for 4 players', () => {
+    const players = createMockPlayers(4);
+    const { matches, winnersRounds, losersRounds, finalsRound } =
+      generateDoubleEliminationBracket('de-tourney', players, 5);
+
+    expect(winnersRounds.length).toBe(2); // W1 (2 matches), W2 (1 match = Winners Finals)
+    expect(losersRounds.length).toBe(2); // L1 (1 match), L2 (1 match = Losers Finals)
+    expect(finalsRound.matches.length).toBe(2); // GF-1 and GF-RESET
+
+    // Check that W1 losers drop to L1
+    const w1m1 = matches.find((m) => m.code === 'W1-M1')!;
+    const l1m1 = matches.find((m) => m.code === 'L1-M1')!;
+    expect(w1m1.loserMatchId).toBe(l1m1.id);
+    expect(w1m1.loserMatchSlot).toBe(1);
+
+    // Winners Finals loser drops to Losers Finals (L2)
+    const wf = matches.find((m) => m.code === 'W2-M1')!;
+    const lf = matches.find((m) => m.code === 'L2-M1')!;
+    expect(wf.loserMatchId).toBe(lf.id);
+    expect(wf.loserMatchSlot).toBe(2);
+
+    // Grand Finals participants:
+    // Slot 1: Winners Finals winner
+    expect(wf.nextMatchId).toBe(`${'de-tourney'}-GF-1`);
+    expect(wf.nextMatchSlot).toBe(1);
+    // Slot 2: Losers Finals winner
+    expect(lf.nextMatchId).toBe(`${'de-tourney'}-GF-1`);
+    expect(lf.nextMatchSlot).toBe(2);
+  });
+
+  it('completes tournament immediately if Winners Champion wins Grand Finals Match 1', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 5);
+
+    // Manually simulate reaching Grand Finals
+    const gf = matches.find((m) => m.code === 'GF-1')!;
+    gf.player1.player = players[0]; // Winners champ
+    gf.player2.player = players[1]; // Losers champ
+    gf.status = 'READY';
+
+    // Winners champ wins Match 1: 5-3
+    const res = recordMatchScore(matches, gf.id, 5, 3, tournament);
+    expect(res.tournamentUpdated?.status).toBe('COMPLETED');
+    expect(res.tournamentUpdated?.championId).toBe(players[0].id);
+  });
+
+  it('triggers Grand Finals Reset if Losers Champion wins Match 1', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 5);
+
+    const gf = matches.find((m) => m.code === 'GF-1')!;
+    gf.player1.player = players[0]; // Winners champ
+    gf.player2.player = players[1]; // Losers champ
+    gf.status = 'READY';
+
+    // Losers champ wins Match 1: 5-2!
+    const res = recordMatchScore(matches, gf.id, 2, 5, tournament);
+
+    // Tournament is NOT completed yet! Both players have 1 loss.
+    expect(res.tournamentUpdated?.status).toBeUndefined();
+
+    // GF-RESET match should now be armed and READY!
+    const resetMatch = matches.find((m) => m.code === 'GF-RESET')!;
+    expect(resetMatch.status).toBe('READY');
+    expect(resetMatch.player1.player?.id).toBe(players[0].id);
+    expect(resetMatch.player2.player?.id).toBe(players[1].id);
+
+    // Play the Sudden Death Reset: Player 1 wins 5-4
+    const resetRes = recordMatchScore(matches, resetMatch.id, 5, 4, tournament);
+    expect(resetRes.tournamentUpdated?.status).toBe('COMPLETED');
+    expect(resetRes.tournamentUpdated?.championId).toBe(players[0].id);
+  });
+});
+
+describe('Real-Time Live Scoring Engine', () => {
+  it('updates live rack scores and transitions match to IN_PROGRESS without concluding', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 5);
+
+    const match = matches[0];
+    expect(match.status).toBe('READY');
+    expect(match.player1.score).toBe(0);
+    expect(match.player2.score).toBe(0);
+
+    // Live update: Player 1 wins first rack (1-0)
+    const updated = updateMatchLiveScore(matches, match.id, 1, 0);
+    expect(updated.player1.score).toBe(1);
+    expect(updated.player2.score).toBe(0);
+    expect(updated.status).toBe('IN_PROGRESS');
+    expect(updated.startTime).toBeDefined();
+
+    // Match is still NOT completed and winner is not set
+    expect(updated.status).not.toBe('COMPLETED');
+    expect(updated.player1.isWinner).toBe(false);
+    expect(updated.player2.isWinner).toBe(false);
+
+    // Live update: Player 2 ties it up (1-1)
+    const updatedTied = updateMatchLiveScore(matches, match.id, 1, 1);
+    expect(updatedTied.player1.score).toBe(1);
+    expect(updatedTied.player2.score).toBe(1);
+    expect(updatedTied.status).toBe('IN_PROGRESS');
+  });
+
+  it('clamps negative scores to zero', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 5);
+
+    const match = matches[0];
+    const updated = updateMatchLiveScore(matches, match.id, -2, -5);
+    expect(updated.player1.score).toBe(0);
+    expect(updated.player2.score).toBe(0);
+  });
+
+  it('throws an error if match is not found', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 5);
+
+    expect(() => {
+      updateMatchLiveScore(matches, 'non-existent-id', 1, 0);
+    }).toThrow('Match with ID "non-existent-id" not found in tournament bracket.');
+  });
+});
+
+describe('Bar Tournament Walk-in Utilities', () => {
+  it('parses bulk pasted roster text with lines and optional ratings', () => {
+    const raw = `
+      Shane Van Boening
+      1. Joshua Filler, 835
+      #3 Big Dave, SL 5
+      Sarah Miller
+    `;
+    const players = parseRosterText(raw);
+    expect(players.length).toBe(4);
+    expect(players[0].name).toBe('Shane Van Boening');
+    expect(players[0].seed).toBe(1);
+
+    expect(players[1].name).toBe('Joshua Filler');
+    expect(players[1].fargoRate).toBe(835);
+    expect(players[1].seed).toBe(2);
+
+    expect(players[2].name).toBe('Big Dave');
+    expect(players[2].skillLevel).toBe(5);
+    expect(players[2].seed).toBe(3);
+
+    expect(players[3].name).toBe('Sarah Miller');
+    expect(players[3].seed).toBe(4);
+  });
+
+  it('shuffles players randomly and re-indexes seeds', () => {
+    const players = createMockPlayers(8);
+    const shuffled = shufflePlayers(players);
+    expect(shuffled.length).toBe(8);
+    // All seed numbers should be 1..8
+    const seeds = shuffled.map((p) => p.seed);
+    expect(seeds.sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // Every player should still be present
+    const ids = shuffled.map((p) => p.id).sort();
+    expect(ids).toEqual(players.map((p) => p.id).sort());
+  });
+});
+
+describe('30-Player Default Tournament Scenario', () => {
+  it('has at least 30 authentic demo pool players in roster', () => {
+    expect(DEFAULT_DEMO_PLAYERS.length).toBeGreaterThanOrEqual(30);
+    expect(DEFAULT_30_DEMO_PLAYERS.length).toBe(30);
+    expect(DEFAULT_30_DEMO_PLAYERS[0].name).toBe('Shane Van Boening');
+    expect(DEFAULT_30_DEMO_PLAYERS[29].name).toBe('Bernie Regalario');
+  });
+
+  it('generates a 32-slot double elimination bracket with 2 BYEs for 30 players', () => {
+    const players = createMockPlayers(30);
+    const tournament: Tournament = {
+      id: 'tourney-30-default',
+      name: 'TableRun 8-BALL 30-Player Open',
+      format: 'DOUBLE_ELIMINATION',
+      discipline: '8-BALL',
+      defaultRaceTo: 3,
+      handicapType: 'NONE',
+      status: 'IN_PROGRESS',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+    };
+
+    const { matches, winnersRounds, losersRounds, finalsRound } = generateDoubleEliminationBracket(
+      tournament.id,
+      players,
+      tournament.defaultRaceTo
+    );
+
+    // Winners rounds: 32 -> 16 -> 8 -> 4 -> 2 -> 1 (5 rounds)
+    expect(winnersRounds.length).toBe(5);
+    // Losers rounds: 2 * (5 - 1) = 8 rounds
+    expect(losersRounds.length).toBe(8);
+    expect(finalsRound).toBeDefined();
+
+    // In Round 1, 30 players in 32 slots yield 2 BYEs
+    const w1Matches = matches.filter((m) => m.bracketType === 'WINNERS' && m.round === 1);
+    expect(w1Matches.length).toBe(16);
+
+    const byeMatches = w1Matches.filter((m) => m.status === 'BYE');
+    expect(byeMatches.length).toBe(2);
+
+    // Default race to 3 is configured on all matches, and non-BYE matches are READY
+    const readyMatches = w1Matches.filter((m) => m.status === 'READY');
+    expect(readyMatches.length).toBe(14);
+    expect(readyMatches[0].player1.raceTo).toBe(3);
+    expect(readyMatches[0].player2.raceTo).toBe(3);
+  });
+});
