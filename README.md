@@ -72,3 +72,15 @@ npm run build
 - [ ] **Billiards Handicap Matrix**: FargoRate & APA skill-tier conversions with automated race calculators.
 - [ ] **Calcutta Auction Tracker**: Live auction bidding entry, house rake deductions, and payout calculations.
 - [ ] **Export Engine**: 1-click printable PDF score sheets and standalone JSON backups.
+
+## 🚀 Deploying to Netlify
+
+`netlify.toml` and `.nvmrc` are already configured (build: `npm run build`, publish: `dist`, Node 22).
+
+1. In Netlify: **Add new site → Import from Git → GitHub → `St0lenThunda/TableRun`**.
+2. Leave the detected settings (build `npm run build`, publish `dist`) and deploy.
+3. Open the site URL on a phone and choose **Add to Home Screen** to install the PWA.
+
+> [!NOTE]
+> Cross-device live sync currently uses a dev-server relay (`/api/sync/*` in `vite.config.ts`), which does not exist on static hosting.
+> On Netlify the app works fully (offline-first, same-browser tab sync), but phones will not receive the director's live scores until a hosted relay is added.
