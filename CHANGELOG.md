@@ -9,13 +9,15 @@ All notable changes to TableRun are documented here. Format follows [Keep a Chan
 - 30-player Double Elim demo preset, roster of 32 pro players, and "8 / 16 / 30 Names" quick-load in the setup roster.
 - Help & Support modal with auto-attached tournament diagnostics, mailing `antonio.moses79+tablerunsupport@gmail.com`.
 - Read-only mobile viewer, creator-only reset (PIN), live cross-device sync, and refresh persistence.
+- **Serverless Netlify Sync**: Netlify serverless function (`/api/sync/*`) backed by `@netlify/blobs` (with memory fallback) supporting cloud cross-device sync without persistent socket server.
+- **Adaptive HTTP Delta Polling**: Efficient client delta polling (`?since=...`) with visibility-change throttling for viewers (#player, #display) when SSE stream is unavailable.
 - Abbreviations guide, sales presentation, and feature specification docs.
 
 ### Changed
 - Defaults: flat race, 8-Ball, Race to 3, 9ft tables.
 
 ### Tests
-- 62 passing tests (auto-assign flows, 30-player bracket, help store).
+- 65 passing tests (auto-assign flows, 30-player bracket, help store, sync service delta polling).
 
 ## [0.2.0] - 2026-10-19
 - Bracket elimination engine, table allocation, shot clock, Bar TV display, PWA, player QR portal.

@@ -7,7 +7,15 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
-import { handleIncomingMessage, type SyncPayload } from '../syncService';
+import {
+  handleIncomingMessage,
+  pollSyncState,
+  startPolling,
+  stopPolling,
+  getLastKnownTimestamp,
+  resetSyncServiceForTesting,
+  type SyncPayload,
+} from '../syncService';
 import type { Tournament, Match, Player } from '../../types/bracket';
 
 describe('Real-Time Sync Service', () => {
@@ -159,5 +167,116 @@ describe('Real-Time Sync Service', () => {
     expect(bracketStore.activeTournament).toBeNull();
     expect(bracketStore.matches.length).toBe(0);
     expect(bracketStore.players.length).toBe(0);
+  });
+
+  describe('Adaptive Delta Polling', () => {
+    beforeEach(() => {
+      resetSyncServiceForTesting();
+    });
+
+    afterEach(() => {
+      resetSyncServiceForTesting();
+    });
+
+    it('polls /api/sync/state and applies updated snapshot when modified', async () => {
+      const bracketStore = useBracketStore();
+      const mockTimestamp = '2026-10-21T10:00:00.000Z';
+
+      const mockSnapshot = {
+        type: 'STATE_UPDATE',
+        senderId: 'director-device-999',
+        timestamp: mockTimestamp,
+        data: {
+          tournament: {
+            id: 'tourney-polled-1',
+            name: 'Polled Championship',
+            format: 'DOUBLE_ELIMINATION',
+            discipline: '8-BALL',
+            defaultRaceTo: 3,
+            handicapType: 'NONE',
+            status: 'IN_PROGRESS',
+            createdAt: mockTimestamp,
+            updatedAt: mockTimestamp,
+            championId: null,
+            runnerUpId: null,
+            thirdPlaceId: null,
+          },
+          matches: [],
+          players: [],
+          tables: [],
+        },
+      };
+
+      // Mock global fetch to return modified snapshot
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          modified: true,
+          snapshot: mockSnapshot,
+        }),
+      });
+      global.fetch = fetchMock;
+
+      const updated = await pollSyncState();
+
+      expect(updated).toBe(true);
+      expect(fetchMock).toHaveBeenCalledWith('/api/sync/state', expect.any(Object));
+      expect(bracketStore.activeTournament?.name).toBe('Polled Championship');
+      expect(getLastKnownTimestamp()).toBe(mockTimestamp);
+    });
+
+    it('queries with ?since= parameter when a timestamp is already known', async () => {
+      const initialTimestamp = '2026-10-21T09:00:00.000Z';
+      await handleIncomingMessage({
+        type: 'STATE_UPDATE',
+        senderId: 'remote-director-333',
+        timestamp: initialTimestamp,
+        data: {
+          tournament: null,
+          matches: [],
+          players: [],
+          tables: [],
+        },
+      });
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          modified: false,
+        }),
+      });
+      global.fetch = fetchMock;
+
+      const updated = await pollSyncState();
+
+      expect(updated).toBe(false);
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/sync/state?since=${encodeURIComponent(initialTimestamp)}`,
+        expect.any(Object)
+      );
+    });
+
+    it('starts and stops interval polling cleanly', async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ ok: true, modified: false }),
+      });
+      global.fetch = fetchMock;
+
+      startPolling(1000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      stopPolling();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      vi.useRealTimers();
+    });
   });
 });

@@ -36,11 +36,26 @@ function tableRunSyncPlugin(): Plugin {
       return
     }
 
-    // 2. State Snapshot Fetch: /api/sync/state
-    if (req.url === '/api/sync/state' && req.method === 'GET') {
+    // 2. State Snapshot Fetch & Delta Polling: /api/sync/state
+    if (req.url?.startsWith('/api/sync/state') && req.method === 'GET') {
       res.setHeader('Content-Type', 'application/json')
       res.setHeader('Access-Control-Allow-Origin', '*')
-      res.end(JSON.stringify({ ok: true, snapshot: cachedSnapshot }))
+
+      const urlObj = new URL(req.url, 'http://localhost')
+      const since = urlObj.searchParams.get('since')
+      const snapshot = cachedSnapshot as { timestamp?: string } | null
+
+      if (!snapshot) {
+        res.end(JSON.stringify({ ok: true, modified: false, snapshot: null }))
+        return
+      }
+
+      if (since && snapshot.timestamp && snapshot.timestamp <= since) {
+        res.end(JSON.stringify({ ok: true, modified: false }))
+        return
+      }
+
+      res.end(JSON.stringify({ ok: true, modified: true, snapshot: cachedSnapshot }))
       return
     }
 

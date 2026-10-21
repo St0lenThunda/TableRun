@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.5",
+    "@netlify/functions": "^6.0.3",
     "dexie": "^4.4.6",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",

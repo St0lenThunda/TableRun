@@ -10,6 +10,15 @@
   # Vite 8 requires Node ^20.19 or >=22.12
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/sync/*"
+  to = "/.netlify/functions/sync"
+  status = 200
+
 # Hashed build assets never change -> cache for a year
 [[headers]]
   for = "/assets/*"
