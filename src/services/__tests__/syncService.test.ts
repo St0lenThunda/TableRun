@@ -221,7 +221,10 @@ describe('Real-Time Sync Service', () => {
       const updated = await pollSyncState();
 
       expect(updated).toBe(true);
-      expect(fetchMock).toHaveBeenCalledWith('/api/sync/state', expect.any(Object));
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/sync\/state\?channel=[^&]+$/),
+        expect.any(Object)
+      );
       expect(bracketStore.activeTournament?.name).toBe('Polled Championship');
       expect(getLastKnownTimestamp()).toBe(mockTimestamp);
     });
@@ -253,7 +256,7 @@ describe('Real-Time Sync Service', () => {
 
       expect(updated).toBe(false);
       expect(fetchMock).toHaveBeenCalledWith(
-        `/api/sync/state?since=${encodeURIComponent(initialTimestamp)}`,
+        expect.stringMatching(/\/api\/sync\/state\?channel=[^&]+&since=/),
         expect.any(Object)
       );
     });

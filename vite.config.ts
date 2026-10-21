@@ -2,96 +2,106 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import {
+  createMemoryStorage,
+  handleClaim,
+  handleGetState,
+  handlePublish,
+  parseBearer,
+  type CoreResponse,
+} from './server/syncCore.ts'
 
 /**
- * Lightweight local network sync middleware plugin.
- * Enables real-time Server-Sent Events (SSE) and snapshot relays between Director and Mobile Viewers.
+ * Local network sync adapter for the Vite dev/preview server.
+ *
+ * Delegates every read/write/claim decision to `server/syncCore.ts` (the same code the
+ * Netlify Function runs), and adds one LAN-only extra: Server-Sent Events push so
+ * devices on venue Wi-Fi get updates instantly instead of polling.
  */
 function tableRunSyncPlugin(): Plugin {
-  let cachedSnapshot: unknown = null
-  const sseClients = new Set<ServerResponse>()
+  const storage = createMemoryStorage()
+  /** SSE subscribers, each tagged with the channel it is watching. */
+  const sseClients = new Map<ServerResponse, string>()
 
-  function handleMiddleware(req: IncomingMessage, res: ServerResponse, next: () => void) {
-    if (!req.url) return next()
-
-    // 1. SSE Stream: /api/sync/stream
-    if (req.url === '/api/sync/stream') {
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache, no-transform',
-        'Connection': 'keep-alive',
-        'Access-Control-Allow-Origin': '*',
-      })
-
-      if (cachedSnapshot) {
-        res.write(`data: ${JSON.stringify(cachedSnapshot)}\n\n`)
-      } else {
-        res.write(`data: ${JSON.stringify({ type: 'PING', timestamp: new Date().toISOString() })}\n\n`)
-      }
-
-      sseClients.add(res)
-      req.on('close', () => {
-        sseClients.delete(res)
-      })
-      return
-    }
-
-    // 2. State Snapshot Fetch & Delta Polling: /api/sync/state
-    if (req.url?.startsWith('/api/sync/state') && req.method === 'GET') {
-      res.setHeader('Content-Type', 'application/json')
-      res.setHeader('Access-Control-Allow-Origin', '*')
-
-      const urlObj = new URL(req.url, 'http://localhost')
-      const since = urlObj.searchParams.get('since')
-      const snapshot = cachedSnapshot as { timestamp?: string } | null
-
-      if (!snapshot) {
-        res.end(JSON.stringify({ ok: true, modified: false, snapshot: null }))
-        return
-      }
-
-      if (since && snapshot.timestamp && snapshot.timestamp <= since) {
-        res.end(JSON.stringify({ ok: true, modified: false }))
-        return
-      }
-
-      res.end(JSON.stringify({ ok: true, modified: true, snapshot: cachedSnapshot }))
-      return
-    }
-
-    // 3. Publish State Update: /api/sync/publish
-    if (req.url === '/api/sync/publish' && req.method === 'POST') {
+  /** Reads the full request body as text. */
+  function readBody(req: IncomingMessage): Promise<string> {
+    return new Promise((resolve, reject) => {
       let body = ''
       req.on('data', (chunk) => {
         body += chunk
       })
-      req.on('end', () => {
-        try {
-          const payload = JSON.parse(body)
-          if (payload.type === 'RESET_TOURNAMENT') {
-            cachedSnapshot = null
-          } else if (payload.type === 'STATE_UPDATE') {
-            cachedSnapshot = payload
-          }
+      req.on('end', () => resolve(body))
+      req.on('error', reject)
+    })
+  }
 
-          const raw = `data: ${JSON.stringify(payload)}\n\n`
-          for (const client of sseClients) {
+  /** Writes a core response as JSON. */
+  function send(res: ServerResponse, result: CoreResponse): void {
+    res.statusCode = result.status
+    res.setHeader('Content-Type', 'application/json')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end(JSON.stringify(result.body))
+  }
+
+  async function handleMiddleware(req: IncomingMessage, res: ServerResponse, next: () => void) {
+    if (!req.url?.startsWith('/api/sync/')) return next()
+    const url = new URL(req.url, 'http://localhost')
+
+    try {
+      // 1. SSE stream (LAN only): /api/sync/stream?channel=<id>
+      if (url.pathname === '/api/sync/stream') {
+        const channel = url.searchParams.get('channel') ?? ''
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        })
+        const initial = await handleGetState(storage, { channel, since: null })
+        const snapshot = (initial.body as { snapshot?: unknown }).snapshot
+        res.write(`data: ${JSON.stringify(snapshot ?? { type: 'PING', timestamp: new Date().toISOString() })}\n\n`)
+        sseClients.set(res, channel)
+        req.on('close', () => sseClients.delete(res))
+        return
+      }
+
+      // 2. Public delta poll
+      if (url.pathname === '/api/sync/state' && req.method === 'GET') {
+        return send(
+          res,
+          await handleGetState(storage, {
+            channel: url.searchParams.get('channel'),
+            since: url.searchParams.get('since'),
+          })
+        )
+      }
+
+      // 3. Authenticated publish (+ SSE fan-out to the same channel only)
+      if (url.pathname === '/api/sync/publish' && req.method === 'POST') {
+        const result = await handlePublish(storage, {
+          bearer: parseBearer(req.headers.authorization),
+          rawBody: await readBody(req),
+        })
+        if (result.broadcast) {
+          const channel = (result.broadcast as { channel?: string }).channel
+          const raw = `data: ${JSON.stringify(result.broadcast)}\n\n`
+          for (const [client, clientChannel] of sseClients) {
+            if (clientChannel !== channel) continue
             try {
               client.write(raw)
             } catch {
               sseClients.delete(client)
             }
           }
-
-          res.setHeader('Content-Type', 'application/json')
-          res.setHeader('Access-Control-Allow-Origin', '*')
-          res.end(JSON.stringify({ ok: true }))
-        } catch {
-          res.statusCode = 400
-          res.end(JSON.stringify({ error: 'Invalid JSON payload' }))
         }
-      })
-      return
+        return send(res, result)
+      }
+
+      // 4. PIN claim
+      if (url.pathname === '/api/sync/claim' && req.method === 'POST') {
+        return send(res, await handleClaim(storage, { rawBody: await readBody(req) }))
+      }
+    } catch {
+      return send(res, { status: 500, body: { error: 'Sync relay error' } })
     }
 
     next()

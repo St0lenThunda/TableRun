@@ -182,4 +182,6 @@ export interface Tournament {
   creatorToken?: string;
   /** Optional 4-digit Creator PIN for verifying reset capabilities (default: '8888') */
   creatorPin?: string;
+  /** True when transmitted over the public sync channel with private creator credentials stripped */
+  creatorLocked?: boolean;
 }

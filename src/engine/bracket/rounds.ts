@@ -92,3 +92,37 @@ export function filterFinalsMatches(matches: Match[]): Match[] {
     (m) => m.bracketType === 'FINALS' || m.bracketType === 'FINALS_RESET'
   );
 }
+
+/**
+ * Filters matches ready for table scheduling (both players present, not finished, not on a table).
+ */
+export function filterReadyQueue(matches: Match[]): Match[] {
+  return matches.filter(
+    (m) =>
+      m.status !== 'COMPLETED' &&
+      m.status !== 'BYE' &&
+      !(m.tableId && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')) &&
+      !!(m.player1.player && m.player2.player)
+  );
+}
+
+/**
+ * Filters matches that are currently on a table or in progress.
+ */
+export function filterInProgressMatches(matches: Match[]): Match[] {
+  return matches.filter((m) => m.status === 'IN_PROGRESS' || m.status === 'ASSIGNED');
+}
+
+/**
+ * Calculates overall tournament completion statistics.
+ */
+export function calculateTournamentProgress(matches: Match[]): {
+  completed: number;
+  playable: number;
+  percent: number;
+} {
+  const completed = matches.filter((m) => m.status === 'COMPLETED').length;
+  const playable = matches.filter((m) => m.status !== 'BYE').length;
+  const percent = playable === 0 ? 0 : Math.round((completed / playable) * 100);
+  return { completed, playable, percent };
+}

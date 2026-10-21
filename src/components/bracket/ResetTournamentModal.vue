@@ -117,7 +117,7 @@ function handleClose() {
                   v-model="pinInput"
                   type="password"
                   maxlength="8"
-                  placeholder="Enter Creator PIN (default: 8888)"
+                  placeholder="Enter 4-digit Creator PIN"
                   class="pin-field"
                   @keyup.enter="handleConfirmReset"
                 />

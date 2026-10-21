@@ -1,0 +1,338 @@
+/**
+ * @file syncCore.ts
+ * @description Platform-agnostic sync relay logic shared by every backend adapter
+ * (Netlify Function, Vite dev middleware, and any future host like Cloudflare or Node).
+ *
+ * Why a "core" file?
+ * The rules for who may read or write tournament state must be IDENTICAL in local
+ * development and production. If each platform re-implemented them, a security fix
+ * applied to one would silently be missing from the other. Adapters only translate
+ * HTTP in/out; every decision lives here.
+ *
+ * Security model (see ADR-005):
+ * 1. **Channels** — each director device owns a random public `channelId`. All state is
+ *    stored per-channel, so two venues on one deployment can never collide.
+ * 2. **Trust-on-first-use write key** — the first publisher to a channel registers a
+ *    secret. Every later write must present the same secret as a Bearer token.
+ * 3. **Private auth record** — the tournament PIN (hashed) and creator token are stored
+ *    in a separate key that is NEVER returned by the public read endpoint.
+ * 4. **PIN claim with lockout** — another device can trade the correct PIN for the
+ *    write credentials. After {@link MAX_FAILED_CLAIMS} wrong guesses the channel locks
+ *    for {@link CLAIM_LOCKOUT_MS}, which makes brute-forcing a 4-digit PIN impractical.
+ */
+
+/**
+ * Minimal key/value storage contract. Netlify Blobs, an in-memory Map, Redis, or
+ * Cloudflare KV can all satisfy this with a few lines of glue.
+ */
+export interface SyncStorage {
+  /** Returns the parsed JSON value for a key, or null when missing. */
+  get(key: string): Promise<unknown | null>;
+  /** Stores a JSON-serializable value. */
+  set(key: string, value: unknown): Promise<void>;
+  /** Removes a key (no-op if missing). */
+  delete(key: string): Promise<void>;
+}
+
+/**
+ * Transport-neutral response. Adapters convert this into their native response type.
+ * `broadcast` is set when a publish succeeded so push-capable adapters (SSE) can fan it out.
+ */
+export interface CoreResponse {
+  status: number;
+  body: Record<string, unknown>;
+  broadcast?: Record<string, unknown>;
+}
+
+/** Private credentials record. Lives under `ch/<id>/auth` and is never served publicly. */
+interface ChannelAuth {
+  /** Raw write secret (kept raw because a successful PIN claim must hand it out). */
+  channelSecret: string;
+  /** Tournament the PIN/token below belong to. */
+  tournamentId: string | null;
+  /** SHA-256 of `channelId:pin`. Salting with the channel stops cross-channel rainbow tables. */
+  pinHash: string | null;
+  /** Tournament creator token, returned to a device that proves it knows the PIN. */
+  creatorToken: string | null;
+  /** Consecutive wrong PIN guesses. */
+  failedClaims: number;
+  /** Epoch ms until which claims are refused (0 = not locked). */
+  lockedUntil: number;
+}
+
+/** Publish body sent by the director client. */
+interface PublishBody {
+  type?: string;
+  timestamp?: string;
+  channel?: string;
+  tournamentId?: string;
+  data?: unknown;
+  /** Private credentials. Stripped before storage/broadcast. */
+  auth?: { creatorPin?: string; creatorToken?: string };
+}
+
+/**
+ * Wrong PIN guesses allowed before lockout. 5 guesses out of 10,000 possible
+ * 4-digit PINs gives an attacker a 0.05% chance per lockout window.
+ */
+export const MAX_FAILED_CLAIMS = 5;
+
+/** Lockout duration after too many wrong guesses: 15 minutes. */
+export const CLAIM_LOCKOUT_MS = 15 * 60 * 1000;
+
+/**
+ * Largest accepted publish body. A 128-player double-elimination snapshot is ~150 KB,
+ * so 1 MB leaves ample headroom while blocking storage-abuse uploads.
+ */
+export const MAX_PAYLOAD_BYTES = 1_000_000;
+
+/**
+ * Channel IDs are random, URL-safe strings. Restricting the alphabet prevents
+ * path-traversal style keys like `../other`.
+ */
+const CHANNEL_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** Storage key for the public snapshot of a channel. */
+const snapshotKey = (channel: string): string => `ch/${channel}/snapshot`;
+/** Storage key for the private credentials of a channel. */
+const authKey = (channel: string): string => `ch/${channel}/auth`;
+
+/**
+ * Validates a channel identifier.
+ *
+ * @param channel - Raw value from the query string or body
+ * @returns true when the ID is safe to use as part of a storage key
+ */
+export function isValidChannel(channel: unknown): channel is string {
+  return typeof channel === 'string' && CHANNEL_ID_PATTERN.test(channel);
+}
+
+/**
+ * Hashes a string with SHA-256 using the Web Crypto API (available in Node 18+,
+ * Netlify, Deno, Cloudflare and browsers — so no platform-specific import).
+ *
+ * @param input - Text to hash
+ * @returns Lowercase hex digest
+ */
+export async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  // Convert each byte to a 2-character hex string (e.g. 10 -> "0a")
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/**
+ * Compares two strings in constant time.
+ * A normal `===` returns as soon as one character differs, so an attacker measuring
+ * response times could guess a secret one character at a time. Here we always walk
+ * the full length and accumulate differences with XOR.
+ *
+ * @returns true only when both strings are identical
+ */
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Extracts the token from an `Authorization: Bearer <token>` header value.
+ *
+ * @param header - Raw header value (may be null)
+ * @returns The token, or null when absent/malformed
+ */
+export function parseBearer(header: string | null | undefined): string | null {
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
+/**
+ * GET state — public, read-only. Supports delta polling via `since`.
+ *
+ * @param storage - Backend storage adapter
+ * @param params.channel - Channel to read
+ * @param params.since - Last snapshot timestamp the client already has
+ */
+export async function handleGetState(
+  storage: SyncStorage,
+  params: { channel: string | null; since: string | null }
+): Promise<CoreResponse> {
+  if (!isValidChannel(params.channel)) {
+    return { status: 400, body: { error: 'Missing or invalid channel' } };
+  }
+
+  const snapshot = (await storage.get(snapshotKey(params.channel))) as { timestamp?: string } | null;
+  if (!snapshot) {
+    return { status: 200, body: { ok: true, modified: false, snapshot: null } };
+  }
+
+  // ISO-8601 strings sort lexicographically in time order, so `<=` is a valid comparison.
+  if (params.since && snapshot.timestamp && snapshot.timestamp <= params.since) {
+    return { status: 200, body: { ok: true, modified: false } };
+  }
+
+  return { status: 200, body: { ok: true, modified: true, snapshot } };
+}
+
+/**
+ * POST publish — authenticated write of a STATE_UPDATE or RESET_TOURNAMENT.
+ *
+ * @param storage - Backend storage adapter
+ * @param params.bearer - Write secret from the Authorization header
+ * @param params.rawBody - Unparsed request body (size-checked before parsing)
+ */
+export async function handlePublish(
+  storage: SyncStorage,
+  params: { bearer: string | null; rawBody: string }
+): Promise<CoreResponse> {
+  if (params.rawBody.length > MAX_PAYLOAD_BYTES) {
+    return { status: 413, body: { error: 'Payload too large' } };
+  }
+
+  let payload: PublishBody;
+  try {
+    payload = JSON.parse(params.rawBody) as PublishBody;
+  } catch {
+    return { status: 400, body: { error: 'Invalid JSON payload' } };
+  }
+
+  if (!isValidChannel(payload.channel)) {
+    return { status: 400, body: { error: 'Missing or invalid channel' } };
+  }
+  if (payload.type !== 'STATE_UPDATE' && payload.type !== 'RESET_TOURNAMENT') {
+    return { status: 400, body: { error: 'Unsupported message type' } };
+  }
+  if (!params.bearer || params.bearer.length < 16) {
+    return { status: 401, body: { error: 'Missing write credentials' } };
+  }
+
+  const channel = payload.channel;
+  let auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
+
+  if (!auth) {
+    // Trust-on-first-use: the first device to publish owns this channel.
+    auth = {
+      channelSecret: params.bearer,
+      tournamentId: null,
+      pinHash: null,
+      creatorToken: null,
+      failedClaims: 0,
+      lockedUntil: 0,
+    };
+  } else if (!timingSafeEqual(auth.channelSecret, params.bearer)) {
+    return { status: 403, body: { error: 'Not authorized to publish to this channel' } };
+  }
+
+  // Pull private credentials out BEFORE anything is stored publicly or broadcast.
+  const { auth: privateAuth, ...publicPayload } = payload;
+
+  if (payload.type === 'RESET_TOURNAMENT') {
+    // Tournament-scoped credentials die with the tournament; the channel secret survives
+    // so the same director (and the same viewer QR code) keeps working for the next event.
+    auth.tournamentId = null;
+    auth.pinHash = null;
+    auth.creatorToken = null;
+  } else if (privateAuth && payload.tournamentId) {
+    auth.tournamentId = payload.tournamentId;
+    if (privateAuth.creatorPin) {
+      auth.pinHash = await sha256Hex(`${channel}:${privateAuth.creatorPin}`);
+    }
+    if (privateAuth.creatorToken) {
+      auth.creatorToken = privateAuth.creatorToken;
+    }
+  }
+
+  await storage.set(authKey(channel), auth);
+  // RESET is stored too (not deleted) so delta pollers notice it and clear their screens.
+  await storage.set(snapshotKey(channel), publicPayload);
+
+  return { status: 200, body: { ok: true }, broadcast: publicPayload };
+}
+
+/**
+ * POST claim — trade the tournament PIN for write credentials on a second device
+ * (e.g. the director's phone). Rate-limited with a lockout.
+ *
+ * @param storage - Backend storage adapter
+ * @param params.rawBody - JSON `{ channel, pin }`
+ * @param params.now - Current epoch ms (injectable for tests)
+ */
+export async function handleClaim(
+  storage: SyncStorage,
+  params: { rawBody: string; now?: number }
+): Promise<CoreResponse> {
+  const now = params.now ?? Date.now();
+
+  let body: { channel?: string; pin?: string };
+  try {
+    body = JSON.parse(params.rawBody);
+  } catch {
+    return { status: 400, body: { error: 'Invalid JSON payload' } };
+  }
+
+  if (!isValidChannel(body.channel) || typeof body.pin !== 'string' || !body.pin.trim()) {
+    return { status: 400, body: { error: 'Channel and PIN are required' } };
+  }
+
+  const channel = body.channel;
+  const auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
+  if (!auth || !auth.pinHash || !auth.creatorToken) {
+    return { status: 404, body: { error: 'No claimable tournament on this channel' } };
+  }
+
+  if (auth.lockedUntil > now) {
+    const retryAfterSec = Math.ceil((auth.lockedUntil - now) / 1000);
+    return { status: 429, body: { error: 'Too many attempts. Try again later.', retryAfterSec } };
+  }
+
+  const guessHash = await sha256Hex(`${channel}:${body.pin.trim()}`);
+  if (!timingSafeEqual(guessHash, auth.pinHash)) {
+    auth.failedClaims += 1;
+    if (auth.failedClaims >= MAX_FAILED_CLAIMS) {
+      auth.lockedUntil = now + CLAIM_LOCKOUT_MS;
+      auth.failedClaims = 0;
+    }
+    await storage.set(authKey(channel), auth);
+    return { status: 403, body: { error: 'Incorrect PIN' } };
+  }
+
+  // Success: reset the counter and hand out the credentials.
+  auth.failedClaims = 0;
+  auth.lockedUntil = 0;
+  await storage.set(authKey(channel), auth);
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      tournamentId: auth.tournamentId,
+      creatorToken: auth.creatorToken,
+      channelSecret: auth.channelSecret,
+    },
+  };
+}
+
+/**
+ * Creates a simple in-memory {@link SyncStorage}. Used by the Vite dev server,
+ * unit tests, and as the Netlify fallback when Blobs is not configured.
+ */
+export function createMemoryStorage(): SyncStorage {
+  const map = new Map<string, unknown>();
+  return {
+    async get(key) {
+      return map.has(key) ? map.get(key)! : null;
+    },
+    async set(key, value) {
+      map.set(key, value);
+    },
+    async delete(key) {
+      map.delete(key);
+    },
+  };
+}

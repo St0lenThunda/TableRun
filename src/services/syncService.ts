@@ -17,17 +17,28 @@ import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import type { Tournament, Match, Player } from '../types/bracket';
 import type { BilliardTable } from '../db';
+import {
+  getActiveChannelId,
+  getChannelSecret,
+  toPublicTournament,
+} from './syncChannel';
 
 /** Payload structure transferred during real-time sync events */
 export interface SyncPayload {
   type: 'STATE_UPDATE' | 'RESET_TOURNAMENT' | 'PING';
   senderId: string;
   timestamp: string;
+  channel?: string;
+  tournamentId?: string;
   data?: {
     tournament: Tournament | null;
     matches: Match[];
     players: Player[];
     tables: BilliardTable[];
+  };
+  auth?: {
+    creatorPin?: string;
+    creatorToken?: string;
   };
 }
 
@@ -85,7 +96,8 @@ export function initSyncService(): void {
   // 2. Initialize SSE connection to local dev server / Wi-Fi relay
   if (typeof EventSource !== 'undefined' && !sseSource) {
     try {
-      sseSource = new EventSource('/api/sync/stream');
+      const channel = getActiveChannelId();
+      sseSource = new EventSource(`/api/sync/stream?channel=${encodeURIComponent(channel)}`);
 
       sseSource.onmessage = (event) => {
         try {
@@ -229,24 +241,29 @@ export async function broadcastStateUpdate(): Promise<void> {
 
   const bracketStore = useBracketStore();
   const tableStore = useTableStore();
-
+  const channel = getActiveChannelId();
   const isReset = !bracketStore.activeTournament;
+
+  // Sanitized tournament model stripped of creatorToken and creatorPin
+  const publicTournament = toPublicTournament(bracketStore.activeTournament);
 
   const payload: SyncPayload = {
     type: isReset ? 'RESET_TOURNAMENT' : 'STATE_UPDATE',
     senderId: clientId,
     timestamp: new Date().toISOString(),
+    channel,
+    tournamentId: bracketStore.activeTournament?.id,
     data: isReset
       ? undefined
       : {
-          tournament: bracketStore.activeTournament,
+          tournament: publicTournament,
           matches: bracketStore.matches,
           players: bracketStore.players,
           tables: tableStore.tables,
         },
   };
 
-    // 1. Broadcast to other open tabs on this machine
+  // 1. Broadcast to other open tabs on this machine (public payload only)
   if (broadcastChannel) {
     try {
       broadcastChannel.postMessage(payload);
@@ -257,13 +274,30 @@ export async function broadcastStateUpdate(): Promise<void> {
 
   lastKnownTimestamp = payload.timestamp;
 
-  // 2. Publish to local network relay server (Vite middleware or Netlify Function)
+  // 2. Publish to local network relay server or Netlify Function
   if (typeof fetch !== 'undefined') {
     try {
+      const secret = getChannelSecret(channel);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (secret) {
+        headers['Authorization'] = `Bearer ${secret}`;
+      }
+
+      // Attach private credentials so backend can verify claims securely
+      const networkPayload: SyncPayload = {
+        ...payload,
+        auth: bracketStore.activeTournament
+          ? {
+              creatorPin: bracketStore.activeTournament.creatorPin,
+              creatorToken: bracketStore.activeTournament.creatorToken,
+            }
+          : undefined,
+      };
+
       await fetch('/api/sync/publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers,
+        body: JSON.stringify(networkPayload),
       });
     } catch {
       // Offline / standalone PWA mode without backend server: fails gracefully
@@ -275,10 +309,12 @@ export async function broadcastStateUpdate(): Promise<void> {
  * Broadcasts an explicit tournament reset event across tabs and to network viewers.
  */
 export async function broadcastReset(): Promise<void> {
+  const channel = getActiveChannelId();
   const payload: SyncPayload = {
     type: 'RESET_TOURNAMENT',
     senderId: clientId,
     timestamp: new Date().toISOString(),
+    channel,
   };
 
   if (broadcastChannel) {
@@ -293,9 +329,14 @@ export async function broadcastReset(): Promise<void> {
 
   if (typeof fetch !== 'undefined') {
     try {
+      const secret = getChannelSecret(channel);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (secret) {
+        headers['Authorization'] = `Bearer ${secret}`;
+      }
       await fetch('/api/sync/publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
       });
     } catch {
@@ -315,11 +356,13 @@ export async function pollSyncState(): Promise<boolean> {
 
   isPollingInFlight = true;
   try {
-    const url = lastKnownTimestamp
-      ? `/api/sync/state?since=${encodeURIComponent(lastKnownTimestamp)}`
-      : '/api/sync/state';
+    const channel = getActiveChannelId();
+    const query = new URLSearchParams({ channel });
+    if (lastKnownTimestamp) {
+      query.set('since', lastKnownTimestamp);
+    }
 
-    const res = await fetch(url, {
+    const res = await fetch(`/api/sync/state?${query.toString()}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
@@ -427,7 +470,8 @@ export async function fetchRemoteTournamentState(): Promise<boolean> {
   if (typeof fetch === 'undefined') return false;
 
   try {
-    const res = await fetch('/api/sync/state');
+    const channel = getActiveChannelId();
+    const res = await fetch(`/api/sync/state?channel=${encodeURIComponent(channel)}`);
     if (!res.ok) return false;
     const body = await res.json();
     if (body && body.snapshot && body.snapshot.data) {

@@ -1,0 +1,189 @@
+/**
+ * @file syncChannel.ts
+ * @description Device-side identity & credentials for secure cross-device sync.
+ *
+ * This is a deliberate "leaf" module: it imports NO stores, so both `bracketStore`
+ * and `syncService` can depend on it without creating a circular import.
+ *
+ * Concepts:
+ * - **Channel ID (public)**: a random ID that identifies one director's broadcast feed.
+ *   It is embedded in the viewer QR link (`?channel=...`). Knowing it lets you READ only.
+ * - **Channel secret (private)**: proves the right to WRITE to that channel. It never
+ *   leaves the director's device except as an `Authorization` header over HTTPS, or when
+ *   handed to a second device that proved it knows the tournament PIN.
+ */
+
+import type { Tournament } from '../types/bracket';
+
+/** localStorage key holding this device's own channel ID. */
+const OWN_CHANNEL_KEY = 'tablerun_channel_id';
+/** localStorage key prefix for per-channel write secrets. */
+const SECRET_KEY_PREFIX = 'tablerun_channel_secret_';
+/** URL query parameter carrying a channel ID in shared viewer links. */
+export const CHANNEL_QUERY_PARAM = 'channel';
+
+/**
+ * 16 random bytes = 128 bits for the public ID (unguessable, still short enough for a QR).
+ * 32 random bytes = 256 bits for the secret (industry standard for bearer tokens).
+ */
+const CHANNEL_ID_BYTES = 16;
+const CHANNEL_SECRET_BYTES = 32;
+
+/** Must match `CHANNEL_ID_PATTERN` in `server/syncCore.ts`. */
+const CHANNEL_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * Generates a URL-safe random string using the browser's cryptographic RNG.
+ * `Math.random()` is NOT suitable for secrets because its output can be predicted.
+ *
+ * @param byteLength - Number of random bytes
+ * @returns base64url string (A–Z, a–z, 0–9, -, _)
+ */
+export function randomUrlSafe(byteLength: number): string {
+  const bytes = new Uint8Array(byteLength);
+  globalThis.crypto.getRandomValues(bytes);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  // base64 → base64url: swap the two URL-unsafe characters and drop '=' padding
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Generates a random 4-digit PIN (0000–9999) with a crypto RNG.
+ * Replaces the old hard-coded '8888' default that anyone could guess.
+ */
+export function generateCreatorPin(): string {
+  const buf = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(buf);
+  return String(buf[0] % 10000).padStart(4, '0');
+}
+
+/** Safe localStorage accessor (undefined in SSR/test environments without DOM). */
+function storage(): Storage | null {
+  return typeof localStorage !== 'undefined' ? localStorage : null;
+}
+
+/**
+ * Returns this device's own channel ID, creating and persisting one on first use.
+ */
+export function getOwnChannelId(): string {
+  const ls = storage();
+  const existing = ls?.getItem(OWN_CHANNEL_KEY);
+  if (existing && CHANNEL_ID_PATTERN.test(existing)) return existing;
+  const fresh = randomUrlSafe(CHANNEL_ID_BYTES);
+  ls?.setItem(OWN_CHANNEL_KEY, fresh);
+  return fresh;
+}
+
+/**
+ * Returns the channel this device should follow:
+ * a `?channel=` from a scanned QR link wins; otherwise the device's own channel.
+ */
+export function getActiveChannelId(): string {
+  if (typeof window !== 'undefined') {
+    const fromUrl = new URLSearchParams(window.location.search).get(CHANNEL_QUERY_PARAM);
+    if (fromUrl && CHANNEL_ID_PATTERN.test(fromUrl)) return fromUrl;
+  }
+  return getOwnChannelId();
+}
+
+/**
+ * Returns the stored write secret for a channel, or null if this device may only read it.
+ * For the device's OWN channel a secret is created on demand (trust-on-first-use).
+ *
+ * @param channelId - Channel to look up
+ */
+export function getChannelSecret(channelId: string): string | null {
+  const ls = storage();
+  const existing = ls?.getItem(SECRET_KEY_PREFIX + channelId) ?? null;
+  if (existing) return existing;
+  if (channelId === getOwnChannelId()) {
+    const fresh = randomUrlSafe(CHANNEL_SECRET_BYTES);
+    ls?.setItem(SECRET_KEY_PREFIX + channelId, fresh);
+    return fresh;
+  }
+  return null;
+}
+
+/**
+ * Persists a write secret received from a successful PIN claim.
+ */
+export function setChannelSecret(channelId: string, secret: string): void {
+  storage()?.setItem(SECRET_KEY_PREFIX + channelId, secret);
+}
+
+/**
+ * Builds the public viewer URL for the current channel.
+ *
+ * @param base - Origin + path, e.g. `https://tablerun.app/`
+ * @param hash - View hash without '#', e.g. 'player' or 'display'
+ */
+export function buildChannelShareUrl(base: string, hash: string): string {
+  const url = new URL(base);
+  url.searchParams.set(CHANNEL_QUERY_PARAM, getActiveChannelId());
+  url.hash = hash;
+  return url.toString();
+}
+
+/**
+ * Removes secrets from a tournament before it leaves this device.
+ * Adds `creatorLocked: true` so receivers know the tournament IS protected
+ * (otherwise "no token" would look like an unprotected legacy tournament).
+ *
+ * @param tournament - Full local tournament (may contain creatorPin / creatorToken)
+ * @returns A copy safe to broadcast to any viewer
+ */
+export function toPublicTournament(tournament: Tournament | null): Tournament | null {
+  if (!tournament) return null;
+  // Destructuring with rest drops the two secret fields from the copy.
+  const { creatorPin: _pin, creatorToken: _token, ...publicFields } = tournament;
+  return { ...publicFields, creatorLocked: true };
+}
+
+/** Successful PIN claim result. */
+export interface ClaimResult {
+  ok: true;
+  tournamentId: string | null;
+  creatorToken: string;
+  channelSecret: string;
+}
+
+/** Failed PIN claim result with a user-facing reason. */
+export interface ClaimFailure {
+  ok: false;
+  reason: 'INCORRECT_PIN' | 'LOCKED' | 'NOT_FOUND' | 'NETWORK';
+  retryAfterSec?: number;
+}
+
+/**
+ * Asks the sync server to verify a PIN for the active channel. On success the
+ * channel write secret is stored locally so this device can publish edits.
+ *
+ * @param pin - 4-digit PIN typed by the user
+ */
+export async function claimChannelWithPin(pin: string): Promise<ClaimResult | ClaimFailure> {
+  if (typeof fetch === 'undefined') return { ok: false, reason: 'NETWORK' };
+  const channel = getActiveChannelId();
+  try {
+    const res = await fetch('/api/sync/claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel, pin: pin.trim() }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.creatorToken && body.channelSecret) {
+      setChannelSecret(channel, body.channelSecret);
+      return {
+        ok: true,
+        tournamentId: body.tournamentId ?? null,
+        creatorToken: body.creatorToken,
+        channelSecret: body.channelSecret,
+      };
+    }
+    if (res.status === 429) return { ok: false, reason: 'LOCKED', retryAfterSec: body.retryAfterSec };
+    if (res.status === 404) return { ok: false, reason: 'NOT_FOUND' };
+    return { ok: false, reason: 'INCORRECT_PIN' };
+  } catch {
+    return { ok: false, reason: 'NETWORK' };
+  }
+}

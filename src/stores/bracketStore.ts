@@ -24,10 +24,14 @@ import {
   groupWinnersRounds,
   groupLosersRounds,
   filterFinalsMatches,
+  filterReadyQueue,
+  filterInProgressMatches,
+  calculateTournamentProgress,
   type GeneratedBracketResult,
 } from '../engine/bracket';
 import { db } from '../db';
 import { logger } from '../utils/logger';
+import { claimChannelWithPin, generateCreatorPin } from '../services/syncChannel';
 
 export { DEFAULT_DEMO_PLAYERS };
 
@@ -48,49 +52,25 @@ export const useBracketStore = defineStore('bracket', () => {
   // COMPUTED PROPERTIES
   // ==========================================
 
-  /** Rounds belonging strictly to the Winners bracket */
   const winnersRounds = computed<BracketRound[]>(() =>
     groupWinnersRounds(matches.value, activeTournament.value?.format)
   );
 
-  /** Rounds belonging strictly to the Losers bracket (for Double Elimination) */
   const losersRounds = computed<BracketRound[]>(() =>
     groupLosersRounds(matches.value)
   );
 
-  /** Championship and sudden-death reset matches */
   const finalsMatches = computed<Match[]>(() =>
     filterFinalsMatches(matches.value)
   );
 
-  /** Matches ready for table scheduling (both players present, not finished, not on a table) */
-  const readyQueue = computed<Match[]>(() =>
-    matches.value.filter(
-      (m) =>
-        m.status !== 'COMPLETED' &&
-        m.status !== 'BYE' &&
-        !(m.tableId && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')) &&
-        !!(m.player1.player && m.player2.player)
-    )
-  );
+  const readyQueue = computed<Match[]>(() => filterReadyQueue(matches.value));
+  const inProgressMatches = computed<Match[]>(() => filterInProgressMatches(matches.value));
 
-  /** Matches currently in progress */
-  const inProgressMatches = computed<Match[]>(() =>
-    matches.value.filter((m) => m.status === 'IN_PROGRESS' || m.status === 'ASSIGNED')
-  );
-
-  /** Total count of completed matches (excluding automated BYEs) */
-  const completedMatchesCount = computed<number>(() => matches.value.filter((m) => m.status === 'COMPLETED').length);
-
-  /** Playable matches total (excluding pure BYE matches) */
-  const playableMatchesTotal = computed<number>(() => matches.value.filter((m) => m.status !== 'BYE').length);
-
-  /** Tournament progress percentage (0 - 100%) */
-  const progressPercent = computed<number>(() =>
-    playableMatchesTotal.value === 0
-      ? 0
-      : Math.round((completedMatchesCount.value / playableMatchesTotal.value) * 100)
-  );
+  const progressStats = computed(() => calculateTournamentProgress(matches.value));
+  const completedMatchesCount = computed<number>(() => progressStats.value.completed);
+  const playableMatchesTotal = computed<number>(() => progressStats.value.playable);
+  const progressPercent = computed<number>(() => progressStats.value.percent);
 
   /** Crowned champion player if tournament completed */
   const champion = computed<Player | null>(() =>
@@ -121,12 +101,8 @@ export const useBracketStore = defineStore('bracket', () => {
     return !!token && token === activeTournament.value.creatorToken;
   });
 
-  /**
-   * Whether the current session has permission to record scores and assign tables.
-   */
-  const canEditMatches = computed<boolean>(() => {
-    return isCurrentDeviceCreator.value;
-  });
+  /** Whether the current session has permission to record scores and assign tables */
+  const canEditMatches = computed<boolean>(() => isCurrentDeviceCreator.value);
 
   // ==========================================
   // ACTIONS
@@ -135,8 +111,6 @@ export const useBracketStore = defineStore('bracket', () => {
   /**
    * Loads the existing active tournament, players, and matches from IndexedDB (Dexie).
    * Prevents page refreshes from wiping active tournament progress.
-   *
-   * @returns true if an active tournament was restored from storage, false otherwise.
    */
   async function loadActiveTournament(): Promise<boolean> {
     try {
@@ -144,11 +118,7 @@ export const useBracketStore = defineStore('bracket', () => {
       if (!allTourneys.length) return false;
 
       // Pick the most recent tournament
-      allTourneys.sort(
-        (a, b) =>
-          new Date(b.updatedAt || b.createdAt).getTime() -
-          new Date(a.updatedAt || a.createdAt).getTime()
-      );
+      allTourneys.sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
       const tourney = allTourneys[0];
       const tourneyMatches = await db.matches.where('tournamentId').equals(tourney.id).toArray();
       const allPlayers = await db.players.toArray();
@@ -227,6 +197,40 @@ export const useBracketStore = defineStore('bracket', () => {
    * @param discipline - 8-Ball, 9-Ball, or 10-Ball
    * @param raceTo - Default race (e.g. 3)
    */
+  /**
+   * Helper to construct a standard tournament aggregate model.
+   */
+  function buildTournamentModel(fields: {
+    id: string;
+    name: string;
+    format: BracketFormat;
+    discipline: GameDiscipline;
+    defaultRaceTo: number;
+    handicapType?: 'NONE' | 'FARGO' | 'APA';
+    creatorPin?: string;
+  }): Tournament {
+    const now = new Date().toISOString();
+    return {
+      id: fields.id,
+      name: fields.name,
+      format: fields.format,
+      discipline: fields.discipline,
+      defaultRaceTo: fields.defaultRaceTo,
+      handicapType: fields.handicapType ?? 'NONE',
+      status: 'IN_PROGRESS',
+      createdAt: now,
+      updatedAt: now,
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      creatorToken: `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+      creatorPin: fields.creatorPin || '8888',
+    };
+  }
+
+  /**
+   * Initializes or resets a demo tournament with realistic pool hall data.
+   */
   async function initDemoTournament(
     format: BracketFormat = 'DOUBLE_ELIMINATION',
     count: number = 8,
@@ -234,25 +238,14 @@ export const useBracketStore = defineStore('bracket', () => {
     raceTo: number = 3
   ): Promise<void> {
     const selectedPlayers = DEFAULT_DEMO_PLAYERS.slice(0, count);
-    const tourneyId = `tourney-${Date.now()}`;
-    const creatorToken = `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-    const newTournament: Tournament = {
-      id: tourneyId,
+    const newTournament = buildTournamentModel({
+      id: `tourney-${Date.now()}`,
       name: count === 30 ? `TableRun ${discipline} 30-Player Open` : `TableRun ${discipline} Championship`,
       format,
       discipline,
       defaultRaceTo: raceTo,
-      handicapType: 'NONE',
-      status: 'IN_PROGRESS',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      championId: null,
-      runnerUpId: null,
-      thirdPlaceId: null,
-      creatorToken,
       creatorPin: '8888',
-    };
+    });
 
     const bracketResult = generateTournamentBracket(newTournament, selectedPlayers);
     await commitTournamentState(
@@ -279,25 +272,15 @@ export const useBracketStore = defineStore('bracket', () => {
       throw new Error('At least 2 players are required to generate a tournament bracket.');
     }
 
-    const tourneyId = `tourney-${Date.now()}`;
-    const creatorToken = `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-    const newTournament: Tournament = {
-      id: tourneyId,
+    const newTournament = buildTournamentModel({
+      id: `tourney-${Date.now()}`,
       name: params.name || `TableRun ${params.discipline} Tournament`,
       format: params.format,
       discipline: params.discipline,
       defaultRaceTo: params.defaultRaceTo,
-      handicapType: params.handicapType ?? 'NONE',
-      status: 'IN_PROGRESS',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      championId: null,
-      runnerUpId: null,
-      thirdPlaceId: null,
-      creatorToken,
-      creatorPin: params.creatorPin || '8888',
-    };
+      handicapType: params.handicapType,
+      creatorPin: params.creatorPin || generateCreatorPin(),
+    });
 
     const bracketResult = generateTournamentBracket(newTournament, params.customPlayers);
     await commitTournamentState(
@@ -364,22 +347,40 @@ export const useBracketStore = defineStore('bracket', () => {
 
   /**
    * Claims creator privileges on this device using the tournament's 4-digit Creator PIN.
-   *
-   * @param pin - 4-digit creator PIN (default: '8888')
-   * @returns true if verified and stored, false otherwise
+   * If credentials were stripped for viewers, asks the backend to verify the PIN with rate limiting.
    */
-  function claimCreatorWithPin(pin: string): boolean {
-    if (!activeTournament.value) return false;
-    const targetPin = activeTournament.value.creatorPin || '8888';
-    if (pin.trim() === targetPin && activeTournament.value.creatorToken) {
-      deviceCreatorToken.value = activeTournament.value.creatorToken;
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(`tablerun_creator_${activeTournament.value.id}`, activeTournament.value.creatorToken);
+  async function claimCreatorWithPin(
+    pin: string
+  ): Promise<{ ok: boolean; reason?: string; retryAfterSec?: number }> {
+    if (!activeTournament.value) return { ok: false, reason: 'NOT_FOUND' };
+    const trimmed = pin.trim();
+
+    // 1. Direct local verification (creator device or demo)
+    if (activeTournament.value.creatorPin && activeTournament.value.creatorToken) {
+      if (trimmed === activeTournament.value.creatorPin) {
+        deviceCreatorToken.value = activeTournament.value.creatorToken;
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(`tablerun_creator_${activeTournament.value.id}`, activeTournament.value.creatorToken);
+        }
+        notificationMessage.value = 'Creator permissions verified on this device.';
+        return { ok: true };
+      }
+      return { ok: false, reason: 'INCORRECT_PIN' };
+    }
+
+    // 2. Server-side claim with rate limiting / lockout (when token was stripped for viewers)
+    const remote = await claimChannelWithPin(trimmed);
+    if (remote.ok) {
+      deviceCreatorToken.value = remote.creatorToken;
+      const tid = activeTournament.value.id || remote.tournamentId;
+      if (typeof localStorage !== 'undefined' && tid) {
+        localStorage.setItem(`tablerun_creator_${tid}`, remote.creatorToken);
       }
       notificationMessage.value = 'Creator permissions verified on this device.';
-      return true;
+      return { ok: true };
     }
-    return false;
+
+    return { ok: false, reason: remote.reason, retryAfterSec: remote.retryAfterSec };
   }
 
   /**

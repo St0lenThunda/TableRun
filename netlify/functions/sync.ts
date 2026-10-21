@@ -1,57 +1,89 @@
 /**
  * @file sync.ts
- * @description Netlify Serverless Function for real-time TableRun tournament synchronization.
- * Handles state snapshot queries, delta polling, and director state updates.
- * Backed by Netlify Blobs for persistent, cross-instance state storage.
+ * @description Netlify Function adapter for TableRun sync.
+ *
+ * This file is intentionally thin: it only translates Netlify's Request/Response
+ * into the platform-agnostic calls in `server/syncCore.ts`. All security rules
+ * (channel isolation, write auth, PIN claim lockout) live in the core so local
+ * development and production behave identically.
+ *
+ * Endpoints:
+ * - GET  /api/sync/state?channel=<id>&since=<iso>   public delta poll
+ * - POST /api/sync/publish   (Authorization: Bearer <channelSecret>)
+ * - POST /api/sync/claim     { channel, pin }
+ * - GET  /api/sync/stream    501 — SSE is not viable on short-lived functions
  */
 
 import type { Config, Context } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
-
-/** In-memory fallback if Netlify Blobs credentials are not configured in local/test environment */
-let memoryFallback: unknown = null;
+import {
+  createMemoryStorage,
+  handleClaim,
+  handleGetState,
+  handlePublish,
+  parseBearer,
+  type CoreResponse,
+  type SyncStorage,
+} from '../../server/syncCore.ts';
 
 /**
- * Retrieves the latest tournament snapshot from Netlify Blobs or memory fallback.
+ * Fallback used when Netlify Blobs is unavailable (e.g. `netlify dev` without a linked site).
+ * Lives at module scope so it survives warm invocations of the same function instance.
  */
-async function getLatestSnapshot(): Promise<unknown> {
-  try {
-    const store = getStore({ name: 'tablerun_sync', consistency: 'strong' });
-    const data = await store.get('latest_snapshot', { type: 'json' });
-    return data ?? memoryFallback;
-  } catch {
-    return memoryFallback;
-  }
+const memoryStorage = createMemoryStorage();
+
+/**
+ * Wraps Netlify Blobs in the {@link SyncStorage} contract, falling back to memory on error.
+ * `consistency: 'strong'` guarantees a read right after a write sees the new value,
+ * which matters for the PIN lockout counter.
+ */
+function createBlobStorage(): SyncStorage {
+  const store = () => getStore({ name: 'tablerun_sync', consistency: 'strong' });
+  return {
+    async get(key) {
+      try {
+        return (await store().get(key, { type: 'json' })) ?? null;
+      } catch {
+        return memoryStorage.get(key);
+      }
+    },
+    async set(key, value) {
+      await memoryStorage.set(key, value);
+      try {
+        await store().setJSON(key, value);
+      } catch {
+        // Memory copy already written
+      }
+    },
+    async delete(key) {
+      await memoryStorage.delete(key);
+      try {
+        await store().delete(key);
+      } catch {
+        // Ignore
+      }
+    },
+  };
 }
 
 /**
- * Persists the latest tournament snapshot to Netlify Blobs and memory fallback.
- */
-async function saveLatestSnapshot(payload: unknown): Promise<void> {
-  memoryFallback = payload;
-  try {
-    const store = getStore({ name: 'tablerun_sync', consistency: 'strong' });
-    if (payload === null) {
-      await store.delete('latest_snapshot');
-    } else {
-      await store.setJSON('latest_snapshot', payload);
-    }
-  } catch {
-    // Memory fallback preserved
-  }
-}
-
-/**
- * Standard CORS headers allowing director and mobile viewer cross-origin requests.
+ * CORS: reads are public, but we only allow same-origin writes in practice because the
+ * Authorization header requires a secret that only the director's device holds.
  */
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Cache-Control': 'no-store',
 };
 
+/** Converts a core response into a Netlify `Response`. */
+function toResponse(result: CoreResponse): Response {
+  return Response.json(result.body, { status: result.status, headers: CORS_HEADERS });
+}
+
 /**
- * Main Netlify Function handler for TableRun sync endpoints.
+ * Main Netlify Function handler.
  */
 export default async function handler(req: Request, _context: Context): Promise<Response> {
   if (req.method === 'OPTIONS') {
@@ -59,66 +91,40 @@ export default async function handler(req: Request, _context: Context): Promise<
   }
 
   const url = new URL(req.url);
-  const pathname = url.pathname;
+  const storage = createBlobStorage();
 
-  // 1. GET /api/sync/state — Fetch latest state or poll with ?since=<timestamp>
-  if (pathname.endsWith('/state')) {
-    const since = url.searchParams.get('since');
-    const snapshot = (await getLatestSnapshot()) as { timestamp?: string } | null;
-
-    if (!snapshot) {
-      return Response.json(
-        { ok: true, modified: false, snapshot: null },
-        { headers: CORS_HEADERS }
-      );
-    }
-
-    // Delta check: if client already has this version or newer, return 304-style modified: false
-    if (since && snapshot.timestamp && snapshot.timestamp <= since) {
-      return Response.json(
-        { ok: true, modified: false },
-        { headers: CORS_HEADERS }
-      );
-    }
-
-    return Response.json(
-      { ok: true, modified: true, snapshot },
-      { headers: CORS_HEADERS }
+  if (url.pathname.endsWith('/state') && req.method === 'GET') {
+    return toResponse(
+      await handleGetState(storage, {
+        channel: url.searchParams.get('channel'),
+        since: url.searchParams.get('since'),
+      })
     );
   }
 
-  // 2. POST /api/sync/publish — Director publishes state updates or resets
-  if (pathname.endsWith('/publish') && req.method === 'POST') {
-    try {
-      const payload = await req.json();
-      if (payload.type === 'RESET_TOURNAMENT') {
-        await saveLatestSnapshot(payload);
-      } else if (payload.type === 'STATE_UPDATE') {
-        await saveLatestSnapshot(payload);
-      }
-      return Response.json({ ok: true }, { headers: CORS_HEADERS });
-    } catch {
-      return Response.json(
-        { error: 'Invalid JSON payload' },
-        { status: 400, headers: CORS_HEADERS }
-      );
-    }
+  if (url.pathname.endsWith('/publish') && req.method === 'POST') {
+    return toResponse(
+      await handlePublish(storage, {
+        bearer: parseBearer(req.headers.get('authorization')),
+        rawBody: await req.text(),
+      })
+    );
   }
 
-  // 3. Fallback for /api/sync/stream on serverless
-  if (pathname.endsWith('/stream')) {
+  if (url.pathname.endsWith('/claim') && req.method === 'POST') {
+    return toResponse(await handleClaim(storage, { rawBody: await req.text() }));
+  }
+
+  if (url.pathname.endsWith('/stream')) {
     return Response.json(
       { error: 'SSE streaming is not supported on serverless functions. Use /api/sync/state delta polling.' },
       { status: 501, headers: CORS_HEADERS }
     );
   }
 
-  return Response.json(
-    { error: 'Sync endpoint not found' },
-    { status: 404, headers: CORS_HEADERS }
-  );
+  return Response.json({ error: 'Sync endpoint not found' }, { status: 404, headers: CORS_HEADERS });
 }
 
 export const config: Config = {
-  path: ['/api/sync/state', '/api/sync/publish', '/api/sync/stream'],
+  path: ['/api/sync/state', '/api/sync/publish', '/api/sync/claim', '/api/sync/stream'],
 };

@@ -20,6 +20,7 @@ import { useQrStore } from '../../stores/qrStore'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { logger } from '../../utils/logger'
+import { buildChannelShareUrl } from '../../services/syncChannel'
 import QrCodeFrame from './QrCodeFrame.vue'
 
 const qrStore = useQrStore()
@@ -35,18 +36,17 @@ const isEditingHost = ref<boolean>(false)
  * Computes the full URL encoded into the QR code for player phones.
  */
 const targetUrl = computed(() => {
-  if (typeof window === 'undefined') return 'http://localhost:5173/#player'
+  if (typeof window === 'undefined') return 'http://localhost:5173/?channel=demo#player'
 
   const protocol = window.location.protocol
   const port = window.location.port ? `:${window.location.port}` : ''
   const pathname = window.location.pathname
 
-  if (overrideHost.value.trim()) {
-    const host = overrideHost.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
-    return `${protocol}//${host}${port}${pathname}#player`
-  }
+  const base = overrideHost.value.trim()
+    ? `${protocol}//${overrideHost.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '')}${port}${pathname}`
+    : `${window.location.origin}${pathname}`
 
-  return `${window.location.origin}${pathname}#player`
+  return buildChannelShareUrl(base, 'player')
 })
 
 const isLocalhost = computed(() => {

@@ -91,8 +91,8 @@ describe('Bracket Store — Creator Security & Permissions', () => {
     store.deviceCreatorToken = null;
     expect(store.isCurrentDeviceCreator).toBe(false);
 
-    const claimSuccess = store.claimCreatorWithPin('1234');
-    expect(claimSuccess).toBe(false);
+    const claimResult = await store.claimCreatorWithPin('1234');
+    expect(claimResult.ok).toBe(false);
     expect(store.isCurrentDeviceCreator).toBe(false);
   });
 
@@ -107,8 +107,8 @@ describe('Bracket Store — Creator Security & Permissions', () => {
     expect(store.isCurrentDeviceCreator).toBe(false);
 
     // Claim with correct default PIN '8888'
-    const claimSuccess = store.claimCreatorWithPin('8888');
-    expect(claimSuccess).toBe(true);
+    const claimResult = await store.claimCreatorWithPin('8888');
+    expect(claimResult.ok).toBe(true);
     expect(store.isCurrentDeviceCreator).toBe(true);
     expect(store.canEditMatches).toBe(true);
     expect(localStorage.getItem(`tablerun_creator_${tourneyId}`)).toBe(store.activeTournament?.creatorToken);

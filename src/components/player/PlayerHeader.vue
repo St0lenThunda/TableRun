@@ -22,17 +22,20 @@ function returnToDirector(): void {
   displayStore.togglePlayerMode(false)
 }
 
-function handleUnlockDirector(): void {
+async function handleUnlockDirector(): Promise<void> {
   pinError.value = null
   if (!pinInput.value.trim()) {
     pinError.value = 'Please enter Creator PIN'
     return
   }
-  const success = bracketStore.claimCreatorWithPin(pinInput.value)
-  if (success) {
+  const result = await bracketStore.claimCreatorWithPin(pinInput.value)
+  if (result.ok) {
     showPinModal.value = false
     pinInput.value = ''
     displayStore.togglePlayerMode(false)
+  } else if (result.reason === 'LOCKED') {
+    const mins = Math.max(1, Math.ceil((result.retryAfterSec || 60) / 60))
+    pinError.value = `Too many failed attempts. Locked out for ${mins} min.`
   } else {
     pinError.value = 'Incorrect PIN. Director access is restricted to the tournament creator.'
   }
@@ -114,7 +117,7 @@ function handleUnlockDirector(): void {
                 v-model="pinInput"
                 type="password"
                 maxlength="8"
-                placeholder="Creator PIN (default: 8888)"
+                placeholder="Enter 4-digit Creator PIN"
                 class="pin-modal-input"
                 @keyup.enter="handleUnlockDirector"
               />
