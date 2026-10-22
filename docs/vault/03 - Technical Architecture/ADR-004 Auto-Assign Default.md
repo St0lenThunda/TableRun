@@ -18,3 +18,6 @@ Auto-assign is ON by default. Ready matches are placed on open tables (a) when a
 ## Alternatives Considered
 - Opt-in toggle (rejected: most venues want it on).
 - Assign continuously on any queue change (rejected: would fight manual unassign).
+
+## Related Documentation
+- [[Smart Table Allocation]] — In-depth architectural breakdown, sequence diagrams, and reactive mutex mechanics.

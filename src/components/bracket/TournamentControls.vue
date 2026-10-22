@@ -12,9 +12,9 @@ import { useTableStore } from '../../stores/tableStore';
 import { useShotClockStore } from '../../stores/shotClockStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useQrStore } from '../../stores/qrStore';
+import { useSetupStore } from '../../stores/setupStore';
 import type { BracketFormat, GameDiscipline } from '../../types/bracket';
 import ResetTournamentModal from './ResetTournamentModal.vue';
-import TournamentSetupModal from '../setup/TournamentSetupModal.vue';
 import DirectorOverflowMenu from './DirectorOverflowMenu.vue';
 import {
   Trophy,
@@ -37,9 +37,9 @@ const shotClockStore = useShotClockStore();
 const displayStore = useDisplayStore();
 const qrStore = useQrStore();
 const helpStore = useHelpStore();
+const setupStore = useSetupStore();
 
 const isResetModalOpen = ref(false);
-const isSetupModalOpen = ref(false);
 
 /** Can only shuffle draw if tournament has not completed any matches */
 const canShuffle = computed(() => {
@@ -59,7 +59,13 @@ async function handleAutoAssign() {
   <header class="unified-header">
     <!-- Left: Brand & Tournament Info -->
     <div class="header-left">
-      <div class="brand-group">
+      <div
+        class="brand-group"
+        role="button"
+        tabindex="0"
+        title="View TableRun App Info & Landing Page"
+        @click="displayStore.toggleLandingMode(true)"
+      >
         <div class="ball-icon"><span>8</span></div>
         <span class="brand-name">TableRun</span>
       </div>
@@ -239,7 +245,7 @@ async function handleAutoAssign() {
         type="button"
         class="btn-new"
         title="Create New Tournament / Custom Roster"
-        @click="isSetupModalOpen = true"
+        @click="setupStore.openModal()"
       >
         <Plus :size="14" />
         <span>New</span>
@@ -262,11 +268,6 @@ async function handleAutoAssign() {
     <ResetTournamentModal
       :is-open="isResetModalOpen"
       @close="isResetModalOpen = false"
-    />
-
-    <TournamentSetupModal
-      :is-open="isSetupModalOpen"
-      @close="isSetupModalOpen = false"
     />
   </header>
 </template>

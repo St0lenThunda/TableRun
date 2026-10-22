@@ -11,6 +11,7 @@ import { onMounted } from 'vue'
 import { useBracketStore } from './stores/bracketStore'
 import { useTableStore } from './stores/tableStore'
 import { useDisplayStore } from './stores/displayStore'
+import { useSetupStore } from './stores/setupStore'
 import { initSyncService, fetchRemoteTournamentState } from './services/syncService'
 import TournamentControls from './components/bracket/TournamentControls.vue'
 import TableAssignmentDock from './components/bracket/TableAssignmentDock.vue'
@@ -18,6 +19,8 @@ import BracketTree from './components/bracket/BracketTree.vue'
 import ShotClockModal from './components/bracket/ShotClockModal.vue'
 import BarTvDisplay from './components/display/BarTvDisplay.vue'
 import PlayerPortalView from './components/player/PlayerPortalView.vue'
+import LandingPageView from './components/landing/LandingPageView.vue'
+import TournamentSetupModal from './components/setup/TournamentSetupModal.vue'
 import QrShareModal from './components/common/QrShareModal.vue'
 import PwaStatusBanner from './components/common/PwaStatusBanner.vue'
 import HelpSupportModal from './components/common/HelpSupportModal.vue'
@@ -25,6 +28,7 @@ import HelpSupportModal from './components/common/HelpSupportModal.vue'
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 const displayStore = useDisplayStore()
+const setupStore = useSetupStore()
 
 onMounted(async () => {
   displayStore.initDisplayRoute()
@@ -36,11 +40,8 @@ onMounted(async () => {
 
   // 2. If not stored locally, attempt to fetch active tournament from network host (for mobile phone viewers)
   if (!restoredFromDb && !bracketStore.activeTournament) {
-    const fetchedFromNetwork = await fetchRemoteTournamentState()
-    if (!fetchedFromNetwork && !bracketStore.activeTournament) {
-      // 3. Fallback to demo tournament only if no tournament exists anywhere
-      await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 8, '8-BALL', 3)
-    }
+    await fetchRemoteTournamentState()
+    // If no tournament exists anywhere, the app cleanly shows the Landing Page with CTAs
   }
 })
 </script>
@@ -53,7 +54,10 @@ onMounted(async () => {
     <!-- 2. Mobile Player Phone Portal View (#player) -->
     <PlayerPortalView v-else-if="displayStore.isPlayerMode" />
 
-    <!-- 3. Director Bracket Operations View -->
+    <!-- 3. Landing & App Info Page (#landing or when no tournament exists) -->
+    <LandingPageView v-else-if="displayStore.isLandingMode || !bracketStore.activeTournament" />
+
+    <!-- 4. Director Bracket Operations View -->
     <template v-else>
       <!-- Unified Master Director Header (52px) -->
       <TournamentControls />
@@ -68,6 +72,10 @@ onMounted(async () => {
     </template>
 
     <!-- Global Modals & Overlays -->
+    <TournamentSetupModal
+      :is-open="setupStore.isOpen"
+      @close="setupStore.closeModal"
+    />
     <ShotClockModal />
     <QrShareModal />
     <PwaStatusBanner />

@@ -14,6 +14,7 @@
 import { ref } from 'vue';
 import { useBracketStore, DEFAULT_DEMO_PLAYERS } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
+import { useDisplayStore } from '../../stores/displayStore';
 import type { Player, BracketFormat, GameDiscipline } from '../../types/bracket';
 import TournamentRulesTab from './TournamentRulesTab.vue';
 import PlayerRosterTab from './PlayerRosterTab.vue';
@@ -37,6 +38,7 @@ const emit = defineEmits<{
 
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
+const displayStore = useDisplayStore();
 
 const activeTab = ref<'TOURNAMENT' | 'PLAYERS' | 'TABLES'>('TOURNAMENT');
 
@@ -66,6 +68,7 @@ async function handleLaunchTournament() {
       customPlayers: [...playerList.value],
     });
     errorMessage.value = null;
+    displayStore.toggleLandingMode(false);
     emit('close');
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'Failed to launch tournament.';

@@ -10,6 +10,7 @@ import { ref } from 'vue'
 export const useDisplayStore = defineStore('display', () => {
   const isTvMode = ref<boolean>(false)
   const isPlayerMode = ref<boolean>(false)
+  const isLandingMode = ref<boolean>(false)
   const isFullscreen = ref<boolean>(false)
 
   /**
@@ -24,6 +25,7 @@ export const useDisplayStore = defineStore('display', () => {
 
     if (isTvMode.value) {
       isPlayerMode.value = false
+      isLandingMode.value = false
     }
 
     // Sync URL hash for kiosk auto-launching (e.g., http://localhost:5173/#display)
@@ -48,6 +50,7 @@ export const useDisplayStore = defineStore('display', () => {
 
     if (isPlayerMode.value) {
       isTvMode.value = false
+      isLandingMode.value = false
     }
 
     // Sync URL hash for mobile player scanning (e.g., http://localhost:5173/#player)
@@ -56,6 +59,41 @@ export const useDisplayStore = defineStore('display', () => {
         window.location.hash = 'player'
       } else if (window.location.hash === '#player') {
         history.replaceState(null, '', window.location.pathname + window.location.search)
+      }
+    }
+  }
+
+  /**
+   * Toggles the application into or out of the Landing & App Info view (root `/`).
+   * When exiting landing mode (false), routes to the live director bracket (`#bracket`).
+   * When entering landing mode (true), routes back to the root (`/`).
+   */
+  function toggleLandingMode(forcedState?: boolean): void {
+    if (typeof forcedState === 'boolean') {
+      isLandingMode.value = forcedState
+    } else {
+      isLandingMode.value = !isLandingMode.value
+    }
+
+    if (isLandingMode.value) {
+      isTvMode.value = false
+      isPlayerMode.value = false
+    }
+
+    // Sync URL: root `/` for landing page, `#bracket` for live tournament operations
+    if (typeof window !== 'undefined') {
+      if (isLandingMode.value) {
+        // Clear hash to return to root URL (http://localhost:5173/)
+        if (window.location.hash) {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+          } else {
+            window.location.hash = ''
+          }
+        }
+      } else {
+        // Navigating into live bracket operations
+        window.location.hash = 'bracket'
       }
     }
   }
@@ -85,39 +123,56 @@ export const useDisplayStore = defineStore('display', () => {
 
   /**
    * Initializes URL hash detection on load.
+   * - Root URL ('') or '#landing' / '#about' defaults to the Landing Page.
+   * - '#bracket' opens the Director Live Bracket view.
+   * - '#display' opens Bar TV Signage Kiosk.
+   * - '#player' opens Mobile Player Portal.
    */
   function initDisplayRoute(): void {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash
       isTvMode.value = hash === '#display'
-      if (hash === '#player') {
-        isPlayerMode.value = true
-      } else if (!hash && window.innerWidth < 768) {
-        // Automatically default mobile viewer devices to the read-only Player Portal
-        isPlayerMode.value = true
-        window.location.hash = 'player'
+      isPlayerMode.value = hash === '#player'
+
+      // Root URL ('') or '#landing' / '#about' defaults to Landing Page!
+      if (hash === '#bracket') {
+        isLandingMode.value = false
+      } else if (hash === '#display' || hash === '#player') {
+        isLandingMode.value = false
       } else {
-        isPlayerMode.value = false
+        isLandingMode.value = true
       }
 
       window.addEventListener('hashchange', () => {
         const currentHash = window.location.hash
         isTvMode.value = currentHash === '#display'
         isPlayerMode.value = currentHash === '#player'
+
+        if (currentHash === '#bracket') {
+          isLandingMode.value = false
+        } else if (currentHash === '#display' || currentHash === '#player') {
+          isLandingMode.value = false
+        } else {
+          isLandingMode.value = true
+        }
       })
 
-      document.addEventListener('fullscreenchange', () => {
-        isFullscreen.value = !!document.fullscreenElement
-      })
+      if (typeof document !== 'undefined') {
+        document.addEventListener('fullscreenchange', () => {
+          isFullscreen.value = !!document.fullscreenElement
+        })
+      }
     }
   }
 
   return {
     isTvMode,
     isPlayerMode,
+    isLandingMode,
     isFullscreen,
     toggleTvMode,
     togglePlayerMode,
+    toggleLandingMode,
     toggleFullscreen,
     initDisplayRoute,
   }

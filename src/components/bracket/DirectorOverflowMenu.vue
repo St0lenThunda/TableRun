@@ -28,6 +28,7 @@ import {
   HelpCircle,
   Users,
   Zap,
+  Sparkles,
 } from 'lucide-vue-next'
 import { useHelpStore } from '../../stores/helpStore'
 
@@ -79,6 +80,11 @@ function toggleSimulatedNetwork() {
 
 function openHelpModal() {
   helpStore.openModal()
+  isOpen.value = false
+}
+
+function openLandingPage() {
+  displayStore.toggleLandingMode(true)
   isOpen.value = false
 }
 </script>
@@ -206,6 +212,17 @@ function openHelpModal() {
       >
         <HelpCircle :size="13" class="text-cyan" />
         <span>Help & Support...</span>
+      </button>
+
+      <!-- App Info & Overview (Landing Page) -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="View TableRun App Info, Guides & Features"
+        @click="openLandingPage"
+      >
+        <Sparkles :size="13" class="text-cyan" />
+        <span>App Info & Overview</span>
       </button>
 
       <div class="dropdown-divider"></div>
