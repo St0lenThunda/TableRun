@@ -56,6 +56,9 @@
 - **QR Code Placard Generator**: Built-in modal generates high-contrast QR codes and downloadable high-resolution graphics for barstools and tables.
 - **No-App Experience**: Runs entirely in the mobile web browser. Zero app store downloads, zero account registration.
 - **Find Your Match Search**: Instant auto-filtering player directory showing active match status, assigned table, and current score.
+- **Persistent Repeating Haptic Table Alert (Digital Pager)**: In loud, high-decibel pool halls, standard notifications are missed. TableRun commands the phone's native vibration motor (via Web Vibration API on Android and hybrid sub-bass impulse on iOS Safari) to buzz continuously every 2.2 seconds when a match is called to an active table.
+- **Mandatory Confirmation Lifecycle**: The repeating vibration alert **only stops when explicitly confirmed** by the player tapping `[ I'M ON MY WAY (CONFIRM) ]` in the high-priority glowing modal (`TableCallAlertModal.vue`). Confirmation issues `navigator.vibrate(0)` to cancel hardware motor queues and delivers a crisp tactile acknowledgment.
+- **Safety Ceiling (60s)**: Built-in 60-second automatic safety ceiling (`ALERT_TIMEOUT_MS = 60000`) prevents battery depletion if a player leaves their phone unattended.
 - **Spectator Security**: Strict read-only viewer mode (`bracketStore.canEditMatches === false`). Spectators cannot edit scores, drag tables, or reset tournaments.
 
 ### Shot Clock & Referee Engine (`#clock`)
@@ -78,7 +81,43 @@
 
 ---
 
-## 6. Technical Architecture & System Requirements
+## 6. Tournament Financial & Payout Ledger
+
+### Cash Purse & Deductions Accounting
+- **Gross Entry Calculation**: Computes registered competitor pot ($N \times \text{Entry Fee}$).
+- **Added Money Support**: Real-time integration of venue or sponsor cash infusions.
+- **Green Fee Deductions**: Automatically calculates venue table rental deductions per player.
+- **Director Admin Fees**: Configurable administrative percentage deduction from gross pot.
+
+### Cash Denomination Rounding & Breakage
+- **Bill Denominations**: Cash-friendly rounding to $1, $5, or $10 bills to match physical bills on hand.
+- **Breakage Balancing**: Remainder delta between sum of rounded tiers and net purse is mathematically absorbed by 1st place, guaranteeing 100% purse balance down to the dollar.
+- **Automated Payout Depth**: Auto-selects Top 2, Top 4, Top 8, or Top 16 curves based on field size.
+- **DAG Placement Extraction**: Directly identifies 1st, 2nd, 3rd, 4th, and 5th/6th place finishers as matches complete in the bracket tree.
+- **Cash Disbursement Tracking**: Tactile `Mark Paid` checkmarks allow tournament directors to log physical envelopes handed out during awards.
+
+### Late-Night Prize Split Calculator (Chops)
+- **Equal Split (50/50 or N-Way)**: Even distribution of remaining cash pot across all surviving finalists with remainder balanced to top seed.
+- **Position-Weighted Split (Double Elimination)**: Grants an equity premium ($\approx 62\% / 38\%$) to the undefeated Hot Seat champion, reflecting the challenger's necessity to win two consecutive sets.
+
+---
+
+## 7. Calcutta Auction Ledger (`#calcutta`)
+
+### Live Auctioneer Block
+- **Lot Information**: Displays competitor name, seed number, and FargoRate / skill rating.
+- **Tactile Increment Controls**: One-tap bid adjustments (`+$5`, `+$10`, `+$25`, `+$50`, `+$100`) and custom bid inputs.
+- **Bidder Attribution**: Tracks buyer name or paddle number for every winning bid.
+- **Rapid Navigation**: Single-key lot progression (`SOLD!` and `PASS`).
+
+### Standard Pool Hall 50% Buy-Back Rule
+- **Player Buy-Back Right**: Built-in toggle to record when a player exercises their traditional right to purchase back 50% equity of their lot from the winning bidder.
+- **Automated Payout Split**: Directly divides final Calcutta prize payouts between the winning bidder and the competitor.
+- **Venue / Charity Cut**: Configurable percentage deduction (0% – 20%) retained by house before net distribution.
+
+---
+
+## 8. Technical Architecture & System Requirements
 
 - **Client Framework**: Vue 3 (`<script setup lang="ts">`) + Vite.
 - **State Architecture**: Pinia modular stores adhering to strict Single Source of Truth (SSOT).
@@ -87,3 +126,4 @@
 - **Design System**: High-contrast Dark Glassmorphism, Vanilla CSS tokens, Lucide vector icons.
 - **File Modularity**: 100% compliance with Anti-God Component standards (all files strictly `< 500 lines`).
 - **Browser Compatibility**: Chrome, Safari, Edge, Firefox (Desktop & Mobile iOS/Android).
+

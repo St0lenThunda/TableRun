@@ -14,6 +14,7 @@
  */
 
 import type { Tournament } from '../types/bracket';
+import { generateRandomChannelSlug } from '../utils/channelSlug';
 
 /** localStorage key holding this device's own channel ID. */
 const OWN_CHANNEL_KEY = 'tablerun_channel_id';
@@ -23,10 +24,9 @@ const SECRET_KEY_PREFIX = 'tablerun_channel_secret_';
 export const CHANNEL_QUERY_PARAM = 'channel';
 
 /**
- * 16 random bytes = 128 bits for the public ID (unguessable, still short enough for a QR).
+ * 16 random bytes = 128 bits for fallback/secrets.
  * 32 random bytes = 256 bits for the secret (industry standard for bearer tokens).
  */
-const CHANNEL_ID_BYTES = 16;
 const CHANNEL_SECRET_BYTES = 32;
 
 /** Must match `CHANNEL_ID_PATTERN` in `server/syncCore.ts`. */
@@ -65,14 +65,36 @@ function storage(): Storage | null {
 
 /**
  * Returns this device's own channel ID, creating and persisting one on first use.
+ * Generates a random, memorable cue-sports slug (e.g. 'chalk-break-run-42')
+ * that is easy to type on TV on-screen keyboards and remember across a bar room.
  */
 export function getOwnChannelId(): string {
   const ls = storage();
   const existing = ls?.getItem(OWN_CHANNEL_KEY);
   if (existing && CHANNEL_ID_PATTERN.test(existing)) return existing;
-  const fresh = randomUrlSafe(CHANNEL_ID_BYTES);
+  const fresh = generateRandomChannelSlug();
   ls?.setItem(OWN_CHANNEL_KEY, fresh);
   return fresh;
+}
+
+/**
+ * Regenerates this device's own channel ID with a new random cue-sports slug.
+ */
+export function regenerateOwnChannelId(): string {
+  const fresh = generateRandomChannelSlug();
+  storage()?.setItem(OWN_CHANNEL_KEY, fresh);
+  return fresh;
+}
+
+/**
+ * Sets a specific channel ID on this device (used during TV pairing or vanity setup).
+ *
+ * @param channelId - Target channel ID matching CHANNEL_ID_PATTERN
+ */
+export function setOwnChannelId(channelId: string): boolean {
+  if (!CHANNEL_ID_PATTERN.test(channelId)) return false;
+  storage()?.setItem(OWN_CHANNEL_KEY, channelId);
+  return true;
 }
 
 /**

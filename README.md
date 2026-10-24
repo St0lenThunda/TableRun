@@ -66,12 +66,14 @@ npm run build
 
 ## 🎯 Roadmap & Key Features
 
-- [ ] **Decoupled Tournament Engine**: Pure TypeScript match nodes and elimination math.
-- [ ] **Table Allocation Scheduler**: Queue matches to physical tables based on match status and race length.
-- [ ] **Bar TV / Display Mode**: Full-screen 1080p/4K signage view with live match ticker and sponsor carousel.
-- [ ] **Billiards Handicap Matrix**: FargoRate & APA skill-tier conversions with automated race calculators.
-- [ ] **Calcutta Auction Tracker**: Live auction bidding entry, house rake deductions, and payout calculations.
-- [ ] **Export Engine**: 1-click printable PDF score sheets and standalone JSON backups.
+- [x] **Decoupled Tournament Engine**: Pure TypeScript match nodes and immutable DAG elimination math.
+- [x] **Table Allocation Scheduler**: Queue matches to physical tables based on match status and table availability.
+- [x] **Bar TV / Display Mode**: Full-screen 1080p/4K signage view with live match ticker and on-deck queues.
+- [x] **Billiards Handicap Matrix**: FargoRate & APA skill-tier conversions with flat race options.
+- [x] **Tournament Financial & Payout Ledger**: Gross/Net prize purse, green fee deductions, bill rounding ($1, $5, $10), and late-night chop agreements.
+- [x] **Calcutta Auction Tracker**: Live auctioneer bidding block, 50% player buy-back equity rule, and bracket placement payouts.
+- [x] **Continuous Ambient Pocket Haptics**: Persistent repeating vibration alarm (2.2s loop) with mandatory player confirmation modal (`[ I'M ON MY WAY (CONFIRM) ]`) and 60s safety ceiling.
+- [ ] **Export Engine**: 1-click printable PDF score sheets and bracket backups.
 
 ## 🚀 Deploying to Netlify
 

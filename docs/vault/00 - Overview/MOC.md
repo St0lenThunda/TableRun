@@ -6,9 +6,23 @@
 - [[Smart Table Allocation]] — Event-driven table liberation, readyQueue batch pairing, and re-entrant auto-scheduling
 - [[Real-Time Cross-Device Synchronization]] — 3-tier hybrid topology (BroadcastChannel, SSE, Netlify serverless delta polling), zero-trust security, and offline Dexie persistence
 - [[Feature Set & Specifications]] — Technical capabilities, domain rules, and architecture specs
+- [[Tournament Financials, Payouts & Calcutta Auctions]] — Prize purse distribution curves, cash bill rounding, Calcutta 50% buy-backs, and late-night chop agreements
 - [[Handicap & Table Rules]] — Billiards handicap conversions and table queues
+- [[ADR-005 All-Cash League Dues & Mobile Captain Attestation]] — All-cash league fee ledger, 1-handed thumb scoring drawer, dual signatures, and per-round handicap rules
+- [[ADR-006 Random Cue-Sports Channel Slugs & 6-Digit TV Pairing]] — Human-readable channel slugs, 10-minute ephemeral TV pairing codes, and Anti-God modularization
 - [[Venue Hardware & Software Setup]] — Director console, Bar TV HDMI/wireless topologies, and sub-5-minute venue onboarding
+- [[Onn Google TV Hardware Setup & Display Kiosk Guide]] — Turnkey setup guide for Walmart onn. streaming stick, TV Bro browser, and hands-off bar scoreboard kiosk
 - [[Abbreviations & Nomenclature]] — Match codes, bracket notation, and pool hall terminology
 - [[Sales Presentation & Feature Guide]] — Full pitch deck, operational ROI, competitive comparison, and feature guide
+- [[Incumbent Tournament Director Outreach & Partnership Playbook]] — Scripts, psychology, objection handling, and revenue share models for existing TDs
+- [[Venue & Director Discovery Questionnaire]] — Pre-flight operational questions, table economics, bar revenue, and AV cabling checks
+- [[Local Bar Conversion Playbook (Challonge & Paper League Transition)]] — Strategy for replacing Challonge tournaments and paper league scorecards in a 3-night-a-week bar
+- [[Champ's 8-Ball League Monetization & Marketing Playbook]] — Operational field manual for pitching, deploying, and monetizing the Champ's 8-Ball League Suite
+- [[Turnkey TD-in-a-Box Venue Agreement]] — Standard operating contract & revenue-share agreement for independent tournament directors and venue owners
+- [[TableRun vs Challonge & DigitalPool Battle Card]] — Field sales battle card, head-to-head operational matrix, and counter-pitch scripts
+- [[Printable Table-Tent & Beer Coaster Production Assets]] — Physical media print specifications, optical QR engineering, and companion HTML print station
 - [[Revenue Model]] — Perpetual license, venue display pack, offline keys
+- [[Fast-Cash Monetization Playbook]] — Immediate cash flow strategies: TDaaS, Turnkey Venue Kits, Display Sponsorships, and 7-day sprint
+- [[Venue Advertising & Local Sponsorship Architecture]] — Anti-programmatic doctrine, Bar TV sponsor cards, mobile promo slots, and local ad pricing models
+- [[Venue Licensing & Multi-Display Hardware Architecture]] — Cryptographic offline capability tokens, zero-cloud verification, unmetered display broadcasts, and turnkey streaming dongles
 - [[Roadmap]] — Development phases and technical milestones

@@ -18,6 +18,10 @@ import {
   playExtensionDing,
   playClickTone,
 } from '../utils/audioSynthesizer';
+import {
+  hapticShotClockTick,
+  hapticShotClockExpired,
+} from '../utils/hapticFeedback';
 
 export interface ShotClockOptions {
   /** Initial standard shot duration in seconds (default: 30) */
@@ -117,13 +121,15 @@ export function useShotClock(options: ShotClockOptions = {}) {
 
       const currentSecond = Math.ceil(timeRemaining.value);
 
-      // Warning blips at key thresholds
+      // Warning blips & haptic pulses at key thresholds
       if (currentSecond !== lastAlertedSecond) {
         if (currentSecond === warningThreshold) {
           playShotClockWarning(660); // 660Hz medium alert
+          hapticShotClockTick();
           lastAlertedSecond = currentSecond;
         } else if (currentSecond <= urgentThreshold && currentSecond > 0) {
           playShotClockWarning(880); // 880Hz urgent high alert
+          hapticShotClockTick();
           lastAlertedSecond = currentSecond;
         }
       }
@@ -135,6 +141,7 @@ export function useShotClock(options: ShotClockOptions = {}) {
         isExpired.value = true;
         stopCountdownTimer();
         playShotClockBuzzer(); // Official Sports Buzzer
+        hapticShotClockExpired();
       }
     }
   }

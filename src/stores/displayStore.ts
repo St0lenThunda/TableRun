@@ -12,11 +12,31 @@ export const useDisplayStore = defineStore('display', () => {
   const isPlayerMode = ref<boolean>(false)
   const isLandingMode = ref<boolean>(false)
   const isFullscreen = ref<boolean>(false)
+  const isMobileMenuOpen = ref<boolean>(false)
+
+  /**
+   * Toggles the mobile eight-ball hamburger menu open or closed.
+   */
+  function toggleMobileMenu(forcedState?: boolean): void {
+    if (typeof forcedState === 'boolean') {
+      isMobileMenuOpen.value = forcedState
+    } else {
+      isMobileMenuOpen.value = !isMobileMenuOpen.value
+    }
+  }
+
+  /**
+   * Explicitly closes the mobile eight-ball menu drawer.
+   */
+  function closeMobileMenu(): void {
+    isMobileMenuOpen.value = false
+  }
 
   /**
    * Toggles the application into or out of Bar TV Signage Kiosk Mode (#display).
    */
   function toggleTvMode(forcedState?: boolean): void {
+    closeMobileMenu()
     if (typeof forcedState === 'boolean') {
       isTvMode.value = forcedState
     } else {
@@ -42,6 +62,7 @@ export const useDisplayStore = defineStore('display', () => {
    * Toggles the application into or out of the Mobile Player Portal (#player).
    */
   function togglePlayerMode(forcedState?: boolean): void {
+    closeMobileMenu()
     if (typeof forcedState === 'boolean') {
       isPlayerMode.value = forcedState
     } else {
@@ -69,6 +90,7 @@ export const useDisplayStore = defineStore('display', () => {
    * When entering landing mode (true), routes back to the root (`/`).
    */
   function toggleLandingMode(forcedState?: boolean): void {
+    closeMobileMenu()
     if (typeof forcedState === 'boolean') {
       isLandingMode.value = forcedState
     } else {
@@ -135,7 +157,7 @@ export const useDisplayStore = defineStore('display', () => {
       isPlayerMode.value = hash === '#player'
 
       // Root URL ('') or '#landing' / '#about' defaults to Landing Page!
-      if (hash === '#bracket') {
+      if (hash === '#bracket' || hash === '#league') {
         isLandingMode.value = false
       } else if (hash === '#display' || hash === '#player') {
         isLandingMode.value = false
@@ -148,7 +170,7 @@ export const useDisplayStore = defineStore('display', () => {
         isTvMode.value = currentHash === '#display'
         isPlayerMode.value = currentHash === '#player'
 
-        if (currentHash === '#bracket') {
+        if (currentHash === '#bracket' || currentHash === '#league') {
           isLandingMode.value = false
         } else if (currentHash === '#display' || currentHash === '#player') {
           isLandingMode.value = false
@@ -170,6 +192,9 @@ export const useDisplayStore = defineStore('display', () => {
     isPlayerMode,
     isLandingMode,
     isFullscreen,
+    isMobileMenuOpen,
+    toggleMobileMenu,
+    closeMobileMenu,
     toggleTvMode,
     togglePlayerMode,
     toggleLandingMode,

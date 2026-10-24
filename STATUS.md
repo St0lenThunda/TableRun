@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 1 Complete — Bracket Elimination Engine Active  
-**Current Version**: `v0.3.0`  
-**Last Updated**: 2026-10-21  
+**Current Phase**: Phase 4 & 5 Complete — Commercial League Suite, Dues Ledger & Monetization Engine  
+**Current Version**: `v0.6.0`  
+**Last Updated**: 2026-10-24  
 
 ---
 
@@ -82,6 +82,42 @@
 18. ✅ **Auto-Assign Tables (Default ON) & 30-Player Demo**:
     - `tableStore.ts` auto-fills tables at tournament start and refills any freed table with the next READY Winners/Losers match (director-only, persisted ⋮-menu toggle). See ADR-004.
     - Added 30-player Double Elim preset, 32-player demo roster, and 8/16/30 name quick-load chips.
+19. ✅ **Champ's 8-Ball League Suite & Schedule Matrix**:
+    - 14-week 8-team round-robin schedule generator with round-by-round bye isolation, real-world 16-rack scorecards, dues ledger, and captain digital signature attestation.
+20. ✅ **Hybrid Haptic Vibration Engine & Ambient Pocket Alerts** (`src/utils/hapticFeedback.ts`):
+    - Hybrid hardware model using native Web Vibration API on Android and synthesized sub-bass audio transients (110Hz -> 45Hz) on iOS Safari.
+    - Standardized cue-sports vibration patterns: `KEY_TAP` (18ms), `CONFIRM` (45ms), `FEAT_CELEBRATION` ([50, 40, 100]), `TABLE_CALL` ([250, 100, 250, 100, 450]), `CLOCK_TICK` (60ms), and `CLOCK_EXPIRED` (800ms).
+    - Wired into `ChampsQuickScoreDrawer.vue` (0-10 keypad scoring, rack steps, achievements), `PlayerFinderCard.vue` (instant table assignment call buzz), and `useShotClock.ts` (10s/5s warning ticks and expiration buzzer).
+    - Added 1-tap phone testing button `[ 📳 ]` and sensory toast in `PlayerHeader.vue` for immediate on-device testing.
+    - 100% green unit test suite (`src/utils/__tests__/hapticFeedback.test.ts`).
+21. ✅ **Table Auto-Assign Notifications (Who & Where) & Mobile Winners Bracket View**:
+    - Enhanced table auto-assign notifications in `tableStore.ts`: explicitly states who was assigned and where (e.g. `Auto-Assigned: Joshua Filler vs Skyler Woodward → Table 1 (9ft)`).
+    - Built `PlayerBracketView.vue` sub-component (< 500 lines) displaying sequential Winners Bracket rounds, Losers Bracket paths, and rich match info (seeds, Fargo ratings, table calls, and winner progression).
+    - Updated `PlayerFinderCard.vue` to recognize `ASSIGNED` matches immediately with pulsing report-to-table banners and round/bracket metadata.
+22. ✅ **Continuous Repeating Haptic Alert & Confirmation Lifecycle**:
+    - Continuous repeating sensory alert loop (`startContinuousAlert(tableLabel)` in `src/utils/hapticFeedback.ts`): pulses rhythmic cue-sports vibration pattern every 2.2 seconds and **only stops when confirmed** by the player.
+    - Added 60-second automatic safety ceiling (`ALERT_TIMEOUT_MS = 60000`) to prevent battery drain if a device is unattended.
+    - Built high-priority glassmorphic sensory modal `TableCallAlertModal.vue` (262 lines, < 500 threshold) with pulsing concentric pager rings and an unmistakable thumb-friendly `[ I'M ON MY WAY (CONFIRM) ]` button.
+    - Confirmation lifecycle (`confirmAlert()`): immediately terminates repeating intervals, issues `navigator.vibrate(0)` to purge hardware motor queues, resets active state, and dispatches a crisp tactile confirmation tick (`hapticConfirm()`).
+    - Wired into mobile player portal (`PlayerPortalView.vue`, `PlayerFinderCard.vue`) and mobile test button in `PlayerHeader.vue`.
+    - Comprehensive Vitest unit tests covering continuous interval repetition, confirmation lifecycle, and safety timeouts.
+23. ✅ **Rotating Eight-Ball Mobile Hamburger Navigation Drawer**:
+    - Uncluttered the mobile header: replaced the crowded 4-button horizontal strip with a sleek, spacious header featuring the interactive rotating Eight-Ball trigger (`MobileEightBallTrigger.vue`) and an animated 3-bar hamburger icon button.
+    - Billiard-Spin Ball Physics: Tapping the 8-ball or hamburger button rotates the eight-ball 360 degrees (`transform: rotate(360deg) scale(1.1)`) with smooth spring physics (`cubic-bezier(0.34, 1.56, 0.64, 1)`).
+    - Slide-Down Glassmorphic Drawer (`MobileNavDrawer.vue`, 465 lines): Categorized sections for Display & Role Modes (Director with PIN claim, Player Portal, Bar TV Signage, App Info), Ambient Pocket Haptics (toggle switch and continuous alarm test buzz), and Tournament Utilities (QR Placards, Help & Support).
+    - Single Source of Truth (`displayStore.ts`): `isMobileMenuOpen` coordinates 8-ball rotation and drawer visibility across both mobile player view and director header.
+    - Reduced `PlayerHeader.vue` line count from 487 lines down to 184 lines. 155/155 unit tests passing.
+24. ✅ **Auto LAN IP QR Code Discovery for Physical Phone Testing**:
+    - Automatic Subnet IP Resolution: In local development, mobile phones scanning a QR code with `localhost` cannot connect (loopback error). `vite.config.ts` automatically discovers the host computer's active Wi-Fi IPv4 address (`os.networkInterfaces()`) and injects it via `__DEV_LAN_IP__` and a live `/api/sync/network-ip` endpoint.
+    - Extracted Modular Composable (`src/composables/useQrTargetUrl.ts`, 196 lines): Encapsulates URL resolution priority (manual override > auto LAN IP > window origin), QR code matrix rendering, clipboard copy, and high-res image download.
+    - Refactored `QrShareModal.vue` (reduced from 465 down to 370 lines): Added a cyan `AUTO LAN IP` badge confirming "Broadcasting on 10.0.0.192 for phone testing" with seamless manual override and 1-click `Reset` to auto.
+    - Added comprehensive unit tests in `src/composables/__tests__/useQrTargetUrl.test.ts` (160/160 tests passing).
+25. ✅ **Random Cue-Sports Channel Slugs & 6-Digit TV Rendezvous Pairing**:
+    - **Random Cue-Sports Slug Engine** (`src/utils/channelSlug.ts`, 164 lines): Default broadcast channels generate human-readable, randomized cue-sports passphrases (e.g. `gold-vector-snap-51`, `chalk-break-run-42`) combining 37 adjectives, 36 nouns, 36 actions, and 2-digit numbers (4.3M combinations) with crypto randomness. 100% lowercase, hyphen-delimited, matching `/^[A-Za-z0-9_-]{8,64}$/`. Easily typed on TV on-screen keyboards without switching to symbol/caps layers.
+    - **6-Digit TV Screen Rendezvous** (`server/syncCore.ts`, 474 lines): Backend relay endpoints (`/api/sync/pair-request`, `/api/sync/pair-status`, `/api/sync/pair-claim`) with 10-minute ephemeral TTL.
+    - **4K Bar TV Pairing Screen** (`src/components/display/TvPairingScreen.vue`, 431 lines): Rendered on unpaired TV displays or Fire Sticks, showcasing a glowing 6-digit code (`779 - 227`), zero-typing camera QR code, and demo scoreboard launcher.
+    - **Director Phone TV Pairing Modal** (`src/components/common/TvPairingModal.vue`, 336 lines): Allows directors to claim TV codes in 10 seconds from their phone. Integrated into 8-ball mobile drawer, overflow menu, and QR share modal.
+    - **Strict Anti-God Compliance**: Extracted `QrWifiHelper.vue` (258 lines), reducing `QrShareModal.vue` from 594 down to 416 lines. 168/168 tests passing across 25 files.
 
 ---
 

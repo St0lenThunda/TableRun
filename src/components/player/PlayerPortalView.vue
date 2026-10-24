@@ -7,11 +7,14 @@
  */
 
 import { ref, computed } from 'vue'
-import { Tv, Clock, Layers, CheckCircle2 } from 'lucide-vue-next'
+import { Tv, Clock, Trophy, CheckCircle2 } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useTableStore } from '../../stores/tableStore'
 import PlayerHeader from './PlayerHeader.vue'
 import PlayerFinderCard from './PlayerFinderCard.vue'
+import PlayerSponsorBanner from './PlayerSponsorBanner.vue'
+import PlayerBracketView from './PlayerBracketView.vue'
+import TableCallAlertModal from './TableCallAlertModal.vue'
 import type { Match } from '../../types/bracket'
 import type { BilliardTable } from '../../db'
 
@@ -45,6 +48,9 @@ function findMatch(matchId: string | null): Match | undefined {
       <!-- 1. "Find Your Match" Player Lookup Hero -->
       <PlayerFinderCard />
 
+      <!-- Official Venue / Tournament Sponsor Banner -->
+      <PlayerSponsorBanner />
+
       <!-- 2. Segmented Mobile Tabs -->
       <nav class="player-tabs" aria-label="Portal Navigation Tabs">
         <button
@@ -73,8 +79,9 @@ function findMatch(matchId: string | null): Match | undefined {
           :class="{ active: activeTab === 'bracket' }"
           @click="activeTab = 'bracket'"
         >
-          <Layers :size="13" />
-          <span>All Matches</span>
+          <Trophy :size="13" />
+          <span>Winners Bracket</span>
+          <span class="tab-count">{{ bracketStore.winnersRounds.length }}</span>
         </button>
       </nav>
 
@@ -145,36 +152,14 @@ function findMatch(matchId: string | null): Match | undefined {
         </div>
       </section>
 
-      <!-- TAB 3: ALL MATCHES / STANDINGS LIST -->
+      <!-- TAB 3: WINNERS BRACKET & MATCH INFO -->
       <section v-else-if="activeTab === 'bracket'" class="tab-panel">
-        <div class="matches-list">
-          <div
-            v-for="match in bracketStore.matches"
-            :key="match.id"
-            class="match-row-item"
-            :class="{ 'is-completed': match.status === 'COMPLETED' }"
-          >
-            <div class="row-header">
-              <div class="match-meta-left">
-                <span class="match-code">{{ match.code }}</span>
-                <span class="match-race-pill">Race to {{ match.player1.raceTo }}</span>
-              </div>
-              <span class="status-tag" :class="match.status.toLowerCase()">{{ match.status }}</span>
-            </div>
-            <div class="row-teams">
-              <div class="row-p" :class="{ 'is-winner': match.winnerId === match.player1.player?.id }">
-                <span>{{ match.player1.player?.name || 'Waiting...' }}</span>
-                <span class="row-score">{{ match.player1.score }}</span>
-              </div>
-              <div class="row-p" :class="{ 'is-winner': match.winnerId === match.player2.player?.id }">
-                <span>{{ match.player2.player?.name || 'Waiting...' }}</span>
-                <span class="row-score">{{ match.player2.score }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PlayerBracketView />
       </section>
     </div>
+
+    <!-- Continuous Haptic Table Call Alert Modal (Only stops when confirmed) -->
+    <TableCallAlertModal />
   </div>
 </template>
 
@@ -375,79 +360,7 @@ function findMatch(matchId: string | null): Match | undefined {
   border-radius: 4px;
 }
 
-.matches-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
 
-.match-row-item {
-  padding: 0.65rem 0.75rem;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.row-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.68rem;
-}
-
-.match-meta-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.match-code {
-  color: #64748b;
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.match-race-pill {
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.12);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-
-.status-tag {
-  font-weight: 700;
-  font-size: 0.65rem;
-}
-
-.status-tag.in_progress { color: #10b981; }
-.status-tag.ready { color: #f59e0b; }
-.status-tag.completed { color: #64748b; }
-
-.row-teams {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.row-p {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.row-p.is-winner {
-  color: #38bdf8;
-  font-weight: 800;
-}
-
-.row-score {
-  font-family: 'JetBrains Mono', monospace;
-}
 
 .empty-notice {
   padding: 2.5rem 1rem;

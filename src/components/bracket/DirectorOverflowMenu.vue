@@ -31,6 +31,12 @@ import {
   Sparkles,
 } from 'lucide-vue-next'
 import { useHelpStore } from '../../stores/helpStore'
+import { usePayoutStore } from '../../stores/payoutStore'
+import { useCalcuttaStore } from '../../stores/calcuttaStore'
+import { useSponsorStore } from '../../stores/sponsorStore'
+import { useChampsLeagueStore } from '../../packages/champs-league'
+import { useTvPairing } from '../../composables/useTvPairing'
+import { DollarSign, Gavel, FileSpreadsheet } from 'lucide-vue-next'
 
 const emit = defineEmits<{
   (e: 'selectPreset', format: BracketFormat, count: number, discipline: GameDiscipline): void
@@ -43,7 +49,32 @@ const pwaStore = usePwaStore()
 const qrStore = useQrStore()
 const tableStore = useTableStore()
 const helpStore = useHelpStore()
+const payoutStore = usePayoutStore()
+const calcuttaStore = useCalcuttaStore()
+const sponsorStore = useSponsorStore()
+const champsLeagueStore = useChampsLeagueStore()
+const { openPairModal } = useTvPairing()
 const isOpen = ref(false)
+
+function openPayoutLedger() {
+  payoutStore.openModal()
+  isOpen.value = false
+}
+
+function openCalcutta() {
+  calcuttaStore.openModal()
+  isOpen.value = false
+}
+
+function openChampsLeague() {
+  champsLeagueStore.openModal()
+  isOpen.value = false
+}
+
+function openSponsorManager() {
+  sponsorStore.openManager()
+  isOpen.value = false
+}
 
 function triggerPreset(format: BracketFormat, count: number, discipline: GameDiscipline) {
   emit('selectPreset', format, count, discipline)
@@ -141,6 +172,61 @@ function openLandingPage() {
 
       <div class="dropdown-header">SYSTEM & TOOLS</div>
 
+      <!-- Financial & Payout Ledger Trigger -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Open Tournament Financial & Payout Ledger"
+        @click="openPayoutLedger"
+      >
+        <DollarSign :size="13" class="text-emerald" />
+        <span>Financial & Payout Ledger...</span>
+      </button>
+
+      <!-- Calcutta Player Auction Trigger -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Open Calcutta Auction Block & Payout Ledger"
+        @click="openCalcutta"
+      >
+        <Gavel :size="13" class="text-amber" />
+        <span>Calcutta Player Auction...</span>
+      </button>
+
+      <!-- Champ's 8-Ball League Digital Score Sheet -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Open Champ's 8-Ball League 3-Player 4-Round Score Sheet"
+        @click="openChampsLeague"
+      >
+        <FileSpreadsheet :size="13" class="text-emerald" />
+        <span>League Score Sheet (Champ's)...</span>
+      </button>
+
+      <!-- Master Demo Features Switch -->
+      <button
+        type="button"
+        class="dropdown-item"
+        :title="sponsorStore.isDemoMode ? 'Turn Demo Features OFF' : 'Turn Demo Features ON (Pre-populates demo sponsors and TV overlays)'"
+        @click="sponsorStore.toggleDemoMode()"
+      >
+        <Sparkles :size="13" :class="sponsorStore.isDemoMode ? 'text-amber' : 'text-cyan'" />
+        <span>Demo Features: {{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
+      </button>
+
+      <!-- Sponsor & Ad Assets Manager -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Configure venue sponsors, ad assets, and display zones"
+        @click="openSponsorManager"
+      >
+        <Sparkles :size="13" class="text-cyan" />
+        <span>Sponsors & Ad Assets...</span>
+      </button>
+
       <!-- Auto-Assign master switch (default ON) -->
       <button
         type="button"
@@ -190,6 +276,17 @@ function openLandingPage() {
       >
         <Tv :size="13" />
         <span>Bar TV Signage View</span>
+      </button>
+
+      <!-- Pair Bar TV Screen Trigger -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Pair an overhead Bar TV Screen using a 6-digit code"
+        @click="openPairModal(); isOpen = false"
+      >
+        <Tv :size="13" class="text-emerald" />
+        <span>Pair Bar TV Screen...</span>
       </button>
 
       <!-- Player Phone QR Code Trigger -->

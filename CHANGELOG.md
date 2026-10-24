@@ -2,6 +2,91 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-10-24
+
+### Added
+- **Random Cue-Sports Channel Slugs (`src/utils/channelSlug.ts`)**:
+  - Replaced cryptic Base64 channel IDs (`UoifdZWoNuayf2VFfb4Xug`) with randomized, human-readable pool hall terms (e.g. `gold-vector-snap-51`, `chalk-break-run-42`).
+  - Curated dictionaries of 37 cue adjectives, 36 cue nouns, 36 actions, and 90 numbers ($4.3\text{M}+$ combinations). 100% lowercase, hyphen-delimited, and effortless to type on TV remotes without switching to caps/symbols keyboards.
+- **6-Digit TV Screen Rendezvous Pairing (`server/syncCore.ts`, `useTvPairing.ts`, `TvPairingScreen.vue`, `TvPairingModal.vue`)**:
+  - Unpaired televisions opening `#display` display a high-contrast 4K kiosk pairing screen featuring a large 6-digit code (`779 - 227`) and zero-typing camera QR code with 10-minute ephemeral relay TTL.
+  - Directors pair any venue screen in 10 seconds from their phone via `TvPairingModal.vue`.
+  - Accessible via the 🎱 8-ball mobile drawer, bracket overflow menu, and QR share modal.
+- **Onn Google TV & TV Bro Hardware Setup Guide**:
+  - Published comprehensive turnkey venue hardware guide: `docs/vault/04 - Billiards & Pool League Operations/Onn Google TV Hardware Setup & Display Kiosk Guide.md`.
+  - Detailed Walmart onn. Full HD Streaming Device unboxing, HDMI-CEC setup, TV Bro browser installation, fullscreen kiosk mode, and auto-launch on boot.
+- **Auto LAN IP QR Code Discovery for Mobile Testing (`useQrTargetUrl.ts`, `vite.config.ts`, `QrShareModal.vue`)**:
+  - Automatically discovers host Wi-Fi IPv4 address (`os.networkInterfaces()`) at dev server start and runtime via `/api/sync/network-ip`, solving loopback connection errors when mobile phones scan local QR codes.
+- **Rotating Eight-Ball Mobile Hamburger Navigation Drawer (`MobileEightBallTrigger.vue`, `MobileNavDrawer.vue`)**:
+  - Interactive rotating Eight-Ball trigger with billiard-spin physics (`transform: rotate(360deg)`) and slide-down glassmorphic drawer. De-cluttered mobile header by 62%.
+- **Architectural Decision Record (ADR-006)**:
+  - Documented Random Cue-Sports Channel Slugs and 6-Digit TV Rendezvous Pairing mechanics.
+- **Anti-God Component Decomposition**:
+  - Extracted `QrWifiHelper.vue` (258 lines), reducing `QrShareModal.vue` from 594 down to 416 lines. All files strictly under the 500-line threshold.
+
+### Tests
+- **168 / 168 tests passing** across 25 test files. Clean production build in 664ms.
+
+## [0.5.0] - 2026-10-23
+
+### Added
+- **Champ's 8-Ball League Operating Suite (`src/packages/champs-league`)**:
+  - Full 4-round, 12-game official league score sheet matrix (`ChampsMatrixView.vue`) mirroring the official paper scoresheet.
+  - 1-handed thumb-optimized mobile scoring drawer (`ChampsQuickScoreDrawer.vue`) with `0–10` buttons, quick win, and achievements (`10-0 Skunk`, `ERO`, `8OB`).
+  - Dual-captain digital touch signature pad (`ChampsSignaturePad.vue`) enforcing legally certified match commit (`sheet.status = 'signed'`).
+  - Strict Champ's 8-Ball per-round handicap engine: cumulative 3-player handicap difference is added in full to the underdog's score in every single round (never split).
+  - 14-week division schedule engine (`ChampsScheduleEngine.ts`) with adjustable 3–5 table auto-balancing and strict BYE isolation (zero table allocations for BYE teams).
+  - Division standings table, Top Gun MVP leaderboard, and 10-superlative awards cabinet (`ChampsAwardsShowcaseTab.vue`).
+- **All-Cash League Dues & Prize Purse Ledger (`champsDuesStore.ts`)**:
+  - 1-click cash match envelope recording ($20 total: $5/player × 3 + $5 team table fee).
+  - Individual shooter fee tracking for $35 regular start fees and $10 first-time sub fees.
+  - Division accounts ledger tracking $1,805.00 cash on hand and $1,560.00 prize pot across all 7 division teams with void protection and audit trail.
+- **Tournament Payout Ledger & Calcutta Auctioneer Block (`payoutStore.ts`, `calcuttaStore.ts`)**:
+  - Automated payout distribution curves (Top 2 to Top 16) with configurable bill rounding ($1, $5, $10) and green/admin fee deductions.
+  - Real-time 50/50 and ICM chop agreement calculator for late-night pot splits.
+  - Built-in Calcutta auction block with live bidding arena, 50% player buyback equity math, and automated buyer payout receipts.
+- **Venue Sponsorship Engine & Bar TV Broadcast Integration (`sponsorStore.ts`)**:
+  - Master demo toggle (`isDemoMode`) in director top bar for instant stakeholder demonstrations.
+  - Multi-zone sponsor banners rotating across 4K Bar TV signage (`#display`) and mobile player portals (`#player`).
+- **Sleek 3-Zone Bracket Toolbar & Event Suites Hub (`EventHubDropdown.vue`)**:
+  - Streamlined bracket header dropping `TournamentControls.vue` from 534 to 392 lines (Anti-God Component compliant).
+  - Unified Event Suites dropdown consolidating Calcutta, Payouts, Shot Clock, League Suite, and Sponsor Manager.
+- **Tournament Shot Clock & Referee Operations (`ShotClockModal.vue`, `useShotClock.ts`)**:
+  - BCA/WPA 30s/60s shot clock engine with +30s extension bank and procedural Web Audio alarm synthesizers (660Hz warning, 880Hz countdown, 0s buzzer horn).
+  - Hands-free keyboard hotkeys (`Space`, `R`, `B`, `E`) for rail-side referees and "Neutral Villain" dispute resolution.
+- **Commercial Sales Package & Turnkey Venue Collateral**:
+  - Turnkey "TD-in-a-Box" 1-page commercial agreement template (`Turnkey TD-in-a-Box Venue Agreement.md`).
+  - Competitive battle card with 10-point matrix and objection handling (`TableRun vs Challonge & DigitalPool Battle Card.md`).
+  - Production-ready printable HTML print station (`public/templates/printable-table-tents.html`) with dual 4"x6" table tents and 4"x4" beer coasters.
+  - Architectural blueprint for zero-cloud cryptographic venue capability tokens and unmetered display broadcasts (`Venue Licensing & Multi-Display Hardware Architecture.md`).
+- **Continuous Repeating Haptic Table Alert & Confirmation Lifecycle (`hapticFeedback.ts`, `TableCallAlertModal.vue`)**:
+  - Continuous repeating vibration loop: pulses rhythmic cue-sports table call pattern every 2.2 seconds and **only stops when confirmed** by the player.
+  - High-priority glowing modal (`TableCallAlertModal.vue`) with animated pulsing pager rings and thumb-friendly `[ I'M ON MY WAY (CONFIRM) ]` button.
+  - Confirmation lifecycle (`confirmAlert()`): aborts intervals, purges hardware motor queues via `navigator.vibrate(0)`, and delivers a crisp tactile acknowledgment.
+  - 60-second automatic safety ceiling (`ALERT_TIMEOUT_MS = 60000`) prevents battery drain if device is unattended.
+  - Mobile test trigger button `[ 📳 ]` in `PlayerHeader.vue` for 1-tap on-device simulation and verification.
+- **Rotating Eight-Ball Mobile Hamburger Navigation Drawer (`MobileEightBallTrigger.vue`, `MobileNavDrawer.vue`)**:
+  - Replaced cramped 4-button mobile header strip with a spacious, clean bar featuring the interactive rotating Eight-Ball trigger and 3-bar animated hamburger icon.
+  - Billiard-spin physics: tapping the Eight-Ball or hamburger button smoothly spins the ball 360 degrees (`cubic-bezier(0.34, 1.56, 0.64, 1)`) and slides down the glassmorphic navigation drawer.
+  - De-cluttered `PlayerHeader.vue` line count by 62% (487 down to 184 lines).
+- **Auto LAN IP QR Code Discovery for Physical Phone Testing (`useQrTargetUrl.ts`, `vite.config.ts`, `QrShareModal.vue`)**:
+  - Automatically discovers host machine's Wi-Fi IPv4 address (`os.networkInterfaces()`) at dev server start and runtime via `/api/sync/network-ip`.
+  - Solves the mobile testing loopback failure where phones scanning `localhost` QR codes fail with connection refused.
+  - Injected `__DEV_LAN_IP__` into Vite config; extracted modular composable `useQrTargetUrl.ts` (196 lines).
+  - Refactored `QrShareModal.vue` from 465 down to 370 lines with live `AUTO LAN IP` badge, manual override input, and 1-click reset.
+  - Unified access to Director Operations (with Creator PIN unlock modal for spectators), Player Portal, 4K Bar TV signage kiosk, Landing Page, Haptic pocket alerts toggle/test buzz, QR Placards, and Help & Support.
+  - Reduced `PlayerHeader.vue` line count by 62% (from 487 lines down to 184 lines).
+- **Architectural Decision Record (ADR-005)**:
+  - Documented all-cash league dues ledger, mobile captain attestation, and per-round handicap mechanics.
+- **Visual Narrated Walkthroughs**:
+  - 6 comprehensive visual walkthroughs with 52+ high-resolution screenshots covering Payouts & Calcutta, Sponsor Assets, Champ's League Suite, Dues Ledger, Sleek Toolbar, Shot Clock, Mobile Captain Match Night Flow, Continuous Haptic Alerts, and Rotating Eight-Ball Mobile Navigation.
+
+### Changed
+- Refactored `EventHubDropdown.vue` and `ChampsLeagueModal.vue` to eliminate unused imports and satisfy strict `vue-tsc -b` type checking.
+
+### Tests
+- **154 / 154 tests passing** across 23 test files with 100% clean production build bundle.
+
 ## [0.4.0] - 2026-10-22
 
 ### Added

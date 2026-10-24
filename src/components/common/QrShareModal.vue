@@ -3,10 +3,13 @@
  * @file QrShareModal.vue
  * @description Modal dialog that generates a high-contrast QR code for players to scan
  * on their mobile phones to view the live bracket, match calls, and table assignments.
+ *
+ * Automatically resolves the host machine's Wi-Fi LAN IP in development mode so
+ * phone camera scans connect immediately without "localhost" connection errors.
+ * Includes direct shortcut to Pair Bar TV screen.
  */
 
-import { ref, computed, watch, onMounted } from 'vue'
-import QRCode from 'qrcode'
+import { watch, onMounted } from 'vue'
 import {
   X,
   QrCode,
@@ -14,61 +17,35 @@ import {
   Check,
   Download,
   ExternalLink,
-  Wifi,
+  Tv,
 } from 'lucide-vue-next'
 import { useQrStore } from '../../stores/qrStore'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
-import { logger } from '../../utils/logger'
-import { buildChannelShareUrl } from '../../services/syncChannel'
+import { useQrTargetUrl } from '../../composables/useQrTargetUrl'
+import { useTvPairing } from '../../composables/useTvPairing'
 import QrCodeFrame from './QrCodeFrame.vue'
+import QrWifiHelper from './QrWifiHelper.vue'
 
 const qrStore = useQrStore()
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
+const { openPairModal } = useTvPairing()
 
-const qrDataUrl = ref<string>('')
-const isCopied = ref<boolean>(false)
-const overrideHost = ref<string>('')
-const isEditingHost = ref<boolean>(false)
-
-/**
- * Computes the full URL encoded into the QR code for player phones.
- */
-const targetUrl = computed(() => {
-  if (typeof window === 'undefined') return 'http://localhost:5173/?channel=demo#player'
-
-  const protocol = window.location.protocol
-  const port = window.location.port ? `:${window.location.port}` : ''
-  const pathname = window.location.pathname
-
-  const base = overrideHost.value.trim()
-    ? `${protocol}//${overrideHost.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '')}${port}${pathname}`
-    : `${window.location.origin}${pathname}`
-
-  return buildChannelShareUrl(base, 'player')
-})
-
-const isLocalhost = computed(() => {
-  if (typeof window === 'undefined') return false
-  return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-})
-
-async function generateQrCode(): Promise<void> {
-  try {
-    qrDataUrl.value = await QRCode.toDataURL(targetUrl.value, {
-      width: 400,
-      margin: 2,
-      color: {
-        dark: '#0a0e17',
-        light: '#ffffff',
-      },
-      errorCorrectionLevel: 'M',
-    })
-  } catch (err) {
-    logger.error('Failed to generate QR code:', err)
-  }
-}
+const {
+  qrDataUrl,
+  isCopied,
+  overrideHost,
+  isEditingHost,
+  autoLanIp,
+  isLocalhost,
+  isUsingAutoLan,
+  targetUrl,
+  generateQrCode,
+  handleCopyLink,
+  handleDownloadImage,
+  resetToAutoLan,
+} = useQrTargetUrl()
 
 watch(targetUrl, () => {
   if (qrStore.isOpen) generateQrCode()
@@ -85,32 +62,18 @@ onMounted(() => {
   if (qrStore.isOpen) generateQrCode()
 })
 
-async function handleCopyLink(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(targetUrl.value)
-    isCopied.value = true
-    setTimeout(() => {
-      isCopied.value = false
-    }, 2000)
-  } catch (err) {
-    logger.error('Failed to copy player link:', err)
-  }
-}
-
-function handleDownloadImage(): void {
-  if (!qrDataUrl.value) return
-  const a = document.createElement('a')
-  a.href = qrDataUrl.value
-  const tournamentSlug = (bracketStore.activeTournament?.name || 'tablerun')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-  a.download = `${tournamentSlug}-player-qr.png`
-  a.click()
+function handleDownload(): void {
+  handleDownloadImage(bracketStore.activeTournament?.name || 'tablerun')
 }
 
 function handlePreviewPlayerView(): void {
   qrStore.closeModal()
   displayStore.togglePlayerMode(true)
+}
+
+function handleOpenPairing(): void {
+  qrStore.closeModal()
+  openPairModal()
 }
 
 function handleClose(): void {
@@ -178,32 +141,27 @@ function handleClose(): void {
                 </button>
               </div>
 
-              <!-- Venue Wi-Fi / Localhost Helper -->
-              <div v-if="isLocalhost" class="wifi-hint">
-                <Wifi :size="13" class="wifi-icon" />
-                <div class="wifi-text">
-                  <span>Running on localhost. To allow player phones on bar Wi-Fi to scan:</span>
-                  <button
-                    v-if="!isEditingHost"
-                    type="button"
-                    class="btn-edit-ip"
-                    @click="isEditingHost = true"
-                  >
-                    Enter Wi-Fi IP (e.g. 192.168.1.50)
-                  </button>
-                  <div v-else class="ip-edit-row">
-                    <input
-                      v-model="overrideHost"
-                      type="text"
-                      placeholder="192.168.1.x"
-                      class="ip-input"
-                    />
-                    <button type="button" class="btn-apply-ip" @click="isEditingHost = false">
-                      Apply
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <!-- Wi-Fi Auto-Discovery Sub-Component -->
+              <QrWifiHelper
+                :is-localhost="isLocalhost"
+                :is-using-auto-lan="isUsingAutoLan"
+                :auto-lan-ip="autoLanIp"
+                :override-host="overrideHost"
+                :is-editing-host="isEditingHost"
+                @update:override-host="overrideHost = $event"
+                @update:is-editing-host="isEditingHost = $event"
+                @reset="resetToAutoLan"
+              />
+
+              <!-- Bar TV Screen Pairing Shortcut -->
+              <button
+                type="button"
+                class="btn-pair-shortcut"
+                @click="handleOpenPairing"
+              >
+                <Tv :size="14" class="text-cyan" />
+                <span>Need to pair an overhead TV display? Use 6-Digit Screen Code &rarr;</span>
+              </button>
             </div>
           </div>
 
@@ -213,7 +171,7 @@ function handleClose(): void {
               type="button"
               class="btn-secondary"
               title="Download high-res QR image for printing"
-              @click="handleDownloadImage"
+              @click="handleDownload"
             >
               <Download :size="14" />
               <span>Download Image</span>
@@ -384,35 +342,29 @@ function handleClose(): void {
 .btn-copy:hover { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
 .btn-copy.copied { background: rgba(16, 185, 129, 0.2); color: #34d399; }
 
-.wifi-hint {
+.btn-pair-shortcut {
   width: 100%;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px dashed rgba(6, 182, 212, 0.35);
   border-radius: 8px;
-  font-size: 0.7rem;
-  color: #fde68a;
-  line-height: 1.3;
+  color: #bae6fd;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
-.wifi-icon { flex-shrink: 0; margin-top: 0.1rem; color: #fbbf24; }
-.wifi-text { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
-.btn-edit-ip { background: none; border: none; padding: 0; color: #38bdf8; text-decoration: underline; cursor: pointer; font-size: 0.7rem; text-align: left; }
-.ip-edit-row { display: flex; gap: 0.35rem; }
-.ip-input {
-  flex: 1;
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+
+.btn-pair-shortcut:hover {
+  background: rgba(6, 182, 212, 0.16);
+  border-style: solid;
   color: #ffffff;
-  padding: 0.2rem 0.4rem;
-  font-size: 0.7rem;
-  font-family: 'JetBrains Mono', monospace;
 }
-.btn-apply-ip { background: #0284c7; color: #ffffff; border: none; border-radius: 4px; padding: 0.2rem 0.5rem; font-size: 0.68rem; font-weight: 700; cursor: pointer; }
 
 .modal-footer {
   padding: 0.85rem 1.25rem;

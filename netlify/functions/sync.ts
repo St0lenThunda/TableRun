@@ -21,6 +21,9 @@ import {
   handleClaim,
   handleGetState,
   handlePublish,
+  handlePairRequest,
+  handlePairStatus,
+  handlePairClaim,
   parseBearer,
   type CoreResponse,
   type SyncStorage,
@@ -115,6 +118,20 @@ export default async function handler(req: Request, _context: Context): Promise<
     return toResponse(await handleClaim(storage, { rawBody: await req.text() }));
   }
 
+  if (url.pathname.endsWith('/pair-request') && req.method === 'POST') {
+    return toResponse(await handlePairRequest(storage));
+  }
+
+  if (url.pathname.endsWith('/pair-status') && req.method === 'GET') {
+    return toResponse(
+      await handlePairStatus(storage, { code: url.searchParams.get('code') })
+    );
+  }
+
+  if (url.pathname.endsWith('/pair-claim') && req.method === 'POST') {
+    return toResponse(await handlePairClaim(storage, { rawBody: await req.text() }));
+  }
+
   if (url.pathname.endsWith('/stream')) {
     return Response.json(
       { error: 'SSE streaming is not supported on serverless functions. Use /api/sync/state delta polling.' },
@@ -126,5 +143,13 @@ export default async function handler(req: Request, _context: Context): Promise<
 }
 
 export const config: Config = {
-  path: ['/api/sync/state', '/api/sync/publish', '/api/sync/claim', '/api/sync/stream'],
+  path: [
+    '/api/sync/state',
+    '/api/sync/publish',
+    '/api/sync/claim',
+    '/api/sync/pair-request',
+    '/api/sync/pair-status',
+    '/api/sync/pair-claim',
+    '/api/sync/stream',
+  ],
 };

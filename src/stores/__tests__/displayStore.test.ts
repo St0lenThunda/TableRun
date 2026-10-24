@@ -96,4 +96,38 @@ describe('Display Store (TV & Player Modes)', () => {
     store.toggleLandingMode(true)
     expect(store.isLandingMode).toBe(true)
   })
+
+  it('manages mobile navigation drawer state cleanly', () => {
+    const store = useDisplayStore()
+    expect(store.isMobileMenuOpen).toBe(false)
+
+    // Toggle open
+    store.toggleMobileMenu()
+    expect(store.isMobileMenuOpen).toBe(true)
+
+    // Toggle close
+    store.toggleMobileMenu()
+    expect(store.isMobileMenuOpen).toBe(false)
+
+    // Forced state
+    store.toggleMobileMenu(true)
+    expect(store.isMobileMenuOpen).toBe(true)
+
+    store.closeMobileMenu()
+    expect(store.isMobileMenuOpen).toBe(false)
+
+    // Mode transitions should auto-close mobile menu
+    store.toggleMobileMenu(true)
+    expect(store.isMobileMenuOpen).toBe(true)
+    store.togglePlayerMode(true)
+    expect(store.isMobileMenuOpen).toBe(false)
+
+    store.toggleMobileMenu(true)
+    store.toggleTvMode(true)
+    expect(store.isMobileMenuOpen).toBe(false)
+
+    store.toggleMobileMenu(true)
+    store.toggleLandingMode(true)
+    expect(store.isMobileMenuOpen).toBe(false)
+  })
 })

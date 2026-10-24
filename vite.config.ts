@@ -2,14 +2,48 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import os from 'node:os'
 import {
   createMemoryStorage,
   handleClaim,
   handleGetState,
   handlePublish,
+  handlePairRequest,
+  handlePairStatus,
+  handlePairClaim,
   parseBearer,
   type CoreResponse,
 } from './server/syncCore.ts'
+
+/**
+ * Discovers the host machine's primary local IPv4 address on the Wi-Fi/Ethernet subnet.
+ * Used during local development so QR codes encode the real LAN IP (e.g. 10.0.0.192:5173)
+ * instead of localhost, allowing physical phones to connect immediately upon camera scanning.
+ */
+function getLocalIpAddress(): string | null {
+  const interfaces = os.networkInterfaces()
+  const candidates: string[] = []
+
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name] || []) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        // Prioritize common RFC 1918 private subnets (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+        if (
+          iface.address.startsWith('192.168.') ||
+          iface.address.startsWith('10.') ||
+          /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(iface.address)
+        ) {
+          return iface.address
+        }
+        candidates.push(iface.address)
+      }
+    }
+  }
+
+  return candidates[0] ?? null
+}
+
+const devLanIp = getLocalIpAddress()
 
 /**
  * Local network sync adapter for the Vite dev/preview server.
@@ -100,6 +134,34 @@ function tableRunSyncPlugin(): Plugin {
       if (url.pathname === '/api/sync/claim' && req.method === 'POST') {
         return send(res, await handleClaim(storage, { rawBody: await readBody(req) }))
       }
+
+      // 5. Host LAN IP discovery for QR codes on physical phones
+      if (url.pathname === '/api/sync/network-ip' && req.method === 'GET') {
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(JSON.stringify({ ip: getLocalIpAddress() }))
+        return
+      }
+
+      // 6. TV Screen Pairing Rendezvous
+      if (url.pathname === '/api/sync/pair-request' && req.method === 'POST') {
+        return send(res, await handlePairRequest(storage))
+      }
+
+      if (url.pathname === '/api/sync/pair-status' && req.method === 'GET') {
+        return send(
+          res,
+          await handlePairStatus(storage, { code: url.searchParams.get('code') })
+        )
+      }
+
+      if (url.pathname === '/api/sync/pair-claim' && req.method === 'POST') {
+        return send(
+          res,
+          await handlePairClaim(storage, { rawBody: await readBody(req) })
+        )
+      }
     } catch {
       return send(res, { status: 500, body: { error: 'Sync relay error' } })
     }
@@ -120,6 +182,9 @@ function tableRunSyncPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __DEV_LAN_IP__: JSON.stringify(devLanIp),
+  },
   plugins: [
     vue(),
     tableRunSyncPlugin(),

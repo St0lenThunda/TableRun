@@ -9,8 +9,12 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
+import { useSponsorStore } from '../../stores/sponsorStore';
 import TvTableCard from './TvTableCard.vue';
 import TvOnDeckQueue from './TvOnDeckQueue.vue';
+import TvSponsorCard from './TvSponsorCard.vue';
+import TvSponsorTicker from './TvSponsorTicker.vue';
+import TvPairingScreen from './TvPairingScreen.vue';
 import type { Match } from '../../types/bracket';
 import {
   Maximize,
@@ -19,15 +23,19 @@ import {
   Trophy,
   Clock,
   Sparkles,
+  Tv,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
+const sponsorStore = useSponsorStore();
 
-// Live Real-Time Clock
+// Live Real-Time Clock & Sponsor Rotations
 const currentTime = ref('');
 let clockIntervalId: number | null = null;
+let headerIntervalId: number | null = null;
+let gridIntervalId: number | null = null;
 
 function updateClock() {
   const now = new Date();
@@ -37,12 +45,18 @@ function updateClock() {
 onMounted(() => {
   updateClock();
   clockIntervalId = setInterval(updateClock, 1000) as unknown as number;
+  headerIntervalId = setInterval(() => {
+    sponsorStore.rotateNext('TV_HEADER');
+  }, 12000) as unknown as number;
+  gridIntervalId = setInterval(() => {
+    sponsorStore.rotateNext('TV_GRID_CARD');
+  }, 14000) as unknown as number;
 });
 
 onUnmounted(() => {
-  if (clockIntervalId !== null) {
-    clearInterval(clockIntervalId);
-  }
+  if (clockIntervalId !== null) clearInterval(clockIntervalId);
+  if (headerIntervalId !== null) clearInterval(headerIntervalId);
+  if (gridIntervalId !== null) clearInterval(gridIntervalId);
 });
 
 /** Finds the match associated with a specific table */
@@ -55,6 +69,8 @@ const championName = computed(() => {
   if (!bracketStore.champion) return null;
   return bracketStore.champion.name;
 });
+
+const isPairingViewOpen = ref(false);
 </script>
 
 <template>
@@ -72,6 +88,9 @@ const championName = computed(() => {
         <div class="tv-event-meta">
           <h2 class="tv-tournament-title">
             {{ bracketStore.activeTournament?.name ?? 'TableRun Tournament' }}
+            <span v-if="sponsorStore.activeHeaderSponsor" class="tv-title-sponsor">
+              — Presented by {{ sponsorStore.activeHeaderSponsor.businessName }}
+            </span>
           </h2>
           <div class="tv-badges">
             <span class="tv-meta-tag format-tag">
@@ -93,6 +112,29 @@ const championName = computed(() => {
           <Clock :size="15" class="clock-icon" />
           <span>{{ currentTime }}</span>
         </div>
+
+        <!-- Sponsor / Demo Manager Trigger -->
+        <button
+          type="button"
+          class="tv-control-btn btn-sponsor"
+          :class="{ 'is-demo': sponsorStore.isDemoMode }"
+          :title="sponsorStore.isDemoMode ? 'Demo Mode Active — Click to manage sponsors' : 'Manage Venue Sponsors'"
+          @click="sponsorStore.openManager()"
+        >
+          <Sparkles :size="14" />
+          <span>{{ sponsorStore.isDemoMode ? 'Demo Mode' : 'Sponsors' }}</span>
+        </button>
+
+        <!-- TV Screen Pairing Toggle -->
+        <button
+          type="button"
+          class="tv-control-btn"
+          title="Pair this Screen to a Tournament"
+          @click="isPairingViewOpen = !isPairingViewOpen"
+        >
+          <Tv :size="15" />
+          <span>{{ isPairingViewOpen ? 'Scoreboard' : 'Pair' }}</span>
+        </button>
 
         <!-- Fullscreen Toggle -->
         <button
@@ -118,18 +160,22 @@ const championName = computed(() => {
       </div>
     </header>
 
-    <!-- Optional Champion Announcement Banner -->
-    <div v-if="championName" class="champion-banner">
-      <Trophy :size="20" class="trophy-bounce" />
-      <div class="champ-text-group">
-        <span class="champ-sub">TOURNAMENT CHAMPION</span>
-        <span class="champ-name">{{ championName }}</span>
-      </div>
-      <Sparkles :size="18" class="champ-sparkle" />
-    </div>
+    <!-- TV Pairing Screen (When not paired or user opens pairing) -->
+    <TvPairingScreen v-if="!bracketStore.activeTournament || isPairingViewOpen" />
 
-    <!-- Active Tables Grid (Scrollable if > 6 tables) -->
-    <main class="tv-tables-container">
+    <template v-else>
+      <!-- Optional Champion Announcement Banner -->
+      <div v-if="championName" class="champion-banner">
+        <Trophy :size="20" class="trophy-bounce" />
+        <div class="champ-text-group">
+          <span class="champ-sub">TOURNAMENT CHAMPION</span>
+          <span class="champ-name">{{ championName }}</span>
+        </div>
+        <Sparkles :size="18" class="champ-sparkle" />
+      </div>
+
+      <!-- Active Tables Grid (Scrollable if > 6 tables) -->
+      <main class="tv-tables-container">
       <div class="tv-tables-grid">
         <TvTableCard
           v-for="table in tableStore.tables"
@@ -138,13 +184,21 @@ const championName = computed(() => {
           :match="getMatchForTable(table.currentMatchId)"
           :handicap-type="bracketStore.activeTournament?.handicapType"
         />
+
+        <!-- High-Contrast Sponsor Grid Card -->
+        <TvSponsorCard
+          v-if="sponsorStore.activeGridSponsor && (sponsorStore.isDemoMode || tableStore.openTableCount > 0)"
+          :sponsor="sponsorStore.activeGridSponsor"
+        />
       </div>
     </main>
 
-    <!-- Bottom On-Deck Queue Strip -->
+    <!-- Bottom On-Deck Queue Strip & Sponsor Ticker -->
     <footer class="tv-footer">
       <TvOnDeckQueue :queued-matches="bracketStore.readyQueue" />
+      <TvSponsorTicker v-if="sponsorStore.activeTickerSponsor" />
     </footer>
+    </template>
   </div>
 </template>
 
@@ -230,6 +284,16 @@ const championName = computed(() => {
   font-size: 16px;
   font-weight: 800;
   color: #f1f5f9;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tv-title-sponsor {
+  font-size: 13px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: normal;
 }
 
 .tv-badges {
@@ -285,6 +349,23 @@ const championName = computed(() => {
 .tv-control-btn:hover {
   background: rgba(255, 255, 255, 0.15);
   color: #fff;
+}
+
+.btn-sponsor {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.25);
+  color: #38bdf8;
+}
+
+.btn-sponsor:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.btn-sponsor.is-demo {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
 }
 
 .btn-exit {

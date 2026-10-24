@@ -11,6 +11,9 @@ import {
   handleClaim,
   handleGetState,
   handlePublish,
+  handlePairRequest,
+  handlePairStatus,
+  handlePairClaim,
   timingSafeEqual,
   sha256Hex,
   parseBearer,
@@ -242,6 +245,64 @@ describe('Sync Core Security & Isolation', () => {
 
       expect(afterLockout.status).toBe(200);
       expect((afterLockout.body as any).ok).toBe(true);
+    });
+  });
+
+  describe('TV Screen Rendezvous Pairing', () => {
+    it('generates a 6-digit numeric pairing code with expiration', async () => {
+      const res = await handlePairRequest(storage);
+      expect(res.status).toBe(200);
+      const body = res.body as { code: string; expiresAt: number };
+      expect(body.code).toMatch(/^\d{6}$/);
+      expect(body.expiresAt).toBeGreaterThan(Date.now());
+    });
+
+    it('returns PENDING status when code is requested but not yet paired', async () => {
+      const reqRes = await handlePairRequest(storage);
+      const code = (reqRes.body as { code: string }).code;
+
+      const statusRes = await handlePairStatus(storage, { code });
+      expect(statusRes.status).toBe(200);
+      expect((statusRes.body as any).status).toBe('PENDING');
+      expect((statusRes.body as any).channel).toBeNull();
+    });
+
+    it('allows director phone to claim a 6-digit code and pair the TV to a channel', async () => {
+      const reqRes = await handlePairRequest(storage);
+      const code = (reqRes.body as { code: string }).code;
+
+      // Director submits pairing claim
+      const claimRes = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({ code, channel: 'chalk-break-run-42' }),
+      });
+      expect(claimRes.status).toBe(200);
+      expect((claimRes.body as any).ok).toBe(true);
+      expect((claimRes.body as any).channel).toBe('chalk-break-run-42');
+
+      // TV checks status again and receives PAIRED state + channel
+      const statusRes = await handlePairStatus(storage, { code });
+      expect(statusRes.status).toBe(200);
+      expect((statusRes.body as any).status).toBe('PAIRED');
+      expect((statusRes.body as any).channel).toBe('chalk-break-run-42');
+    });
+
+    it('returns 400 when claiming with invalid code or invalid channel pattern', async () => {
+      const res1 = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({ code: 'abc', channel: 'valid-channel-name' }),
+      });
+      expect(res1.status).toBe(400);
+
+      const res2 = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({ code: '123456', channel: 'bad/channel!' }),
+      });
+      expect(res2.status).toBe(400);
+    });
+
+    it('returns 404 when claiming a non-existent code', async () => {
+      const res = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({ code: '999999', channel: 'my-channel-slug' }),
+      });
+      expect(res.status).toBe(404);
     });
   });
 });

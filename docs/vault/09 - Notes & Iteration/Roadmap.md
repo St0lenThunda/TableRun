@@ -58,10 +58,17 @@
 ## Phase 4: Billiards League Specials & Financial Tools (v0.4.0 — Next Milestone) 🚀
 *Financial ledgers, handicap matrices, and tournament director print utilities.*
 
-- [ ] **Calcutta Auction Ledger & Payout Calculator (`#calcutta`)**:
-  - Live player bidding ledger tracking owner, purchase price, and total auction pot.
-  - Configurable house rake / venue charity deduction percentages.
-  - Tiered payout distribution calculator (e.g. 50% 1st, 30% 2nd, 20% 3rd) with real-time payout amounts.
+- [x] **Tournament Financial & Payout Ledger (`PayoutLedgerModal.vue`)**:
+  - Gross entry pot, sponsor added cash, venue green fees, and admin fee accounting.
+  - Automated payout depth curves (Top 2, Top 4, Top 8, Top 16) with bill denomination rounding ($1, $5, $10).
+  - Exact breakage delta balancing to 1st place ensuring 100% envelope reconciliation.
+  - Live bracket DAG placement extraction and physical cash disbursement tracking.
+  - Late-night prize split calculator: 50/50 Equal splits and Position-Weighted Double Elimination chops.
+- [x] **Calcutta Auction Ledger & Payout Calculator (`#calcutta` / `CalcuttaAuctionModal.vue`)**:
+  - Live auctioneer block with FargoRate / seed display, tactile `+$5`–`+$100` increments, and `SOLD!` / `PASS` controls.
+  - Standard pool hall 50% player buy-back equity rule tracking with automated prize divisions.
+  - Roster lot table with filter chips (`All`, `Sold`, `Upcoming`, `Passed`) and jump-to-block actions.
+  - Calcutta placement payouts linked directly to bracket DAG winners and winning bidders.
 - [ ] **Dynamic FargoRate & APA Equalizer Handicap Matrix**:
   - Auto-calculated race differentials (e.g. Fargo 610 vs. 490 = Race to 6 vs. 4).
   - Built-in APA skill level chart converter (SL 2 to 7).

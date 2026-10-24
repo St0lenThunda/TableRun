@@ -5,10 +5,11 @@
  * and instantly see their active table assignment, live race score, or on-deck status.
  */
 
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { User, Search, CheckCircle2 } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useTableStore } from '../../stores/tableStore'
+import { hapticTableCall } from '../../utils/hapticFeedback'
 import type { Match, Player } from '../../types/bracket'
 
 const bracketStore = useBracketStore()
@@ -28,13 +29,13 @@ const selectedPlayer = computed<Player | undefined>(() => {
 const playerActiveMatch = computed<Match | undefined>(() => {
   if (!selectedPlayerId.value) return undefined
 
-  // 1. In-progress match
-  const inProgress = bracketStore.matches.find(
+  // 1. In-progress or Table-Assigned match
+  const inProgressOrAssigned = bracketStore.matches.find(
     (m) =>
       (m.player1.player?.id === selectedPlayerId.value || m.player2.player?.id === selectedPlayerId.value) &&
-      m.status === 'IN_PROGRESS'
+      (m.status === 'IN_PROGRESS' || m.status === 'ASSIGNED')
   )
-  if (inProgress) return inProgress
+  if (inProgressOrAssigned) return inProgressOrAssigned
 
   // 2. Ready match in queue
   const ready = bracketStore.matches.find(
@@ -61,6 +62,19 @@ const playerActiveTable = computed(() => {
   if (!playerActiveMatch.value?.tableId) return undefined
   return tableStore.tables.find((t) => t.id === playerActiveMatch.value?.tableId)
 })
+
+// Vibrate player's phone continuously when their match is assigned to an active table
+watch(
+  () => playerActiveTable.value?.id,
+  (newTableId, oldTableId) => {
+    if (newTableId && newTableId !== oldTableId) {
+      const tableLabel = playerActiveTable.value?.name
+        ? `${playerActiveTable.value.name} (Table ${playerActiveTable.value.tableNumber})`
+        : `Table ${playerActiveTable.value?.tableNumber || ''}`
+      hapticTableCall(tableLabel)
+    }
+  }
+)
 
 const playerOpponent = computed<Player | null>(() => {
   if (!playerActiveMatch.value || !selectedPlayerId.value) return null
@@ -102,14 +116,25 @@ function getPlayerRating(player: Player): string | null {
 
     <!-- Selected Player Active Status Callout -->
     <div v-if="selectedPlayer && playerActiveMatch" class="status-callout">
-      <!-- 1. Playing Now on Table -->
+      <!-- 1. Playing Now or Table Assigned -->
       <div
-        v-if="playerActiveMatch.status === 'IN_PROGRESS' && playerActiveTable"
+        v-if="(playerActiveMatch.status === 'IN_PROGRESS' || playerActiveMatch.status === 'ASSIGNED') && playerActiveTable"
         class="callout-content in-play"
       >
         <div class="callout-header">
-          <span class="badge-live-pulse">🟢 PLAYING NOW</span>
+          <span v-if="playerActiveMatch.status === 'ASSIGNED'" class="badge-assigned-pulse">
+            📳 TABLE ASSIGNED — GO TO TABLE
+          </span>
+          <span v-else class="badge-live-pulse">🟢 PLAYING NOW</span>
           <span class="table-badge">Table {{ playerActiveTable.tableNumber }} ({{ playerActiveTable.name }})</span>
+        </div>
+
+        <!-- Match Info Pill Ribbon -->
+        <div class="match-meta-pill-row">
+          <span class="match-code-badge">{{ playerActiveMatch.code }}</span>
+          <span class="match-bracket-badge">{{ playerActiveMatch.bracketType === 'WINNERS' ? 'Winners Bracket' : 'Losers Bracket' }}</span>
+          <span class="match-round-badge">Round {{ playerActiveMatch.round }}</span>
+          <span class="target-race-badge">Race to {{ playerActiveMatch.player1.raceTo }}</span>
         </div>
 
         <div class="versus-row">
@@ -123,8 +148,6 @@ function getPlayerRating(player: Player): string | null {
             <span class="score-mono">{{ playerActiveMatch.player2.score }}</span>
           </div>
         </div>
-
-        <div class="target-race">Race to {{ playerActiveMatch.player1.raceTo }} racks</div>
       </div>
 
       <!-- 2. On Deck / Waiting for Table -->
@@ -134,6 +157,12 @@ function getPlayerRating(player: Player): string | null {
       >
         <div class="callout-header">
           <span class="badge-amber">🟡 ON DECK — MATCH READY</span>
+          <span class="match-code-badge">{{ playerActiveMatch.code }}</span>
+        </div>
+        <div class="match-meta-pill-row">
+          <span class="match-bracket-badge">{{ playerActiveMatch.bracketType === 'WINNERS' ? 'Winners Bracket' : 'Losers Bracket' }}</span>
+          <span class="match-round-badge">Round {{ playerActiveMatch.round }}</span>
+          <span class="target-race-badge">Race to {{ playerActiveMatch.player1.raceTo }}</span>
         </div>
         <div class="match-summary">
           vs <strong>{{ playerOpponent ? playerOpponent.name : 'Opponent' }}</strong>
@@ -150,6 +179,11 @@ function getPlayerRating(player: Player): string | null {
           <span v-else class="badge-completed">
             Match Complete ({{ playerActiveMatch.player1.score }}-{{ playerActiveMatch.player2.score }})
           </span>
+          <span class="match-code-badge">{{ playerActiveMatch.code }}</span>
+        </div>
+        <div class="match-meta-pill-row">
+          <span class="match-bracket-badge">{{ playerActiveMatch.bracketType === 'WINNERS' ? 'Winners Bracket' : 'Losers Bracket' }}</span>
+          <span class="match-round-badge">Round {{ playerActiveMatch.round }}</span>
         </div>
         <div class="deck-hint">Waiting for next round pairings to update.</div>
       </div>
@@ -246,6 +280,64 @@ function getPlayerRating(player: Player): string | null {
   font-size: 0.75rem;
   font-weight: 800;
   color: #34d399;
+}
+
+.badge-assigned-pulse {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #38bdf8;
+  animation: pulse-glow 1.5s infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.02); }
+}
+
+.match-meta-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.match-code-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.match-bracket-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(6, 182, 212, 0.15);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.match-round-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.target-race-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
 }
 
 .table-badge {

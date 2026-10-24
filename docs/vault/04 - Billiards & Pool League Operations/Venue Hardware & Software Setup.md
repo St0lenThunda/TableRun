@@ -82,10 +82,11 @@ Choose one of three hardware deployment methods:
 3. Click the TV screen icon to enter fullscreen mode.
 4. The TV automatically syncs every 1.5 seconds via adaptive delta polling.
 
-#### Method C: Streaming Media Stick ($30 Plug-and-Play)
-1. Plug an **Amazon Fire TV Stick** or **Chromecast with Google TV** into any standard TV HDMI port.
-2. Open the browser (e.g., *Amazon Silk* on Fire TV or *Chrome* on Google TV).
-3. Bookmark `https://<domain>/?channel=<channelId>#display` for 1-click startup at future tournaments.
+#### Method C: Streaming Media Stick ($15–$30 Plug-and-Play)
+1. Plug a budget streaming device (e.g. **Walmart onn. Full HD Streaming Device** at ~$19 or **Amazon Fire TV Stick**) into any TV HDMI port.
+2. Open the TV browser (*TV Bro* on Google TV or *Amazon Silk* on Fire TV) to `https://<domain>/#display`.
+3. **6-Digit Instant Pairing**: The TV displays a 6-digit code (e.g. `779 - 227`). The Director opens **Pair Bar TV** on their phone, types the 6 digits, and the TV instantly mounts the live scoreboard. Alternatively, enter the Director's memorable random slug (e.g. `?channel=gold-vector-snap-51`).
+4. Press fullscreen in the browser to hide URL bars. See the dedicated [[Onn Google TV Hardware Setup & Display Kiosk Guide]] for exhaustive hardware setup instructions.
 
 ---
 

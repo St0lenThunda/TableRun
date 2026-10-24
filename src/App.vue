@@ -24,16 +24,35 @@ import TournamentSetupModal from './components/setup/TournamentSetupModal.vue'
 import QrShareModal from './components/common/QrShareModal.vue'
 import PwaStatusBanner from './components/common/PwaStatusBanner.vue'
 import HelpSupportModal from './components/common/HelpSupportModal.vue'
+import PayoutLedgerModal from './components/payout/PayoutLedgerModal.vue'
+import CalcuttaAuctionModal from './components/calcutta/CalcuttaAuctionModal.vue'
+import SponsorManagerModal from './components/sponsor/SponsorManagerModal.vue'
+import MobileNavDrawer from './components/common/MobileNavDrawer.vue'
+import TvPairingModal from './components/common/TvPairingModal.vue'
+import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
 
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
+const champsLeagueStore = useChampsLeagueStore()
 
 onMounted(async () => {
   displayStore.initDisplayRoute()
   initSyncService()
   await tableStore.initTables()
+
+  // Auto-open Champ's League modal if URL contains #league
+  if (typeof window !== 'undefined') {
+    if (window.location.hash === '#league') {
+      champsLeagueStore.openModal()
+    }
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#league') {
+        champsLeagueStore.openModal()
+      }
+    })
+  }
 
   // 1. Try to restore active tournament from local Dexie database (retains state on page refresh)
   const restoredFromDb = await bracketStore.loadActiveTournament()
@@ -80,6 +99,12 @@ onMounted(async () => {
     <QrShareModal />
     <PwaStatusBanner />
     <HelpSupportModal />
+    <PayoutLedgerModal />
+    <CalcuttaAuctionModal />
+    <SponsorManagerModal />
+    <ChampsLeagueModal />
+    <MobileNavDrawer />
+    <TvPairingModal />
   </div>
 </template>
 

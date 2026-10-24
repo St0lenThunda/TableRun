@@ -180,3 +180,34 @@ export function playClickTone(): void {
     // Ignore micro-click errors
   }
 }
+
+/**
+ * Synthesizes a deep sub-bass impulse (110Hz -> 45Hz) that creates a tactile speaker vibration sensation
+ * for devices (like iOS Safari) that do not support the native Web Vibration API.
+ */
+export function playHapticSubThump(): void {
+  if (isSoundMuted.value) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.05);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.05);
+  } catch {
+    // Ignore haptic audio errors
+  }
+}

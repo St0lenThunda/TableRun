@@ -52,8 +52,9 @@ It provides Tournament Directors with an ultra-responsive drag-and-drop table sc
 ### 4. 📱 Mobile Player Portal & QR Placard Engine (`#player`)
 *Puts the tournament into every player's pocket without installing an app.*
 - **Instant QR Generator**: 1-click modal generates high-contrast QR codes and downloadable printable table placards.
+- **Ambient Pocket Haptic Alerts (Continuous Digital Pager)**: In loud, chaotic bars with blaring jukeboxes, players never miss a table call. TableRun commands the phone's native vibration motor (via Web Vibration API on Android and hybrid sub-bass impulse on iOS Safari) to buzz continuously every 2.2 seconds when their match is called. The vibration **only stops when the player confirms presence** via a full-screen prompt (`[ I'M ON MY WAY (CONFIRM) ]`), virtually eliminating empty table dead-time. Includes an automatic 60s safety timeout.
 - **"Find Your Match" Real-Time Search**: Players type their name or nickname and immediately see their current table assignment, opponent, rack score, and upcoming queue position.
-- **Strict Read-Only Viewer Security**: Spectators and players can track live races and table calls in real time, but are locked out of score editing, table dragging, or bracket resets.
+- **Strict Read-Only Viewer Security**: Spectators and players can track live races and table calls in real time, but are locked out of score editing, table dragging, or bracket resets unless unlocked with the 4-digit Creator PIN.
 - **Local Network Wi-Fi Relay**: Real-time Server-Sent Events (SSE) and BroadcastChannel sync update player screens the millisecond the Director logs a score.
 
 ### 5. ⏱️ Official BCA/WPA Shot Clock Referee Tool (`#clock`)

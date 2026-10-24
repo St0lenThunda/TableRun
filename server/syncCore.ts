@@ -318,6 +318,142 @@ export async function handleClaim(
   };
 }
 
+/** Storage key for TV screen pairing rendezvous records. */
+const pairKey = (code: string): string => `pair/${code}`;
+
+/** Duration a TV pairing code remains valid: 10 minutes. */
+export const PAIR_CODE_EXPIRES_MS = 10 * 60 * 1000;
+
+/** Payload stored for an active TV screen pairing session. */
+export interface PairSession {
+  code: string;
+  channel: string | null;
+  status: 'PENDING' | 'PAIRED' | 'EXPIRED';
+  createdAt: string;
+  expiresAt: number;
+}
+
+/**
+ * Generates a random 6-digit numeric pairing code (100000–999999) using Web Crypto.
+ */
+function generatePairCode(): string {
+  const buf = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+
+/**
+ * POST /api/sync/pair-request — TV Display requests a 6-digit pairing code.
+ *
+ * @param storage - Backend storage adapter
+ */
+export async function handlePairRequest(storage: SyncStorage): Promise<CoreResponse> {
+  const code = generatePairCode();
+  const session: PairSession = {
+    code,
+    channel: null,
+    status: 'PENDING',
+    createdAt: new Date().toISOString(),
+    expiresAt: Date.now() + PAIR_CODE_EXPIRES_MS,
+  };
+
+  await storage.set(pairKey(code), session);
+
+  return {
+    status: 200,
+    body: {
+      code,
+      expiresAt: session.expiresAt,
+    },
+  };
+}
+
+/**
+ * GET /api/sync/pair-status?code=842109 — TV polls to check if director has paired it.
+ *
+ * @param storage - Backend storage adapter
+ * @param params.code - 6-digit pairing code
+ */
+export async function handlePairStatus(
+  storage: SyncStorage,
+  params: { code: string | null | undefined }
+): Promise<CoreResponse> {
+  const code = params.code?.trim();
+  if (!code || !/^\d{6}$/.test(code)) {
+    return { status: 400, body: { error: 'Invalid pairing code format' } };
+  }
+
+  const raw = await storage.get(pairKey(code));
+  if (!raw) {
+    return { status: 200, body: { status: 'EXPIRED' } };
+  }
+
+  const session = raw as PairSession;
+  if (Date.now() > session.expiresAt) {
+    await storage.delete(pairKey(code));
+    return { status: 200, body: { status: 'EXPIRED' } };
+  }
+
+  return {
+    status: 200,
+    body: {
+      status: session.status,
+      channel: session.channel,
+    },
+  };
+}
+
+/**
+ * POST /api/sync/pair-claim — Director phone submits 6-digit TV code to pair the TV.
+ *
+ * @param storage - Backend storage adapter
+ * @param params.rawBody - JSON string with { code, channel }
+ */
+export async function handlePairClaim(
+  storage: SyncStorage,
+  params: { rawBody: string }
+): Promise<CoreResponse> {
+  let parsed: { code?: string; channel?: string };
+  try {
+    parsed = JSON.parse(params.rawBody);
+  } catch {
+    return { status: 400, body: { error: 'Invalid JSON body' } };
+  }
+
+  const code = parsed.code?.trim().replace(/[-\s]/g, '');
+  const channel = parsed.channel?.trim();
+
+  if (!code || !/^\d{6}$/.test(code)) {
+    return { status: 400, body: { error: 'Pairing code must be 6 digits' } };
+  }
+  if (!channel || !isValidChannel(channel)) {
+    return { status: 400, body: { error: 'Invalid channel ID' } };
+  }
+
+  const raw = await storage.get(pairKey(code));
+  if (!raw) {
+    return { status: 404, body: { error: 'Pairing code not found or expired' } };
+  }
+
+  const session = raw as PairSession;
+  if (Date.now() > session.expiresAt) {
+    await storage.delete(pairKey(code));
+    return { status: 410, body: { error: 'Pairing code has expired' } };
+  }
+
+  session.channel = channel;
+  session.status = 'PAIRED';
+  await storage.set(pairKey(code), session);
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      channel,
+    },
+  };
+}
+
 /**
  * Creates a simple in-memory {@link SyncStorage}. Used by the Vite dev server,
  * unit tests, and as the Netlify fallback when Blobs is not configured.

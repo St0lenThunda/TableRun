@@ -168,7 +168,10 @@ export const useTableStore = defineStore('tables', () => {
       logger.error('Failed to persist table assignment to Dexie', err);
     }
 
-    bracketStore.notificationMessage = `Match ${match.code} assigned to ${table.name}!`;
+    const p1 = match.player1.player?.name || 'TBD';
+    const p2 = match.player2.player?.name || 'TBD';
+    const tableLabel = table.name && table.name.trim() !== '' ? table.name : `Table ${table.tableNumber}`;
+    bracketStore.notificationMessage = `${p1} vs ${p2} assigned to ${tableLabel} (${match.code})!`;
     return true;
   }
 
@@ -317,16 +320,25 @@ export const useTableStore = defineStore('tables', () => {
 
     let assignedCount = 0;
     const maxAssignments = Math.min(readyMatches.length, openTables.length);
+    const assignments: string[] = [];
 
     for (let i = 0; i < maxAssignments; i++) {
       const match = readyMatches[i];
       const table = openTables[i];
       await assignMatchToTable(table.id, match.id);
+      const p1 = match.player1.player?.name || 'TBD';
+      const p2 = match.player2.player?.name || 'TBD';
+      const tableLabel = table.name && table.name.trim() !== '' ? table.name : `Table ${table.tableNumber}`;
+      assignments.push(`${p1} vs ${p2} → ${tableLabel}`);
       assignedCount++;
     }
 
     if (assignedCount > 0) {
-      bracketStore.notificationMessage = `Auto-assigned ${assignedCount} matches to available tables.`;
+      if (assignedCount === 1) {
+        bracketStore.notificationMessage = `Auto-Assigned: ${assignments[0]}`;
+      } else {
+        bracketStore.notificationMessage = `Auto-Assigned (${assignedCount}): ${assignments.join(' • ')}`;
+      }
     }
 
     return assignedCount;

@@ -1,0 +1,320 @@
+/**
+ * @file champsLeagueStore.ts
+ * @description Pinia state management store for the Champ's 8-Ball League Addon Package.
+ *
+ * Implements the Single Source of Truth (SSOT) for active league match sheets,
+ * real-time score propagation, modal visibility, mobile drawer navigation,
+ * and persistent local caching.
+ */
+
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import type { ChampMatchSheet, LeagueTeam, RackAchievements } from '../types';
+import {
+  createDefaultChampMatchSheet,
+  createChampsPhotoDemoSheet,
+  recalculateMatchSheet,
+} from '../engine/champsLeagueEngine';
+import { createChampsPhotoSeasonDemo } from '../engine/champsSeasonEngine';
+import type { LeagueSeasonStats } from '../types';
+import { createLogger } from '../../../utils/logger';
+
+const logger = createLogger('ChampsLeague');
+const STORAGE_KEY = 'tablerun_champ_league_active_sheet';
+
+export const useChampsLeagueStore = defineStore('champsLeague', () => {
+  const isOpen = ref<boolean>(false);
+  const viewMode = ref<'matrix' | 'drawer'>('matrix');
+  const activeViewTab = ref<'scorecard' | 'standings' | 'shooters' | 'awards'>('scorecard');
+
+  // Currently selected rack for mobile quick-score entry (null if drawer is closed)
+  const activeRackSelection = ref<{ roundIndex: number; rackIndex: number } | null>(null);
+
+  // Initialize active match sheet (load from localStorage or default)
+  const activeSheet = ref<ChampMatchSheet>(loadStoredSheet());
+
+  // Initialize seasonal stats with the real-world photo demo
+  const seasonStats = ref<LeagueSeasonStats>(createChampsPhotoSeasonDemo());
+
+  /**
+   * Loads persisted sheet from localStorage or initializes default blank sheet.
+   */
+  function loadStoredSheet(): ChampMatchSheet {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return recalculateMatchSheet(parsed);
+        }
+      } catch (err) {
+        logger.warn('Failed to parse cached league sheet', err);
+      }
+    }
+
+    // Default blank teams
+    const defaultHome: LeagueTeam = {
+      name: 'Home Team',
+      players: [
+        { id: 'h1', name: 'Alex', handicap: 7 },
+        { id: 'h2', name: 'Spank', handicap: 8 },
+        { id: 'h3', name: 'Craig', handicap: 7 },
+      ],
+    };
+
+    const defaultAway: LeagueTeam = {
+      name: 'Away Team',
+      players: [
+        { id: 'a1', name: 'Tony', handicap: 6 },
+        { id: 'a2', name: 'Logan', handicap: 6 },
+        { id: 'a3', name: 'Kyle', handicap: 6 },
+      ],
+    };
+
+    return createDefaultChampMatchSheet(defaultHome, defaultAway);
+  }
+
+  /**
+   * Persists active sheet state to localStorage.
+   */
+  function persistSheet(): void {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(activeSheet.value));
+      } catch (err) {
+        logger.error('Failed to save league sheet to localStorage', err);
+      }
+    }
+  }
+
+  /**
+   * Opens the Champ's League modal dialog.
+   */
+  function openModal(): void {
+    isOpen.value = true;
+    logger.info('Champ League Scorecard opened');
+  }
+
+  /**
+   * Closes the modal and deselects the quick-score drawer.
+   */
+  function closeModal(): void {
+    isOpen.value = false;
+    activeRackSelection.value = null;
+  }
+
+  /**
+   * Toggles between the Full Sheet Matrix and the Mobile Quick-Score Drawer.
+   */
+  function setViewMode(mode: 'matrix' | 'drawer'): void {
+    viewMode.value = mode;
+  }
+
+  /**
+   * Selects an individual rack for quick-score drawer input.
+   *
+   * @param roundIndex - Index of round (0..3)
+   * @param rackIndex - Index of rack within round (0..2)
+   */
+  function selectRack(roundIndex: number, rackIndex: number): void {
+    activeRackSelection.value = { roundIndex, rackIndex };
+    viewMode.value = 'drawer';
+  }
+
+  /**
+   * Clears rack selection and closes the mobile entry drawer.
+   */
+  function closeDrawer(): void {
+    activeRackSelection.value = null;
+    viewMode.value = 'matrix';
+  }
+
+  /**
+   * Currently active matchup object based on `activeRackSelection`.
+   */
+  const currentMatchup = computed(() => {
+    if (!activeRackSelection.value) return null;
+    const { roundIndex, rackIndex } = activeRackSelection.value;
+    const round = activeSheet.value.rounds[roundIndex];
+    if (!round) return null;
+    return round.matchups[rackIndex] || null;
+  });
+
+  /**
+   * Updates scores for a specific rack and immediately recalculates all sheet totals.
+   *
+   * @param roundIndex - 0..3
+   * @param rackIndex - 0..2
+   * @param homeScore - Points (0..10)
+   * @param awayScore - Points (0..10)
+   */
+  function updateRackScore(
+    roundIndex: number,
+    rackIndex: number,
+    homeScore: number | null,
+    awayScore: number | null,
+  ): void {
+    const round = activeSheet.value.rounds[roundIndex];
+    if (!round) return;
+    const matchup = round.matchups[rackIndex];
+    if (!matchup) return;
+
+    matchup.homeScore = homeScore;
+    matchup.awayScore = awayScore;
+
+    activeSheet.value = recalculateMatchSheet(activeSheet.value);
+    persistSheet();
+  }
+
+  /**
+   * Toggles an achievement badge (10-0, ERO, 8OB) for a player in a specific rack.
+   *
+   * @param roundIndex - 0..3
+   * @param rackIndex - 0..2
+   * @param team - 'home' or 'away'
+   * @param badgeKey - Key of the badge to toggle
+   */
+  function toggleBadge(
+    roundIndex: number,
+    rackIndex: number,
+    team: 'home' | 'away',
+    badgeKey: keyof RackAchievements,
+  ): void {
+    const round = activeSheet.value.rounds[roundIndex];
+    if (!round) return;
+    const matchup = round.matchups[rackIndex];
+    if (!matchup) return;
+
+    const badges = team === 'home' ? matchup.homeBadges : matchup.awayBadges;
+    badges[badgeKey] = !badges[badgeKey];
+
+    activeSheet.value = recalculateMatchSheet(activeSheet.value);
+    persistSheet();
+  }
+
+  /**
+   * Updates a player's name or handicap.
+   *
+   * @param team - 'home' or 'away'
+   * @param playerIndex - 0, 1, or 2
+   * @param name - New display name
+   * @param handicap - Numerical handicap rating
+   */
+  function updatePlayer(
+    team: 'home' | 'away',
+    playerIndex: number,
+    name: string,
+    handicap: number,
+  ): void {
+    const targetTeam = team === 'home' ? activeSheet.value.homeTeam : activeSheet.value.awayTeam;
+    if (targetTeam.players[playerIndex]) {
+      targetTeam.players[playerIndex].name = name;
+      targetTeam.players[playerIndex].handicap = Math.max(1, Math.min(10, handicap));
+      activeSheet.value = recalculateMatchSheet(activeSheet.value);
+      persistSheet();
+    }
+  }
+
+  /**
+   * Updates a team's display name.
+   */
+  function updateTeamName(team: 'home' | 'away', name: string): void {
+    if (team === 'home') {
+      activeSheet.value.homeTeam.name = name;
+    } else {
+      activeSheet.value.awayTeam.name = name;
+    }
+    persistSheet();
+  }
+
+  /**
+   * Saves a captain's digital signature.
+   */
+  function signSheet(team: 'home' | 'away', signatureData: string): void {
+    if (team === 'home') {
+      activeSheet.value.homeCaptainSignature = signatureData;
+    } else {
+      activeSheet.value.awayCaptainSignature = signatureData;
+    }
+    activeSheet.value = recalculateMatchSheet(activeSheet.value);
+    persistSheet();
+    logger.info(`Captains signature saved for ${team} team`);
+  }
+
+  /**
+   * Clears signatures allowing further edits.
+   */
+  function clearSignatures(): void {
+    activeSheet.value.homeCaptainSignature = null;
+    activeSheet.value.awayCaptainSignature = null;
+    activeSheet.value = recalculateMatchSheet(activeSheet.value);
+    persistSheet();
+  }
+
+  /**
+   * Loads the real-world photo demo match sheet into the store.
+   */
+  function loadDemoSheet(): void {
+    activeSheet.value = createChampsPhotoDemoSheet();
+    persistSheet();
+    logger.info('Loaded real-world Champ League photo demo preset');
+  }
+
+  /**
+   * Resets active sheet to a clean blank state.
+   */
+  function resetSheet(): void {
+    const defaultHome: LeagueTeam = {
+      name: 'Home Team',
+      players: [
+        { id: 'h1', name: 'Alex', handicap: 7 },
+        { id: 'h2', name: 'Spank', handicap: 8 },
+        { id: 'h3', name: 'Craig', handicap: 7 },
+      ],
+    };
+
+    const defaultAway: LeagueTeam = {
+      name: 'Away Team',
+      players: [
+        { id: 'a1', name: 'Tony', handicap: 6 },
+        { id: 'a2', name: 'Logan', handicap: 6 },
+        { id: 'a3', name: 'Kyle', handicap: 6 },
+      ],
+    };
+
+    activeSheet.value = createDefaultChampMatchSheet(defaultHome, defaultAway);
+    activeRackSelection.value = null;
+    persistSheet();
+  }
+
+  /**
+   * Sets the active sub-tab view (e.g. scorecard, standings, top shooters, awards).
+   */
+  function setActiveViewTab(tab: 'scorecard' | 'standings' | 'shooters' | 'awards'): void {
+    activeViewTab.value = tab;
+  }
+
+  return {
+    isOpen,
+    viewMode,
+    activeViewTab,
+    activeSheet,
+    seasonStats,
+    activeRackSelection,
+    currentMatchup,
+    openModal,
+    closeModal,
+    setViewMode,
+    setActiveViewTab,
+    selectRack,
+    closeDrawer,
+    updateRackScore,
+    toggleBadge,
+    updatePlayer,
+    updateTeamName,
+    signSheet,
+    clearSignatures,
+    loadDemoSheet,
+    resetSheet,
+  };
+});
