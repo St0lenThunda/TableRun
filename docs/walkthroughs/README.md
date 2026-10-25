@@ -16,4 +16,6 @@ Index of visual, narrated feature walkthroughs with embedded screenshots and arc
 | 2026-10-23 | [Mobile League Captain Match Night Journey](./2026-10-23-league-captain-mobile-match-night-walkthrough.md) | 📱 Zero-App Mobile `#league`, 🎛️ 1-Handed Quick Drawer, 🎱 Total +4/Round Handicap, 💵 $20 Cash Envelopes, ✍️ Dual Finger Attestation | Verified ✅ |
 | 2026-10-23 | [Continuous Haptic Table Call Alerts](./2026-10-23-continuous-haptic-table-call-alerts.md) | 📳 Continuous 2.2s Repeating Buzzer, 🛑 Only Stops When Confirmed, 🟢 Modal Presence Lock, ⚡ navigator.vibrate(0) Motor Abort, ⏱️ 60s Safety Timeout | Verified ✅ |
 | 2026-10-24 | [Random Cue-Sports Channel Slugs & 6-Digit TV Pairing](./2026-10-24-random-channel-slugs-and-tv-pairing.md) | 🎱 Random Cue-Sports Passphrase Slugs, 📺 4K TV 6-Digit Rendezvous Screen, 📱 Director Phone TV Pairing Modal, ⏱️ 10-Min Ephemeral Claim Relay | Verified ✅ |
+| 2026-10-25 | [Zero-Config Plug-and-Play Streaming Stick Setup](./2026-10-25-zero-config-media-stick-setup.md) | 🔌 45s Plug-and-Play Cold Boot, 🤖 Launch on Boot OS Intent, 🌐 TV Bro Fullscreen Kiosk, 📶 Hotspot Network Immunity | Verified ✅ |
+
 
