@@ -36,7 +36,7 @@ import { useCalcuttaStore } from '../../stores/calcuttaStore'
 import { useSponsorStore } from '../../stores/sponsorStore'
 import { useChampsLeagueStore } from '../../packages/champs-league'
 import { useTvPairing } from '../../composables/useTvPairing'
-import { DollarSign, Gavel, FileSpreadsheet } from 'lucide-vue-next'
+import { DollarSign, Gavel, FileSpreadsheet, Printer, FileText } from 'lucide-vue-next'
 
 const emit = defineEmits<{
   (e: 'selectPreset', format: BracketFormat, count: number, discipline: GameDiscipline): void
@@ -116,6 +116,16 @@ function openHelpModal() {
 
 function openLandingPage() {
   displayStore.toggleLandingMode(true)
+  isOpen.value = false
+}
+
+function openTableTents() {
+  window.open('/templates/printable-table-tents.html', '_blank')
+  isOpen.value = false
+}
+
+function openDirectorScripts() {
+  window.open('/templates/printable-td-scripts.html', '_blank')
   isOpen.value = false
 }
 </script>
@@ -298,6 +308,28 @@ function openLandingPage() {
       >
         <QrCode :size="13" class="text-purple" />
         <span>Player Phone QR Code</span>
+      </button>
+
+      <!-- Printable Table Tents & Media Station -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Print 4x6 Acrylic Table Tents, Foldables & Beer Coasters"
+        @click="openTableTents"
+      >
+        <Printer :size="13" class="text-amber" />
+        <span>Print Table Tents & Coasters...</span>
+      </button>
+
+      <!-- Tournament Director Scripts Binder -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Print Tournament Director Script Binder & Microphone Announcements"
+        @click="openDirectorScripts"
+      >
+        <FileText :size="13" class="text-emerald" />
+        <span>Director Scripts & Announcements...</span>
       </button>
 
       <!-- Help, Support & Suggestions -->

@@ -191,8 +191,8 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
     half: 2,
     date: '2026-10-22',
     dateLabel: 'Oct. 22, 2026',
-    isCompleted: false,
-    isCurrent: true, // TONIGHT
+    isCompleted: true,
+    isCurrent: false,
     byeTeamNumber: 7,
     byeTeamName: 'Alpha Cues',
     fixtures: [
@@ -208,7 +208,7 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
     date: '2026-10-29',
     dateLabel: 'Oct. 29, 2026',
     isCompleted: false,
-    isCurrent: false,
+    isCurrent: true, // UPCOMING
     byeTeamNumber: 2,
     byeTeamName: 'Triple Ds',
     fixtures: [

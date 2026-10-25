@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TableRun - A StolenThunda Product — Tournament Director Master Script Sheet & Clipboard Binder</title>
+  <style>
+    /* Reset & Base System */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0b0f19;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      line-height: 1.45;
+    }
+
+    /* Screen-Only Control Toolbar */
+    .screen-toolbar {
+      width: 8.5in;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 16px 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #334155;
+    }
+    
+    .screen-toolbar h1 {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .screen-toolbar .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-print {
+      background: #f59e0b;
+      color: #000000;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-print:hover {
+      background: #fbbf24;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    /* Physical 8.5 x 11 Paper Page Simulation */
+    .print-page {
+      width: 8.5in;
+      min-height: 11in;
+      background: #ffffff;
+      padding: 0.5in 0.6in;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+    }
+
+    /* Page Header */
+    .page-header {
+      border-bottom: 2.5px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .brand-group h2 {
+      font-size: 20px;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-group p {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .page-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Meta Fill-in Grid */
+    .meta-fillin-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 12px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 18px;
+      font-size: 11px;
+    }
+
+    .meta-fillin-bar .item strong {
+      display: block;
+      color: #475569;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-fillin-bar .item span {
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 12px;
+    }
+
+    /* Script Blocks */
+    .script-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .script-card-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .script-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .script-time {
+      font-size: 10px;
+      font-weight: 700;
+      background: #f59e0b;
+      color: #000000;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .script-body {
+      padding: 10px 14px;
+      background: #ffffff;
+    }
+
+    .instructions-pill {
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .speech-bubble {
+      background: #f8fafc;
+      border-left: 4px solid #f59e0b;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    .speech-bubble strong {
+      font-weight: 800;
+      color: #000000;
+    }
+
+    .speech-bubble em {
+      font-style: italic;
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .checklist-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 14px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .box-sq {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 1.5px solid #64748b;
+      border-radius: 2px;
+    }
+
+    /* Page Footer */
+    .page-footer {
+      border-top: 1px solid #cbd5e1;
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* Print Overrides */
+    @media print {
+      body {
+        background: transparent !important;
+        padding: 0 !important;
+      }
+
+      .screen-toolbar {
+        display: none !important;
+      }
+
+      .print-page {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0.4in 0.5in !important;
+        page-break-after: always !important;
+      }
+
+      .script-card {
+        border-color: #94a3b8 !important;
+      }
+
+      .speech-bubble {
+        background: #f1f5f9 !important;
+        border-left: 4px solid #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen Toolbar -->
+  <header class="screen-toolbar">
+    <h1>
+      <span>🎱</span>
+      <span>TableRun — A StolenThunda Product · Tournament Director Script Binder</span>
+    </h1>
+    <div class="controls">
+      <a href="/templates/printable-table-tents.html" class="btn-secondary" target="_blank">📄 Table Tents</a>
+      <a href="/#display" class="btn-secondary" target="_blank">📺 4K Bar TV</a>
+      <a href="/#player" class="btn-secondary" target="_blank">📱 Player Portal</a>
+      <button class="btn-print" onclick="window.print()">
+        🖨️ Print Master Binder (Cmd + P)
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= PAGE 1: PRE-TOURNAMENT & PLAYERS' MEETING ================= -->
+  <main class="print-page">
+    <div class="page-top-content">
+      <div class="page-header">
+        <div class="brand-group">
+          <h2>🎱 TableRun — A StolenThunda Product</h2>
+          <p>Official Tournament Director Run-of-Show & Verbal Player Announcements</p>
+        </div>
+        <span class="page-tag">Page 1 · Stage & Player Meeting</span>
+      </div>
+
+      <!-- Quick Fill-in Bar -->
+      <div class="meta-fillin-bar">
+        <div class="item">
+          <strong>Tonight's Event</strong>
+          <span>Weekly 8-Ball Tournament</span>
+        </div>
+        <div class="item">
+          <strong>Discipline / Format</strong>
+          <span>8-Ball · Double Elimination</span>
+        </div>
+        <div class="item">
+          <strong>Race Target</strong>
+          <span>Race to 3 (Flat Races)</span>
+        </div>
+        <div class="item">
+          <strong>Entry / Purse</strong>
+          <span>$20 Entry + $200 Added</span>
+        </div>
+      </div>
+
+      <!-- SCRIPT 1 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">📢 Script 1: Sign-Up Desk & 15-Minute Warning</span>
+          <span class="script-time">7:15 PM · Pre-Tournament</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Clear registration desk, collect all cash entry fees, confirm player names.</div>
+          <div class="speech-bubble">
+            "Alright cue-shooters, listen up! We are <strong>15 minutes away from locking the bracket</strong> for tonight's weekly 8-Ball tournament! If you plan on shooting tonight and haven't paid your entry fee, head over to the registration desk right now. 
+            <br><br>
+            Tonight we've got <strong>$200 in added sponsor money</strong> in the prize pool! Brackets lock in 15 minutes sharp, no exceptions. Get signed up now!"
+          </div>
+          <div class="checklist-row">
+            <span class="check-item"><span class="box-sq"></span> Cash Entry Logged</span>
+            <span class="check-item"><span class="box-sq"></span> Bar TV Showing #display Pairing Code</span>
+            <span class="check-item"><span class="box-sq"></span> Tabletop QR Placards Positioned</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 2 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">📱 Script 2: Mobile Player Portal & Pocket Haptics Walkthrough</span>
+          <span class="script-time">7:25 PM · Tech Orientation</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Stop players from crowding your desk. Get them on their phones.</div>
+          <div class="speech-bubble">
+            "Before we draw the bracket, look at the table tents and beer coasters on your tables. 
+            <br><br>
+            Take out your smartphones, open your camera app, and <strong>scan the QR code on the coaster right in front of you</strong>! 
+            <br><br>
+            You do <em>not</em> need to download any apps, and there are zero logins or passwords. You'll see the full live tournament board, your opponent, and live rack scores. 
+            <br><br>
+            <strong>Best of all:</strong> Keep that tab open in your pocket. The exact second your match is assigned to an open table, <strong>your phone will buzz continuously like a restaurant buzzer</strong>! When it buzzes, tap <em>'I'm On My Way'</em>, grab your cue, and head straight to your table!"
+          </div>
+          <div class="checklist-row">
+            <span class="check-item"><span class="box-sq"></span> Point to Table-Tent QR Codes</span>
+            <span class="check-item"><span class="box-sq"></span> Emphasize "No App Download Needed"</span>
+            <span class="check-item"><span class="box-sq"></span> Demo Phone Buzz Test</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 3 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">👑 Script 3: The Official Players' Meeting & Rules</span>
+          <span class="script-time">7:30 PM · Rules Meeting</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Set crystal-clear rules, establish director authority, eliminate arguments early.</div>
+          <div class="speech-bubble">
+            "Welcome everybody to tonight's tournament! Gather round for a quick 2-minute rules meeting:
+            <br><br>
+            • <strong>Format:</strong> 8-Ball, True Double Elimination. <strong>Race to 3 on the Winners side, Race to 3 on the Losers side</strong>.
+            <br>
+            • <strong>Opening Break:</strong> Lag or flip a coin for first break. Winner of the lag has break option. Rack your own tables; alternate breaks thereafter.
+            <br>
+            • <strong>Fouls & 8-Ball:</strong> Standard BCA/WPA rules. <strong>Cue ball fouls only</strong> unless an intentional ball movement occurs. Open table after the break regardless of balls made. You must call your pocket on the 8-ball. 8-Ball on the break is a win (or rack reset depending on house rules).
+            <br>
+            • <strong>Pace of Play:</strong> 3-minute grace period from the moment your table is called. If you aren't at the table in 3 minutes, you forfeit Rack 1. If pace slows down, I reserve the right to put a <strong>30-second WPA shot clock</strong> on the table.
+            <br>
+            • <strong>Scorekeeping:</strong> When your match finishes, tap the score on your phone or report to the desk immediately so the next match can roll. Respect your opponent, play honest pool, and shoot straight!"
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="page-footer">
+      <span>TableRun - A StolenThunda Product · Master Script Binder</span>
+      <span>Page 1 of 3</span>
+      <span>Confidential · Tournament Director Clipboard</span>
+    </div>
+  </main>
+
+  <!-- ================= PAGE 2: SPONSORS, CALCUTTA & TABLE CALLS ================= -->
+  <main class="print-page">
+    <div class="page-top-content">
+      <div class="page-header">
+        <div class="brand-group">
+          <h2>🎱 TableRun — A StolenThunda Product</h2>
+          <p>Official Tournament Director Run-of-Show & Verbal Player Announcements</p>
+        </div>
+        <span class="page-tag">Page 2 · Sponsors, Calcutta & Table Calls</span>
+      </div>
+
+      <!-- SCRIPT 4 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">💰 Script 4: Sponsor Added Money & Venue Drink Specials</span>
+          <span class="script-time">7:35 PM · Sponsor Shout-Out</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Publicly acknowledge sponsors who provided added cash and venue specials.</div>
+          <div class="speech-bubble">
+            "A huge round of applause for our sponsors making tonight's purse bigger:
+            <br><br>
+            • <strong>Fast Freddy's Cue Repair:</strong> Freddy added <strong>$50 cash</strong> to tonight's tournament purse! He's on-site tonight doing shaft cleanings and tip retippings right in the back. Mention promo code <em>'TIP10'</em> for $10 off any tip repair tonight!
+            <br>
+            • <strong>Tony's Brick Oven Pizza:</strong> Mention code <em>'RUN15'</em> for 15% off late-night pizzas and wings delivered right to your tournament table!
+            <br>
+            • <strong>Predator & McDermott Cues:</strong> Official cue sports partner with $150 added!
+            <br>
+            • <strong>The Venue:</strong> Draft pitchers are $5 off tonight with tournament entry. <strong>Take care of your bartenders and servers tonight!</strong>"
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 5 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">🔨 Script 5: The Calcutta Auction Rules & Call</span>
+          <span class="script-time">7:40 PM · Calcutta Block</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Maximize auction pot, explain 50% player buyback rules clearly.</div>
+          <div class="speech-bubble">
+            "Alright players, we are now opening the <strong>Calcutta Auction</strong>!
+            <br><br>
+            • <strong>Bidding:</strong> Minimum opening bid is $10. Bidding moves in $5 increments.
+            <br>
+            • <strong>Player Buyback Option:</strong> Every player has the right to <strong>buy back 50% of themselves</strong> from the winning bidder for exactly half the winning bid! You have exactly <strong>5 minutes after the auction closes</strong> to pay your 50% buyback at the desk. If you don't buy back in 5 minutes, the winning bidder owns 100% of you!
+            <br>
+            • <strong>Calcutta Payout:</strong> Payouts go to 1st, 2nd, and 3rd place (60% / 30% / 10%). 
+            <br><br>
+            First up on the block tonight: <em>[Player Name]</em>! Who will start the bidding at ten dollars?"
+          </div>
+          <div class="checklist-row">
+            <span class="check-item"><span class="box-sq"></span> Calcutta Block Open on Screen</span>
+            <span class="check-item"><span class="box-sq"></span> 5-Min Buyback Timer Set</span>
+            <span class="check-item"><span class="box-sq"></span> Payout Envelope Prepared</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 6 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">⚡ Script 6: Official Table Calls & 3-Minute Courtesy Call</span>
+          <span class="script-time">Live Matches · In-Game</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Clear, authoritative match assignments that prevent dead table time.</div>
+          <div class="speech-bubble">
+            <strong>Standard Table Assignment Call:</strong>
+            <br>
+            "Match on Table 2! Winners Round 1, Match 3: <strong>[Player 1] vs. [Player 2] on Table 2</strong>! Rack 'em up!"
+            <br><br>
+            <strong>3-Minute Final Warning Call (For Missing Players):</strong>
+            <br>
+            "This is the <strong>3-minute final call for [Player Name]</strong> to Table [Table Number]! You have 3 minutes on the tournament clock or you will forfeit Rack 1. [Player Name], report to Table [Table Number] immediately!"
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 7 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">🏆 Script 7: League Honors & Dues (If League Night / Week 8)</span>
+          <span class="script-time">8:30 PM · League Presentation</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Announce weekly honors and collect cash envelopes smoothly.</div>
+          <div class="speech-bubble">
+            "Huge shout-out to our <strong>Champ's 8-Ball League</strong> shooters tonight!
+            <br><br>
+            • <strong>Shooter of the Week:</strong> A big round of applause for <strong>Dustin & Michael</strong> with 40 points scored and a 100% win rate!
+            <br>
+            • <strong>Division Standings:</strong> <em>Da Pooligans</em> currently holding 1st place with 25 points, followed closely by <em>Newby</em> in 2nd place!
+            <br>
+            • <strong>Team Dues Envelopes:</strong> Team captains, tonight is Week 8. Please bring your team's $20 cash envelope to the desk before Round 2 begins."
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="page-footer">
+      <span>TableRun - A StolenThunda Product · Master Script Binder</span>
+      <span>Page 2 of 3</span>
+      <span>Confidential · Tournament Director Clipboard</span>
+    </div>
+  </main>
+
+  <!-- ================= PAGE 3: FINALS, AWARDS & VENUE SALES SCRIPTS ================= -->
+  <main class="print-page">
+    <div class="page-top-content">
+      <div class="page-header">
+        <div class="brand-group">
+          <h2>🎱 TableRun — A StolenThunda Product</h2>
+          <p>Official Tournament Director Run-of-Show & Verbal Player Announcements</p>
+        </div>
+        <span class="page-tag">Page 3 · Finals, Payouts & Venue Pitch</span>
+      </div>
+
+      <!-- SCRIPT 8 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">🥇 Script 8: Championship Finals & Cash Envelope Presentation</span>
+          <span class="script-time">11:30 PM · Awards Ceremony</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Celebrate the winner, pay out cleanly, build loyalty for next week.</div>
+          <div class="speech-bubble">
+            "Ladies and gentlemen, we have reached the conclusion of tonight's tournament!
+            <br><br>
+            • In <strong>3rd Place</strong>, taking home <em>$[Amount]</em>: Give it up for <strong>[3rd Place Name]</strong>!
+            <br>
+            • In <strong>2nd Place</strong>, taking home <em>$[Amount]</em>: A huge hand for <strong>[Runner-Up Name]</strong>!
+            <br>
+            • And your <strong>UNDISPUTED TOURNAMENT CHAMPION</strong> tonight, taking home <em>$[Amount]</em> in cash: Let's hear it for <strong>[Champion Name]</strong>! <em>[Hand over cash envelope & champion trophy]</em>
+            <br><br>
+            Thank you all for coming out and competing tonight! A huge thank you to <em>[Bar / Venue Name]</em> for hosting us and to our bartenders who kept the drinks flowing all night. <strong>Don't forget to tip your bartenders!</strong> We'll see you all next week at 7:00 PM!"
+          </div>
+          <div class="checklist-row">
+            <span class="check-item"><span class="box-sq"></span> Cash Counted in Envelopes</span>
+            <span class="check-item"><span class="box-sq"></span> Calcutta Winners Paid</span>
+            <span class="check-item"><span class="box-sq"></span> Trophy / Medal Awarded</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 9 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">💼 Script 9: The Post-Tournament Bar Manager Closing Script</span>
+          <span class="script-time">Midnight · Business Pitch</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Close the venue owner on a $499 Turnkey Kit or $75/mo Bar TV Sponsor.</div>
+          <div class="speech-bubble">
+            "Hey [Manager/Owner Name], notice how smooth the room ran tonight? 
+            <br><br>
+            We finished <strong>almost an hour earlier than usual</strong>, nobody crowded your bar asking who played next, and your bartenders stayed focused 100% on ringing drinks. Players loved seeing their names on your overhead TV and feeling their phones buzz for table calls.
+            <br><br>
+            I can leave this exact setup here permanently for your staff to run every week. For <strong>$499</strong>, I provide the dedicated Bar TV stick, all 10 laminated tabletop QR stands, and the full lifetime commercial license. Plus, we can put 4 local sponsor slots on that TV screen and bring in <strong>$300 a month in extra sponsor cash</strong> that we split 50/50. What do you think?"
+          </div>
+        </div>
+      </section>
+
+      <!-- SCRIPT 10 -->
+      <section class="script-card">
+        <div class="script-card-header">
+          <span class="script-title">🤝 Script 10: Pitching an Existing Incumbent TD (Co-Pilot Pitch)</span>
+          <span class="script-time">As Needed · Partnering with Local TD</span>
+        </div>
+        <div class="script-body">
+          <div class="instructions-pill">🎯 Goal: Partner with the resident director without threatening their fee or pride.</div>
+          <div class="speech-bubble">
+            "Hey [TD Name], great turnout tonight. I don't want your director gig—you built this tournament. But you put in 5 hours every week and barely walk out with $60 for all that stress. 
+            <br><br>
+            If we team up, **you keep 100% of your regular director fee from the house**. I just plug TableRun into that corner TV to automate the bracket and run the Calcutta auction on screen. With the 5% Calcutta auctioneer rake and 4 local sponsors on the TV, we split the new cash 50/50. You walk out with <strong>$150 to $200 cash tonight instead of $60</strong>, and you get home an hour earlier. Let's do a test run next week."
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="page-footer">
+      <span>TableRun - A StolenThunda Product · Master Script Binder</span>
+      <span>Page 3 of 3</span>
+      <span>Confidential · Tournament Director Clipboard</span>
+    </div>
+  </main>
+
+</body>
+</html>

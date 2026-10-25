@@ -17,5 +17,4 @@ Index of visual, narrated feature walkthroughs with embedded screenshots and arc
 | 2026-10-23 | [Continuous Haptic Table Call Alerts](./2026-10-23-continuous-haptic-table-call-alerts.md) | 📳 Continuous 2.2s Repeating Buzzer, 🛑 Only Stops When Confirmed, 🟢 Modal Presence Lock, ⚡ navigator.vibrate(0) Motor Abort, ⏱️ 60s Safety Timeout | Verified ✅ |
 | 2026-10-24 | [Random Cue-Sports Channel Slugs & 6-Digit TV Pairing](./2026-10-24-random-channel-slugs-and-tv-pairing.md) | 🎱 Random Cue-Sports Passphrase Slugs, 📺 4K TV 6-Digit Rendezvous Screen, 📱 Director Phone TV Pairing Modal, ⏱️ 10-Min Ephemeral Claim Relay | Verified ✅ |
 | 2026-10-25 | [Zero-Config Plug-and-Play Streaming Stick Setup](./2026-10-25-zero-config-media-stick-setup.md) | 🔌 45s Plug-and-Play Cold Boot, 🤖 Launch on Boot OS Intent, 🌐 TV Bro Fullscreen Kiosk, 📶 Hotspot Network Immunity | Verified ✅ |
-
-
+| 2026-10-25 | [Champ's League Week 8, Kiosk Security & Dynamic Cue Slugs](./2026-10-25-league-week8-kiosk-security-and-cue-slugs.md) | 🔒 Kiosk Escape Lockdown, 🛡️ creatorLocked SSOT, 🎱 Dynamic Cue Slugs, 🏆 Week 8 Standings & Awards, 🏷️ StolenThunda Universal Branding | Verified ✅ |

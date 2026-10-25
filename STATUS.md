@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 4 & 5 Complete — Commercial League Suite, Dues Ledger & Monetization Engine  
-**Current Version**: `v0.6.0`  
-**Last Updated**: 2026-10-24  
+**Current Phase**: Phase 5 Complete — Venue Kiosk Hardening, Dynamic Cue Slugs & Week 8 League Suite  
+**Current Version**: `v0.7.0`  
+**Last Updated**: 2026-10-25  
 
 ---
 
@@ -118,6 +118,38 @@
     - **4K Bar TV Pairing Screen** (`src/components/display/TvPairingScreen.vue`, 431 lines): Rendered on unpaired TV displays or Fire Sticks, showcasing a glowing 6-digit code (`779 - 227`), zero-typing camera QR code, and demo scoreboard launcher.
     - **Director Phone TV Pairing Modal** (`src/components/common/TvPairingModal.vue`, 336 lines): Allows directors to claim TV codes in 10 seconds from their phone. Integrated into 8-ball mobile drawer, overflow menu, and QR share modal.
     - **Strict Anti-God Compliance**: Extracted `QrWifiHelper.vue` (258 lines), reducing `QrShareModal.vue` from 594 down to 416 lines. 168/168 tests passing across 25 files.
+26. ✅ **Bar TV Pairing Screen & Player Portal Commercial Showcase (`TvShowcaseCarousel.vue`, `PlayerSponsorBanner.vue`, `useTvShowcase.ts`)**:
+    - **Commercial Broadcast Mode for Idle TVs**: Transforms idle, unpaired 4K Bar TVs into active venue billboard kiosks while waiting for tournament directors to claim the screen.
+    - **Interleaved League Highlights & Commercial Ads**:
+      - Resolved missing league honors by fixing `superSub` property access and guaranteeing an interleaved playlist starting immediately with **Slide 1: 👑 LEAGUE HIGHLIGHT · SHOOTER OF THE WEEK** (Dustin & Michael — 40 Pts, 100% Win Rate).
+      - Alternates seamlessly between League Honors and commercial sponsors: Slide 1 (Shooter of the Week) → Slide 2 (Fast Freddy's Cue Repair) → Slide 3 (Division Standings: 1st Da Pooligans) → Slide 4 (Tony's Brick Oven Pizza) → Slide 5 (Top Gun MVP: Matt / Michael) → Slide 6 (Predator Cues) → Slide 7 (Super Sub Honors: Tyler / Craig) → Slide 8 (Valley-Dynamo / Apex Auto) → Slide 9 (Venue Announcement / Player Tip).
+      - Prominent `LEAGUE HIGHLIGHT` glowing gold/emerald marquee badges with pulsing live indicator dots.
+    - **Interactive Controls & Auto-Rotation**: Dwell timers (6.5s) with real-time countdown laser line, smooth slide transitions, previous/next navigation arrows, indicator dots, and instant pause/resume (via hover or remote click).
+    - **Generous Bottom Padding & Standout Stadium Marquee**:
+      - TV Banner (`TvShowcaseCarousel.vue`): `padding: 1.25rem 2.5rem 3.5rem 2.5rem;` provides 3.5rem (~56px) of generous breathing room below all controls, text, and dots above the bottom screen edge and laser progress track.
+      - Mobile Banner (`PlayerSponsorBanner.vue`): `padding: 10px 14px calc(28px + env(safe-area-inset-bottom, 0px)) 14px;` protects against mobile bezels and home indicators with ample bottom padding.
+      - Scroll Area clearance (`PlayerPortalView.vue`): `padding-bottom: 2.5rem` ensures scrollable match content is never obscured by the bottom-docked banner.
+    - **Ghostly 3D Axis-Rotation Animation ("WOW Factor")**: Revolves slides around a 3D horizontal cylinder axis (`perspective: 1200px`), transitioning from an ethereal luminous blur and color-aura into razor-sharp focus, accompanied by holographic scanning beams and 3D floating orb graphics.
+    - **Strict Architectural Compliance (< 500 lines)**:
+      - `TvShowcaseCarousel.vue` at 360 lines
+      - `PlayerSponsorBanner.vue` at 369 lines
+      - `useTvShowcase.ts` at 326 lines
+      - `TvPairingScreen.vue` at 460 lines
+      - `PlayerPortalView.vue` at 384 lines
+      - 100% green unit tests (175/175 tests passing across 26 test suites) and 0 TypeScript build errors.
+27. ✅ **Official Champ's League Week 8 Records & TV Spotlight (`champsSeasonEngine.ts`, `champsScheduleEngine.ts`, `useTvShowcase.ts`)**:
+    - **Transcribed Official Standings & Rosters**: Updated standings reflecting Oct 22, 2026 results (Da Pooligans #1 with 169 pts, +39 diff, 35-13 record; 7 division teams fully synchronized).
+    - **Official Player Honors**: Integrated individual leaderboards (Michael 20 wins, Travis 236 pts, Matt 9.30 PPG, Dave F. 3 feats).
+    - **Shooter of the Week Honors**: Tyler & Dave (39 Pts, 100% win rate) spotlighted on Slide 1 of the TV and mobile commercial carousels.
+    - **Schedule Progression**: Advanced schedule engine with Week 8 marked completed and Week 9 active.
+28. ✅ **Public Snapshot Kiosk Security & Spectator Authorization Isolation (`bracketStore.ts`, `BarTvDisplay.vue`)**:
+    - **Enforce `creatorLocked` SSOT**: In `bracketStore.ts`, verified `creatorLocked: true` from public tournament snapshots, definitively classifying remote TVs and spectator devices as read-only (`isCurrentDeviceCreator = false`, `canEditMatches = false`).
+    - **Kiosk Escape Lockdown**: Conditioned `[← Bracket]` exit button in `BarTvDisplay.vue` with `v-if="bracketStore.canEditMatches"`, permanently locking overhead TVs and TV Bro browsers into tamper-proof scoreboards.
+    - **Dynamic Cue-Sports Slug Generation**: Replaced static channel persistence with `regenerateOwnChannelId()` upon `createNewTournament()`, automatically migrating legacy Base64 IDs to clean cue-sports passphrases (`CUE_SLUG_PATTERN`) and clearing viewer URL query parameters.
+29. ✅ **Universal Tournament Collateral & StolenThunda Branding Suite**:
+    - **Print Station Overhaul**: Foldable 4"x6" table tents, 4"x4" drink coasters, wall posters, and Tournament Director announcement scripts (`public/templates/printable-td-scripts.html`).
+    - **Universal Product Branding**: Standardized `"TableRun - A StolenThunda Product"` across all print templates, league modals, and matrix scorecards.
+    - **Offline QR Generation**: Standalone `public/templates/qrcode.min.js` bundled to support zero-internet printing.
 
 ---
 
@@ -137,3 +169,7 @@
 - **ADR-001: Local-First with Dexie.js**: All state persists to IndexedDB locally. Offline pool hall operation guaranteed.
 - **ADR-002: Spectral Suite Standards**: Anti-God Component compliance (< 500 lines per file), centralized logger utility (`src/utils/logger.ts`), zero native alerts, and strict TypeScript types (`vue-tsc --noEmit`).
 - **ADR-003: True Double Elimination**: Full compliance with BCA and US Open rules, including crossover drops and Grand Finals Reset matches.
+- **ADR-004: Auto-Assign Default**: Queue matches are automatically allocated to free physical billiard tables upon match completion.
+- **ADR-005: All-Cash League Dues & Mobile Captain Attestation**: Cash match envelopes ($20) and dual-captain digital signature locks.
+- **ADR-006: Random Cue-Sports Channel Slugs & 6-Digit TV Pairing**: Human-readable cue passphrases (4.3M combinations) and 10-minute ephemeral relay rendezvous pairing for overhead TVs.
+- **ADR-007: Public Snapshot Kiosk Security & Remote Spectator Authorization Isolation**: Strict `creatorLocked` enforcement and elimination of kiosk escape routes on remote displays.

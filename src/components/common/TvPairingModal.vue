@@ -5,7 +5,7 @@
  * by entering the 6-digit code displayed on the TV.
  */
 
-import { ref } from 'vue';
+import { computed } from 'vue';
 import { useTvPairing } from '../../composables/useTvPairing';
 import { getActiveChannelId } from '../../services/syncChannel';
 import { X, Tv, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-vue-next';
@@ -20,7 +20,7 @@ const {
   closePairModal,
 } = useTvPairing();
 
-const activeChannel = ref(getActiveChannelId());
+const activeChannel = computed(() => getActiveChannelId());
 
 async function handleSubmit(): Promise<void> {
   if (!inputCode.value) return;

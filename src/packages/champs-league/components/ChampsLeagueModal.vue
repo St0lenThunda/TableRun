@@ -173,6 +173,12 @@ function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void
             <ChampsDuesManagerTab />
           </div>
         </template>
+
+        <!-- Printout Brand Baseline -->
+        <div class="print-branding-bar">
+          <span>TableRun - A StolenThunda Product</span>
+          <span>Official League Tournament System</span>
+        </div>
       </div>
 
       <!-- Signature Capture Modal -->
@@ -341,6 +347,10 @@ function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void
   overflow-y: auto;
 }
 
+.print-branding-bar {
+  display: none;
+}
+
 @media print {
   .modal-top-bar,
   .quick-drawer,
@@ -352,6 +362,19 @@ function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void
     border: none !important;
     background: #fff !important;
     color: #000 !important;
+  }
+  .print-branding-bar {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px dashed #94a3b8;
+    padding-top: 8px;
+    margin-top: 12px;
+    font-size: 9px;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 }
 </style>

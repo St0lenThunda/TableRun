@@ -147,8 +147,9 @@ const isPairingViewOpen = ref(false);
           <Maximize v-else :size="16" />
         </button>
 
-        <!-- Exit TV Mode Button -->
+        <!-- Exit TV Mode Button: Only visible to authorized Directors (prevents TV Bro patrons from editing bracket) -->
         <button
+          v-if="bracketStore.canEditMatches"
           type="button"
           class="tv-control-btn btn-exit"
           title="Return to Bracket View"

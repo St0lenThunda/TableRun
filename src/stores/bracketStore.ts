@@ -31,7 +31,7 @@ import {
 } from '../engine/bracket';
 import { db } from '../db';
 import { logger } from '../utils/logger';
-import { claimChannelWithPin, generateCreatorPin } from '../services/syncChannel';
+import { claimChannelWithPin, generateCreatorPin, regenerateOwnChannelId } from '../services/syncChannel';
 
 export { DEFAULT_DEMO_PLAYERS };
 
@@ -52,17 +52,9 @@ export const useBracketStore = defineStore('bracket', () => {
   // COMPUTED PROPERTIES
   // ==========================================
 
-  const winnersRounds = computed<BracketRound[]>(() =>
-    groupWinnersRounds(matches.value, activeTournament.value?.format)
-  );
-
-  const losersRounds = computed<BracketRound[]>(() =>
-    groupLosersRounds(matches.value)
-  );
-
-  const finalsMatches = computed<Match[]>(() =>
-    filterFinalsMatches(matches.value)
-  );
+  const winnersRounds = computed<BracketRound[]>(() => groupWinnersRounds(matches.value, activeTournament.value?.format));
+  const losersRounds = computed<BracketRound[]>(() => groupLosersRounds(matches.value));
+  const finalsMatches = computed<Match[]>(() => filterFinalsMatches(matches.value));
 
   const readyQueue = computed<Match[]>(() => filterReadyQueue(matches.value));
   const inProgressMatches = computed<Match[]>(() => filterInProgressMatches(matches.value));
@@ -92,13 +84,23 @@ export const useBracketStore = defineStore('bracket', () => {
    */
   const isCurrentDeviceCreator = computed<boolean>(() => {
     if (!activeTournament.value) return false;
-    if (!activeTournament.value.creatorToken) return true;
-    const token =
+    const tourney = activeTournament.value;
+    const storedToken =
       deviceCreatorToken.value ??
       (typeof localStorage !== 'undefined'
-        ? localStorage.getItem(`tablerun_creator_${activeTournament.value.id}`)
+        ? localStorage.getItem(`tablerun_creator_${tourney.id}`)
         : null);
-    return !!token && token === activeTournament.value.creatorToken;
+
+    // 1. Explicitly locked public tournament (stripped of secrets for network viewers)
+    if (tourney.creatorLocked) {
+      return !!storedToken;
+    }
+
+    // 2. Legacy local tournament without token (local backward compatibility)
+    if (!tourney.creatorToken) return true;
+
+    // 3. Standard creator token verification
+    return !!storedToken && storedToken === tourney.creatorToken;
   });
 
   /** Whether the current session has permission to record scores and assign tables */
@@ -271,6 +273,9 @@ export const useBracketStore = defineStore('bracket', () => {
     if (params.customPlayers.length < 2) {
       throw new Error('At least 2 players are required to generate a tournament bracket.');
     }
+
+    // Assign a fresh, memorable cue-sports broadcast channel slug for the new tournament
+    regenerateOwnChannelId();
 
     const newTournament = buildTournamentModel({
       id: `tourney-${Date.now()}`,

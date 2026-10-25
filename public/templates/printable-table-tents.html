@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TableRun — Printable Tournament Table Tents & Beer Coasters</title>
+  <title>TableRun - A StolenThunda Product — Printable Tournament Table Tents & Physical Media Station</title>
+  <script src="qrcode.min.js"></script>
   <style>
     /* Reset & Base System */
     *, *::before, *::after {
@@ -14,257 +15,563 @@
     
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #0b0f19;
+      background-color: #080c14;
       color: #0f172a;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 0;
+      padding: 24px 0 60px 0;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* Screen-Only Control Toolbar */
     .screen-toolbar {
-      width: 8.5in;
-      background: #1e293b;
+      width: 9in;
+      max-width: 95vw;
+      background: #111827;
       color: #f8fafc;
-      padding: 16px 24px;
-      border-radius: 12px;
-      margin-bottom: 24px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      padding: 20px 24px;
+      border-radius: 14px;
+      margin-bottom: 28px;
+      box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.6), 0 0 0 1px #1f2937;
+    }
+    
+    .toolbar-top-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border: 1px solid #334155;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #1f2937;
+      padding-bottom: 14px;
     }
-    
-    .screen-toolbar h1 {
-      font-size: 18px;
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar-brand h1 {
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .network-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #38bdf8;
       font-weight: 700;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 3px 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .toolbar-actions {
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .screen-toolbar .controls {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .btn-print {
-      background: #0ea5e9;
-      color: #ffffff;
-      border: none;
-      padding: 10px 20px;
-      font-size: 14px;
+    .btn-sync {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 9px 14px;
+      font-size: 12.5px;
       font-weight: 700;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
       align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-sync:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .btn-print {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000000;
+      border: none;
+      padding: 10px 22px;
+      font-size: 13.5px;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
       gap: 8px;
-      transition: background 0.15s ease;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);
+      transition: all 0.2s ease;
     }
 
     .btn-print:hover {
-      background: #0284c7;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+    }
+
+    .toolbar-inputs-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-inputs-grid-secondary {
+      display: grid;
+      grid-template-columns: 1.2fr 1.8fr 1.2fr 1.2fr;
+      gap: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
     }
 
     .input-field {
-      background: #0f172a;
-      border: 1px solid #475569;
+      width: 100%;
+      background: #030712;
+      border: 1px solid #374151;
       color: #f8fafc;
-      padding: 8px 12px;
+      padding: 8px 11px;
       border-radius: 6px;
-      font-size: 13px;
-      width: 240px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: border-color 0.15s ease;
     }
 
-    /* Sheet Canvas (8.5in x 11in standard Letter) */
+    .input-field:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Print Sheet Base (8.5in x 11in standard Letter) */
     .print-sheet {
       width: 8.5in;
       height: 11in;
       background: #ffffff;
-      padding: 0.5in;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-      margin-bottom: 24px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5in;
+      padding: 0.35in;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      margin-bottom: 30px;
       position: relative;
+      page-break-after: always;
+      box-sizing: border-box;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
-    /* 4" x 6" Acrylic Table Tent Insert */
+    /* Cut Guides & Crop Boundaries */
+    .sheet-meta-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 4px;
+    }
+
+    /* 2-Up Acrylic Tent Cards Grid */
+    .tents-2up-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35in;
+      flex: 1;
+      height: calc(100% - 20px);
+    }
+
+    /* 4" x 6" Acrylic Insert Card Container */
+    .tent-card-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .tent-cut-label {
+      text-align: center;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
     .table-tent {
-      width: 3.75in;
-      height: 5.75in;
-      border: 2px dashed #cbd5e1;
-      padding: 16px;
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
       text-align: center;
-      position: relative;
       background: #ffffff;
-      border-radius: 8px;
+      flex: 1;
+      position: relative;
+      box-shadow: inset 0 0 0 1px #e2e8f0;
     }
 
-    /* Cut / Crop Marks */
-    .cut-guide {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 9px;
-      color: #94a3b8;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
-    /* Tent Header */
-    .tent-header {
+    /* Pool Room Green Felt Accent Header */
+    .tent-header-bar {
       width: 100%;
-    }
-
-    .tent-badge {
-      display: inline-block;
-      background: #0f172a;
+      background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
       color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 4px;
+      border-radius: 8px;
+      padding: 7px 10px;
+      border: 1px solid #047857;
+      box-shadow: 0 2px 6px rgba(6, 78, 59, 0.25);
       margin-bottom: 6px;
     }
 
-    .tent-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      line-height: 1.2;
+    .tent-venue-title {
+      font-size: 13.5px;
+      font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.03em;
+      color: #fef08a;
+      line-height: 1.15;
     }
 
-    .tent-subtitle {
-      font-size: 11px;
-      font-weight: 600;
-      color: #64748b;
+    .tent-event-subtitle {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #a7f3d0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       margin-top: 2px;
     }
 
-    /* High-Contrast Optical QR Box */
-    .qr-optical-container {
-      width: 2.1in;
-      height: 2.1in;
-      background: #ffffff;
-      border: 3px solid #0f172a;
-      padding: 8px;
-      border-radius: 12px;
+    /* Table Specification Pill with 3D Pool Ball */
+    .table-spec-strip {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
       align-items: center;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-      margin: 8px 0;
+      justify-content: center;
+      gap: 7px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      margin-bottom: 6px;
+      border: 1px solid #334155;
     }
 
-    .qr-optical-container svg,
-    .qr-optical-container img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .qr-caption {
-      font-size: 11px;
-      font-weight: 800;
-      color: #0f172a;
-      letter-spacing: 0.3px;
+    .table-spec-strip .table-name {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
     }
 
-    /* 3-Step Frictionless Instructions */
-    .instructions-block {
+    .table-spec-strip .table-type-desc {
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Optical Camera QR Container */
+    .qr-optical-reticle {
+      position: relative;
+      padding: 6px;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.1);
+      margin: 2px 0 4px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Reticle Corner Brackets */
+    .qr-optical-reticle::before,
+    .qr-optical-reticle::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: #d97706;
+      pointer-events: none;
+    }
+    .qr-optical-reticle::before {
+      top: -3px;
+      left: -3px;
+      border-top: 3px solid #d97706;
+      border-left: 3px solid #d97706;
+      border-top-left-radius: 4px;
+    }
+    .qr-optical-reticle::after {
+      bottom: -3px;
+      right: -3px;
+      border-bottom: 3px solid #d97706;
+      border-right: 3px solid #d97706;
+      border-bottom-right-radius: 4px;
+    }
+
+    .qr-canvas {
+      width: 1.85in !important;
+      height: 1.85in !important;
+      display: block;
+    }
+
+    .qr-scan-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .qr-url-pill {
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 5px;
+    }
+
+    /* 3-Step Player Fast-Start Infographic */
+    .player-steps-box {
       width: 100%;
       background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 6px 8px;
       text-align: left;
+      margin-bottom: 5px;
     }
 
-    .instruction-row {
+    .step-row {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      align-items: flex-start;
+      gap: 6px;
       margin-bottom: 4px;
-      font-size: 10px;
-      font-weight: 600;
-      color: #334155;
+      font-size: 9.5px;
+      line-height: 1.25;
+      color: #1e293b;
     }
 
-    .instruction-row:last-child {
+    .step-row:last-child {
       margin-bottom: 0;
     }
 
-    .step-num {
-      background: #0ea5e9;
+    .step-num-badge {
+      background: #0f172a;
       color: #ffffff;
-      font-size: 9px;
-      font-weight: 800;
-      width: 16px;
-      height: 16px;
+      font-size: 8px;
+      font-weight: 900;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      margin-top: 1px;
     }
 
-    /* Monetized Sponsor & Specials Slot */
+    .step-text strong {
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    /* Rules & Pace of Play Strip */
+    .pace-rules-strip {
+      width: 100%;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #991b1b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    /* Wi-Fi Credentials Strip */
+    .wifi-creds-strip {
+      width: 100%;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 5px;
+    }
+
+    .wifi-creds-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Sponsor & Added Money Strip */
     .sponsor-promo-slot {
       width: 100%;
-      background: #fffbeb;
-      border: 1.5px solid #fde68a;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #f59e0b;
       border-radius: 6px;
-      padding: 6px 8px;
+      padding: 5px 8px;
+      text-align: center;
     }
 
     .sponsor-label {
-      font-size: 9px;
-      font-weight: 800;
+      font-size: 8px;
+      font-weight: 900;
       color: #b45309;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.08em;
     }
 
     .sponsor-deal {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 9.5px;
+      font-weight: 800;
       color: #78350f;
       line-height: 1.2;
+    }
+
+    /* Printout Brand Footers */
+    .tent-brand-tag {
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 5px;
+    }
+
+    .coaster-brand-tag {
+      font-size: 7px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       margin-top: 2px;
     }
 
-    /* Coasters Sheet (Page 2) */
+    .poster-brand-footer {
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 6px;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* ================= SHEET 3: DOUBLE-SIDED FOLDABLE TENT ================= */
+    .foldable-tent-canvas {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .fold-half {
+      flex: 1;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px #e2e8f0;
+      max-height: 4.8in;
+    }
+
+    .fold-half.inverted {
+      transform: rotate(180deg);
+    }
+
+    .fold-center-line {
+      width: 100%;
+      border-top: 2px dashed #dc2626;
+      position: relative;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .fold-badge {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      padding: 0 12px;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #dc2626;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+    }
+
+    /* ================= SHEET 4: 3.5" BEER & TABLE COASTERS ================= */
     .coasters-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       grid-template-rows: 1fr 1fr;
       gap: 0.4in;
-      width: 100%;
-      height: 100%;
+      flex: 1;
+      align-items: center;
+      justify-items: center;
     }
 
-    .coaster-item {
-      width: 3.4in;
-      height: 3.4in;
-      border: 2px dashed #94a3b8;
+    .coaster-card {
+      width: 3.5in;
+      height: 3.5in;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -272,50 +579,123 @@
       padding: 14px;
       text-align: center;
       position: relative;
+      background: #ffffff;
+      box-sizing: border-box;
     }
 
-    .coaster-item.round {
+    .coaster-card.round {
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      border: 2.5px dashed #064e3b;
+      box-shadow: inset 0 0 0 4px #fef08a, inset 0 0 0 7px #064e3b;
     }
 
-    .coaster-item.square {
-      border-radius: 16px;
-      background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    .coaster-card.square {
+      border-radius: 26px;
+      border: 2.5px dashed #0f172a;
+      box-shadow: inset 0 0 0 3px #f1f5f9;
     }
 
-    .coaster-title {
-      font-size: 12px;
+    .coaster-cut-guide {
+      font-size: 8px;
       font-weight: 800;
-      letter-spacing: 1px;
+      color: #64748b;
       text-transform: uppercase;
-      color: #0f172a;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
     }
 
-    .coaster-qr {
+    .coaster-header {
+      font-size: 11px;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .coaster-qr-box {
       width: 1.6in;
       height: 1.6in;
       border: 2px solid #0f172a;
       border-radius: 8px;
       padding: 4px;
       background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .coaster-qr-box canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
     }
 
     .coaster-footer {
       font-size: 9px;
-      font-weight: 700;
-      color: #64748b;
-      letter-spacing: 0.5px;
+      font-weight: 900;
+      color: #0284c7;
       text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* ================= SHEET 5: FULL-PAGE 8.5" x 11" WALL POSTER ================= */
+    .wall-poster-canvas {
+      flex: 1;
+      border: 4px solid #0f172a;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      box-shadow: inset 0 0 0 3px #f59e0b;
+    }
+
+    .poster-header {
+      width: 100%;
+      background: linear-gradient(135deg, #064e3b, #022c22);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      border: 2px solid #f59e0b;
+    }
+
+    .poster-venue {
+      font-size: 26px;
+      font-weight: 900;
+      color: #fef08a;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .poster-tourney {
+      font-size: 16px;
+      font-weight: 800;
+      color: #a7f3d0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 4px;
+    }
+
+    .poster-qr-wrapper {
+      padding: 14px;
+      background: #ffffff;
+      border: 4px solid #0f172a;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+
+    .poster-qr-wrapper canvas {
+      width: 3.5in !important;
+      height: 3.5in !important;
     }
 
     /* Print Overrides */
     @media print {
       body {
-        background: none;
-        padding: 0;
+        background: transparent !important;
+        padding: 0 !important;
       }
 
       .screen-toolbar {
@@ -323,289 +703,594 @@
       }
 
       .print-sheet {
-        box-shadow: none;
-        margin: 0;
-        page-break-after: always;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0.3in !important;
+        page-break-after: always !important;
+        page-break-inside: avoid !important;
       }
 
       @page {
         size: letter portrait;
-        margin: 0.5in;
+        margin: 0.25in;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- Screen Toolbar -->
+  <!-- ================= SCREEN INTERACTIVE TOOLBAR ================= -->
   <header class="screen-toolbar">
-    <h1>🎱 TableRun — Print Media Station</h1>
-    <div class="controls">
-      <input 
-        id="venueNameInput" 
-        class="input-field" 
-        type="text" 
-        placeholder="Venue Name (e.g., Champ's Billiards)" 
-        value="Champ's Billiards & Sports Bar"
-      />
-      <input 
-        id="promoInput" 
-        class="input-field" 
-        type="text" 
-        placeholder="Tonight's Drink Special / Sponsor" 
-        value="$4 Domestic Pints • $12 Pitchers • Late Pizza"
-      />
-      <button class="btn-print" onclick="window.print()">
-        🖨️ Print Placards (Cmd + P)
-      </button>
+    <div class="toolbar-top-row">
+      <div class="toolbar-brand">
+        <h1>
+          <span>🎱</span>
+          <span>TableRun — A StolenThunda Product</span>
+        </h1>
+        <span id="lanBadge" class="network-badge">● Broadcaster Online: 10.0.0.192</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <button class="btn-sync" onclick="syncWithTableRunDb()" title="Auto-import active tournament & table names from local TableRun database">
+          🔄 Sync TableRun DB
+        </button>
+        <button class="btn-print" onclick="window.print()">
+          🖨️ Print Media Package (Cmd + P)
+        </button>
+      </div>
+    </div>
+
+    <!-- Inputs Row 1 -->
+    <div class="toolbar-inputs-grid">
+      <div class="input-group">
+        <label>Player Portal Target URL</label>
+        <input id="targetUrlInput" class="input-field" type="text" value="http://10.0.0.192:5173/#player" />
+      </div>
+      <div class="input-group">
+        <label>Venue Name</label>
+        <input id="venueNameInput" class="input-field" type="text" value="Champ's Billiards & Sports Bar" />
+      </div>
+      <div class="input-group">
+        <label>Wi-Fi Network</label>
+        <input id="wifiSsidInput" class="input-field" type="text" value="Champs_Guest" />
+      </div>
+      <div class="input-group">
+        <label>Wi-Fi Password</label>
+        <input id="wifiPassInput" class="input-field" type="text" value="pool8ball" />
+      </div>
+    </div>
+
+    <!-- Inputs Row 2 -->
+    <div class="toolbar-inputs-grid-secondary">
+      <div class="input-group">
+        <label>Tournament / Event Title</label>
+        <input id="tourneyTitleInput" class="input-field" type="text" value="Friday Night 8-Ball Championship" />
+      </div>
+      <div class="input-group">
+        <label>Sponsor Added Money / Drink Special</label>
+        <input id="sponsorDealInput" class="input-field" type="text" value="Fast Freddy's Cue Repair · +$50 Added Money · $4 Draft Specials" />
+      </div>
+      <div class="input-group">
+        <label>Tables to Generate</label>
+        <select id="tableCountSelect" class="input-field" onchange="regenerateTableSheets()">
+          <option value="4">4 Tables (2 Sheets)</option>
+          <option value="6">6 Tables (3 Sheets)</option>
+          <option value="8" selected>8 Tables (4 Sheets)</option>
+          <option value="12">12 Tables (6 Sheets)</option>
+          <option value="16">16 Tables (8 Sheets)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Print Preset Filter</label>
+        <select id="sheetFilterSelect" class="input-field" onchange="filterSheets()">
+          <option value="all">Print All (Tents, Foldable, Coasters, Poster)</option>
+          <option value="tents" selected>4x6 Acrylic Tents Only</option>
+          <option value="foldable">Foldable Self-Standing Tent Only</option>
+          <option value="coasters">Bar & Table Coasters Only</option>
+          <option value="poster">8.5x11 Wall Poster Only</option>
+        </select>
+      </div>
     </div>
   </header>
 
-  <!-- Sheet 1: Two 4" x 6" Acrylic Table Tents -->
-  <main class="print-sheet">
-    <!-- Tent 1 -->
-    <article class="table-tent">
-      <div class="cut-guide">✂ Cut Along Dashed Border (4" x 6")</div>
-      <div class="tent-header">
-        <span class="tent-badge">Live Bracket & Scoreboard</span>
-        <h2 class="tent-title venue-name-text">Champ's Billiards</h2>
-        <p class="tent-subtitle">Tournament Table Calls & Match Status</p>
-      </div>
+  <!-- Container where dynamic sheets are injected -->
+  <div id="dynamicSheetsContainer"></div>
 
-      <div class="qr-optical-container">
-        <!-- High Contrast Procedural QR Matrix SVG -->
-        <svg viewBox="0 0 100 100" fill="#0f172a">
-          <!-- Position Detection Patterns (Top-Left, Top-Right, Bottom-Left) -->
-          <rect x="5" y="5" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="9" y="9" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="13" y="13" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <rect x="69" y="5" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="73" y="9" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="77" y="13" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <rect x="5" y="69" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="9" y="73" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="13" y="77" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <!-- High-Contrast Sample Data Blocks -->
-          <rect x="36" y="8" width="6" height="6"/>
-          <rect x="46" y="14" width="6" height="6"/>
-          <rect x="56" y="8" width="6" height="6"/>
-          <rect x="38" y="22" width="6" height="6"/>
-          <rect x="48" y="28" width="6" height="6"/>
-          <rect x="58" y="22" width="6" height="6"/>
-          <rect x="8" y="38" width="6" height="6"/>
-          <rect x="18" y="48" width="6" height="6"/>
-          <rect x="28" y="38" width="6" height="6"/>
-          <rect x="38" y="38" width="8" height="8"/>
-          <rect x="54" y="38" width="8" height="8"/>
-          <rect x="70" y="38" width="6" height="6"/>
-          <rect x="86" y="48" width="6" height="6"/>
-          <rect x="38" y="54" width="8" height="8"/>
-          <rect x="54" y="54" width="8" height="8"/>
-          <rect x="38" y="70" width="6" height="6"/>
-          <rect x="48" y="78" width="6" height="6"/>
-          <rect x="58" y="70" width="6" height="6"/>
-          <rect x="70" y="70" width="8" height="8"/>
-          <rect x="82" y="78" width="8" height="8"/>
-        </svg>
-      </div>
-
-      <div class="qr-caption">Point Camera to Find Match</div>
-
-      <div class="instructions-block">
-        <div class="instruction-row">
-          <span class="step-num">1</span>
-          <span>Point phone camera at QR code (No app needed)</span>
-        </div>
-        <div class="instruction-row">
-          <span class="step-num">2</span>
-          <span>Tap notification link to open live tournament</span>
-        </div>
-        <div class="instruction-row">
-          <span class="step-num">3</span>
-          <span>Search your name for active table & queue call</span>
-        </div>
-      </div>
-
-      <div class="sponsor-promo-slot">
-        <div class="sponsor-label">Tonight's House Special</div>
-        <div class="sponsor-deal promo-text">$4 Domestic Pints • $12 Pitchers • Late Pizza</div>
-      </div>
-    </article>
-
-    <!-- Tent 2 -->
-    <article class="table-tent">
-      <div class="cut-guide">✂ Cut Along Dashed Border (4" x 6")</div>
-      <div class="tent-header">
-        <span class="tent-badge">Live Bracket & Scoreboard</span>
-        <h2 class="tent-title venue-name-text">Champ's Billiards</h2>
-        <p class="tent-subtitle">Tournament Table Calls & Match Status</p>
-      </div>
-
-      <div class="qr-optical-container">
-        <svg viewBox="0 0 100 100" fill="#0f172a">
-          <rect x="5" y="5" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="9" y="9" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="13" y="13" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <rect x="69" y="5" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="73" y="9" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="77" y="13" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <rect x="5" y="69" width="26" height="26" rx="2" fill="#0f172a"/>
-          <rect x="9" y="73" width="18" height="18" rx="1" fill="#ffffff"/>
-          <rect x="13" y="77" width="10" height="10" rx="1" fill="#0f172a"/>
-
-          <rect x="36" y="8" width="6" height="6"/>
-          <rect x="46" y="14" width="6" height="6"/>
-          <rect x="56" y="8" width="6" height="6"/>
-          <rect x="38" y="22" width="6" height="6"/>
-          <rect x="48" y="28" width="6" height="6"/>
-          <rect x="58" y="22" width="6" height="6"/>
-          <rect x="8" y="38" width="6" height="6"/>
-          <rect x="18" y="48" width="6" height="6"/>
-          <rect x="28" y="38" width="6" height="6"/>
-          <rect x="38" y="38" width="8" height="8"/>
-          <rect x="54" y="38" width="8" height="8"/>
-          <rect x="70" y="38" width="6" height="6"/>
-          <rect x="86" y="48" width="6" height="6"/>
-          <rect x="38" y="54" width="8" height="8"/>
-          <rect x="54" y="54" width="8" height="8"/>
-          <rect x="38" y="70" width="6" height="6"/>
-          <rect x="48" y="78" width="6" height="6"/>
-          <rect x="58" y="70" width="6" height="6"/>
-          <rect x="70" y="70" width="8" height="8"/>
-          <rect x="82" y="78" width="8" height="8"/>
-        </svg>
-      </div>
-
-      <div class="qr-caption">Point Camera to Find Match</div>
-
-      <div class="instructions-block">
-        <div class="instruction-row">
-          <span class="step-num">1</span>
-          <span>Point phone camera at QR code (No app needed)</span>
-        </div>
-        <div class="instruction-row">
-          <span class="step-num">2</span>
-          <span>Tap notification link to open live tournament</span>
-        </div>
-        <div class="instruction-row">
-          <span class="step-num">3</span>
-          <span>Search your name for active table & queue call</span>
-        </div>
-      </div>
-
-      <div class="sponsor-promo-slot">
-        <div class="sponsor-label">Tonight's House Special</div>
-        <div class="sponsor-deal promo-text">$4 Domestic Pints • $12 Pitchers • Late Pizza</div>
-      </div>
-    </article>
-  </main>
-
-  <!-- Sheet 2: Four 4" Beer Coasters (2 Square, 2 Round) -->
-  <section class="print-sheet">
-    <div class="coasters-grid">
-      <!-- Coaster 1: Round -->
-      <div class="coaster-item round">
-        <div class="coaster-title venue-name-text">Champ's Billiards</div>
-        <div class="coaster-qr">
-          <svg viewBox="0 0 100 100" fill="#0f172a">
-            <rect x="5" y="5" width="26" height="26" rx="2"/>
-            <rect x="9" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="13" width="10" height="10"/>
-            <rect x="69" y="5" width="26" height="26" rx="2"/>
-            <rect x="73" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="77" y="13" width="10" height="10"/>
-            <rect x="5" y="69" width="26" height="26" rx="2"/>
-            <rect x="9" y="73" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="77" width="10" height="10"/>
-            <rect x="42" y="42" width="16" height="16"/>
-          </svg>
-        </div>
-        <div class="coaster-footer">Scan for Live Match Call • No App</div>
-      </div>
-
-      <!-- Coaster 2: Round -->
-      <div class="coaster-item round">
-        <div class="coaster-title venue-name-text">Champ's Billiards</div>
-        <div class="coaster-qr">
-          <svg viewBox="0 0 100 100" fill="#0f172a">
-            <rect x="5" y="5" width="26" height="26" rx="2"/>
-            <rect x="9" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="13" width="10" height="10"/>
-            <rect x="69" y="5" width="26" height="26" rx="2"/>
-            <rect x="73" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="77" y="13" width="10" height="10"/>
-            <rect x="5" y="69" width="26" height="26" rx="2"/>
-            <rect x="9" y="73" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="77" width="10" height="10"/>
-            <rect x="42" y="42" width="16" height="16"/>
-          </svg>
-        </div>
-        <div class="coaster-footer">Scan for Live Match Call • No App</div>
-      </div>
-
-      <!-- Coaster 3: Square -->
-      <div class="coaster-item square">
-        <div class="coaster-title venue-name-text">Champ's Billiards</div>
-        <div class="coaster-qr">
-          <svg viewBox="0 0 100 100" fill="#0f172a">
-            <rect x="5" y="5" width="26" height="26" rx="2"/>
-            <rect x="9" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="13" width="10" height="10"/>
-            <rect x="69" y="5" width="26" height="26" rx="2"/>
-            <rect x="73" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="77" y="13" width="10" height="10"/>
-            <rect x="5" y="69" width="26" height="26" rx="2"/>
-            <rect x="9" y="73" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="77" width="10" height="10"/>
-            <rect x="42" y="42" width="16" height="16"/>
-          </svg>
-        </div>
-        <div class="coaster-footer">TableRun Bracket Tracker</div>
-      </div>
-
-      <!-- Coaster 4: Square -->
-      <div class="coaster-item square">
-        <div class="coaster-title venue-name-text">Champ's Billiards</div>
-        <div class="coaster-qr">
-          <svg viewBox="0 0 100 100" fill="#0f172a">
-            <rect x="5" y="5" width="26" height="26" rx="2"/>
-            <rect x="9" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="13" width="10" height="10"/>
-            <rect x="69" y="5" width="26" height="26" rx="2"/>
-            <rect x="73" y="9" width="18" height="18" fill="#fff"/>
-            <rect x="77" y="13" width="10" height="10"/>
-            <rect x="5" y="69" width="26" height="26" rx="2"/>
-            <rect x="9" y="73" width="18" height="18" fill="#fff"/>
-            <rect x="13" y="77" width="10" height="10"/>
-            <rect x="42" y="42" width="16" height="16"/>
-          </svg>
-        </div>
-        <div class="coaster-footer">TableRun Bracket Tracker</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Interactive Synchronization Script -->
+  <!-- Dynamic Logic & State Synchronizer -->
   <script>
-    const venueInput = document.getElementById('venueNameInput');
-    const promoInput = document.getElementById('promoInput');
-    const venueTexts = document.querySelectorAll('.venue-name-text');
-    const promoTexts = document.querySelectorAll('.promo-text');
+    // State references
+    const targetUrlInput = document.getElementById('targetUrlInput');
+    const venueNameInput = document.getElementById('venueNameInput');
+    const tourneyTitleInput = document.getElementById('tourneyTitleInput');
+    const wifiSsidInput = document.getElementById('wifiSsidInput');
+    const wifiPassInput = document.getElementById('wifiPassInput');
+    const sponsorDealInput = document.getElementById('sponsorDealInput');
+    const tableCountSelect = document.getElementById('tableCountSelect');
+    const sheetFilterSelect = document.getElementById('sheetFilterSelect');
+    const lanBadge = document.getElementById('lanBadge');
+    const dynamicContainer = document.getElementById('dynamicSheetsContainer');
 
-    venueInput.addEventListener('input', (e) => {
-      const val = e.target.value.trim() || "Champ's Billiards";
-      venueTexts.forEach(el => el.textContent = val);
-    });
+    // Official Billiard Ball Color Palettes
+    const BALL_COLORS = {
+      1: { name: '1-Ball', bg: '#eab308', text: '#000000', border: '#ca8a04' },
+      2: { name: '2-Ball', bg: '#2563eb', text: '#ffffff', border: '#1d4ed8' },
+      3: { name: '3-Ball', bg: '#dc2626', text: '#ffffff', border: '#b91c1c' },
+      4: { name: '4-Ball', bg: '#7c3aed', text: '#ffffff', border: '#6d28d9' },
+      5: { name: '5-Ball', bg: '#ea580c', text: '#ffffff', border: '#c2410c' },
+      6: { name: '6-Ball', bg: '#16a34a', text: '#ffffff', border: '#15803d' },
+      7: { name: '7-Ball', bg: '#831843', text: '#ffffff', border: '#9f1239' },
+      8: { name: '8-Ball', bg: '#0f172a', text: '#ffffff', border: '#020617' },
+      9: { name: '9-Ball', bg: '#eab308', text: '#000000', border: '#ca8a04', stripe: true },
+      10: { name: '10-Ball', bg: '#2563eb', text: '#ffffff', border: '#1d4ed8', stripe: true },
+      11: { name: '11-Ball', bg: '#dc2626', text: '#ffffff', border: '#b91c1c', stripe: true },
+      12: { name: '12-Ball', bg: '#7c3aed', text: '#ffffff', border: '#6d28d9', stripe: true },
+      13: { name: '13-Ball', bg: '#ea580c', text: '#ffffff', border: '#c2410c', stripe: true },
+      14: { name: '14-Ball', bg: '#16a34a', text: '#ffffff', border: '#15803d', stripe: true },
+      15: { name: '15-Ball', bg: '#831843', text: '#ffffff', border: '#9f1239', stripe: true },
+      16: { name: 'Cue Ball', bg: '#ffffff', text: '#0f172a', border: '#cbd5e1' }
+    };
 
-    promoInput.addEventListener('input', (e) => {
-      const val = e.target.value.trim() || "$4 Domestic Pints • $12 Pitchers";
-      promoTexts.forEach(el => el.textContent = val);
+    /**
+     * Generates a realistic 3D billiard ball SVG badge.
+     */
+    function renderBilliardBallSvg(ballNum, size = 20) {
+      const conf = BALL_COLORS[ballNum] || BALL_COLORS[8];
+      const isStripe = !!conf.stripe;
+      
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="display:inline-block; vertical-align:middle; flex-shrink:0;">
+          <defs>
+            <radialGradient id="grad-ball-${ballNum}" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8"/>
+              <stop offset="25%" stop-color="${conf.bg}"/>
+              <stop offset="100%" stop-color="${conf.border}"/>
+            </radialGradient>
+            <filter id="shadow-${ballNum}" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+          <circle cx="20" cy="20" r="18" fill="url(#grad-ball-${ballNum})" filter="url(#shadow-${ballNum})"/>
+          ${isStripe ? '<circle cx="20" cy="20" r="18" fill="none" stroke="#ffffff" stroke-width="8" stroke-dasharray="28 28"/>' : ''}
+          <circle cx="20" cy="20" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/>
+          <text x="20" y="24" font-size="11" font-weight="900" font-family="-apple-system, sans-serif" fill="#0f172a" text-anchor="middle">${ballNum}</text>
+        </svg>
+      `;
+    }
+
+    /**
+     * Auto-detects broadcaster LAN IP from the TableRun backend.
+     */
+    async function autoDetectNetworkIp() {
+      try {
+        const res = await fetch('/api/sync/network-ip');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ip) {
+            targetUrlInput.value = 'http://' + data.ip + ':5173/#player';
+            lanBadge.textContent = '● Broadcaster Online: ' + data.ip;
+          }
+        }
+      } catch (e) {
+        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+          targetUrlInput.value = window.location.origin + '/#player';
+          lanBadge.textContent = '● Host: ' + window.location.hostname;
+        }
+      }
+      regenerateTableSheets();
+    }
+
+    /**
+     * Attempts to read live tournament info and sponsors from TableRunDB (Dexie / IndexedDB).
+     */
+    async function syncWithTableRunDb() {
+      try {
+        // Read sponsors from localStorage if available
+        const savedSponsors = localStorage.getItem('tablerun_venue_sponsors');
+        if (savedSponsors) {
+          try {
+            const parsed = JSON.parse(savedSponsors);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const active = parsed.find(s => s.status === 'ACTIVE') || parsed[0];
+              if (active) {
+                sponsorDealInput.value = `${active.name} · ${active.tagline || 'Official Table Sponsor'} · ${active.ctaText || 'Visit Venue'}`;
+              }
+            }
+          } catch(e) {}
+        }
+
+        // Open IndexedDB TableRunDB
+        const req = indexedDB.open('TableRunDB');
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          if (db.objectStoreNames.contains('tournaments')) {
+            const tx = db.transaction(['tournaments'], 'readonly');
+            const store = tx.objectStore('tournaments');
+            const getAll = store.getAll();
+            getAll.onsuccess = () => {
+              const tourneys = getAll.result;
+              if (tourneys && tourneys.length > 0) {
+                const active = tourneys.find(t => t.status === 'ACTIVE') || tourneys[tourneys.length - 1];
+                if (active) {
+                  tourneyTitleInput.value = active.name || tourneyTitleInput.value;
+                }
+              }
+              regenerateTableSheets();
+            };
+          }
+        };
+      } catch(e) {
+        console.warn('Local database sync skipped:', e);
+      }
+    }
+
+    /**
+     * Builds individual 4x6 Acrylic Table Tent Card HTML.
+     */
+    function createAcrylicTentHtml(tableNum) {
+      const venue = venueNameInput.value.trim() || "Champ's Billiards & Sports Bar";
+      const tourney = tourneyTitleInput.value.trim() || "Official Live Tournament Board";
+      const ssid = wifiSsidInput.value.trim() || "Champs_Guest";
+      const pass = wifiPassInput.value.trim() || "pool8ball";
+      const deal = sponsorDealInput.value.trim() || "Fast Freddy's Cue Repair · +$50 Added Money";
+      const url = targetUrlInput.value.trim() || window.location.origin + '/#player';
+      
+      const ballSvg = renderBilliardBallSvg(tableNum, 22);
+      const tableTypeDesc = (tableNum <= 4) ? "9FT DIAMOND PRO-AM · SIMONIS 860 HR" : "7FT VALLEY COUGAR · CHAMPIONSHIP FELT";
+
+      return `
+        <div class="tent-card-wrapper">
+          <div class="tent-cut-label">✂ CUT ALONG DASHED BORDER (4" X 6" ACRYLIC INSERT)</div>
+          <article class="table-tent">
+            <!-- Header Green Felt Ribbon -->
+            <header class="tent-header-bar">
+              <h2 class="tent-venue-title venue-text">${venue}</h2>
+              <p class="tent-event-subtitle tourney-text">${tourney}</p>
+            </header>
+
+            <!-- Table Number & Specs Bar -->
+            <div class="table-spec-strip">
+              ${ballSvg}
+              <span class="table-name">TABLE ${tableNum}</span>
+              <span class="table-type-desc">• ${tableTypeDesc}</span>
+            </div>
+
+            <!-- Optical Camera Scanner Reticle -->
+            <div class="qr-optical-reticle">
+              <canvas class="qr-canvas"></canvas>
+              <div class="qr-scan-badge">📷 Point Camera to Scan</div>
+            </div>
+
+            <div class="qr-url-pill url-label-text">${url}</div>
+
+            <!-- 3-Step Player Fast-Start Guide -->
+            <div class="player-steps-box">
+              <div class="step-row">
+                <span class="step-num-badge">1</span>
+                <div class="step-text"><strong>Instant Scan:</strong> No app download, no account or login needed.</div>
+              </div>
+              <div class="step-row">
+                <span class="step-num-badge">2</span>
+                <div class="step-text"><strong>Live Match Board:</strong> View your live race-to score, opponent, and on-deck status.</div>
+              </div>
+              <div class="step-row">
+                <span class="step-num-badge">3</span>
+                <div class="step-text"><strong>Pocket Buzzer:</strong> Keep tab in your pocket; phone buzzes when called!</div>
+              </div>
+            </div>
+
+            <!-- Pace of Play Rule -->
+            <div class="pace-rules-strip">
+              <span>⏱️ <strong>3-Minute Call Clock:</strong> Report to table within 3 mins of buzzer</span>
+            </div>
+
+            <!-- Wi-Fi Strip -->
+            <div class="wifi-creds-strip">
+              <span>📶 Wi-Fi: <strong class="wifi-ssid-text">${ssid}</strong></span>
+              <span>🔑 Pass: <strong class="wifi-pass-text">${pass}</strong></span>
+            </div>
+
+            <!-- Sponsor Added Money -->
+            <div class="sponsor-promo-slot">
+              <div class="sponsor-label">Official Tournament Sponsor</div>
+              <div class="sponsor-deal sponsor-deal-text">${deal}</div>
+            </div>
+
+            <!-- StolenThunda Product Branding -->
+            <div class="tent-brand-tag">TableRun - A StolenThunda Product</div>
+          </article>
+        </div>
+      `;
+    }
+
+    /**
+     * Builds the Double-Sided Foldable Stand-Up Tent Sheet.
+     */
+    function createFoldableSheetHtml() {
+      const venue = venueNameInput.value.trim() || "Champ's Billiards & Sports Bar";
+      const tourney = tourneyTitleInput.value.trim() || "Official Live Tournament Board";
+      const ssid = wifiSsidInput.value.trim() || "Champs_Guest";
+      const pass = wifiPassInput.value.trim() || "pool8ball";
+      const deal = sponsorDealInput.value.trim() || "Fast Freddy's Cue Repair · +$50 Added Money";
+      const url = targetUrlInput.value.trim() || window.location.origin + '/#player';
+
+      const halfContent = `
+        <header class="tent-header-bar" style="margin-bottom: 8px;">
+          <h2 class="tent-venue-title venue-text">${venue}</h2>
+          <p class="tent-event-subtitle tourney-text">${tourney}</p>
+        </header>
+        <div class="table-spec-strip" style="margin-bottom: 8px;">
+          ${renderBilliardBallSvg(8, 22)}
+          <span class="table-name">LIVE TOURNAMENT STAND</span>
+          <span class="table-type-desc">• STAND ON ANY TABLE</span>
+        </div>
+        <div class="qr-optical-reticle" style="margin-bottom: 6px;">
+          <canvas class="qr-canvas"></canvas>
+          <div class="qr-scan-badge">📷 Point Camera to Scan</div>
+        </div>
+        <div class="qr-url-pill url-label-text" style="margin-bottom: 8px;">${url}</div>
+        <div class="wifi-creds-strip" style="margin-bottom: 6px;">
+          <span>📶 Wi-Fi: <strong class="wifi-ssid-text">${ssid}</strong></span>
+          <span>🔑 Pass: <strong class="wifi-pass-text">${pass}</strong></span>
+        </div>
+        <div class="sponsor-promo-slot">
+          <div class="sponsor-deal sponsor-deal-text">${deal}</div>
+        </div>
+        <div class="tent-brand-tag" style="margin-top: 4px;">TableRun - A StolenThunda Product</div>
+      `;
+
+      return `
+        <section class="print-sheet sheet-foldable">
+          <div class="sheet-meta-header">
+            <span>TableRun - A StolenThunda Product · Heavy-Stock Foldable A-Frame Stand</span>
+            <span>Sheet Format: Double-Sided Inverted Tent</span>
+          </div>
+          <div class="foldable-tent-canvas">
+            <div class="fold-half inverted">
+              ${halfContent}
+            </div>
+            <div class="fold-center-line">
+              <span class="fold-badge">▲ FOLD HORIZONTALLY HERE — STAND UPRIGHT ON TABLE ▲</span>
+            </div>
+            <div class="fold-half">
+              ${halfContent}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * Builds the 3.5" Beer & Table Coasters Sheet.
+     */
+    function createCoastersSheetHtml() {
+      const venue = venueNameInput.value.trim() || "Champ's Billiards & Sports Bar";
+
+      return `
+        <section class="print-sheet sheet-coasters">
+          <div class="sheet-meta-header">
+            <span>TableRun - A StolenThunda Product · 3.5" Heavy-Duty Drink & Table Coasters</span>
+            <span>Cut 4 Coasters Per Sheet (2 Round, 2 Square)</span>
+          </div>
+          <div class="coasters-grid">
+            <!-- Coaster 1 (Round) -->
+            <div class="coaster-card round">
+              <div class="coaster-cut-guide">✂ CUT CIRCLE (3.5")</div>
+              <div class="coaster-header venue-text">${venue}</div>
+              <div class="coaster-qr-box">
+                <canvas class="qr-canvas"></canvas>
+              </div>
+              <div class="coaster-footer">📳 POCKET BUZZER ALERTS</div>
+              <div class="coaster-brand-tag">TableRun - A StolenThunda Product</div>
+            </div>
+
+            <!-- Coaster 2 (Square) -->
+            <div class="coaster-card square">
+              <div class="coaster-cut-guide">✂ CUT SQUARE (3.5")</div>
+              <div class="coaster-header venue-text">${venue}</div>
+              <div class="coaster-qr-box">
+                <canvas class="qr-canvas"></canvas>
+              </div>
+              <div class="coaster-footer">⚡ ZERO APPS · SCAN & PLAY</div>
+              <div class="coaster-brand-tag">TableRun - A StolenThunda Product</div>
+            </div>
+
+            <!-- Coaster 3 (Round) -->
+            <div class="coaster-card round">
+              <div class="coaster-cut-guide">✂ CUT CIRCLE (3.5")</div>
+              <div class="coaster-header venue-text">${venue}</div>
+              <div class="coaster-qr-box">
+                <canvas class="qr-canvas"></canvas>
+              </div>
+              <div class="coaster-footer">🏆 LIVE SCORES & QUEUE</div>
+              <div class="coaster-brand-tag">TableRun - A StolenThunda Product</div>
+            </div>
+
+            <!-- Coaster 4 (Square) -->
+            <div class="coaster-card square">
+              <div class="coaster-cut-guide">✂ CUT SQUARE (3.5")</div>
+              <div class="coaster-header venue-text">${venue}</div>
+              <div class="coaster-qr-box">
+                <canvas class="qr-canvas"></canvas>
+              </div>
+              <div class="coaster-footer">🍺 TIP YOUR BARTENDERS</div>
+              <div class="coaster-brand-tag">TableRun - A StolenThunda Product</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * Builds the Full 8.5" x 11" Wall & Door Poster Sheet.
+     */
+    function createWallPosterSheetHtml() {
+      const venue = venueNameInput.value.trim() || "Champ's Billiards & Sports Bar";
+      const tourney = tourneyTitleInput.value.trim() || "Friday Night 8-Ball Championship";
+      const ssid = wifiSsidInput.value.trim() || "Champs_Guest";
+      const pass = wifiPassInput.value.trim() || "pool8ball";
+      const deal = sponsorDealInput.value.trim() || "Fast Freddy's Cue Repair · +$50 Added Money";
+      const url = targetUrlInput.value.trim() || window.location.origin + '/#player';
+
+      return `
+        <section class="print-sheet sheet-poster">
+          <div class="sheet-meta-header">
+            <span>TableRun - A StolenThunda Product · Tournament Entrance & Chalk Station Wall Poster</span>
+            <span>Full-Page 8.5" x 11" High-Visibility Signage</span>
+          </div>
+          <div class="wall-poster-canvas">
+            <header class="poster-header">
+              <h1 class="poster-venue venue-text">${venue}</h1>
+              <p class="poster-tourney tourney-text">${tourney}</p>
+            </header>
+
+            <div style="margin: 10px 0;">
+              <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; text-transform: uppercase;">
+                SCAN FOR LIVE BRACKET & POCKET BUZZER
+              </h2>
+              <p style="font-size: 13px; font-weight: 700; color: #475569; margin-top: 4px;">
+                Point your phone camera. No app download or account needed.
+              </p>
+            </div>
+
+            <div class="poster-qr-wrapper">
+              <canvas class="qr-canvas"></canvas>
+            </div>
+
+            <div class="qr-url-pill url-label-text" style="font-size: 12px; padding: 4px 14px;">${url}</div>
+
+            <div style="display: flex; gap: 14px; width: 100%; max-width: 6.5in;">
+              <div class="wifi-creds-strip" style="flex: 1; padding: 8px 12px; font-size: 12px;">
+                <span>📶 Wi-Fi: <strong class="wifi-ssid-text">${ssid}</strong></span>
+                <span>🔑 Pass: <strong class="wifi-pass-text">${pass}</strong></span>
+              </div>
+              <div class="sponsor-promo-slot" style="flex: 1.5; padding: 8px 12px; font-size: 12px;">
+                <div class="sponsor-label">Official Sponsor Special</div>
+                <div class="sponsor-deal sponsor-deal-text" style="font-size: 12px;">${deal}</div>
+              </div>
+            </div>
+
+            <div class="poster-brand-footer">TableRun - A StolenThunda Product</div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * Regenerates all sheets dynamically based on table count and inputs.
+     */
+    function regenerateTableSheets() {
+      const tableCount = parseInt(tableCountSelect.value, 10) || 8;
+      let html = '';
+
+      // Generate 2-up 4x6 Acrylic Sheets
+      for (let t = 1; t <= tableCount; t += 2) {
+        const sheetNum = Math.ceil(t / 2);
+        const nextT = t + 1 <= tableCount ? t + 1 : null;
+        
+        html += `
+          <section class="print-sheet sheet-tents">
+            <div class="sheet-meta-header">
+              <span>TableRun - A StolenThunda Product · 4" x 6" Acrylic Table Tents (Sheet ${sheetNum})</span>
+              <span>Tables ${t} & ${nextT || t}</span>
+            </div>
+            <div class="tents-2up-grid">
+              ${createAcrylicTentHtml(t)}
+              ${nextT ? createAcrylicTentHtml(nextT) : createAcrylicTentHtml(t)}
+            </div>
+          </section>
+        `;
+      }
+
+      // Append Foldable Sheet
+      html += createFoldableSheetHtml();
+
+      // Append Coasters Sheet
+      html += createCoastersSheetHtml();
+
+      // Append Wall Poster Sheet
+      html += createWallPosterSheetHtml();
+
+      dynamicContainer.innerHTML = html;
+
+      // Render all QR codes
+      renderAllQrCodes();
+
+      // Apply print filter
+      filterSheets();
+    }
+
+    /**
+     * Renders mathematically valid high-density QR codes to every canvas element.
+     */
+    function renderAllQrCodes() {
+      const url = targetUrlInput.value.trim() || window.location.origin + '/#player';
+      const canvases = document.querySelectorAll('.qr-canvas');
+
+      canvases.forEach(canvas => {
+        QRCode.toCanvas(canvas, url, {
+          width: 360,
+          margin: 1,
+          color: {
+            dark: '#0f172a',
+            light: '#ffffff'
+          },
+          errorCorrectionLevel: 'M'
+        }, function (err) {
+          if (err) console.error('Failed to generate QR code canvas:', err);
+        });
+      });
+
+      document.querySelectorAll('.url-label-text').forEach(el => {
+        el.textContent = url;
+      });
+    }
+
+    /**
+     * Synchronizes typed text across all elements without re-rendering canvas.
+     */
+    function updateLiveText() {
+      const venue = venueNameInput.value.trim() || "Champ's Billiards & Sports Bar";
+      const tourney = tourneyTitleInput.value.trim() || "Friday Night 8-Ball Championship";
+      const ssid = wifiSsidInput.value.trim() || "Champs_Guest";
+      const pass = wifiPassInput.value.trim() || "pool8ball";
+      const deal = sponsorDealInput.value.trim() || "Fast Freddy's Cue Repair · +$50 Added Money";
+
+      document.querySelectorAll('.venue-text').forEach(el => el.textContent = venue);
+      document.querySelectorAll('.tourney-text').forEach(el => el.textContent = tourney);
+      document.querySelectorAll('.wifi-ssid-text').forEach(el => el.textContent = ssid);
+      document.querySelectorAll('.wifi-pass-text').forEach(el => el.textContent = pass);
+      document.querySelectorAll('.sponsor-deal-text').forEach(el => el.textContent = deal);
+    }
+
+    /**
+     * Filters visible sheets for preview and print.
+     */
+    function filterSheets() {
+      const filter = sheetFilterSelect.value;
+      const tents = document.querySelectorAll('.sheet-tents');
+      const foldable = document.querySelectorAll('.sheet-foldable');
+      const coasters = document.querySelectorAll('.sheet-coasters');
+      const poster = document.querySelectorAll('.sheet-poster');
+
+      tents.forEach(s => s.style.display = (filter === 'all' || filter === 'tents') ? 'flex' : 'none');
+      foldable.forEach(s => s.style.display = (filter === 'all' || filter === 'foldable') ? 'flex' : 'none');
+      coasters.forEach(s => s.style.display = (filter === 'all' || filter === 'coasters') ? 'flex' : 'none');
+      poster.forEach(s => s.style.display = (filter === 'all' || filter === 'poster') ? 'flex' : 'none');
+    }
+
+    // Attach reactive input listeners
+    targetUrlInput.addEventListener('input', () => {
+      renderAllQrCodes();
     });
+    venueNameInput.addEventListener('input', updateLiveText);
+    tourneyTitleInput.addEventListener('input', updateLiveText);
+    wifiSsidInput.addEventListener('input', updateLiveText);
+    wifiPassInput.addEventListener('input', updateLiveText);
+    sponsorDealInput.addEventListener('input', updateLiveText);
+
+    // Initial load
+    window.addEventListener('DOMContentLoaded', autoDetectNetworkIp);
+    autoDetectNetworkIp();
   </script>
 </body>
 </html>

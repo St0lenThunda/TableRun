@@ -63,15 +63,19 @@ function storage(): Storage | null {
   return typeof localStorage !== 'undefined' ? localStorage : null;
 }
 
+/** Cue-sports slug pattern: 3 lowercase words separated by hyphens followed by a 2-4 digit number (e.g. 'chalk-break-run-42') */
+export const CUE_SLUG_PATTERN = /^[a-z]+-[a-z]+-[a-z]+-\d{2,4}$/;
+
 /**
  * Returns this device's own channel ID, creating and persisting one on first use.
  * Generates a random, memorable cue-sports slug (e.g. 'chalk-break-run-42')
  * that is easy to type on TV on-screen keyboards and remember across a bar room.
+ * Upgrades any legacy non-slug random strings stored previously.
  */
 export function getOwnChannelId(): string {
   const ls = storage();
   const existing = ls?.getItem(OWN_CHANNEL_KEY);
-  if (existing && CHANNEL_ID_PATTERN.test(existing)) return existing;
+  if (existing && CUE_SLUG_PATTERN.test(existing)) return existing;
   const fresh = generateRandomChannelSlug();
   ls?.setItem(OWN_CHANNEL_KEY, fresh);
   return fresh;
@@ -79,10 +83,21 @@ export function getOwnChannelId(): string {
 
 /**
  * Regenerates this device's own channel ID with a new random cue-sports slug.
+ * Clears any follower ?channel= from URL query string so the new slug takes effect.
  */
 export function regenerateOwnChannelId(): string {
   const fresh = generateRandomChannelSlug();
   storage()?.setItem(OWN_CHANNEL_KEY, fresh);
+
+  // Clear any existing ?channel= URL search param so the director uses the fresh slug
+  if (typeof window !== 'undefined' && window.location.search) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(CHANNEL_QUERY_PARAM)) {
+      url.searchParams.delete(CHANNEL_QUERY_PARAM);
+      window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+    }
+  }
+
   return fresh;
 }
 

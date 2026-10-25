@@ -248,6 +248,11 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
         </div>
       </div>
     </div>
+
+    <!-- Printable Scorecard Branding Footer -->
+    <div class="print-brand-tag">
+      TableRun - A StolenThunda Product
+    </div>
   </div>
 </template>
 
@@ -631,5 +636,24 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
   gap: 0.4rem;
   color: #64748b;
   font-size: 0.8rem;
+}
+
+.print-brand-tag {
+  display: none;
+}
+
+@media print {
+  .print-brand-tag {
+    display: block !important;
+    text-align: center;
+    font-size: 8px;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding-top: 6px;
+    margin-top: 6px;
+    border-top: 1px dashed #cbd5e1;
+  }
 }
 </style>

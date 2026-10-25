@@ -18,6 +18,7 @@ import {
   Download,
   ExternalLink,
   Tv,
+  Printer,
 } from 'lucide-vue-next'
 import { useQrStore } from '../../stores/qrStore'
 import { useBracketStore } from '../../stores/bracketStore'
@@ -74,6 +75,13 @@ function handlePreviewPlayerView(): void {
 function handleOpenPairing(): void {
   qrStore.closeModal()
   openPairModal()
+}
+
+/**
+ * Opens the high-resolution printable table-tents and media station in a new tab.
+ */
+function handleOpenTableTents(): void {
+  window.open('/templates/printable-table-tents.html', '_blank')
 }
 
 function handleClose(): void {
@@ -161,6 +169,17 @@ function handleClose(): void {
               >
                 <Tv :size="14" class="text-cyan" />
                 <span>Need to pair an overhead TV display? Use 6-Digit Screen Code &rarr;</span>
+              </button>
+
+              <!-- Printable Table Tents & Coasters Shortcut -->
+              <button
+                type="button"
+                class="btn-print-shortcut"
+                title="Print 4x6 Acrylic Table Tents, Foldables & Beer Coasters"
+                @click="handleOpenTableTents"
+              >
+                <Printer :size="14" class="text-amber" />
+                <span>Print Table Tents & Coasters (4x6 Acrylic, Foldables & Coasters) &rarr;</span>
               </button>
             </div>
           </div>
@@ -364,6 +383,34 @@ function handleClose(): void {
   background: rgba(6, 182, 212, 0.16);
   border-style: solid;
   color: #ffffff;
+}
+
+.btn-print-shortcut {
+  width: 100%;
+  margin-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px dashed rgba(245, 158, 11, 0.35);
+  border-radius: 8px;
+  color: #fde68a;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-print-shortcut:hover {
+  background: rgba(245, 158, 11, 0.16);
+  border-style: solid;
+  color: #ffffff;
+}
+
+.text-amber {
+  color: #f59e0b;
 }
 
 .modal-footer {

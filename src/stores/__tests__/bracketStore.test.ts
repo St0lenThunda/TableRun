@@ -134,6 +134,30 @@ describe('Bracket Store — Creator Security & Permissions', () => {
     expect(store.players.length).toBe(0);
   });
 
+  it('enforces read-only permissions when tournament has creatorLocked true and token is stripped', () => {
+    const store = useBracketStore();
+    store.activeTournament = {
+      id: 'tourney-remote-kiosk',
+      name: 'Bar Championship',
+      format: 'DOUBLE_ELIMINATION',
+      discipline: '8-BALL',
+      handicapType: 'NONE',
+      defaultRaceTo: 3,
+      status: 'IN_PROGRESS',
+      createdAt: '2026-10-21T00:00:00Z',
+      updatedAt: '2026-10-21T00:00:00Z',
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      creatorLocked: true, // Stripped of creatorToken and creatorPin
+    };
+    store.deviceCreatorToken = null;
+
+    // Must evaluate to false so remote TV screens and spectator portals cannot edit scores
+    expect(store.isCurrentDeviceCreator).toBe(false);
+    expect(store.canEditMatches).toBe(false);
+  });
+
   it('allows verified creator device to reset without prompting for PIN', async () => {
     const store = useBracketStore();
     await store.initDemoTournament('SINGLE_ELIMINATION', 4, '9-BALL', 5);

@@ -48,9 +48,6 @@ function findMatch(matchId: string | null): Match | undefined {
       <!-- 1. "Find Your Match" Player Lookup Hero -->
       <PlayerFinderCard />
 
-      <!-- Official Venue / Tournament Sponsor Banner -->
-      <PlayerSponsorBanner />
-
       <!-- 2. Segmented Mobile Tabs -->
       <nav class="player-tabs" aria-label="Portal Navigation Tabs">
         <button
@@ -158,12 +155,22 @@ function findMatch(matchId: string | null): Match | undefined {
       </section>
     </div>
 
+    <!-- Commercial Ads & Player Highlights Marquee Docked at Bottom of Screen -->
+    <footer class="player-portal-bottom-bar">
+      <PlayerSponsorBanner />
+    </footer>
+
     <!-- Continuous Haptic Table Call Alert Modal (Only stops when confirmed) -->
     <TableCallAlertModal />
   </div>
 </template>
 
 <style scoped>
+.player-portal-bottom-bar {
+  width: 100%;
+  flex-shrink: 0;
+  z-index: 40;
+}
 .player-portal-shell {
   display: flex;
   flex-direction: column;
@@ -178,7 +185,7 @@ function findMatch(matchId: string | null): Match | undefined {
 .player-scroll-area {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1rem 1rem 2.5rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;

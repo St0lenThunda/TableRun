@@ -2,6 +2,37 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.7.0] - 2026-10-25
+
+### Added
+- **Official Champ's 8-Ball League Week 8 Records & Honors (`champsSeasonEngine.ts`, `champsScheduleEngine.ts`)**:
+  - Transcribed official standings and match results through Week 8 (Oct 22, 2026), keeping all 7 division teams fully synchronized (Da Pooligans #1 with 169 pts, +39 diff, 35-13 record).
+  - Transcribed complete 40+ player division rosters with individual win rates, Top Gun statistics (Michael 20 wins, Travis 236 pts, Matt 9.30 PPG), and Feat King records (Dave F. 3 feats).
+  - Spotlighted Week 8 Shooter of the Week honors ("Tyler & Dave" — 39 pts, 100% win rate).
+  - Advanced schedule engine with Week 8 marked completed and Week 9 active.
+- **TV Showcase Commercial & League Carousel (`TvShowcaseCarousel.vue`, `useTvShowcase.ts`, `PlayerSponsorBanner.vue`)**:
+  - Idle 4K TV broadcast billboard rotating smoothly between League Honors (Shooter of the Week, Division Standings, Top Gun MVP, Feat King) and commercial sponsor ads.
+  - Ghostly 3D cylinder axis-rotation animation (`perspective: 1200px`) transitioning between luminous blur and sharp focus.
+  - Generous bottom stadium marquee padding (3.5rem / 56px) and safe-area inset protection to eliminate screen clipping on overscan-prone TVs and mobile devices.
+- **Dynamic Tournament Cue Slug Generation & Legacy Migration (`syncChannel.ts`, `bracketStore.ts`, `TvPairingModal.vue`)**:
+  - Generating a new tournament (`createNewTournament()`) automatically generates a fresh, randomized cue-sports passphrase (`regenerateOwnChannelId()`) and clears lingering spectator query parameters.
+  - Automatically migrates legacy Base64 channel IDs stored in `localStorage` to clean cue slugs upon access (`CUE_SLUG_PATTERN`).
+  - Reactive `activeChannel` computed ref in `TvPairingModal.vue` guarantees real-time pairing modal updates.
+- **Universal Collateral & StolenThunda Brand Identity**:
+  - Standardized `"TableRun - A StolenThunda Product"` branding across printable table tents, drink coasters, wall posters, TD announcement scripts, league modals, and matrix scorecards.
+  - Production-ready printable HTML script station (`public/templates/printable-td-scripts.html`).
+  - Bundled local `public/templates/qrcode.min.js` for offline, zero-internet collateral printing.
+- **Architectural Decision Record (ADR-007)**:
+  - Documented Public Snapshot Kiosk Security & Remote Spectator Authorization Isolation.
+
+### Fixed
+- **Spectator Kiosk Escape Vulnerability & Creator Authorization Isolation (`bracketStore.ts`, `BarTvDisplay.vue`)**:
+  - Enforced `creatorLocked: true` verification in `bracketStore.ts`, ensuring public snapshots sent to remote spectator devices or TV Bro browsers cannot execute administrative actions (`canEditMatches = false`, `isCurrentDeviceCreator = false`).
+  - Conditioned the `[← Bracket]` exit button in `BarTvDisplay.vue` with `v-if="bracketStore.canEditMatches"`, locking overhead TVs into dedicated, tamper-proof scoreboards.
+
+### Tests
+- **177 / 177 tests passing** across 26 test files. Zero TypeScript errors (`vue-tsc -b`).
+
 ## [0.6.0] - 2026-10-24
 
 ### Added
