@@ -7,20 +7,32 @@
  * - Bottom Docked Marquee: High-contrast stadium commercial showcase carousel of ads and league highlights.
  */
 
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref, computed, watch } from 'vue';
 import { useTvPairing } from '../../composables/useTvPairing';
 import { useBracketStore } from '../../stores/bracketStore';
 import QRCode from 'qrcode';
-import { Tv, Sparkles, RefreshCw, QrCode } from 'lucide-vue-next';
+import { Tv, Sparkles, RefreshCw, QrCode, CheckCircle2 } from 'lucide-vue-next';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
+
+const emit = defineEmits<{
+  (e: 'paired', channel: string): void;
+}>();
 
 const {
   pairingCode,
   formattedCode,
   isRequestingCode,
   pairStatus,
+  pairedChannel,
   requestPairCode,
 } = useTvPairing();
+
+// Watch for successful pairing and notify parent container
+watch(pairStatus, (status) => {
+  if (status === 'PAIRED' && pairedChannel.value) {
+    emit('paired', pairedChannel.value);
+  }
+});
 
 const bracketStore = useBracketStore();
 const qrDataUrl = ref<string>('');
@@ -91,6 +103,10 @@ async function handleStartDemo(): Promise<void> {
           <div v-if="isRequestingCode" class="code-loading">
             <RefreshCw :size="22" class="spin-icon" />
             <span>Generating TV Code...</span>
+          </div>
+          <div v-else-if="pairStatus === 'PAIRED'" class="code-paired">
+            <CheckCircle2 :size="24" class="text-emerald" />
+            <span class="paired-text">Screen Paired Successfully!</span>
           </div>
           <div v-else-if="pairStatus === 'EXPIRED'" class="code-expired">
             <span>Code Expired</span>
@@ -302,6 +318,22 @@ async function handleStartDemo(): Promise<void> {
   color: #94a3b8;
   padding: 0.75rem 1.5rem;
 }
+
+.code-paired {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 12px;
+  padding: 0.75rem 1.75rem;
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+}
+
+.text-emerald { color: #10b981; }
 
 .btn-refresh {
   background: #0284c7;

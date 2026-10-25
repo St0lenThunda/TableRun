@@ -11,24 +11,25 @@
 
 import { ref, computed, onUnmounted } from 'vue';
 import { getActiveChannelId, setOwnChannelId } from '../services/syncChannel';
+import { reconnectSyncChannel, broadcastStateUpdate } from '../services/syncService';
 import { logger } from '../utils/logger';
 
+// Shared Singleton State (SSOT) across Director modals and TV kiosk screens
 const isPairModalOpen = ref<boolean>(false);
+const pairingCode = ref<string | null>(null);
+const expiresAt = ref<number | null>(null);
+const isRequestingCode = ref<boolean>(false);
+const pairedChannel = ref<string | null>(null);
+const pairStatus = ref<'IDLE' | 'PENDING' | 'PAIRED' | 'EXPIRED'>('IDLE');
+let pollInterval: ReturnType<typeof setInterval> | null = null;
+
+// Director Phone State
+const inputCode = ref<string>('');
+const isClaiming = ref<boolean>(false);
+const claimError = ref<string | null>(null);
+const claimSuccess = ref<boolean>(false);
 
 export function useTvPairing() {
-  // TV Screen State
-  const pairingCode = ref<string | null>(null);
-  const expiresAt = ref<number | null>(null);
-  const isRequestingCode = ref<boolean>(false);
-  const pairedChannel = ref<string | null>(null);
-  const pairStatus = ref<'IDLE' | 'PENDING' | 'PAIRED' | 'EXPIRED'>('IDLE');
-  let pollInterval: ReturnType<typeof setInterval> | null = null;
-
-  // Director Phone State
-  const inputCode = ref<string>('');
-  const isClaiming = ref<boolean>(false);
-  const claimError = ref<string | null>(null);
-  const claimSuccess = ref<boolean>(false);
 
   /**
    * Formats a 6-digit code with a middle hyphen for scannability across a bar (e.g. '849-201').
@@ -81,6 +82,8 @@ export function useTvPairing() {
             pairedChannel.value = data.channel;
             setOwnChannelId(data.channel);
             stopPolling();
+            logger.info(`[TvPairing] Screen paired! Connecting to channel: ${data.channel}`);
+            await reconnectSyncChannel(data.channel);
           } else if (data.status === 'EXPIRED') {
             stopPolling();
           }
@@ -126,6 +129,8 @@ export function useTvPairing() {
       if (res.ok) {
         claimSuccess.value = true;
         inputCode.value = '';
+        // Broadcast current tournament state immediately so paired screen receives it without delay
+        broadcastStateUpdate().catch(() => {});
         setTimeout(() => {
           isPairModalOpen.value = false;
           claimSuccess.value = false;

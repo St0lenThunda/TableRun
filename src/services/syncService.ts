@@ -11,16 +11,14 @@
  *    refresh retains the latest scores without resetting the tournament.
  */
 
-import { db } from '../db';
+import { db, type BilliardTable } from '../db';
 import { logger } from '../utils/logger';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import type { Tournament, Match, Player } from '../types/bracket';
-import type { BilliardTable } from '../db';
 import {
-  getActiveChannelId,
-  getChannelSecret,
-  toPublicTournament,
+  getActiveChannelId, getChannelSecret, setOwnChannelId,
+  toPublicTournament, CHANNEL_QUERY_PARAM,
 } from './syncChannel';
 
 /** Payload structure transferred during real-time sync events */
@@ -42,34 +40,15 @@ export interface SyncPayload {
   };
 }
 
-/** Unique client session identifier to avoid echo loops */
 const clientId = `client_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-/** Native BroadcastChannel for same-origin cross-tab messaging */
 let broadcastChannel: BroadcastChannel | null = null;
-
-/** Native EventSource for network SSE streaming */
 let sseSource: EventSource | null = null;
-
-/** Guard to prevent rebroadcasting when applying an incoming remote update */
-let isApplyingRemoteUpdate = false;
-
-/** Debounce timer for subscription-based broadcasting */
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Whether service listeners have already been initialized */
-let isInitialized = false;
-
-/** Latest known snapshot timestamp received or published */
-let lastKnownTimestamp = '';
-
-/** Active polling timer reference */
 let pollIntervalTimer: ReturnType<typeof setInterval> | null = null;
-
-/** In-flight poll request guard */
+let isApplyingRemoteUpdate = false;
+let isInitialized = false;
 let isPollingInFlight = false;
-
-/** Active polling interval in ms (1500ms when tab active, 6000ms when hidden) */
+let lastKnownTimestamp = '';
 const ACTIVE_POLL_INTERVAL_MS = 1500;
 const BACKGROUND_POLL_INTERVAL_MS = 6000;
 
@@ -130,18 +109,11 @@ export function initSyncService(): void {
     startPolling();
   }
 
-  // 3. Subscribe to Pinia stores to automatically broadcast any local mutations
   try {
     const bracketStore = useBracketStore();
     const tableStore = useTableStore();
-
-    bracketStore.$subscribe(() => {
-      triggerDebouncedBroadcast();
-    });
-
-    tableStore.$subscribe(() => {
-      triggerDebouncedBroadcast();
-    });
+    bracketStore.$subscribe(() => { triggerDebouncedBroadcast(); });
+    tableStore.$subscribe(() => { triggerDebouncedBroadcast(); });
   } catch (storeErr) {
     logger.warn('[SyncHub] Store subscription skipped (test/ssr environment)', storeErr);
   }
@@ -209,18 +181,10 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
       }
 
       // 2. Cache in local Dexie so viewers survive page refreshes
-      if (tournament) {
-        await db.tournaments.put(tournament);
-      }
-      if (matches && matches.length > 0) {
-        await db.matches.bulkPut(matches);
-      }
-      if (players && players.length > 0) {
-        await db.players.bulkPut(players);
-      }
-      if (tables && tables.length > 0) {
-        await db.billiardTables.bulkPut(tables);
-      }
+      if (tournament) await db.tournaments.put(tournament);
+      if (matches && matches.length > 0) await db.matches.bulkPut(matches);
+      if (players && players.length > 0) await db.players.bulkPut(players);
+      if (tables && tables.length > 0) await db.billiardTables.bulkPut(tables);
     } catch (err) {
       logger.error('[SyncHub] Error applying remote snapshot to Dexie', err);
     } finally {
@@ -449,14 +413,8 @@ export function resetSyncServiceForTesting(): void {
   lastKnownTimestamp = '';
   isInitialized = false;
   isApplyingRemoteUpdate = false;
-  if (sseSource) {
-    sseSource.close();
-    sseSource = null;
-  }
-  if (broadcastChannel) {
-    broadcastChannel.close();
-    broadcastChannel = null;
-  }
+  if (sseSource) { sseSource.close(); sseSource = null; }
+  if (broadcastChannel) { broadcastChannel.close(); broadcastChannel = null; }
 }
 
 /**
@@ -486,3 +444,49 @@ export async function fetchRemoteTournamentState(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Reconnects real-time sync service to a new channel (e.g. after TV pairing).
+ * Closes old streams, updates localStorage & query param, restarts SSE, and restores remote state.
+ *
+ * @param newChannel - Target cue-sports channel slug
+ * @returns Promise<boolean> - True if tournament state was successfully restored
+ */
+export async function reconnectSyncChannel(newChannel: string): Promise<boolean> {
+  logger.info(`[SyncHub] Reconnecting sync service to channel: ${newChannel}`);
+  setOwnChannelId(newChannel);
+
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href);
+    url.searchParams.set(CHANNEL_QUERY_PARAM, newChannel);
+    window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+  }
+
+  resetSyncServiceForTesting();
+  initSyncService();
+  return await fetchRemoteTournamentState();
+}
+
+/** Real-time sync diagnostic telemetry snapshot for kiosk inspections */
+export interface SyncTelemetry {
+  clientId: string;
+  isInitialized: boolean;
+  hasSseConnection: boolean;
+  isPollingActive: boolean;
+  lastKnownTimestamp: string;
+}
+
+/**
+ * Returns a live telemetry snapshot of sync health for TV diagnostic modals.
+ */
+export function getSyncTelemetry(): SyncTelemetry {
+  const sseOpen = typeof EventSource !== 'undefined' && !!sseSource && sseSource.readyState === EventSource.OPEN;
+  return {
+    clientId,
+    isInitialized,
+    hasSseConnection: sseOpen,
+    isPollingActive: !!pollIntervalTimer,
+    lastKnownTimestamp,
+  };
+}
+

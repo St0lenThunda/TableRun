@@ -113,6 +113,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   background: #090d16;
   color: #f1f5f9;

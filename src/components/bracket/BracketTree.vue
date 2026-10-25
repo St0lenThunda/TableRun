@@ -13,6 +13,7 @@ import BracketConnectors from './BracketConnectors.vue';
 import RoundColumn from './RoundColumn.vue';
 import ScoreModal from './ScoreModal.vue';
 import MatchCard from './MatchCard.vue';
+import MobileRoundNavigator from './MobileRoundNavigator.vue';
 import { Trophy, Award, Flame, Check, AlertCircle } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
@@ -60,6 +61,16 @@ watch(
 async function handleSubmitScore(payload: { matchId: string; score1: number; score2: number }) {
   await bracketStore.submitMatchScore(payload.matchId, payload.score1, payload.score2);
   setTimeout(updatePaths, 60);
+}
+
+/** Smoothly scrolls the bracket canvas horizontally to bring the targeted round into view */
+function scrollToRound(index: number) {
+  const container = canvasRef.value;
+  if (!container) return;
+  const columns = container.querySelectorAll('.round-column');
+  if (columns[index]) {
+    columns[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  }
 }
 </script>
 
@@ -177,6 +188,13 @@ async function handleSubmitScore(payload: { matchId: string; score1: number; sco
       @close="bracketStore.closeScoreModal"
       @submit="handleSubmitScore"
     />
+
+    <!-- Mobile Round Quick Navigator Pills (Visible on mobile/landscape when > 2 rounds) -->
+    <MobileRoundNavigator
+      v-if="bracketStore.activeBracketTab !== 'FINALS'"
+      :rounds="displayRounds"
+      @jump-to-round="scrollToRound"
+    />
   </div>
 </template>
 
@@ -191,6 +209,7 @@ async function handleSubmitScore(payload: { matchId: string; score1: number; sco
               radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.05), transparent 40%),
               #090d16;
   min-height: calc(100vh - 52px);
+  min-height: calc(100dvh - 52px);
   height: 100%;
 }
 
@@ -304,6 +323,9 @@ async function handleSubmitScore(payload: { matchId: string; score1: number; sco
   flex: 1;
   align-items: stretch;
   position: relative;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
 }
 
 .empty-state {
@@ -412,5 +434,39 @@ async function handleSubmitScore(payload: { matchId: string; score1: number; sco
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 768px), (max-height: 500px) {
+  .bracket-canvas {
+    gap: 20px;
+    padding: 10px 14px 44px;
+  }
+  .champion-banner {
+    margin: 8px 12px 0;
+    padding: 8px 14px;
+    gap: 12px;
+    border-radius: 10px;
+  }
+  .trophy-halo {
+    width: 40px;
+    height: 40px;
+  }
+  .champion-name {
+    font-size: 18px;
+  }
+  .finals-arena {
+    padding: 14px 10px;
+    gap: 14px;
+  }
+  .finals-header h2 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .finals-explanation {
+    display: none;
+  }
+  .finals-matches-grid {
+    gap: 16px;
+  }
 }
 </style>

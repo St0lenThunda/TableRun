@@ -52,14 +52,17 @@ const emit = defineEmits<{
 
 .round-header {
   padding: 10px 14px;
-  background: rgba(18, 24, 38, 0.6);
+  background: rgba(18, 24, 38, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 10px;
   margin-bottom: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .round-title {
@@ -89,5 +92,22 @@ const emit = defineEmits<{
   display: flex;
   justify-content: center;
   position: relative;
+}
+
+@media (max-width: 768px), (max-height: 500px) {
+  .round-column {
+    min-width: 195px;
+    max-width: 205px;
+  }
+  .round-header {
+    padding: 6px 10px;
+    margin-bottom: 12px;
+  }
+  .round-title {
+    font-size: 11px;
+  }
+  .matches-container {
+    gap: 14px;
+  }
 }
 </style>

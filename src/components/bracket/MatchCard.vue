@@ -59,6 +59,16 @@ const isClickable = computed(() => {
   );
 });
 
+/**
+ * Enables HTML5 drag-and-drop only on desktop mouse devices.
+ * On mobile touch screens, HTML5 draggable blocks natural touch scrolling.
+ */
+const isDraggableOnDevice = computed(() => {
+  if (!bracketStore.canEditMatches) return false;
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(pointer: fine)').matches;
+});
+
 function handleClick() {
   if (isDraggingMatch.value || !bracketStore.canEditMatches) return;
   if (isClickable.value) {
@@ -188,10 +198,10 @@ async function handleDrop(event: DragEvent) {
       {
         clickable: isClickable,
         'drag-over': isDragOver,
-        'is-draggable': bracketStore.canEditMatches && (match.status === 'READY' || match.status === 'ASSIGNED'),
+        'is-draggable': isDraggableOnDevice && (match.status === 'READY' || match.status === 'ASSIGNED'),
       }
     ]"
-    :draggable="bracketStore.canEditMatches && (match.status === 'READY' || match.status === 'ASSIGNED')"
+    :draggable="isDraggableOnDevice && (match.status === 'READY' || match.status === 'ASSIGNED')"
     :title="isClickable ? (match.status === 'COMPLETED' ? 'Click to edit score' : 'Click to record score') : undefined"
     @click="handleClick"
     @dragstart="handleDragStart"
@@ -446,4 +456,12 @@ async function handleDrop(event: DragEvent) {
 .score-box { min-width: 22px; height: 18px; padding: 0 4px; background: rgba(255, 255, 255, 0.04); border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 2px; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #94a3b8; }
 .score-winner { background: rgba(6, 182, 212, 0.2); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.4); }
 .trophy-icon { color: #f59e0b; }
+
+@media (max-width: 768px), (max-height: 500px) {
+  .match-card { width: 195px; padding: 4px 7px; gap: 3px; }
+  .player-name { font-size: 11.5px; }
+  .match-code { font-size: 9px; }
+  .table-indicator { font-size: 8.5px; padding: 1px 4px; }
+  .score-box { min-width: 18px; height: 16px; font-size: 11px; }
+}
 </style>

@@ -15,6 +15,7 @@ import TvOnDeckQueue from './TvOnDeckQueue.vue';
 import TvSponsorCard from './TvSponsorCard.vue';
 import TvSponsorTicker from './TvSponsorTicker.vue';
 import TvPairingScreen from './TvPairingScreen.vue';
+import TvDiagnosticModal from './TvDiagnosticModal.vue';
 import type { Match } from '../../types/bracket';
 import {
   Maximize,
@@ -24,6 +25,7 @@ import {
   Clock,
   Sparkles,
   Tv,
+  Activity,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
@@ -42,21 +44,33 @@ function updateClock() {
   currentTime.value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+const isPairingViewOpen = ref(false);
+const isDiagnosticsOpen = ref(false);
+
+function handleTvKeyDown(e: KeyboardEvent) {
+  // Toggle diagnostics modal when pressing 'D' on keyboard or TV remote
+  if (e.key === 'd' || e.key === 'D') {
+    isDiagnosticsOpen.value = !isDiagnosticsOpen.value;
+  }
+}
+
 onMounted(() => {
   updateClock();
   clockIntervalId = setInterval(updateClock, 1000) as unknown as number;
-  headerIntervalId = setInterval(() => {
-    sponsorStore.rotateNext('TV_HEADER');
-  }, 12000) as unknown as number;
-  gridIntervalId = setInterval(() => {
-    sponsorStore.rotateNext('TV_GRID_CARD');
-  }, 14000) as unknown as number;
+  headerIntervalId = setInterval(() => { sponsorStore.rotateNext('TV_HEADER'); }, 12000) as unknown as number;
+  gridIntervalId = setInterval(() => { sponsorStore.rotateNext('TV_GRID_CARD'); }, 14000) as unknown as number;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', handleTvKeyDown);
+  }
 });
 
 onUnmounted(() => {
   if (clockIntervalId !== null) clearInterval(clockIntervalId);
   if (headerIntervalId !== null) clearInterval(headerIntervalId);
   if (gridIntervalId !== null) clearInterval(gridIntervalId);
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleTvKeyDown);
+  }
 });
 
 /** Finds the match associated with a specific table */
@@ -70,7 +84,19 @@ const championName = computed(() => {
   return bracketStore.champion.name;
 });
 
-const isPairingViewOpen = ref(false);
+/**
+ * Handles pairing completion from TvPairingScreen.
+ * Closes the rendezvous screen and seamlessly launches the live 4K Bar TV scoreboard.
+ */
+function handleScreenPaired(channel: string) {
+  setTimeout(() => {
+    isPairingViewOpen.value = false;
+    // Hard fallback: If bracketStore still lacks tournament after 2.5s, reload with channel param
+    if (!bracketStore.activeTournament && typeof window !== 'undefined') {
+      window.location.href = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}#display`;
+    }
+  }, 1200);
+}
 </script>
 
 <template>
@@ -125,6 +151,17 @@ const isPairingViewOpen = ref(false);
           <span>{{ sponsorStore.isDemoMode ? 'Demo Mode' : 'Sponsors' }}</span>
         </button>
 
+        <!-- Telemetry & Diagnostic Modal Trigger -->
+        <button
+          type="button"
+          class="tv-control-btn btn-diag"
+          title="Display Telemetry & Diagnostics (Press D)"
+          @click="isDiagnosticsOpen = true"
+        >
+          <Activity :size="15" />
+          <span>Diag</span>
+        </button>
+
         <!-- TV Screen Pairing Toggle -->
         <button
           type="button"
@@ -162,7 +199,10 @@ const isPairingViewOpen = ref(false);
     </header>
 
     <!-- TV Pairing Screen (When not paired or user opens pairing) -->
-    <TvPairingScreen v-if="!bracketStore.activeTournament || isPairingViewOpen" />
+    <TvPairingScreen
+      v-if="!bracketStore.activeTournament || isPairingViewOpen"
+      @paired="handleScreenPaired"
+    />
 
     <template v-else>
       <!-- Optional Champion Announcement Banner -->
@@ -200,6 +240,12 @@ const isPairingViewOpen = ref(false);
       <TvSponsorTicker v-if="sponsorStore.activeTickerSponsor" />
     </footer>
     </template>
+
+    <!-- TV Diagnostic Telemetry Modal -->
+    <TvDiagnosticModal
+      :is-open="isDiagnosticsOpen"
+      @close="isDiagnosticsOpen = false"
+    />
   </div>
 </template>
 

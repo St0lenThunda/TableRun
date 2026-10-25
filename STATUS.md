@@ -1,7 +1,7 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 5 Complete — Venue Kiosk Hardening, Dynamic Cue Slugs & Week 8 League Suite  
-**Current Version**: `v0.7.0`  
+**Current Phase**: Phase 6 Complete — Two-Sided TV Rendezvous Reconnection, Display Telemetry & S25 Landscape Suite  
+**Current Version**: `v0.8.0`  
 **Last Updated**: 2026-10-25  
 
 ---
@@ -150,6 +150,12 @@
     - **Print Station Overhaul**: Foldable 4"x6" table tents, 4"x4" drink coasters, wall posters, and Tournament Director announcement scripts (`public/templates/printable-td-scripts.html`).
     - **Universal Product Branding**: Standardized `"TableRun - A StolenThunda Product"` across all print templates, league modals, and matrix scorecards.
     - **Offline QR Generation**: Standalone `public/templates/qrcode.min.js` bundled to support zero-internet printing.
+30. ✅ **TV Screen Rendezvous Reconnection, Display Telemetry & S25 Ultra Mobile Suite (`v0.8.0`)**:
+    - **Two-Sided Rendezvous Reconnection (`reconnectSyncChannel`)**: Eliminated TV freeze upon pairing claim. Closes stale SSE streams, updates `localStorage` and URL parameters, restarts SSE/polling on director channel, and triggers `fetchRemoteTournamentState()` to hydrate Pinia stores.
+    - **Singleton Pairing State & Instant Broadcast**: Promoted `useTvPairing.ts` state to module-level singleton refs (SSOT); immediately pushes director state via `broadcastStateUpdate()` on claim; transitions TV directly from code box to 4K scoreboard.
+    - **Real-Time Display Telemetry & Diagnostics Modal (`TvDiagnosticModal.vue`, `useTvDiagnostics.ts`, `tvDiagnostics.css`)**: Live kiosk telemetry displaying active slug, slug origin, persistent SSE stream health, host LAN IP (`10.0.0.192`), complete tournament/bracket metrics, table allocations, display viewport resolution, and IndexedDB cache counts. Accessible via header `[ Diag ]` button and `D` key shortcut.
+    - **Samsung Galaxy S25 Ultra Mobile Suite (`MobileRoundNavigator.vue`)**: Floating pill dock for one-tap round jumps, optimized touch padding, and responsive typography eliminating horizontal toolbar cutoff on 960px landscape viewports.
+    - **187 / 187 Unit Tests Passing**: 100% green across 28 test files with zero TypeScript errors (`vue-tsc -b`).
 
 ---
 
@@ -173,3 +179,4 @@
 - **ADR-005: All-Cash League Dues & Mobile Captain Attestation**: Cash match envelopes ($20) and dual-captain digital signature locks.
 - **ADR-006: Random Cue-Sports Channel Slugs & 6-Digit TV Pairing**: Human-readable cue passphrases (4.3M combinations) and 10-minute ephemeral relay rendezvous pairing for overhead TVs.
 - **ADR-007: Public Snapshot Kiosk Security & Remote Spectator Authorization Isolation**: Strict `creatorLocked` enforcement and elimination of kiosk escape routes on remote displays.
+- **ADR-008: TV Screen Rendezvous Reconnection & Real-Time Display Telemetry**: Two-sided rendezvous channel reconnection, singleton pairing state, and live cyberpunk telemetry modal.

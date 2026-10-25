@@ -2,6 +2,36 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-10-25
+
+### Added
+- **Real-Time Display Telemetry & Diagnostics Modal (`TvDiagnosticModal.vue`, `useTvDiagnostics.ts`, `tvDiagnostics.css`)**:
+  - Live diagnostics modal for the 4K Bar TV Signage Kiosk and secondary display screens.
+  - Real-time display of active channel slug, slug origin (`URL_QUERY` vs `LOCAL_STORAGE`), persistent SSE push connection status, adaptive HTTP delta polling mode, and last sync timestamp.
+  - Automated host LAN IP address detection (`/api/sync/network-ip`) for frictionless venue network troubleshooting.
+  - Full bracket telemetry breakdown: active tournament title, discipline, format, race length, progress percentage, match completion statistics, live/queued counts, and registered player roster.
+  - Table allocation shelf metrics (Total, In Play, Open) and hardware display metrics (viewport dimensions, screen resolution, native fullscreen state, user agent).
+  - Local-first storage health report showing IndexedDB record counts across tournaments, matches, players, and tables.
+  - One-click diagnostic utilities: `Force Re-Sync` (immediate state fetch), `Copy Full JSON Report` (clipboard export with visual confirmation), and `Unlink / Re-Pair TV` (channel reset).
+  - Instant keyboard shortcut access: press **`D`** on any keyboard or TV remote to toggle diagnostics, or **`Esc`** to close.
+- **Mobile Landscape Round Navigation (`MobileRoundNavigator.vue`)**:
+  - Floating round navigator dock optimized for high-resolution mobile devices (Samsung Galaxy S25 Ultra, iPhones, Pixels).
+  - Quick one-tap scrolling between Winners, Losers, and Finals bracket rounds.
+  - Enhanced touch padding and responsive typography preventing horizontal toolbar cutoff in landscape viewports.
+- **Architectural Decision Record (ADR-008)**:
+  - Documented TV Screen Rendezvous Reconnection & Real-Time Display Telemetry architecture.
+
+### Fixed
+- **Two-Sided Rendezvous TV Pairing Disconnect (`syncService.ts`, `useTvPairing.ts`, `TvPairingScreen.vue`, `BarTvDisplay.vue`)**:
+  - Resolved issue where paired TV screens remained frozen on the 6-digit code screen after director claim on mobile.
+  - Added dynamic channel reconnection (`reconnectSyncChannel`) that closes stale SSE connections, updates `localStorage` and URL parameters, restarts SSE/polling on the claimed channel, and hydrates Pinia stores via `fetchRemoteTournamentState()`.
+  - Converted TV pairing state into a module-level singleton (Single Source of Truth) shared across Director modals and kiosk displays.
+  - Immediately broadcasts the director's tournament snapshot upon successful claim (`broadcastStateUpdate()`).
+  - Added high-contrast emerald confirmation state and seamless transition directly into the live 4K Bar TV scoreboard.
+
+### Tests
+- **187 / 187 tests passing** across 28 test files. Zero TypeScript errors (`vue-tsc -b`).
+
 ## [0.7.0] - 2026-10-25
 
 ### Added

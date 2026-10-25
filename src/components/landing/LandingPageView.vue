@@ -157,11 +157,11 @@ function scrollToTop() {
   width: 100%;
   max-width: 1140px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 max(16px, env(safe-area-inset-right, 16px)) 0 max(16px, env(safe-area-inset-left, 16px));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .brand-group {
@@ -384,6 +384,25 @@ function scrollToTop() {
 @media (max-width: 768px) {
   .nav-links {
     display: none;
+  }
+}
+
+@media (max-width: 580px) {
+  .brand-badge {
+    display: none;
+  }
+  .btn-nav.demo {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .header-content {
+    gap: 8px;
+  }
+  .btn-nav {
+    padding: 6px 10px;
+    font-size: 11.5px;
   }
 }
 </style>

@@ -29,11 +29,16 @@ import {
   Users,
   Zap,
   Sparkles,
+  Plus,
+  Timer,
+  Dices,
 } from 'lucide-vue-next'
 import { useHelpStore } from '../../stores/helpStore'
 import { usePayoutStore } from '../../stores/payoutStore'
 import { useCalcuttaStore } from '../../stores/calcuttaStore'
 import { useSponsorStore } from '../../stores/sponsorStore'
+import { useSetupStore } from '../../stores/setupStore'
+import { useShotClockStore } from '../../stores/shotClockStore'
 import { useChampsLeagueStore } from '../../packages/champs-league'
 import { useTvPairing } from '../../composables/useTvPairing'
 import { DollarSign, Gavel, FileSpreadsheet, Printer, FileText } from 'lucide-vue-next'
@@ -52,9 +57,26 @@ const helpStore = useHelpStore()
 const payoutStore = usePayoutStore()
 const calcuttaStore = useCalcuttaStore()
 const sponsorStore = useSponsorStore()
+const setupStore = useSetupStore()
+const shotClockStore = useShotClockStore()
 const champsLeagueStore = useChampsLeagueStore()
 const { openPairModal } = useTvPairing()
 const isOpen = ref(false)
+
+function openNewTournament() {
+  setupStore.openModal()
+  isOpen.value = false
+}
+
+function openShotClock() {
+  shotClockStore.toggleClock()
+  isOpen.value = false
+}
+
+function triggerShuffle() {
+  bracketStore.shuffleTournamentDraw()
+  isOpen.value = false
+}
 
 function openPayoutLedger() {
   payoutStore.openModal()
@@ -181,6 +203,40 @@ function openDirectorScripts() {
       <div class="dropdown-divider"></div>
 
       <div class="dropdown-header">SYSTEM & TOOLS</div>
+
+      <!-- Create New Tournament -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Create New Tournament / Custom Roster"
+        @click="openNewTournament"
+      >
+        <Plus :size="13" class="text-cyan" />
+        <span>New Tournament...</span>
+      </button>
+
+      <!-- Match Shot Clock Referee Trigger -->
+      <button
+        type="button"
+        class="dropdown-item"
+        title="Open Match Shot Clock Referee [Space, R, B, E]"
+        @click="openShotClock"
+      >
+        <Timer :size="13" class="text-cyan" />
+        <span>Match Shot Clock...</span>
+      </button>
+
+      <!-- Conditional Shuffle Draw -->
+      <button
+        v-if="bracketStore.completedMatchesCount === 0 && bracketStore.matches.length > 0"
+        type="button"
+        class="dropdown-item"
+        title="Randomize / Blind Draw (Shuffle players into bracket)"
+        @click="triggerShuffle"
+      >
+        <Dices :size="13" class="text-amber" />
+        <span>Shuffle Bracket Draw</span>
+      </button>
 
       <!-- Financial & Payout Ledger Trigger -->
       <button
@@ -404,6 +460,9 @@ function openDirectorScripts() {
   border-radius: 9px;
   padding: 6px;
   min-width: 220px;
+  max-height: calc(100vh - 65px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
@@ -411,82 +470,22 @@ function openDirectorScripts() {
   z-index: 200;
 }
 
-.dropdown-header {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  color: #64748b;
-  padding: 4px 8px;
-}
-
+.dropdown-header { font-size: 9.5px; font-weight: 800; letter-spacing: 0.8px; color: #64748b; padding: 4px 8px; }
 .dropdown-item {
-  background: transparent;
-  border: none;
-  color: #cbd5e1;
-  padding: 6px 8px;
-  font-size: 11.5px;
-  text-align: left;
-  border-radius: 5px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  transition: all 0.15s;
+  background: transparent; border: none; color: #cbd5e1; padding: 6px 8px;
+  font-size: 11.5px; text-align: left; border-radius: 5px; cursor: pointer;
+  display: flex; align-items: center; gap: 7px; transition: all 0.15s;
 }
-
-.dropdown-item:hover:not(.disabled):not(.db-info) {
-  background: rgba(6, 182, 212, 0.15);
-  color: #38bdf8;
-}
-
-.dropdown-item.install-cta {
-  background: rgba(6, 182, 212, 0.12);
-  color: #38bdf8;
-  font-weight: 600;
-}
-
-.dropdown-item.install-cta:hover {
-  background: rgba(6, 182, 212, 0.25);
-  color: #ffffff;
-}
-
-.dropdown-item.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.dropdown-item.db-info {
-  color: #94a3b8;
-  cursor: default;
-}
-
-.dropdown-item.danger {
-  color: #f87171;
-}
-
-.dropdown-item.danger:hover {
-  background: rgba(239, 68, 68, 0.15);
-}
-
-.text-emerald {
-  color: #10b981;
-}
-
-.text-amber {
-  color: #f59e0b;
-}
-
-.text-cyan {
-  color: #06b6d4;
-}
-
-.text-purple {
-  color: #a78bfa;
-}
-
-.dropdown-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.06);
-  margin: 3px 0;
-}
+.dropdown-item:hover:not(.disabled):not(.db-info) { background: rgba(6, 182, 212, 0.15); color: #38bdf8; }
+.dropdown-item.install-cta { background: rgba(6, 182, 212, 0.12); color: #38bdf8; font-weight: 600; }
+.dropdown-item.install-cta:hover { background: rgba(6, 182, 212, 0.25); color: #ffffff; }
+.dropdown-item.disabled { opacity: 0.5; cursor: not-allowed; }
+.dropdown-item.db-info { color: #94a3b8; cursor: default; }
+.dropdown-item.danger { color: #f87171; }
+.dropdown-item.danger:hover { background: rgba(239, 68, 68, 0.15); }
+.text-emerald { color: #10b981; }
+.text-amber { color: #f59e0b; }
+.text-cyan { color: #06b6d4; }
+.text-purple { color: #a78bfa; }
+.dropdown-divider { height: 1px; background: rgba(255, 255, 255, 0.06); margin: 3px 0; }
 </style>
