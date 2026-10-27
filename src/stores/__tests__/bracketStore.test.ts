@@ -242,4 +242,101 @@ describe('Bracket Store — Creator Security & Permissions', () => {
     expect(store.activeTournament?.discipline).toBe('8-BALL');
     expect(store.activeTournament?.defaultRaceTo).toBe(3);
   });
+
+  it('persists trackFinancials and entryFee on custom tournament creation', async () => {
+    const store = useBracketStore();
+    await store.createNewTournament({
+      name: 'Cash Open $25',
+      format: 'DOUBLE_ELIMINATION',
+      discipline: '9-BALL',
+      defaultRaceTo: 4,
+      handicapType: 'NONE',
+      trackFinancials: true,
+      entryFee: 25,
+      customPlayers: [
+        { id: 'p1', name: 'Player One', hasPaid: true, feePaid: 25 },
+        { id: 'p2', name: 'Player Two', hasPaid: false, feePaid: 0 },
+        { id: 'p3', name: 'Player Three', hasPaid: true, feePaid: 25 },
+        { id: 'p4', name: 'Player Four', hasPaid: true, feePaid: 25 },
+      ],
+    });
+
+    expect(store.activeTournament).not.toBeNull();
+    expect(store.activeTournament?.trackFinancials).toBe(true);
+    expect(store.activeTournament?.entryFee).toBe(25);
+    expect(store.players[0].hasPaid).toBe(true);
+    expect(store.players[0].feePaid).toBe(25);
+    expect(store.players[1].hasPaid).toBe(false);
+    expect(store.players[2].hasPaid).toBe(true);
+  });
+
+  it('binds tournament to custom venue channelSlug when provided in createNewTournament', async () => {
+    const store = useBracketStore();
+    await store.createNewTournament({
+      name: 'Champs Weekly 8-Ball',
+      format: 'DOUBLE_ELIMINATION',
+      discipline: '8-BALL',
+      defaultRaceTo: 3,
+      channelSlug: 'champs-billiards-8ball',
+      customPlayers: [
+        { id: 'p1', name: 'Player 1' },
+        { id: 'p2', name: 'Player 2' },
+        { id: 'p3', name: 'Player 3' },
+        { id: 'p4', name: 'Player 4' },
+      ],
+    });
+
+    expect(localStorage.getItem('tablerun_channel_id')).toBe('champs-billiards-8ball');
+  });
+
+  it('regenerates random cue slug when channelSlug is not provided', async () => {
+    const store = useBracketStore();
+    await store.createNewTournament({
+      name: 'Unspecified Slug Tourney',
+      format: 'SINGLE_ELIMINATION',
+      discipline: '8-BALL',
+      defaultRaceTo: 3,
+      customPlayers: [
+        { id: 'p1', name: 'Player 1' },
+        { id: 'p2', name: 'Player 2' },
+      ],
+    });
+
+    const slug = localStorage.getItem('tablerun_channel_id');
+    expect(slug).toBeDefined();
+    expect(slug).not.toBe('champs-billiards-8ball');
+    // Must match cue sports pattern
+    expect(slug).toMatch(/^[a-z]+-[a-z]+-[a-z]+-\d{2,4}$/);
+  });
+
+  it('auto-dismisses notificationMessage after timeout and supports clearNotification', async () => {
+    vi.useFakeTimers();
+    const store = useBracketStore();
+
+    expect(store.notificationMessage).toBeNull();
+
+    // Direct assignment triggers auto-dismiss watcher
+    store.notificationMessage = 'Auto-Assigned: Match 1 -> Table 1';
+    expect(store.notificationMessage).toBe('Auto-Assigned: Match 1 -> Table 1');
+
+    // Advancing timers past 4000ms clears the notification
+    vi.advanceTimersByTime(4100);
+    expect(store.notificationMessage).toBeNull();
+
+    // showNotification method with custom duration
+    store.showNotification('Short Toast', 2000);
+    expect(store.notificationMessage).toBe('Short Toast');
+
+    vi.advanceTimersByTime(2100);
+    expect(store.notificationMessage).toBeNull();
+
+    // clearNotification dismisses immediately
+    store.showNotification('Dismissable Toast', 5000);
+    expect(store.notificationMessage).toBe('Dismissable Toast');
+    store.clearNotification();
+    expect(store.notificationMessage).toBeNull();
+
+    vi.useRealTimers();
+  });
 });
+

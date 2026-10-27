@@ -29,6 +29,9 @@ import {
   Timer,
   Tv,
   QrCode,
+  LayoutGrid,
+  GitBranch,
+  Layers,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
@@ -106,10 +109,33 @@ async function handleAutoAssign() {
       </div>
     </div>
 
-    <!-- Center: Segmented Sub-Bracket Switcher -->
+    <!-- Center: Segmented Sub-Bracket Switcher (Desktop) OR Floor / Tree Toggle (Mobile) -->
     <div class="header-center">
+      <div v-if="displayStore.isMobileViewport" class="mobile-mode-switcher">
+        <button
+          type="button"
+          class="mobile-segment-btn"
+          :class="{ active: displayStore.mobileDirectorMode === 'FLOOR' }"
+          title="Switch to Mobile Floor Commander"
+          @click="displayStore.setMobileDirectorMode('FLOOR')"
+        >
+          <LayoutGrid :size="12" />
+          <span>Floor</span>
+        </button>
+        <button
+          type="button"
+          class="mobile-segment-btn"
+          :class="{ active: displayStore.mobileDirectorMode === 'BRACKET' }"
+          title="Switch to Visual Knockout Tree"
+          @click="displayStore.setMobileDirectorMode('BRACKET')"
+        >
+          <GitBranch :size="12" />
+          <span>Tree</span>
+        </button>
+      </div>
+
       <div
-        v-if="bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION'"
+        v-else-if="bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION'"
         class="bracket-segmented-control"
       >
         <button
@@ -122,6 +148,17 @@ async function handleAutoAssign() {
           <Swords :size="13" />
           <span class="tab-label">Winners</span>
           <span class="count-pill">{{ bracketStore.winnersRounds.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="segment-btn"
+          :class="{ active: bracketStore.activeBracketTab === 'BOTH' }"
+          title="Simultaneous Dual Bracket (Both Winners & Losers)"
+          @click="bracketStore.activeBracketTab = 'BOTH'"
+        >
+          <Layers :size="13" />
+          <span class="tab-label">Both</span>
         </button>
 
         <button
@@ -313,6 +350,20 @@ async function handleAutoAssign() {
 .handicap-badge { background: rgba(139, 92, 246, 0.15); color: #c084fc; }
 
 .header-center { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mobile-mode-switcher {
+  display: flex; background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 2px; gap: 2px;
+}
+.mobile-segment-btn {
+  background: transparent; border: none; color: #94a3b8; padding: 4px 8px;
+  font-size: 11px; font-weight: 700; border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; gap: 4px; transition: all 0.15s ease; white-space: nowrap;
+}
+.mobile-segment-btn:hover { color: #f1f5f9; background: rgba(255, 255, 255, 0.06); }
+.mobile-segment-btn.active {
+  background: rgba(6, 182, 212, 0.25); color: #38bdf8;
+  border: 1px solid rgba(6, 182, 212, 0.45); box-shadow: 0 1px 4px rgba(6, 182, 212, 0.2);
+}
 .bracket-segmented-control {
   display: flex; background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 2px; gap: 2px;

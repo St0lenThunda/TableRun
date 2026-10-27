@@ -17,6 +17,7 @@ import TournamentControls from './components/bracket/TournamentControls.vue'
 import TableAssignmentDock from './components/bracket/TableAssignmentDock.vue'
 import BracketTree from './components/bracket/BracketTree.vue'
 import ShotClockModal from './components/bracket/ShotClockModal.vue'
+import TableAssignmentPromptModal from './components/bracket/TableAssignmentPromptModal.vue'
 import BarTvDisplay from './components/display/BarTvDisplay.vue'
 import PlayerPortalView from './components/player/PlayerPortalView.vue'
 import LandingPageView from './components/landing/LandingPageView.vue'
@@ -29,6 +30,10 @@ import CalcuttaAuctionModal from './components/calcutta/CalcuttaAuctionModal.vue
 import SponsorManagerModal from './components/sponsor/SponsorManagerModal.vue'
 import MobileNavDrawer from './components/common/MobileNavDrawer.vue'
 import TvPairingModal from './components/common/TvPairingModal.vue'
+import TvDiagnosticModal from './components/display/TvDiagnosticModal.vue'
+import MobileDirectorFloorView from './components/bracket/MobileDirectorFloorView.vue'
+import ScoreModal from './components/bracket/ScoreModal.vue'
+import { Check, X } from 'lucide-vue-next'
 import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
 
 const bracketStore = useBracketStore()
@@ -62,6 +67,11 @@ onMounted(async () => {
     await fetchRemoteTournamentState()
     // If no tournament exists anywhere, the app cleanly shows the Landing Page with CTAs
   }
+
+  // 3. If navigating directly to #bracket and still no active tournament exists, auto-seed demo Double Elimination
+  if (!bracketStore.activeTournament && typeof window !== 'undefined' && window.location.hash === '#bracket') {
+    await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 8, '8-BALL', 3)
+  }
 })
 </script>
 
@@ -84,13 +94,22 @@ onMounted(async () => {
       <!-- Floating Venue Table Shelf (Teleported on demand) -->
       <TableAssignmentDock />
 
-      <!-- Main Bracket Tree Canvas (Full viewport height) -->
+      <!-- Main Content: Mobile Floor Commander (Phones) or Full Elimination Tree (Desktop / Tree Mode) -->
       <main class="main-content">
-        <BracketTree />
+        <MobileDirectorFloorView
+          v-if="displayStore.isMobileViewport && displayStore.mobileDirectorMode === 'FLOOR'"
+        />
+        <BracketTree v-else />
       </main>
     </template>
 
     <!-- Global Modals & Overlays -->
+    <ScoreModal
+      :is-open="bracketStore.isScoreModalOpen"
+      :match="bracketStore.selectedMatch"
+      @close="bracketStore.closeScoreModal"
+      @submit="(payload) => bracketStore.submitMatchScore(payload.matchId, payload.score1, payload.score2)"
+    />
     <TournamentSetupModal
       :is-open="setupStore.isOpen"
       @close="setupStore.closeModal"
@@ -105,6 +124,39 @@ onMounted(async () => {
     <ChampsLeagueModal />
     <MobileNavDrawer />
     <TvPairingModal />
+    <TvDiagnosticModal
+      :is-open="displayStore.isDiagnosticsOpen"
+      @close="displayStore.closeDiagnostics"
+    />
+    <TableAssignmentPromptModal
+      :is-open="tableStore.isPromptOpen"
+      :table-id="tableStore.promptTableId"
+      @close="tableStore.closePrompt"
+    />
+
+    <!-- Global Floating Toast Notification Bar -->
+    <Transition name="toast-fade">
+      <div
+        v-if="bracketStore.notificationMessage"
+        class="global-toast-bar"
+        role="status"
+        aria-live="polite"
+        @click="bracketStore.clearNotification"
+      >
+        <div class="toast-content">
+          <Check :size="15" class="toast-icon" />
+          <span>{{ bracketStore.notificationMessage }}</span>
+          <button
+            type="button"
+            class="toast-dismiss-btn"
+            aria-label="Dismiss notification"
+            @click.stop="bracketStore.clearNotification"
+          >
+            <X :size="13" />
+          </button>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -126,5 +178,81 @@ onMounted(async () => {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+}
+
+/* Global Floating Notification Toast */
+.global-toast-bar {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 250;
+  max-width: calc(100vw - 32px);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+@media (min-width: 769px) {
+  .global-toast-bar {
+    top: auto;
+    bottom: 24px;
+  }
+}
+
+.toast-content {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+  padding: 6px 12px 6px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 15px rgba(16, 185, 129, 0.2);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.toast-content:hover {
+  background: rgba(16, 185, 129, 0.32);
+  transform: scale(1.02);
+}
+
+.toast-icon {
+  color: #34d399;
+  flex-shrink: 0;
+}
+
+.toast-dismiss-btn {
+  background: none;
+  border: none;
+  color: rgba(52, 211, 153, 0.7);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+  margin-left: 2px;
+}
+
+.toast-dismiss-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -8px);
 }
 </style>

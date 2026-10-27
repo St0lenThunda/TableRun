@@ -3,6 +3,9 @@
  * @file TvPairingModal.vue
  * @description Modal dialog for Tournament Directors to connect a Bar TV screen
  * by entering the 6-digit code displayed on the TV.
+ *
+ * Implements a masked numeric input ('###-###') that strictly accepts 6 digits (0-9)
+ * and auto-inserts the middle separator for rapid, ergonomic phone typing.
  */
 
 import { computed } from 'vue';
@@ -22,9 +25,93 @@ const {
 
 const activeChannel = computed(() => getActiveChannelId());
 
+/** Number of valid numeric digits currently entered (0 to 6) */
+const cleanDigitsCount = computed(() => inputCode.value.replace(/\D/g, '').length);
+
+/**
+ * Handles the input event to enforce a numeric-only filter and '###-###' mask.
+ * Automatically slices input to a maximum of 6 digits and positions the hyphen.
+ */
+function onCodeInput(event: Event): void {
+  const target = event.target as HTMLInputElement;
+  const raw = target.value;
+  // Strip out any non-digit characters and truncate to a maximum of 6 numbers
+  const digits = raw.replace(/\D/g, '').slice(0, 6);
+
+  let formatted = digits;
+  if (digits.length > 3) {
+    // Once more than 3 digits are entered, insert the separator (e.g. '123-4', '123-456')
+    formatted = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  } else if (digits.length === 3 && raw.endsWith('-')) {
+    // If user explicitly typed a hyphen after the 3rd digit, keep it
+    formatted = `${digits}-`;
+  }
+
+  inputCode.value = formatted;
+  target.value = formatted;
+}
+
+/**
+ * Intercepts keystrokes before they hit the input to guarantee only numbers are typed.
+ * Prevents non-numeric characters (letters, punctuation, symbols) from ever registering.
+ */
+function onKeyDown(e: KeyboardEvent): void {
+  // Allow navigation and edit keys (Backspace, Delete, Tab, Arrows, Enter, Copy/Paste shortcuts)
+  if (
+    e.key === 'Backspace' ||
+    e.key === 'Delete' ||
+    e.key === 'Tab' ||
+    e.key === 'ArrowLeft' ||
+    e.key === 'ArrowRight' ||
+    e.key === 'Home' ||
+    e.key === 'End' ||
+    e.key === 'Enter' ||
+    e.ctrlKey ||
+    e.metaKey
+  ) {
+    return;
+  }
+
+  // Allow entering a hyphen if exactly 3 digits have been typed
+  if (e.key === '-' && inputCode.value.replace(/\D/g, '').length === 3) {
+    return;
+  }
+
+  // Strictly block any character that is not a numeric digit 0-9
+  if (!/^\d$/.test(e.key)) {
+    e.preventDefault();
+    return;
+  }
+
+  // If already at 6 digits, block further input unless user has selected text to replace
+  const digits = inputCode.value.replace(/\D/g, '');
+  if (digits.length >= 6) {
+    const input = e.target as HTMLInputElement;
+    if (input.selectionStart !== input.selectionEnd) {
+      return;
+    }
+    e.preventDefault();
+  }
+}
+
+/**
+ * Sanitizes pasted clipboard content down to strictly 6 numeric digits with the '###-###' mask.
+ */
+function onPaste(e: ClipboardEvent): void {
+  e.preventDefault();
+  const text = e.clipboardData?.getData('text') || '';
+  const digits = text.replace(/\D/g, '').slice(0, 6);
+  let formatted = digits;
+  if (digits.length > 3) {
+    formatted = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  }
+  inputCode.value = formatted;
+}
+
 async function handleSubmit(): Promise<void> {
-  if (!inputCode.value) return;
-  await claimPairCode(inputCode.value, activeChannel.value);
+  const digits = inputCode.value.replace(/\D/g, '');
+  if (digits.length !== 6) return;
+  await claimPairCode(digits, activeChannel.value);
 }
 </script>
 
@@ -62,18 +149,24 @@ async function handleSubmit(): Promise<void> {
               Enter the <strong>6-digit code</strong> currently displayed on the television screen:
             </p>
 
-            <!-- Code Input -->
+            <!-- Code Input with ###-### Mask -->
             <form @submit.prevent="handleSubmit">
               <div class="input-wrapper">
                 <input
-                  v-model="inputCode"
+                  :value="inputCode"
                   type="text"
                   inputmode="numeric"
+                  pattern="[0-9-]*"
                   maxlength="7"
-                  placeholder="e.g. 849201"
+                  placeholder="###-###"
                   class="code-input"
                   autofocus
+                  autocomplete="off"
+                  spellcheck="false"
                   :disabled="isClaiming || claimSuccess"
+                  @input="onCodeInput"
+                  @keydown="onKeyDown"
+                  @paste="onPaste"
                 />
               </div>
 
@@ -97,7 +190,7 @@ async function handleSubmit(): Promise<void> {
                 <button
                   type="submit"
                   class="btn-submit"
-                  :disabled="isClaiming || !inputCode || claimSuccess"
+                  :disabled="isClaiming || cleanDigitsCount !== 6 || claimSuccess"
                 >
                   <RefreshCw v-if="isClaiming" :size="14" class="spin-icon" />
                   <CheckCircle2 v-else-if="claimSuccess" :size="14" />
@@ -258,6 +351,12 @@ async function handleSubmit(): Promise<void> {
 .code-input:focus {
   border-color: #06b6d4;
   box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+}
+
+.code-input::placeholder {
+  color: rgba(6, 182, 212, 0.3);
+  letter-spacing: 0.2em;
+  font-weight: 700;
 }
 
 .status-msg {

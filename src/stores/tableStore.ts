@@ -8,20 +8,9 @@
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import type { BilliardTable } from '../db';
-import { db } from '../db';
+import { db, DEFAULT_VENUE_TABLES } from '../db';
 import { useBracketStore } from './bracketStore';
 import { logger } from '../utils/logger';
-
-function createInitialVenueTables(): BilliardTable[] {
-  return [
-    { id: 'tbl-1', name: 'Table 1 (Diamond 9ft)', tableNumber: 1, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-    { id: 'tbl-2', name: 'Table 2 (Diamond 9ft)', tableNumber: 2, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-    { id: 'tbl-3', name: 'Table 3 (Gold Crown 9ft)', tableNumber: 3, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-    { id: 'tbl-4', name: 'Table 4 (Gold Crown 9ft)', tableNumber: 4, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-    { id: 'tbl-5', name: 'Table 5 (Diamond 9ft)', tableNumber: 5, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-    { id: 'tbl-6', name: 'Table 6 (Gold Crown 9ft)', tableNumber: 6, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
-  ];
-}
 
 export const useTableStore = defineStore('tables', () => {
   const bracketStore = useBracketStore();
@@ -29,12 +18,29 @@ export const useTableStore = defineStore('tables', () => {
   // ==========================================
   // STATE
   // ==========================================
-  const tables = ref<BilliardTable[]>(createInitialVenueTables());
+  const tables = ref<BilliardTable[]>([...DEFAULT_VENUE_TABLES.map((t) => ({ ...t }))]);
   // Default to collapsed for an uncluttered, pure-bracket experience (Option 5)
   const isDockExpanded = ref(false);
   const dragActivePayload = ref<{ type: 'TABLE' | 'MATCH'; id: string } | null>(null);
   /** Focused table for Quick View modal/popover */
   const selectedTableId = ref<string | null>(null);
+
+  /** Whether the "Table Opened" assignment prompt modal is currently open */
+  const isPromptOpen = ref(false);
+  /** The specific table ID that just opened (or null for any open table) */
+  const promptTableId = ref<string | null>(null);
+
+  /** Opens the table assignment prompt for a newly opened table */
+  function openPrompt(tableId?: string): void {
+    promptTableId.value = tableId ?? null;
+    isPromptOpen.value = true;
+  }
+
+  /** Dismisses the table assignment prompt */
+  function closePrompt(): void {
+    isPromptOpen.value = false;
+    promptTableId.value = null;
+  }
 
   /**
    * Auto-assign master switch. Defaults to ON: ready matches are placed on open
@@ -53,6 +59,7 @@ export const useTableStore = defineStore('tables', () => {
       localStorage.setItem(AUTO_ASSIGN_STORAGE_KEY, enabled ? 'on' : 'off');
     }
     if (enabled && bracketStore.canEditMatches) {
+      closePrompt();
       autoAssignReadyMatches().catch((err) => logger.error('Auto-assign on enable failed', err));
     }
   }
@@ -62,29 +69,19 @@ export const useTableStore = defineStore('tables', () => {
   // ==========================================
 
   /** Tables ready for a match */
-  const availableTables = computed(() => {
-    return tables.value.filter((t) => t.status === 'AVAILABLE');
-  });
+  const availableTables = computed(() => tables.value.filter((t) => t.status === 'AVAILABLE'));
 
   /** Tables currently running a match */
-  const activeTables = computed(() => {
-    return tables.value.filter((t) => t.status === 'IN_MATCH');
-  });
+  const activeTables = computed(() => tables.value.filter((t) => t.status === 'IN_MATCH'));
 
   /** Count of open tables */
   const openTableCount = computed(() => availableTables.value.length);
 
   /** Currently selected table for Quick View */
-  const selectedTable = computed(() => {
-    if (!selectedTableId.value) return null;
-    return tables.value.find((t) => t.id === selectedTableId.value) ?? null;
-  });
+  const selectedTable = computed(() => (selectedTableId.value ? tables.value.find((t) => t.id === selectedTableId.value) ?? null : null));
 
   /** The match currently active on the selected table, if any */
-  const selectedTableMatch = computed(() => {
-    if (!selectedTable.value?.currentMatchId) return null;
-    return bracketStore.matches.find((m) => m.id === selectedTable.value?.currentMatchId) ?? null;
-  });
+  const selectedTableMatch = computed(() => (selectedTable.value?.currentMatchId ? bracketStore.matches.find((m) => m.id === selectedTable.value?.currentMatchId) ?? null : null));
 
   // ==========================================
   // ACTIONS
@@ -102,7 +99,7 @@ export const useTableStore = defineStore('tables', () => {
           name: t.name && t.name.trim() !== '' ? t.name : `Table ${t.tableNumber} (${t.size})`,
         }));
       } else {
-        const initial = createInitialVenueTables();
+        const initial = DEFAULT_VENUE_TABLES.map((t) => ({ ...t }));
         await db.billiardTables.bulkPut(initial);
         tables.value = initial;
       }
@@ -210,6 +207,10 @@ export const useTableStore = defineStore('tables', () => {
     }
 
     logger.info(`Table ${table.name} released to AVAILABLE.`);
+
+    if (!autoAssignEnabled.value && bracketStore.canEditMatches && bracketStore.readyQueue.length > 0) {
+      openPrompt(table.id);
+    }
   }
 
   /**
@@ -237,15 +238,16 @@ export const useTableStore = defineStore('tables', () => {
   /**
    * Reactive Watcher: Automatically releases tables when their assigned match
    * completes, finishes as a bye, or when the tournament is cleared.
-   * Whenever at least one table was freed, the next READY matches (from both the
-   * Winners and Losers brackets) are immediately placed on the open tables.
-   * Only the director device does this; phone viewers just mirror synced state.
+   * Whenever at least one table was freed:
+   * - If autoAssign is ON: places next ready matches on open tables immediately.
+   * - If autoAssign is OFF: prompts the director to assign a match to the freed table.
    */
   watch(
     () => bracketStore.matches,
     (currentMatches) => {
-      // If tournament was reset, free all tables
+      // If tournament was reset, free all tables and dismiss prompt
       if (currentMatches.length === 0) {
+        closePrompt();
         let modified = false;
         for (const t of tables.value) {
           if (t.status !== 'AVAILABLE' || t.currentMatchId !== null) {
@@ -264,6 +266,7 @@ export const useTableStore = defineStore('tables', () => {
 
       // Check each table currently marked IN_MATCH
       let releasedAny = false;
+      const freedTables: BilliardTable[] = [];
       for (const table of tables.value) {
         if (table.currentMatchId) {
           const match = currentMatches.find((m) => m.id === table.currentMatchId);
@@ -272,6 +275,7 @@ export const useTableStore = defineStore('tables', () => {
             table.status = 'AVAILABLE';
             table.currentMatchId = null;
             releasedAny = true;
+            freedTables.push(table);
             db.billiardTables.put({ ...table }).catch((err) => {
               logger.error(`Failed to auto-release table ${table.id} in Dexie`, err);
             });
@@ -280,14 +284,18 @@ export const useTableStore = defineStore('tables', () => {
         }
       }
 
-      // A table just opened up: feed it the next ready match right away
-      if (releasedAny && autoAssignEnabled.value && bracketStore.canEditMatches && !isAutoAssigning) {
-        isAutoAssigning = true;
-        autoAssignReadyMatches()
-          .catch((err) => logger.error('Auto-assign after table release failed', err))
-          .finally(() => {
-            isAutoAssigning = false;
-          });
+      // A table just opened up: feed it next match or prompt director
+      if (releasedAny && bracketStore.canEditMatches && !isAutoAssigning) {
+        if (autoAssignEnabled.value) {
+          isAutoAssigning = true;
+          autoAssignReadyMatches()
+            .catch((err) => logger.error('Auto-assign after table release failed', err))
+            .finally(() => {
+              isAutoAssigning = false;
+            });
+        } else if (bracketStore.readyQueue.length > 0) {
+          openPrompt(freedTables[0]?.id);
+        }
       }
     },
     { deep: true }
@@ -295,18 +303,22 @@ export const useTableStore = defineStore('tables', () => {
 
   /**
    * When a different tournament becomes active (new/demo/restored), fill open
-   * tables with its first ready matches. Skipped when auto-assign is off or on viewers.
+   * tables with its first ready matches or prompt director if auto-assign is off.
    */
   watch(
     () => bracketStore.activeTournament?.id,
     (id) => {
-      if (id && autoAssignEnabled.value && bracketStore.canEditMatches && !isAutoAssigning) {
-        isAutoAssigning = true;
-        autoAssignReadyMatches()
-          .catch((err) => logger.error('Initial auto-assign failed', err))
-          .finally(() => {
-            isAutoAssigning = false;
-          });
+      if (id && bracketStore.canEditMatches && !isAutoAssigning) {
+        if (autoAssignEnabled.value) {
+          isAutoAssigning = true;
+          autoAssignReadyMatches()
+            .catch((err) => logger.error('Initial auto-assign failed', err))
+            .finally(() => {
+              isAutoAssigning = false;
+            });
+        } else if (bracketStore.readyQueue.length > 0 && availableTables.value.length > 0) {
+          openPrompt(availableTables.value[0]?.id);
+        }
       }
     }
   );
@@ -453,6 +465,8 @@ export const useTableStore = defineStore('tables', () => {
     dragActivePayload,
     selectedTableId,
     autoAssignEnabled,
+    isPromptOpen,
+    promptTableId,
 
     // Computed
     availableTables,
@@ -467,6 +481,8 @@ export const useTableStore = defineStore('tables', () => {
     unassignTable,
     autoAssignReadyMatches,
     setAutoAssign,
+    openPrompt,
+    closePrompt,
     addTable,
     removeTable,
     openTableQuickView,

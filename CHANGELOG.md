@@ -2,6 +2,59 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.9.0] - 2026-10-27
+
+### Added
+- **Mobile Director Floor Commander (`MobileDirectorFloorView.vue`, `mobileFloorView.css`)**:
+  - Dedicated mobile room floor dashboard tailored for directors walking the pool hall with a phone on viewports `< 768px`.
+  - Live metric capsules: `IN MATCH`, `OPEN TABLES`, `ON DECK`.
+  - In-match table cards with 44px tactile rack steppers (`-` / `+`), Web Audio haptic feedback, and real-time live rack auto-save.
+  - Hill-hill pulse alerts (`🔥 HILL-HILL ALERT`) and direct 30-second BCA/WPA shot clock trigger.
+  - 1-tap ready match dispatch drawer on available tables, bypassing broken desktop HTML5 drag-and-drop on mobile touchscreens.
+  - Header segmented quick switcher (`[ 🏟️ Floor | 🌳 Tree ]`) in `TournamentControls.vue`.
+- **Responsive Mobile Bottom Sheet Scorekeeper (`ScoreModal.vue`, `scoreModal.css`)**:
+  - Refactored `ScoreModal.vue` into a modern mobile slide-up bottom sheet with grab handle, rounded top corners (`24px 24px 0 0`), 48px tactile steppers, and stacked action buttons.
+  - Extracted `scoreModal.css`, reducing component line count from 481 down to 242 lines.
+- **ADR-009: Permanent Venue Vanity Slugs, Physical Print Collateral & Resilient Player Pairing (`ADR-009`, `printable-table-tents.html`, `QrShareModal.vue`, `TournamentRulesTab.vue`, `PlayerChannelConnectCard.vue`)**:
+  - Dynamic `?channel=${slug}` embedding in physical 4x6 acrylic table tents, coasters, and QR matrices to prevent orphaned spectator rooms.
+  - Venue broadcast channel slug configuration in Step 1 of the Tournament Setup Wizard, allowing pool halls to print durable collateral once and lock weekly tournaments to the same slug.
+  - Cyber glassmorphic `PlayerChannelConnectCard.vue` fallback when opening unhydrated channels.
+  - Monospace retro black channel slug mounted cleanly on the QR camera placard header (`QrCodeFrame.vue`).
+- **Tournament Financials & Roster Buy-In Tracking (`TournamentRulesTab.vue`, `PlayerRosterTab.vue`, `playerRoster.css`)**:
+  - Choice between Free/Casual events and Track Financials with quick entry fee chips ($10, $20, $25, $50).
+  - Real-time gross pot calculation, individual player paid/unpaid status pills, and bulk `Mark All Paid` shortcut.
+  - Synthesized acoustic cash register sound (`playCashChink`) on payment.
+- **TV Pairing `###-###` Mask & 6-Number Strict Validation (`TvPairingModal.vue`, `useTvPairing.test.ts`)**:
+  - Masked `###-###` placeholder and auto-formatting.
+  - Keyboard filter rejecting non-numeric characters and enforcing a strict 6-digit limit.
+  - Submit button disabled until exactly 6 digits are entered.
+- **Simultaneous Dual-Lane Double Elimination Visualization & Ambient Focus Glow (`SubBracketPills.vue`, `DualBracketLanes.vue`, `useBracketConnectors.ts`, `ADR-010`)**:
+  - Mobile floating glassmorphic 4-pill sub-bracket navigation dock (`[ Winners | Both | Losers | Finals ]`) with live round badges and `≥ 44×44px` touch targets.
+  - Stacked simultaneous dual canvas for Double Elimination tournaments when "Both" is selected, featuring independent horizontal scrolling and 1-tap `Solo` zoom buttons.
+  - Interactive Ambient Focus Glow: tapping a lane focuses it with an electric cyan or warm amber glow.
+  - High-contrast legibility engine: eliminated dimming by locking subdued lane opacity at `0.88`, raising empty/pending match slots to `0.75`, and boosting SVG connector lines to `0.65` opacity with dedicated cyan/amber gradients.
+- **Resilient Direct `#bracket` Routing & Demo Auto-Seeding (`displayStore.ts`, `App.vue`)**:
+  - Direct navigation to `/#bracket` explicitly sets `mobileDirectorMode` to `'BRACKET'`, unblocking direct mobile bracket access.
+  - Auto-seeds an 8-player Double Elimination demo tournament when navigating to `/#bracket` without local state, preventing blank views.
+  - Cloned BroadcastChannel payloads safely via JSON cloning in `syncService.ts`, resolving `DataCloneError` warnings.
+
+### Fixed
+- **Auto-Assign Notification Toast Stuck on Screen (`bracketStore.ts`, `rounds.ts`, `App.vue`)**:
+  - Resolved issue where auto-assign notification toast remained stuck on screen indefinitely due to missing timeout and `pointer-events: none;`.
+  - Added synchronous watcher `watch(notificationMessage, ..., { flush: 'sync' })` in `bracketStore.ts` that auto-clears notifications after 4000ms.
+  - Added `showNotification(msg, durationMs)` and `clearNotification()`.
+  - Updated `.global-toast-bar` to `pointer-events: auto;`, adding `@click="bracketStore.clearNotification"`, hover effects, and an explicit `[✕]` dismiss button.
+  - Extracted `buildTournamentModel` into `src/engine/bracket/rounds.ts`, keeping `bracketStore.ts` strictly at 498 lines (< 500 threshold).
+- **TV Scoreboard Table Grid & Header Clutter (`BarTvDisplay.vue`, `barTvDisplay.css`)**:
+  - Removed `TvSponsorCard.vue` from `.tv-tables-grid` so only active tournament table cards are displayed.
+  - Removed `<span class="tv-title-sponsor">` from header title, dedicating the scoreboard exclusively to live match tracking while preserving the commercial carousel in the footer marquee.
+  - Cleaned up unused rotation intervals (`headerIntervalId`, `gridIntervalId`).
+- **TV Pairing Screen Responsive Zero-Scroll Polish across All Viewports (`TvPairingScreen.vue`, `tvPairing.css`, `TvShowcaseCarousel.vue`)**:
+  - Enforced `overflow: hidden; max-height: calc(100vh - 120px)` and responsive media queries across 720p, 1080p, and mobile orientations.
+
+### Tests
+- **212 / 212 tests passing** across 31 test files (`npm test`), including dedicated `dualBracket.test.ts` suite. Zero TypeScript errors (`vue-tsc -b`). Production build clean (604ms).
+
 ## [0.8.0] - 2026-10-25
 
 ### Added

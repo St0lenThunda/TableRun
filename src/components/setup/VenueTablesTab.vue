@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * @file VenueTablesTab.vue
- * @description Setup tab for configuring physical pool tables in the hall.
+ * @description Setup tab for configuring physical pool tables in the hall and table dispatch automation.
+ * Enforces "all defaults on left side" with automated table assignment on the left.
  * Extracted to uphold the Spectral Suite Anti-God Component rule (<500 lines).
  */
 
@@ -9,6 +10,7 @@ import { ref } from 'vue';
 import { useTableStore } from '../../stores/tableStore';
 import { Plus, Trash2 } from 'lucide-vue-next';
 
+const autoAssign = defineModel<boolean>('autoAssign', { default: true });
 const tableStore = useTableStore();
 
 const newTableNumber = ref(tableStore.tables.length + 1);
@@ -32,6 +34,31 @@ async function handleRemoveTable(tableId: string) {
 
 <template>
   <div class="tab-pane">
+    <!-- Table Allocation Mode: Automated vs Manual Prompt (Default on Left) -->
+    <div class="form-group">
+      <label class="group-label">Table Allocation & Automation</label>
+      <div class="radio-cards">
+        <!-- DEFAULT ON LEFT: Automated Table Assignment -->
+        <label class="radio-card" :class="{ selected: autoAssign === true }">
+          <input v-model="autoAssign" type="radio" :value="true" />
+          <div class="radio-info">
+            <strong>⚡ Automated Table Assignment (Recommended)</strong>
+            <small>Matches automatically dispatch to open tables as soon as they free up.</small>
+          </div>
+        </label>
+
+        <!-- RIGHT: Prompt When Table Opens (Manual) -->
+        <label class="radio-card" :class="{ selected: autoAssign === false }">
+          <input v-model="autoAssign" type="radio" :value="false" />
+          <div class="radio-info">
+            <strong>✋ Prompt When Table Opens (Manual)</strong>
+            <small>TableRun prompts you to choose and dispatch matches whenever a table opens.</small>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Table Configuration Header -->
     <div class="roster-toolbar">
       <span class="roster-sub">Configure the pool tables in your hall available for allocation.</span>
     </div>
@@ -92,6 +119,57 @@ async function handleRemoveTable(tableId: string) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.radio-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(10, 14, 24, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.radio-card.selected {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.radio-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radio-info strong {
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.radio-info small {
+  font-size: 11px;
+  color: #94a3b8;
 }
 
 .roster-toolbar {

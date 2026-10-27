@@ -39,6 +39,12 @@ defineProps<{
         <stop offset="100%" stop-color="#38bdf8" />
       </linearGradient>
 
+      <!-- Advanced linear gradient for Losers bracket paths -->
+      <linearGradient id="losersGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#d97706" />
+        <stop offset="100%" stop-color="#fbbf24" />
+      </linearGradient>
+
       <!-- Live match gradient -->
       <linearGradient id="liveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="#10b981" />
@@ -56,6 +62,8 @@ defineProps<{
         'is-advanced': p.isAdvanced,
         'is-live': p.isInProgress,
         'is-pending': !p.isAdvanced && !p.isInProgress,
+        'path-winners': p.bracketType === 'WINNERS',
+        'path-losers': p.bracketType === 'LOSERS',
       }"
       fill="none"
     />
@@ -75,9 +83,9 @@ defineProps<{
   transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
 }
 
-/* Pending match paths: subtle and clean */
+/* Pending match paths: crisp and clearly visible */
 .bracket-path.is-pending {
-  stroke: rgba(255, 255, 255, 0.12);
+  stroke: rgba(255, 255, 255, 0.25);
   stroke-width: 2px;
 }
 
@@ -87,6 +95,20 @@ defineProps<{
   stroke-width: 2.5px;
   filter: url(#glow);
   opacity: 0.95;
+}
+
+/* Advanced Losers paths: glowing amber */
+.bracket-path.path-losers.is-advanced {
+  stroke: url(#losersGrad);
+}
+
+/* Dual-bracket focus paths: keep clearly visible */
+:global(.focus-winners) .bracket-path.path-losers {
+  opacity: 0.65;
+}
+
+:global(.focus-losers) .bracket-path.path-winners {
+  opacity: 0.65;
 }
 
 /* In-progress match paths: animated flowing dashed stroke */

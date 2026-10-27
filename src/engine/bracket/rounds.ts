@@ -4,7 +4,7 @@
  * Extracts round segmentation logic from stores into pure, testable domain functions.
  */
 
-import type { Match, BracketRound, BracketFormat } from '../../types/bracket';
+import type { Match, BracketRound, BracketFormat, Tournament, GameDiscipline } from '../../types/bracket';
 
 /**
  * Groups matches belonging strictly to the Winners bracket into sequential BracketRound objects.
@@ -125,4 +125,39 @@ export function calculateTournamentProgress(matches: Match[]): {
   const playable = matches.filter((m) => m.status !== 'BYE').length;
   const percent = playable === 0 ? 0 : Math.round((completed / playable) * 100);
   return { completed, playable, percent };
+}
+
+/**
+ * Helper to construct a standard tournament aggregate model with default tokens and pins.
+ */
+export function buildTournamentModel(fields: {
+  id: string;
+  name: string;
+  format: BracketFormat;
+  discipline: GameDiscipline;
+  defaultRaceTo: number;
+  handicapType?: 'NONE' | 'FARGO' | 'APA';
+  creatorPin?: string;
+  trackFinancials?: boolean;
+  entryFee?: number;
+}): Tournament {
+  const now = new Date().toISOString();
+  return {
+    id: fields.id,
+    name: fields.name,
+    format: fields.format,
+    discipline: fields.discipline,
+    defaultRaceTo: fields.defaultRaceTo,
+    handicapType: fields.handicapType ?? 'NONE',
+    status: 'IN_PROGRESS',
+    createdAt: now,
+    updatedAt: now,
+    championId: null,
+    runnerUpId: null,
+    thirdPlaceId: null,
+    creatorToken: `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+    creatorPin: fields.creatorPin || '8888',
+    trackFinancials: fields.trackFinancials,
+    entryFee: fields.entryFee,
+  };
 }

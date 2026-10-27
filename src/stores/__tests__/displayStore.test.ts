@@ -4,10 +4,28 @@ import { useDisplayStore } from '../displayStore'
 
 describe('Display Store (TV & Player Modes)', () => {
   let originalWindow: typeof globalThis.window
+  let originalLocalStorage: Storage | undefined
 
   beforeEach(() => {
     setActivePinia(createPinia())
     originalWindow = globalThis.window
+    originalLocalStorage = globalThis.localStorage
+
+    const storeMap = new Map<string, string>()
+    const mockLocalStorage = {
+      getItem: (key: string) => storeMap.get(key) ?? null,
+      setItem: (key: string, value: string) => storeMap.set(key, String(value)),
+      removeItem: (key: string) => storeMap.delete(key),
+      clear: () => storeMap.clear(),
+      length: 0,
+      key: () => null,
+    } as unknown as Storage
+
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: mockLocalStorage,
+      writable: true,
+      configurable: true,
+    })
 
     const target = new EventTarget()
     const mockWindow = {
@@ -25,6 +43,13 @@ describe('Display Store (TV & Player Modes)', () => {
 
   afterEach(() => {
     globalThis.window = originalWindow
+    if (originalLocalStorage) {
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: originalLocalStorage,
+        writable: true,
+        configurable: true,
+      })
+    }
   })
 
   it('initializes with default false states', () => {
@@ -130,4 +155,56 @@ describe('Display Store (TV & Player Modes)', () => {
     store.toggleLandingMode(true)
     expect(store.isMobileMenuOpen).toBe(false)
   })
+
+  it('manages real-time display telemetry diagnostics modal state', () => {
+    const store = useDisplayStore()
+    expect(store.isDiagnosticsOpen).toBe(false)
+
+    store.openDiagnostics()
+    expect(store.isDiagnosticsOpen).toBe(true)
+
+    store.closeDiagnostics()
+    expect(store.isDiagnosticsOpen).toBe(false)
+
+    store.toggleDiagnostics()
+    expect(store.isDiagnosticsOpen).toBe(true)
+
+    store.toggleDiagnostics()
+    expect(store.isDiagnosticsOpen).toBe(false)
+  })
+
+  it('toggles TV commercial ads marquee visibility with persistence', () => {
+    const store = useDisplayStore()
+    // Default is visible (true)
+    expect(store.isTvAdsVisible).toBe(true)
+
+    store.toggleTvAds()
+    expect(store.isTvAdsVisible).toBe(false)
+
+    store.toggleTvAds(true)
+    expect(store.isTvAdsVisible).toBe(true)
+
+    store.toggleTvAds(false)
+    expect(store.isTvAdsVisible).toBe(false)
+  })
+
+  it('manages mobile director floor commander mode and persistence', () => {
+    const store = useDisplayStore()
+    // Default mode is FLOOR for fast room operations on mobile
+    expect(store.mobileDirectorMode).toBe('FLOOR')
+
+    store.setMobileDirectorMode('BRACKET')
+    expect(store.mobileDirectorMode).toBe('BRACKET')
+    expect(localStorage.getItem('tablerun_mobile_director_mode')).toBe('BRACKET')
+
+    store.setMobileDirectorMode('FLOOR')
+    expect(store.mobileDirectorMode).toBe('FLOOR')
+    expect(localStorage.getItem('tablerun_mobile_director_mode')).toBe('FLOOR')
+
+    store.toggleMobileDirectorMode()
+    expect(store.mobileDirectorMode).toBe('BRACKET')
+    store.toggleMobileDirectorMode()
+    expect(store.mobileDirectorMode).toBe('FLOOR')
+  })
 })
+

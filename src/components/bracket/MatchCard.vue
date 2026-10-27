@@ -322,13 +322,13 @@ async function handleDrop(event: DragEvent) {
 <style scoped>
 .match-card {
   width: 240px;
-  background: rgba(15, 20, 32, 0.9);
+  background: rgba(18, 24, 40, 0.96);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 3px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid rgba(255, 255, 255, 0.22);
   border-radius: 9px;
   padding: 6px 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
   transition: all 0.18s ease;
   user-select: none;
   display: flex;
@@ -445,16 +445,16 @@ async function handleDrop(event: DragEvent) {
 .card-body { display: flex; flex-direction: column; gap: 2px; }
 .competitor-divider { height: 1px; background: rgba(255, 255, 255, 0.05); margin: 1px 0; }
 .participant-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 0; border-radius: 4px; transition: all 0.15s; }
-.participant-row.winner { color: #f8fafc; font-weight: 600; }
+.participant-row.winner { color: #f8fafc; font-weight: 700; }
 .participant-row.winner .player-name { color: #38bdf8; }
-.participant-row.eliminated { opacity: 0.45; }
-.participant-row.empty { opacity: 0.35; font-style: italic; }
+.participant-row.eliminated { opacity: 0.6; }
+.participant-row.empty { opacity: 0.75; font-style: italic; color: #94a3b8; }
 .participant-info { display: flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.seed-badge { font-size: 9.5px; font-weight: 700; color: #64748b; min-width: 16px; }
-.player-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
-.fargo-badge { font-size: 9.5px; background: rgba(245, 158, 11, 0.12); color: #f59e0b; padding: 1px 4px; border-radius: 4px; font-weight: 600; }
-.score-box { min-width: 22px; height: 18px; padding: 0 4px; background: rgba(255, 255, 255, 0.04); border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 2px; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #94a3b8; }
-.score-winner { background: rgba(6, 182, 212, 0.2); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.4); }
+.seed-badge { font-size: 9.5px; font-weight: 700; color: #94a3b8; min-width: 16px; }
+.player-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f8fafc; }
+.fargo-badge { font-size: 9.5px; background: rgba(245, 158, 11, 0.18); color: #fbbf24; padding: 1px 4px; border-radius: 4px; font-weight: 700; }
+.score-box { min-width: 22px; height: 18px; padding: 0 4px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 2px; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #cbd5e1; }
+.score-winner { background: rgba(6, 182, 212, 0.25); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.5); }
 .trophy-icon { color: #f59e0b; }
 
 @media (max-width: 768px), (max-height: 500px) {

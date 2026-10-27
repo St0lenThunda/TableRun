@@ -3,15 +3,25 @@
  * @file TournamentRulesTab.vue
  * @description Setup tab for configuring tournament rules, discipline, format, and races.
  * Supports toggling between Flat Race (Unrated Bar Tourney) and Handicapped play.
+ * Supports configuring or retaining a permanent Venue Broadcast Slug for pre-printed collateral.
+ * Enforces "all defaults on left side" for consistent, predictable director UX.
+ * Extracted to uphold the Spectral Suite Anti-God Component rule (<500 lines).
  */
 
+import { RefreshCw } from 'lucide-vue-next';
 import type { BracketFormat, GameDiscipline } from '../../types/bracket';
+import { generateRandomChannelSlug } from '../../utils/channelSlug';
 
 const name = defineModel<string>('name', { required: true });
 const format = defineModel<BracketFormat>('format', { required: true });
 const discipline = defineModel<GameDiscipline>('discipline', { required: true });
 const raceTo = defineModel<number>('raceTo', { required: true });
 const handicapType = defineModel<'NONE' | 'FARGO' | 'APA'>('handicapType', { required: true });
+const channelSlug = defineModel<string>('channelSlug', { default: '' });
+
+function handleRegenerateSlug(): void {
+  channelSlug.value = generateRandomChannelSlug();
+}
 </script>
 
 <template>
@@ -28,7 +38,37 @@ const handicapType = defineModel<'NONE' | 'FARGO' | 'APA'>('handicapType', { req
       />
     </div>
 
-    <!-- Rating Mode: Flat Race vs Handicapped -->
+    <!-- Venue Broadcast Channel Slug (For Pre-Printed Table Tents & Coasters) -->
+    <div class="form-group">
+      <div class="slug-label-row">
+        <label for="t-slug">Venue Broadcast Channel Slug</label>
+        <span class="slug-tip">Matches physical acrylic tents & coasters</span>
+      </div>
+      <div class="slug-input-group">
+        <input
+          id="t-slug"
+          v-model="channelSlug"
+          type="text"
+          class="form-input slug-input"
+          placeholder="e.g. champs-billiards-8ball"
+          title="Broadcast channel slug for player phones and physical table tents"
+        />
+        <button
+          type="button"
+          class="btn-regen-slug"
+          title="Generate fresh random cue-sports slug"
+          @click="handleRegenerateSlug"
+        >
+          <RefreshCw :size="13" />
+          <span>New Slug</span>
+        </button>
+      </div>
+      <small class="slug-help">
+        Keep this matching your venue's pre-printed QR tents so players never need to rescan new paper.
+      </small>
+    </div>
+
+    <!-- Rating Mode: Flat Race vs Handicapped (Default on Left) -->
     <div class="form-group">
       <label>Rating & Handicap Mode</label>
       <div class="radio-cards">
@@ -50,7 +90,7 @@ const handicapType = defineModel<'NONE' | 'FARGO' | 'APA'>('handicapType', { req
       </div>
     </div>
 
-    <!-- Bracket Format -->
+    <!-- Bracket Format (Default on Left: True Double Elimination) -->
     <div class="form-group">
       <label>Bracket Format</label>
       <div class="radio-cards">
@@ -72,13 +112,13 @@ const handicapType = defineModel<'NONE' | 'FARGO' | 'APA'>('handicapType', { req
       </div>
     </div>
 
-    <!-- Discipline & Race Row -->
+    <!-- Discipline & Race Row (Default on Left: 8-Ball) -->
     <div class="form-row">
       <div class="form-group">
         <label for="t-discipline">Discipline</label>
         <select id="t-discipline" v-model="discipline" class="form-select">
+          <option value="8-BALL">8-Ball (Default)</option>
           <option value="9-BALL">9-Ball</option>
-          <option value="8-BALL">8-Ball</option>
           <option value="10-BALL">10-Ball</option>
           <option value="STRAIGHT_POOL">Straight Pool (14.1)</option>
           <option value="ONE_POCKET">One Pocket</option>
@@ -134,6 +174,59 @@ const handicapType = defineModel<'NONE' | 'FARGO' | 'APA'>('handicapType', { req
 .form-select:focus {
   outline: none;
   border-color: #06b6d4;
+}
+
+.slug-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.slug-tip {
+  font-size: 11px;
+  color: #06b6d4;
+  font-weight: 500;
+}
+
+.slug-input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.slug-input {
+  flex: 1;
+  font-family: 'Courier New', Courier, Monaco, monospace;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.04em;
+}
+
+.btn-regen-slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.btn-regen-slug:hover {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: #06b6d4;
+  color: #38bdf8;
+}
+
+.slug-help {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
 }
 
 .radio-cards {

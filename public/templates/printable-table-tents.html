@@ -858,22 +858,34 @@
     }
 
     /**
+     * Extracts active channel slug from URL search params or localStorage.
+     */
+    function getActiveChannelSlug() {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get('channel') || localStorage.getItem('tablerun_channel_id') || '';
+    }
+
+    /**
      * Auto-detects broadcaster LAN IP from the TableRun backend.
+     * Incorporates active tournament channel slug into target URL so physical QR codes never orphan.
      */
     async function autoDetectNetworkIp() {
+      const slug = getActiveChannelSlug();
+      const channelParam = slug ? `?channel=${encodeURIComponent(slug)}` : '';
+
       try {
         const res = await fetch('/api/sync/network-ip');
         if (res.ok) {
           const data = await res.json();
           if (data && data.ip) {
-            targetUrlInput.value = 'http://' + data.ip + ':5173/#player';
-            lanBadge.textContent = '● Broadcaster Online: ' + data.ip;
+            targetUrlInput.value = `http://${data.ip}:5173/${channelParam}#player`;
+            lanBadge.textContent = '● Broadcaster Online: ' + data.ip + (slug ? ' (' + slug + ')' : '');
           }
         }
       } catch (e) {
         if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          targetUrlInput.value = window.location.origin + '/#player';
-          lanBadge.textContent = '● Host: ' + window.location.hostname;
+          targetUrlInput.value = `${window.location.origin}/${channelParam}#player`;
+          lanBadge.textContent = '● Host: ' + window.location.hostname + (slug ? ' (' + slug + ')' : '');
         }
       }
       regenerateTableSheets();

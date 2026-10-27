@@ -6,13 +6,14 @@
  */
 
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type {
   Tournament,
   Player,
   Match,
   BracketRound,
   BracketFormat,
+  BracketTab,
   GameDiscipline,
 } from '../types/bracket';
 import {
@@ -27,11 +28,12 @@ import {
   filterReadyQueue,
   filterInProgressMatches,
   calculateTournamentProgress,
+  buildTournamentModel,
   type GeneratedBracketResult,
 } from '../engine/bracket';
 import { db } from '../db';
 import { logger } from '../utils/logger';
-import { claimChannelWithPin, generateCreatorPin, regenerateOwnChannelId } from '../services/syncChannel';
+import { claimChannelWithPin, generateCreatorPin, regenerateOwnChannelId, setOwnChannelId } from '../services/syncChannel';
 
 export { DEFAULT_DEMO_PLAYERS };
 
@@ -44,9 +46,45 @@ export const useBracketStore = defineStore('bracket', () => {
   const matches = ref<Match[]>([]);
   const selectedMatch = ref<Match | null>(null);
   const isScoreModalOpen = ref(false);
-  const activeBracketTab = ref<'WINNERS' | 'LOSERS' | 'FINALS'>('WINNERS');
+  const activeBracketTab = ref<BracketTab>('WINNERS');
   const notificationMessage = ref<string | null>(null);
   const deviceCreatorToken = ref<string | null>(null);
+  let notificationTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  /** Clears active notification message and cancels auto-dismiss timer */
+  function clearNotification(): void {
+    if (notificationTimeoutId) {
+      clearTimeout(notificationTimeoutId);
+      notificationTimeoutId = null;
+    }
+    notificationMessage.value = null;
+  }
+
+  /** Sets a temporary notification message that auto-dismisses after durationMs (default 4000ms) */
+  function showNotification(msg: string, durationMs = 4000): void {
+    clearNotification();
+    notificationMessage.value = msg;
+    if (durationMs > 0) {
+      notificationTimeoutId = setTimeout(() => {
+        notificationMessage.value = null;
+        notificationTimeoutId = null;
+      }, durationMs);
+    }
+  }
+
+  // Safety watcher: auto-dismiss if notificationMessage is set directly from external stores or actions
+  watch(notificationMessage, (newMsg) => {
+    if (notificationTimeoutId) {
+      clearTimeout(notificationTimeoutId);
+      notificationTimeoutId = null;
+    }
+    if (newMsg) {
+      notificationTimeoutId = setTimeout(() => {
+        notificationMessage.value = null;
+        notificationTimeoutId = null;
+      }, 4000);
+    }
+  }, { flush: 'sync' });
 
   // ==========================================
   // COMPUTED PROPERTIES
@@ -66,16 +104,12 @@ export const useBracketStore = defineStore('bracket', () => {
 
   /** Crowned champion player if tournament completed */
   const champion = computed<Player | null>(() =>
-    activeTournament.value?.championId
-      ? players.value.find((p) => p.id === activeTournament.value?.championId) ?? null
-      : null
+    activeTournament.value?.championId ? players.value.find((p) => p.id === activeTournament.value?.championId) ?? null : null
   );
 
   /** Runner-up player */
   const runnerUp = computed<Player | null>(() =>
-    activeTournament.value?.runnerUpId
-      ? players.value.find((p) => p.id === activeTournament.value?.runnerUpId) ?? null
-      : null
+    activeTournament.value?.runnerUpId ? players.value.find((p) => p.id === activeTournament.value?.runnerUpId) ?? null : null
   );
 
   /**
@@ -86,20 +120,10 @@ export const useBracketStore = defineStore('bracket', () => {
     if (!activeTournament.value) return false;
     const tourney = activeTournament.value;
     const storedToken =
-      deviceCreatorToken.value ??
-      (typeof localStorage !== 'undefined'
-        ? localStorage.getItem(`tablerun_creator_${tourney.id}`)
-        : null);
+      deviceCreatorToken.value ?? (typeof localStorage !== 'undefined' ? localStorage.getItem(`tablerun_creator_${tourney.id}`) : null);
 
-    // 1. Explicitly locked public tournament (stripped of secrets for network viewers)
-    if (tourney.creatorLocked) {
-      return !!storedToken;
-    }
-
-    // 2. Legacy local tournament without token (local backward compatibility)
+    if (tourney.creatorLocked) return !!storedToken;
     if (!tourney.creatorToken) return true;
-
-    // 3. Standard creator token verification
     return !!storedToken && storedToken === tourney.creatorToken;
   });
 
@@ -199,40 +223,6 @@ export const useBracketStore = defineStore('bracket', () => {
    * @param discipline - 8-Ball, 9-Ball, or 10-Ball
    * @param raceTo - Default race (e.g. 3)
    */
-  /**
-   * Helper to construct a standard tournament aggregate model.
-   */
-  function buildTournamentModel(fields: {
-    id: string;
-    name: string;
-    format: BracketFormat;
-    discipline: GameDiscipline;
-    defaultRaceTo: number;
-    handicapType?: 'NONE' | 'FARGO' | 'APA';
-    creatorPin?: string;
-  }): Tournament {
-    const now = new Date().toISOString();
-    return {
-      id: fields.id,
-      name: fields.name,
-      format: fields.format,
-      discipline: fields.discipline,
-      defaultRaceTo: fields.defaultRaceTo,
-      handicapType: fields.handicapType ?? 'NONE',
-      status: 'IN_PROGRESS',
-      createdAt: now,
-      updatedAt: now,
-      championId: null,
-      runnerUpId: null,
-      thirdPlaceId: null,
-      creatorToken: `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-      creatorPin: fields.creatorPin || '8888',
-    };
-  }
-
-  /**
-   * Initializes or resets a demo tournament with realistic pool hall data.
-   */
   async function initDemoTournament(
     format: BracketFormat = 'DOUBLE_ELIMINATION',
     count: number = 8,
@@ -267,15 +257,22 @@ export const useBracketStore = defineStore('bracket', () => {
     discipline: GameDiscipline;
     defaultRaceTo: number;
     handicapType?: 'NONE' | 'FARGO' | 'APA';
+    trackFinancials?: boolean;
+    entryFee?: number;
     customPlayers: Player[];
     creatorPin?: string;
+    channelSlug?: string;
   }): Promise<void> {
     if (params.customPlayers.length < 2) {
       throw new Error('At least 2 players are required to generate a tournament bracket.');
     }
 
-    // Assign a fresh, memorable cue-sports broadcast channel slug for the new tournament
-    regenerateOwnChannelId();
+    // Bind to custom venue slug if provided, else assign a fresh random cue-sports slug
+    if (params.channelSlug && params.channelSlug.trim()) {
+      setOwnChannelId(params.channelSlug.trim());
+    } else {
+      regenerateOwnChannelId();
+    }
 
     const newTournament = buildTournamentModel({
       id: `tourney-${Date.now()}`,
@@ -285,6 +282,8 @@ export const useBracketStore = defineStore('bracket', () => {
       defaultRaceTo: params.defaultRaceTo,
       handicapType: params.handicapType,
       creatorPin: params.creatorPin || generateCreatorPin(),
+      trackFinancials: params.trackFinancials,
+      entryFee: params.entryFee,
     });
 
     const bracketResult = generateTournamentBracket(newTournament, params.customPlayers);
@@ -465,6 +464,8 @@ export const useBracketStore = defineStore('bracket', () => {
     isScoreModalOpen,
     activeBracketTab,
     notificationMessage,
+    clearNotification,
+    showNotification,
     deviceCreatorToken,
 
     // Computeds

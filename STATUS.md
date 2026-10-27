@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 6 Complete — Two-Sided TV Rendezvous Reconnection, Display Telemetry & S25 Landscape Suite  
-**Current Version**: `v0.8.0`  
-**Last Updated**: 2026-10-25  
+**Current Phase**: Phase 7 — Mobile Director Floor Commander & Owner Admin Suite  
+**Current Version**: `v0.9.0`  
+**Last Updated**: 2026-10-27  
 
 ---
 
@@ -156,6 +156,24 @@
     - **Real-Time Display Telemetry & Diagnostics Modal (`TvDiagnosticModal.vue`, `useTvDiagnostics.ts`, `tvDiagnostics.css`)**: Live kiosk telemetry displaying active slug, slug origin, persistent SSE stream health, host LAN IP (`10.0.0.192`), complete tournament/bracket metrics, table allocations, display viewport resolution, and IndexedDB cache counts. Accessible via header `[ Diag ]` button and `D` key shortcut.
     - **Samsung Galaxy S25 Ultra Mobile Suite (`MobileRoundNavigator.vue`)**: Floating pill dock for one-tap round jumps, optimized touch padding, and responsive typography eliminating horizontal toolbar cutoff on 960px landscape viewports.
     - **187 / 187 Unit Tests Passing**: 100% green across 28 test files with zero TypeScript errors (`vue-tsc -b`).
+31. ✅ **Permanent Venue Vanity Slugs, Physical Print Collateral & Resilient Player Pairing (`ADR-009`, `v0.8.1`)**:
+    - **Physical Print Collateral Slug Embedding**: Upgraded `printable-table-tents.html` and `QrShareModal.vue` to read and embed `?channel=${slug}` dynamically into QR codes and target URLs, preventing phones from falling into an orphaned offline room.
+    - **Venue Broadcast Channel Slug Input in Setup Wizard**: Added dedicated "Venue Broadcast Channel Slug" input to Step 1 of `TournamentSetupModal.vue` (`TournamentRulesTab.vue`) with a "New Slug" cue-sports generator button. Calling `bracketStore.createNewTournament({ channelSlug })` persists vanity slugs via `setOwnChannelId(slug)`, enabling pool halls to print durable 4x6 acrylic table tents once and lock their weekly tournaments to the same slug.
+    - **Resilient Player Channel Fallback (`PlayerChannelConnectCard.vue`)**: When a phone opens `/#player` without an active tournament, displays a sleek cyber glassmorphic connect card with monospace slug entry, active channel listening status pill, retry trigger, and seamless reconnection via `reconnectSyncChannel()`.
+    - **206 / 206 Unit Tests Passing**: 100% green across 30 test files with zero TypeScript errors (`vue-tsc -b`).
+32. ✅ **Mobile Director Floor Commander & Tactile Scoring Experience (`MobileDirectorFloorView.vue`, `ScoreModal.vue`, `mobileFloorView.css`, `scoreModal.css`)**:
+    - **Dedicated Room Floor Dashboard**: Built `MobileDirectorFloorView.vue` tailored specifically for directors walking the pool room with a phone on mobile viewports (<768px). Eliminates panning/zooming a 1,500px desktop SVG tree by showing room status at a glance: `IN MATCH`, `OPEN TABLES`, `ON DECK`.
+    - **Tactile 44px Rack Steppers & Hill-Hill Alerts**: Active table cards feature large thumb-zone rack increment/decrement steppers (`-` / `+`), hill-hill pulse alerts, 30s BCA/WPA shot clock trigger, and 1-tap direct scorekeeper launch.
+    - **1-Tap Match Dispatch Drawer**: Solves broken desktop HTML5 drag-and-drop on mobile touchscreens. Available tables show a 1-tap "Dispatch Ready Match" drawer that assigns on-deck players immediately with zero touch friction.
+    - **Responsive Bottom Sheet Scorekeeper**: Upgraded `ScoreModal.vue` into a modern mobile bottom sheet with rounded top corners (`24px 24px 0 0`), pull-down visual handle, 48px tactile buttons, synthesized audio haptics, and stacked action buttons.
+    - **Header Mode Switcher & Docked Toast Bar**: Added `[ 㗊 Floor | ☊ Tree ]` switcher to mobile header. Docked `.toast-bar` notifications to top with backdrop blur to ensure bottom action docks are never blocked.
+    - **Anti-God Component Discipline**: All components strictly `<500 lines` (`MobileDirectorFloorView.vue`: 434, `ScoreModal.vue`: 242, `BracketTree.vue`: 468, `TournamentControls.vue`: 466, `App.vue`: 213, `displayStore.ts`: 307). 207/207 tests passing (100% green).
+33. ✅ **Synchronous Auto-Dismiss Toast Notifications, TV Pairing ###-### Mask & TV Ads Cleanup (`bracketStore.ts`, `rounds.ts`, `App.vue`, `TvPairingModal.vue`, `BarTvDisplay.vue`)**:
+    - **Notification Auto-Dismiss Watcher**: Fixed auto-assign notifications getting stuck on screen indefinitely by adding a synchronous watcher `watch(notificationMessage, ..., { flush: 'sync' })` in `bracketStore.ts` that automatically dismisses toasts after 4000ms.
+    - **Interactive Toast UI & Manual Dismissal**: Removed `pointer-events: none` on `.global-toast-bar` in `App.vue`, adding `@click="bracketStore.clearNotification"`, hover effects, and an explicit `[X]` dismiss button.
+    - **TV Pairing Code Mask**: Implemented `###-###` placeholder and mask in `TvPairingModal.vue`, blocking non-numeric keystrokes, enforcing strict 6-digit input, and disabling submit until valid.
+    - **Bar TV Scoreboard Clutter Cleanup**: Removed sponsor card from `.tv-tables-grid` and title sponsor from `.tv-header` in `BarTvDisplay.vue`, dedicating the scoreboard to live tournament tables while preserving the commercial carousel in the footer.
+    - **208 / 208 Unit Tests Passing**: 100% green across 30 test files with zero TypeScript errors (`vue-tsc -b`).
 
 ---
 
@@ -180,3 +198,5 @@
 - **ADR-006: Random Cue-Sports Channel Slugs & 6-Digit TV Pairing**: Human-readable cue passphrases (4.3M combinations) and 10-minute ephemeral relay rendezvous pairing for overhead TVs.
 - **ADR-007: Public Snapshot Kiosk Security & Remote Spectator Authorization Isolation**: Strict `creatorLocked` enforcement and elimination of kiosk escape routes on remote displays.
 - **ADR-008: TV Screen Rendezvous Reconnection & Real-Time Display Telemetry**: Two-sided rendezvous channel reconnection, singleton pairing state, and live cyberpunk telemetry modal.
+- **ADR-009: Permanent Venue Vanity Slugs, Physical Print Collateral & Resilient Player Pairing**: Embedding channel slug parameters into physical print collateral, TD vanity slug control at tournament instantiation, and resilient player-side pairing fallbacks for orphaned brackets.
+- **ADR-010: Dual-Lane Simultaneous Double Elimination Visualization with Ambient Focus Glow**: 4-pill floating sub-bracket dock, stacked simultaneous dual canvas, ambient focus glow with high-contrast WCAG legibility, and resilient direct `#bracket` mobile routing.

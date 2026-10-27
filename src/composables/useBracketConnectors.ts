@@ -6,7 +6,7 @@
  */
 
 import { ref, nextTick, type Ref } from 'vue';
-import type { Match } from '../types/bracket';
+import type { Match, BracketType } from '../types/bracket';
 import { logger } from '../utils/logger';
 
 export interface BracketPath {
@@ -16,6 +16,7 @@ export interface BracketPath {
   pathD: string;
   isAdvanced: boolean;
   isInProgress: boolean;
+  bracketType?: BracketType;
 }
 
 /**
@@ -97,6 +98,7 @@ export function useBracketConnectors(
         pathD,
         isAdvanced,
         isInProgress,
+        bracketType: match.bracketType,
       });
     }
 

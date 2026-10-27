@@ -310,4 +310,6 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped src="./tvDiagnostics.css"></style>
+<style scoped>
+@import './tvDiagnostics.css';
+</style>

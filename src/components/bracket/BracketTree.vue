@@ -11,13 +11,15 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useBracketConnectors } from '../../composables/useBracketConnectors';
 import BracketConnectors from './BracketConnectors.vue';
 import RoundColumn from './RoundColumn.vue';
-import ScoreModal from './ScoreModal.vue';
 import MatchCard from './MatchCard.vue';
 import MobileRoundNavigator from './MobileRoundNavigator.vue';
-import { Trophy, Award, Flame, Check, AlertCircle } from 'lucide-vue-next';
+import SubBracketPills from './SubBracketPills.vue';
+import DualBracketLanes, { type LaneFocus } from './DualBracketLanes.vue';
+import { Trophy, Award, Flame, AlertCircle } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
 const canvasRef = ref<HTMLElement | null>(null);
+const currentLaneFocus = ref<LaneFocus>('BALANCED');
 
 const activeMatches = computed(() => bracketStore.matches);
 const { paths, svgWidth, svgHeight, updatePaths } = useBracketConnectors(
@@ -35,6 +37,10 @@ const displayRounds = computed(() => {
     return bracketStore.winnersRounds;
   } else if (bracketStore.activeBracketTab === 'LOSERS') {
     return bracketStore.losersRounds;
+  } else if (bracketStore.activeBracketTab === 'BOTH') {
+    return currentLaneFocus.value === 'LOSERS'
+      ? bracketStore.losersRounds
+      : bracketStore.winnersRounds;
   }
   return [];
 });
@@ -58,9 +64,10 @@ watch(
   { deep: true }
 );
 
-async function handleSubmitScore(payload: { matchId: string; score1: number; score2: number }) {
-  await bracketStore.submitMatchScore(payload.matchId, payload.score1, payload.score2);
-  setTimeout(updatePaths, 60);
+/** Updates the active lane focus spotlight and triggers SVG path recalculation */
+function handleLaneFocus(lane: LaneFocus): void {
+  currentLaneFocus.value = lane;
+  setTimeout(updatePaths, 40);
 }
 
 /** Smoothly scrolls the bracket canvas horizontally to bring the targeted round into view */
@@ -103,21 +110,24 @@ function scrollToRound(index: number) {
       </div>
     </Transition>
 
-    <!-- Notification Toast -->
-    <Transition name="fade">
-      <div v-if="bracketStore.notificationMessage" class="toast-bar">
-        <div class="toast-content">
-          <Check :size="16" class="toast-icon" />
-          <span>{{ bracketStore.notificationMessage }}</span>
-        </div>
-      </div>
-    </Transition>
+    <!-- Mobile Sub-Bracket Pill Controller (Pinned top bar on mobile) -->
+    <div
+      v-if="bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION'"
+      class="mobile-subtabs-dock"
+    >
+      <SubBracketPills />
+    </div>
 
     <!-- Main Tree Columns View with SVG Connector Lines Overlay -->
     <div
       v-if="bracketStore.activeBracketTab !== 'FINALS' || bracketStore.activeTournament?.format === 'SINGLE_ELIMINATION'"
       ref="canvasRef"
       class="bracket-canvas"
+      :class="{
+        'dual-canvas-mode': bracketStore.activeBracketTab === 'BOTH',
+        'focus-winners': currentLaneFocus === 'WINNERS',
+        'focus-losers': currentLaneFocus === 'LOSERS',
+      }"
       @scroll="updatePaths"
     >
       <!-- SVG Connecting Lines Layer -->
@@ -127,17 +137,27 @@ function scrollToRound(index: number) {
         :height="svgHeight"
       />
 
-      <div v-if="displayRounds.length === 0" class="empty-state">
-        <AlertCircle :size="32" />
-        <p>No matches generated yet. Click a preset above to seed the tournament.</p>
-      </div>
-
-      <RoundColumn
-        v-for="round in displayRounds"
-        :key="`${round.bracketType}-${round.round}`"
-        :round="round"
+      <!-- Simultaneous Dual Bracket View (Winners & Losers together) -->
+      <DualBracketLanes
+        v-if="bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION' && bracketStore.activeBracketTab === 'BOTH'"
         @select-match="(m) => bracketStore.openScoreModal(m)"
+        @update-focus="handleLaneFocus"
       />
+
+      <!-- Standard Single Bracket View -->
+      <template v-else>
+        <div v-if="displayRounds.length === 0" class="empty-state">
+          <AlertCircle :size="32" />
+          <p>No matches generated yet. Click a preset above to seed the tournament.</p>
+        </div>
+
+        <RoundColumn
+          v-for="round in displayRounds"
+          :key="`${round.bracketType}-${round.round}`"
+          :round="round"
+          @select-match="(m) => bracketStore.openScoreModal(m)"
+        />
+      </template>
     </div>
 
     <!-- Grand Finals Dedicated Arena View (For Double Elimination) -->
@@ -180,14 +200,6 @@ function scrollToRound(index: number) {
         </div>
       </div>
     </div>
-
-    <!-- Score Recording Modal -->
-    <ScoreModal
-      :is-open="bracketStore.isScoreModalOpen"
-      :match="bracketStore.selectedMatch"
-      @close="bracketStore.closeScoreModal"
-      @submit="handleSubmitScore"
-    />
 
     <!-- Mobile Round Quick Navigator Pills (Visible on mobile/landscape when > 2 rounds) -->
     <MobileRoundNavigator
@@ -287,31 +299,25 @@ function scrollToRound(index: number) {
   color: #cbd5e1;
 }
 
-.toast-bar {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-  pointer-events: none;
-}
-
-.toast-content {
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #34d399;
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
+/* Mobile Sub-Bracket Pills Dock */
+.mobile-subtabs-dock {
+  display: none;
   align-items: center;
-  gap: 8px;
-  backdrop-filter: blur(8px);
+  justify-content: center;
+  padding: 8px 12px 2px;
+  flex-shrink: 0;
+  z-index: 10;
 }
 
-.toast-icon {
-  color: #34d399;
+@media (max-width: 768px), (max-height: 500px) {
+  .mobile-subtabs-dock {
+    display: flex;
+  }
+}
+
+.bracket-canvas.dual-canvas-mode {
+  flex-direction: column;
+  gap: 20px;
 }
 
 .bracket-canvas {
@@ -415,26 +421,8 @@ function scrollToRound(index: number) {
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
-.banner-slide-enter-active,
-.banner-slide-leave-active {
-  transition: all 0.3s ease;
-}
-
-.banner-slide-enter-from,
-.banner-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
+.banner-slide-enter-active, .banner-slide-leave-active { transition: all 0.3s ease; }
+.banner-slide-enter-from, .banner-slide-leave-to { opacity: 0; transform: translateY(-10px); }
 
 @media (max-width: 768px), (max-height: 500px) {
   .bracket-canvas {

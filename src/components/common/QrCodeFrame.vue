@@ -2,17 +2,24 @@
 /**
  * @file QrCodeFrame.vue
  * @description High-contrast white placard frame for camera scanning of tournament QR codes.
+ * Displays the active tournament channel slug in retro computer font at the top.
  */
 
 import { Smartphone } from 'lucide-vue-next'
 
 defineProps<{
   qrDataUrl: string
+  channelSlug?: string
 }>()
 </script>
 
 <template>
   <div class="qr-code-frame">
+    <!-- Channel Slug in retro computer font at the top: no prompt, no background, pure black text -->
+    <div v-if="channelSlug" class="placard-slug-tag" title="Broadcast channel slug">
+      {{ channelSlug }}
+    </div>
+
     <img
       v-if="qrDataUrl"
       :src="qrDataUrl"
@@ -20,6 +27,7 @@ defineProps<{
       class="qr-image"
     />
     <div v-else class="qr-placeholder">Generating QR...</div>
+
     <div class="scan-pill">
       <Smartphone :size="12" />
       <span>Scan with Camera</span>
@@ -37,6 +45,21 @@ defineProps<{
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.placard-slug-tag {
+  margin-bottom: 0.5rem;
+  font-family: 'Courier New', Courier, Monaco, 'Lucida Console', 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #000000;
+  letter-spacing: 0.05em;
+  text-align: center;
+  max-width: 230px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
 }
 
 .qr-image {

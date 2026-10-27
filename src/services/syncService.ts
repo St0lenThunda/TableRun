@@ -230,7 +230,7 @@ export async function broadcastStateUpdate(): Promise<void> {
   // 1. Broadcast to other open tabs on this machine (public payload only)
   if (broadcastChannel) {
     try {
-      broadcastChannel.postMessage(payload);
+      broadcastChannel.postMessage(JSON.parse(JSON.stringify(payload)));
     } catch (err) {
       logger.warn('[SyncHub] BroadcastChannel publish failed', err);
     }

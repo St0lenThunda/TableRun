@@ -15,6 +15,7 @@ import PlayerFinderCard from './PlayerFinderCard.vue'
 import PlayerSponsorBanner from './PlayerSponsorBanner.vue'
 import PlayerBracketView from './PlayerBracketView.vue'
 import TableCallAlertModal from './TableCallAlertModal.vue'
+import PlayerChannelConnectCard from './PlayerChannelConnectCard.vue'
 import type { Match } from '../../types/bracket'
 import type { BilliardTable } from '../../db'
 
@@ -22,6 +23,13 @@ const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 
 const activeTab = ref<'tables' | 'schedule' | 'bracket'>('tables')
+
+/**
+ * True if an active tournament with matches has been hydrated.
+ */
+const hasActiveTournament = computed<boolean>(() => {
+  return !!bracketStore.activeTournament && bracketStore.matches.length > 0
+})
 
 /**
  * Active tables currently in match play.
@@ -45,8 +53,12 @@ function findMatch(matchId: string | null): Match | undefined {
     <PlayerHeader />
 
     <div class="player-scroll-area">
-      <!-- 1. "Find Your Match" Player Lookup Hero -->
-      <PlayerFinderCard />
+      <!-- 0. Resilient Channel Connect Card when no active tournament is loaded -->
+      <PlayerChannelConnectCard v-if="!hasActiveTournament" />
+
+      <template v-else>
+        <!-- 1. "Find Your Match" Player Lookup Hero -->
+        <PlayerFinderCard />
 
       <!-- 2. Segmented Mobile Tabs -->
       <nav class="player-tabs" aria-label="Portal Navigation Tabs">
@@ -153,6 +165,7 @@ function findMatch(matchId: string | null): Match | undefined {
       <section v-else-if="activeTab === 'bracket'" class="tab-panel">
         <PlayerBracketView />
       </section>
+      </template>
     </div>
 
     <!-- Commercial Ads & Player Highlights Marquee Docked at Bottom of Screen -->

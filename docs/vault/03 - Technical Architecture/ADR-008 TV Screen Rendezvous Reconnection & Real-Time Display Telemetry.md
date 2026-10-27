@@ -27,8 +27,9 @@ We enacted a four-part architectural solution:
    - Added and exported `reconnectSyncChannel(newChannel: string)` in `syncService.ts`. This closes legacy SSE connections, updates `tablerun_channel_id` in persistent storage and URL parameters, resets internal listeners, restarts SSE/polling on the new channel, and triggers `fetchRemoteTournamentState()`.
    - Lifted `pairingCode`, `pairedChannel`, and `pairStatus` to module-level singleton reactive refs in `useTvPairing.ts` (Single Source of Truth).
    - In `claimPairCode`: immediately dispatches `broadcastStateUpdate()` upon successful claim, eliminating transmission latency.
-   - In `startPolling`: when the TV detects `status === 'PAIRED'`, it automatically triggers `reconnectSyncChannel(data.channel)`.
+   - In `startPolling`: when the TV detects `status === 'PAIRED'`, it sets `pairedChannel` before `pairStatus` (guaranteeing watcher SSOT integrity) and triggers `reconnectSyncChannel(data.channel)`.
    - Added high-contrast emerald confirmation in `TvPairingScreen.vue` and an `@paired` emit event that transitions seamlessly into the live 4K scoreboard.
+   - **Adaptive Snapshot Polling & Cold-Reload Guarantee (`handleScreenPaired`)**: On serverless deployments (Netlify Functions with `@netlify/blobs`), director state upload takes 200–600ms to propagate. `handleScreenPaired` performs up to 3 quick state fetch attempts spaced 700ms apart to catch the director's write in-flight. If the state is still unpopulated, it executes `window.location.replace()` / `window.location.reload()`, forcing TV Bro / Android WebView to execute a true document reload, overcoming the browser's same-URL assignment no-op.
 
 2. **Real-Time Display Telemetry & Diagnostics Modal (`useTvDiagnostics.ts`, `TvDiagnosticModal.vue`, `tvDiagnostics.css`)**:
    - Created a dedicated composable `useTvDiagnostics.ts` gathering live channel slugs, slug origin (`URL_QUERY` vs `LOCAL_STORAGE`), sync connection protocol (SSE vs Polling), host LAN IP, bracket statistics (match counts, progress percent, roster), table allocations, viewport dimensions, and local Dexie record counts.

@@ -8,9 +8,9 @@
  * (e.g. 10.0.0.192:5173) so phones on the venue or home network connect instantly.
  */
 
-import { ref, computed, onMounted, getCurrentInstance } from 'vue'
+import { ref, computed, onMounted, onUnmounted, getCurrentInstance } from 'vue'
 import QRCode from 'qrcode'
-import { buildChannelShareUrl } from '../services/syncChannel'
+import { buildChannelShareUrl, getOwnChannelId } from '../services/syncChannel'
 import { logger } from '../utils/logger'
 
 /**
@@ -34,9 +34,26 @@ const COPY_FEEDBACK_DURATION_MS = 2000
 export function useQrTargetUrl() {
   const qrDataUrl = ref<string>('')
   const isCopied = ref<boolean>(false)
+  const isSlugCopied = ref<boolean>(false)
   const overrideHost = ref<string>('')
   const isEditingHost = ref<boolean>(false)
   const fetchedLanIp = ref<string | null>(null)
+
+  /**
+   * Reactive channel slug read directly from localStorage ('tablerun_channel_id').
+   * Guarantees 100% parity between localStorage and the generated QR code.
+   */
+  const channelSlug = ref<string>(getOwnChannelId())
+
+  /**
+   * Synchronizes channelSlug with localStorage.
+   */
+  function refreshChannelSlug(): void {
+    const current = getOwnChannelId()
+    if (current && current !== channelSlug.value) {
+      channelSlug.value = current
+    }
+  }
 
   /**
    * Identifies if the host machine's LAN IP was injected at compile time or fetched dynamically.
@@ -67,10 +84,13 @@ export function useQrTargetUrl() {
 
   /**
    * Computes the base URL encoded into the QR code for player phones.
+   * Guaranteed to use the exact channel slug currently in localStorage.
    */
   const targetUrl = computed<string>(() => {
+    const slug = channelSlug.value || getOwnChannelId()
+
     if (typeof window === 'undefined') {
-      return 'http://localhost:5173/?channel=demo#player'
+      return `http://localhost:5173/?channel=${slug}#player`
     }
 
     const protocol = window.location.protocol
@@ -84,24 +104,25 @@ export function useQrTargetUrl() {
         .replace(/^https?:\/\//, '')
         .replace(/\/.*$/, '')
       const base = `${protocol}//${sanitized}${port}${pathname}`
-      return buildChannelShareUrl(base, 'player')
+      return buildChannelShareUrl(base, 'player', slug)
     }
 
     // Case 2: On localhost, automatically use the host computer's LAN IP so phones can connect
     if (isLocalhost.value && autoLanIp.value) {
       const base = `${protocol}//${autoLanIp.value}${port}${pathname}`
-      return buildChannelShareUrl(base, 'player')
+      return buildChannelShareUrl(base, 'player', slug)
     }
 
     // Case 3: Standard production host or browser's active origin
     const base = `${window.location.origin}${pathname}`
-    return buildChannelShareUrl(base, 'player')
+    return buildChannelShareUrl(base, 'player', slug)
   })
 
   /**
    * Generates a high-contrast 2D matrix QR code Data URL for display on screen.
    */
   async function generateQrCode(): Promise<void> {
+    refreshChannelSlug()
     try {
       qrDataUrl.value = await QRCode.toDataURL(targetUrl.value, QR_CODE_OPTIONS)
     } catch (err) {
@@ -123,6 +144,23 @@ export function useQrTargetUrl() {
       }
     } catch (err) {
       logger.error('Failed to copy player link to clipboard:', err)
+    }
+  }
+
+  /**
+   * Copies the raw channel slug to the system clipboard.
+   */
+  async function handleCopySlug(): Promise<void> {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(channelSlug.value)
+        isSlugCopied.value = true
+        setTimeout(() => {
+          isSlugCopied.value = false
+        }, COPY_FEEDBACK_DURATION_MS)
+      }
+    } catch (err) {
+      logger.error('Failed to copy channel slug to clipboard:', err)
     }
   }
 
@@ -170,22 +208,40 @@ export function useQrTargetUrl() {
   if (getCurrentInstance()) {
     onMounted(() => {
       checkLiveNetworkIp()
+      refreshChannelSlug()
+      if (typeof window !== 'undefined') {
+        window.addEventListener('storage', refreshChannelSlug)
+        window.addEventListener('focus', refreshChannelSlug)
+        window.addEventListener('tablerun:channel-changed', refreshChannelSlug)
+      }
+    })
+
+    onUnmounted(() => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('storage', refreshChannelSlug)
+        window.removeEventListener('focus', refreshChannelSlug)
+        window.removeEventListener('tablerun:channel-changed', refreshChannelSlug)
+      }
     })
   }
 
   return {
     qrDataUrl,
     isCopied,
+    isSlugCopied,
     overrideHost,
     isEditingHost,
     autoLanIp,
     isLocalhost,
     isUsingAutoLan,
     targetUrl,
+    channelSlug,
     generateQrCode,
     handleCopyLink,
+    handleCopySlug,
     handleDownloadImage,
     resetToAutoLan,
     checkLiveNetworkIp,
+    refreshChannelSlug,
   }
 }

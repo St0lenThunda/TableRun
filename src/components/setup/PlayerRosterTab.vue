@@ -1,16 +1,21 @@
 <script setup lang="ts">
 /**
  * @file PlayerRosterTab.vue
- * @description Setup tab for managing registered tournament players.
+ * @description Setup tab for managing registered tournament players and entry fee collection.
  * Supports rapid single-name entry for walk-in bar tournaments, bulk roster pasting,
- * and optional FargoRate/APA skill levels when running rated/handicapped events.
+ * optional FargoRate/APA skill levels when running rated/handicapped events,
+ * and live entry fee financial collection tracking per player.
+ * Enforces "all defaults on left side" with Free / Casual Event on the left.
  */
 
-import { ref } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type { Player } from '../../types/bracket';
 import { DEFAULT_DEMO_PLAYERS } from '../../stores/bracketStore';
 import { parseRosterText } from '../../engine/bracket';
-import { Plus, Trash2, ClipboardPaste, Check } from 'lucide-vue-next';
+import { Plus, Trash2, ClipboardPaste, Check, DollarSign, CheckCircle2, Clock } from 'lucide-vue-next';
+import { playCashChink } from '../../utils/audioSynthesizer';
+import './playerRoster.css';
+import './rosterFinancials.css';
 
 const props = withDefaults(
   defineProps<{
@@ -22,48 +27,105 @@ const props = withDefaults(
 );
 
 const players = defineModel<Player[]>('players', { required: true });
+const trackFinancials = defineModel<boolean>('trackFinancials', { default: false });
+const entryFee = defineModel<number>('entryFee', { default: 20 });
 
 const newPlayerName = ref('');
 const newPlayerFargo = ref<number | undefined>(650);
 const newPlayerSkill = ref<number | undefined>(6);
+/** Whether the player currently being keyed in has paid their entry fee */
+const newPlayerPaid = ref(true);
+
+/** Tracks which player ID is currently triggering a coin sparkle burst */
+const sparklingPlayerId = ref<string | null>(null);
+/** Glow pulse trigger for the live pot banner */
+const isPotSparkling = ref(false);
 
 // Paste modal/box state
 const isPasteOpen = ref(false);
 const pasteText = ref('');
 
+// ==========================================
+// FINANCIAL LEDGER COMPUTEDS & WATCHERS
+// ==========================================
+
+/** Number of registered players who have settled their entry fee */
+const paidCount = computed(() => players.value.filter((p) => p.hasPaid).length);
+
+/** Total gross cash collected from registered players */
+const totalCollected = computed(() =>
+  players.value.reduce((sum, p) => sum + (p.hasPaid ? (Number(entryFee.value) || 0) : 0), 0)
+);
+
+/** Projected gross purse if 100% of participants pay their entry fee */
+const projectedPot = computed(() => players.value.length * (Number(entryFee.value) || 0));
+
+/** Count of registered players with outstanding unpaid dues */
+const unpaidCount = computed(() => players.value.length - paidCount.value);
+
+/**
+ * Whenever the buy-in / entry fee changes, synchronize all paid players
+ * so their feePaid reflects the updated tournament buy-in amount.
+ */
+watch(
+  entryFee,
+  (newFee) => {
+    const fee = Number(newFee) || 0;
+    players.value.forEach((p) => {
+      if (p.hasPaid) {
+        p.feePaid = fee;
+      }
+    });
+  },
+  { immediate: true }
+);
+
+// ==========================================
+// USER ACTIONS
+// ==========================================
+
+/** Adds a single walk-in player from the input row */
 function addSinglePlayer() {
   if (!newPlayerName.value.trim()) return;
   players.value.push({
-    id: `p-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    id: `p-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     name: newPlayerName.value.trim(),
     fargoRate: props.isFlatRace ? undefined : newPlayerFargo.value,
     skillLevel: props.isFlatRace ? undefined : newPlayerSkill.value,
     seed: players.value.length + 1,
+    hasPaid: trackFinancials.value ? newPlayerPaid.value : true,
+    feePaid: trackFinancials.value && newPlayerPaid.value ? entryFee.value : 0,
   });
   newPlayerName.value = '';
 }
 
-function handlePasteImport() {
-  if (!pasteText.value.trim()) return;
-  const imported = parseRosterText(pasteText.value);
-
-  if (props.isFlatRace) {
-    // Strip ratings if running unrated flat race
-    imported.forEach((p) => {
-      p.fargoRate = undefined;
-      p.skillLevel = undefined;
-    });
+/** Toggles individual player's entry fee payment status with procedural cash chime & sparkle animation */
+function togglePaid(player: Player) {
+  player.hasPaid = !player.hasPaid;
+  if (player.hasPaid) {
+    player.feePaid = entryFee.value;
+    sparklingPlayerId.value = player.id;
+    playCashChink();
+    setTimeout(() => {
+      sparklingPlayerId.value = null;
+    }, 500);
+  } else {
+    player.feePaid = 0;
   }
+}
 
-  // Append to current players and re-seed
-  const startSeed = players.value.length;
-  imported.forEach((p, i) => {
-    p.seed = startSeed + i + 1;
-    players.value.push(p);
+/** 1-click bulk settlement for tournament directors to mark all players paid */
+function markAllPaid() {
+  playCashChink();
+  isPotSparkling.value = true;
+  setTimeout(() => {
+    isPotSparkling.value = false;
+  }, 600);
+
+  players.value.forEach((p) => {
+    p.hasPaid = true;
+    p.feePaid = entryFee.value;
   });
-
-  pasteText.value = '';
-  isPasteOpen.value = false;
 }
 
 function removePlayer(index: number) {
@@ -73,29 +135,99 @@ function removePlayer(index: number) {
   });
 }
 
-function loadSampleRoster(count: number) {
+function loadQuickPreset(count: number) {
   players.value = DEFAULT_DEMO_PLAYERS.slice(0, count).map((p, i) => ({
     ...p,
     id: `p-${Date.now()}-${i}`,
     seed: i + 1,
-    fargoRate: props.isFlatRace ? undefined : p.fargoRate,
-    skillLevel: props.isFlatRace ? undefined : p.skillLevel,
+    hasPaid: true,
+    feePaid: entryFee.value,
   }));
 }
 
-function clearPlayers() {
-  players.value = [];
+function handleBatchImport() {
+  if (!pasteText.value.trim()) return;
+  const parsed = parseRosterText(pasteText.value);
+  if (parsed.length > 0) {
+    players.value = parsed.map((p, i) => ({
+      ...p,
+      hasPaid: true,
+      feePaid: entryFee.value,
+      seed: i + 1,
+    }));
+    pasteText.value = '';
+    isPasteOpen.value = false;
+  }
 }
 </script>
 
 <template>
   <div class="tab-pane">
-    <!-- Toolbar with Quick Presets & Paste Toggle -->
+    <!-- Tournament Financials & Prize Purse (Default Free on Left) -->
+    <div class="financials-card">
+      <label class="group-label">Tournament Financials & Entry Fees</label>
+      <div class="radio-cards">
+        <!-- DEFAULT ON LEFT: Free / Casual Event -->
+        <label class="radio-card" :class="{ selected: trackFinancials === false }">
+          <input v-model="trackFinancials" type="radio" :value="false" />
+          <div class="radio-info">
+            <strong>🍺 Free / Casual Event</strong>
+            <small>No fees or prize calculations. Casual bracket play.</small>
+          </div>
+        </label>
+
+        <!-- RIGHT: Track Financials & Prize Purse -->
+        <label class="radio-card" :class="{ selected: trackFinancials === true }">
+          <input v-model="trackFinancials" type="radio" :value="true" />
+          <div class="radio-info">
+            <strong>💵 Track Financials & Prize Purse</strong>
+            <small>Collect entry fees at sign-up and auto-calculate payouts & prize pots.</small>
+          </div>
+        </label>
+      </div>
+
+      <!-- Entry Fee Config Box (shown when trackFinancials is enabled) -->
+      <div v-if="trackFinancials" class="financial-config-box">
+        <div class="fee-row">
+          <label for="t-entry-fee" class="fee-label">Entry Fee Per Player:</label>
+          <div class="input-with-symbol">
+            <span class="currency-symbol">$</span>
+            <input
+              id="t-entry-fee"
+              v-model.number="entryFee"
+              type="number"
+              min="0"
+              max="1000"
+              step="5"
+              class="form-input fee-input"
+              placeholder="20"
+            />
+          </div>
+          <div class="fee-chips">
+            <button
+              v-for="amt in [10, 20, 25, 50]"
+              :key="amt"
+              type="button"
+              class="fee-chip"
+              :class="{ active: entryFee === amt }"
+              @click="entryFee = amt"
+            >
+              ${{ amt }}
+            </button>
+          </div>
+        </div>
+        <div class="financial-hint">
+          <DollarSign :size="12" class="text-emerald" />
+          <span>Payment status is tracked per player below. All dues must be settled to launch.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roster Presets & Action Toolbar -->
     <div class="roster-toolbar">
       <span class="roster-sub">
-        {{ isFlatRace ? 'Enter walk-in player names (no ratings required).' : 'Add players with optional ratings.' }}
+        {{ isFlatRace ? 'Enter walk-in player names (no ratings required).' : 'Enter player names and ratings.' }}
       </span>
-
       <div class="quick-presets">
         <button
           type="button"
@@ -103,36 +235,59 @@ function clearPlayers() {
           :class="{ active: isPasteOpen }"
           @click="isPasteOpen = !isPasteOpen"
         >
-          <ClipboardPaste :size="12" />
-          <span>{{ isPasteOpen ? 'Hide Paste Box' : 'Paste Sign-up List' }}</span>
+          <ClipboardPaste :size="13" />
+          <span>{{ isPasteOpen ? 'Close Paste' : 'Paste Sign-up List' }}</span>
         </button>
-        <button type="button" class="btn-chip" @click="loadSampleRoster(8)">8 Names</button>
-        <button type="button" class="btn-chip" @click="loadSampleRoster(16)">16 Names</button>
-        <button type="button" class="btn-chip highlight" title="Load standard 30-player default roster" @click="loadSampleRoster(30)">30 Names (Default)</button>
-        <button type="button" class="btn-chip danger" @click="clearPlayers">Clear All</button>
+        <button type="button" class="btn-chip" @click="loadQuickPreset(8)">8 Names</button>
+        <button type="button" class="btn-chip" @click="loadQuickPreset(16)">16 Names</button>
+        <button type="button" class="btn-chip highlight" @click="loadQuickPreset(30)">30 Names (Default)</button>
+        <button type="button" class="btn-chip danger" @click="players = []">Clear All</button>
       </div>
     </div>
 
-    <!-- Quick Paste Box (Expandable) -->
-    <div v-if="isPasteOpen" class="paste-drawer">
-      <div class="paste-drawer-header">
-        <span class="paste-label">Paste list of player names (one per line):</span>
+    <!-- Live Pot & Settlement Banner (Displayed when financial tracking active) -->
+    <div
+      v-if="trackFinancials"
+      class="financial-banner"
+      :class="{
+        'sparkle-active': isPotSparkling,
+        'all-settled': unpaidCount === 0 && players.length > 0
+      }"
+    >
+      <div class="pot-stats">
+        <DollarSign :size="15" class="text-emerald" :class="{ 'sparkle-icon': isPotSparkling }" />
+        <span class="pot-amount" :class="{ 'pot-glow': isPotSparkling }">${{ totalCollected }}</span>
+        <span class="pot-progress">collected of ${{ projectedPot }} projected ({{ paidCount }}/{{ players.length }} Paid)</span>
       </div>
+      <button
+        v-if="unpaidCount > 0"
+        type="button"
+        class="btn-chip emerald"
+        title="Mark all registered players as paid"
+        @click="markAllPaid"
+      >
+        <Check :size="12" />
+        <span>Mark All Paid (${{ entryFee }})</span>
+      </button>
+    </div>
+
+    <!-- Bulk Paste Box -->
+    <div v-if="isPasteOpen" class="paste-drawer">
+      <label class="paste-label">Paste list of names (one per line, format: "Name Fargo SL"):</label>
       <textarea
         v-model="pasteText"
         rows="4"
+        placeholder="Shane Van Boening 720 7&#10;Joshua Filler 710 7&#10;Local Joe 520 5"
         class="paste-textarea"
-        placeholder="Big Dave&#10;Sarah M&#10;Mike&#10;Tony&#10;Chris"
       ></textarea>
       <div class="paste-actions">
         <button
           type="button"
           class="btn-import"
           :disabled="!pasteText.trim()"
-          @click="handlePasteImport"
+          @click="handleBatchImport"
         >
-          <Check :size="14" />
-          <span>Import Names</span>
+          Import Roster
         </button>
       </div>
     </div>
@@ -166,6 +321,19 @@ function clearPlayers() {
         />
       </template>
 
+      <!-- Payment toggle for walk-in addition (only if tracking financials) -->
+      <button
+        v-if="trackFinancials"
+        type="button"
+        class="fee-toggle-btn"
+        :class="newPlayerPaid ? 'is-paid' : 'is-unpaid'"
+        :title="newPlayerPaid ? 'Player marked as paid' : 'Player owes entry fee'"
+        @click="newPlayerPaid = !newPlayerPaid"
+      >
+        <component :is="newPlayerPaid ? CheckCircle2 : Clock" :size="13" />
+        <span>{{ newPlayerPaid ? `Paid $${entryFee}` : 'Unpaid' }}</span>
+      </button>
+
       <button
         type="button"
         class="btn-add-player"
@@ -195,6 +363,22 @@ function clearPlayers() {
         <span v-if="!isFlatRace && p.fargoRate" class="p-fargo">FR {{ p.fargoRate }}</span>
         <span v-if="!isFlatRace && p.skillLevel" class="p-skill">SL {{ p.skillLevel }}</span>
 
+        <!-- Interactive Financial Status Pill (only if tracking financials) -->
+        <button
+          v-if="trackFinancials"
+          type="button"
+          class="paid-status-pill"
+          :class="[
+            p.hasPaid ? 'is-paid' : 'is-unpaid',
+            { 'sparkle-pill': sparklingPlayerId === p.id }
+          ]"
+          :title="p.hasPaid ? 'Click to mark unpaid' : 'Click to mark paid'"
+          @click="togglePaid(p)"
+        >
+          <component :is="p.hasPaid ? CheckCircle2 : Clock" :size="12" />
+          <span>{{ p.hasPaid ? `Paid ($${entryFee})` : 'Unpaid' }}</span>
+        </button>
+
         <button
           type="button"
           class="btn-delete-item"
@@ -207,259 +391,3 @@ function clearPlayers() {
     </div>
   </div>
 </template>
-
-<style scoped>
-.tab-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.roster-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.roster-sub {
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-.quick-presets {
-  display: flex;
-  gap: 6px;
-}
-
-.btn-chip {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.btn-chip:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.btn-paste-toggle.active {
-  background: rgba(6, 182, 212, 0.2);
-  border-color: rgba(6, 182, 212, 0.5);
-  color: #38bdf8;
-}
-
-.btn-chip.highlight {
-  background: rgba(6, 182, 212, 0.15);
-  border-color: rgba(6, 182, 212, 0.4);
-  color: #38bdf8;
-}
-
-.btn-chip.highlight:hover {
-  background: rgba(6, 182, 212, 0.25);
-  color: #fff;
-}
-
-.btn-chip.danger {
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.2);
-}
-
-.paste-drawer {
-  background: rgba(10, 14, 24, 0.7);
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.paste-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #cbd5e1;
-}
-
-.paste-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  background: rgba(5, 8, 15, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  color: #fff;
-  padding: 8px 10px;
-  font-family: var(--sans);
-  font-size: 12px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.paste-textarea:focus {
-  outline: none;
-  border-color: #06b6d4;
-}
-
-.paste-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.btn-import {
-  background: linear-gradient(135deg, #06b6d4, #0891b2);
-  border: none;
-  border-radius: 6px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.btn-import:hover:not(:disabled) {
-  filter: brightness(1.15);
-}
-
-.btn-import:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.add-player-row {
-  display: flex;
-  gap: 8px;
-}
-
-.flex-1 { flex: 1; }
-.flex-2 { flex: 2; }
-
-.form-input {
-  background: rgba(10, 14, 24, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 9px 12px;
-  color: #fff;
-  font-size: 13px;
-  transition: border-color 0.2s;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #06b6d4;
-}
-
-.btn-add-player {
-  background: linear-gradient(135deg, #06b6d4, #0891b2);
-  border: none;
-  border-radius: 8px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-
-.btn-add-player:hover:not(:disabled) {
-  filter: brightness(1.15);
-}
-
-.btn-add-player:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.roster-list-box {
-  max-height: 220px;
-  overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  background: rgba(10, 14, 24, 0.4);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.empty-roster {
-  padding: 24px;
-  text-align: center;
-  color: #64748b;
-  font-size: 13px;
-}
-
-.roster-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-.seed-num {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-  min-width: 24px;
-}
-
-.p-name {
-  flex: 1;
-  font-weight: 500;
-  color: #e2e8f0;
-}
-
-.p-fargo {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  margin-right: 8px;
-}
-
-.p-skill {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(6, 182, 212, 0.15);
-  color: #38bdf8;
-  margin-right: 8px;
-}
-
-.btn-delete-item {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.15s;
-}
-
-.btn-delete-item:hover {
-  color: #f87171;
-  background: rgba(239, 68, 68, 0.15);
-}
-</style>

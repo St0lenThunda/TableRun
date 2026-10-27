@@ -20,7 +20,7 @@ const emit = defineEmits<{
 <template>
   <div class="round-column">
     <!-- Round Header -->
-    <div class="round-header">
+    <div class="round-header" :class="{ 'is-losers': round.bracketType === 'LOSERS' }">
       <h4 class="round-title">{{ round.name }}</h4>
       <span class="match-count">{{ round.matches.length }} matches</span>
     </div>
@@ -52,8 +52,8 @@ const emit = defineEmits<{
 
 .round-header {
   padding: 10px 14px;
-  background: rgba(18, 24, 38, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(18, 26, 44, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   margin-bottom: 20px;
   display: flex;
@@ -65,10 +65,14 @@ const emit = defineEmits<{
   z-index: 5;
 }
 
+.round-header.is-losers .round-title {
+  color: #fbbf24;
+}
+
 .round-title {
   margin: 0;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: #38bdf8;
@@ -76,8 +80,8 @@ const emit = defineEmits<{
 
 .match-count {
   font-size: 11px;
-  color: #64748b;
-  font-weight: 500;
+  color: #94a3b8;
+  font-weight: 600;
 }
 
 .matches-container {

@@ -219,5 +219,54 @@ describe('Table Allocation Store', () => {
     expect(round2.tableId).toBeTruthy();
     expect(round2.status).toBe('ASSIGNED');
   });
+
+  it('prompts the director when a table opens and autoAssign is turned off', async () => {
+    const bracketStore = useBracketStore();
+    const tableStore = useTableStore();
+    tableStore.autoAssignEnabled = false;
+
+    await bracketStore.initDemoTournament('SINGLE_ELIMINATION', 4, '9-BALL', 5);
+    const readyMatch = bracketStore.readyQueue[0];
+    const targetTable = tableStore.tables[0];
+
+    // Assign match to table
+    await tableStore.assignMatchToTable(targetTable.id, readyMatch.id);
+    expect(targetTable.status).toBe('IN_MATCH');
+    tableStore.closePrompt();
+
+    // Score the match to completion so the table is released
+    await bracketStore.submitMatchScore(readyMatch.id, 5, 2);
+    await settle();
+
+    // Table is freed, but autoAssign is OFF: director should be prompted
+    expect(targetTable.status).toBe('AVAILABLE');
+    expect(tableStore.isPromptOpen).toBe(true);
+    expect(tableStore.promptTableId).toBe(targetTable.id);
+
+    // Closing prompt clears state
+    tableStore.closePrompt();
+    expect(tableStore.isPromptOpen).toBe(false);
+    expect(tableStore.promptTableId).toBeNull();
+  });
+
+  it('prompts the director when a table is manually unassigned with waiting ready matches', async () => {
+    const bracketStore = useBracketStore();
+    const tableStore = useTableStore();
+    tableStore.autoAssignEnabled = false;
+
+    await bracketStore.initDemoTournament('SINGLE_ELIMINATION', 4, '9-BALL', 5);
+    const readyMatch = bracketStore.readyQueue[0];
+    const targetTable = tableStore.tables[0];
+
+    await tableStore.assignMatchToTable(targetTable.id, readyMatch.id);
+    tableStore.closePrompt();
+
+    // Manually release table
+    await tableStore.unassignTable(targetTable.id);
+
+    expect(tableStore.isPromptOpen).toBe(true);
+    expect(tableStore.promptTableId).toBe(targetTable.id);
+  });
 });
+
 

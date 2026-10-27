@@ -215,7 +215,7 @@ function resolveIcon(name?: string) {
   border-top: 2px solid var(--neon, #f59e0b);
   border-bottom: 2px solid var(--neon, #f59e0b);
   box-shadow: 0 -8px 30px var(--neon-dim, rgba(245, 158, 11, 0.4)), 0 0 50px rgba(0, 0, 0, 0.9);
-  padding: 1.25rem 2.5rem 3.5rem 2.5rem;
+  padding: 0.85rem 2rem 1.25rem 2rem;
   overflow: hidden; box-sizing: border-box;
 }
 
@@ -355,5 +355,84 @@ function resolveIcon(name?: string) {
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* Compact Height & Mobile Viewport Responsive Rules */
+@media (max-height: 700px) {
+  .stadium-marquee-banner {
+    padding: 0.4rem 1.25rem 0.5rem 1.25rem;
+  }
+  .icon-halo-box {
+    width: 36px;
+    height: 36px;
+  }
+  .ad-title {
+    font-size: 1.15rem;
+  }
+  .ad-subtitle {
+    font-size: 0.72rem;
+  }
+  .promo-callout-strip {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+  .arrow-btn {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (max-height: 480px) {
+  .stadium-marquee-banner {
+    padding: 0.2rem 0.75rem 0.3rem 0.75rem;
+  }
+  .icon-halo-box {
+    width: 28px;
+    height: 28px;
+  }
+  .ad-title {
+    font-size: 0.95rem;
+  }
+  .ad-subtitle {
+    display: none;
+  }
+  .zone-controls {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .stadium-marquee-banner {
+    padding: 0.45rem 1rem 0.55rem 1rem;
+  }
+  .marquee-content-grid {
+    gap: 0.65rem;
+  }
+  .icon-halo-box {
+    width: 38px;
+    height: 38px;
+  }
+  .zone-controls {
+    display: none;
+  }
+  .zone-showcase {
+    display: none;
+  }
+  .zone-headline {
+    min-width: 0;
+    flex: 1;
+  }
+  .ad-title {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ad-subtitle {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 </style>

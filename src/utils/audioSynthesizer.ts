@@ -211,3 +211,102 @@ export function playHapticSubThump(): void {
     // Ignore haptic audio errors
   }
 }
+
+/**
+ * Synthesizes a crisp, satisfying metallic coin chink / cash register ring.
+ * Used when players pay tournament entry dues.
+ */
+export function playCashChink(): void {
+  if (isSoundMuted.value) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    // High harmonic bell/coin ring: 1318.5Hz (E6) & 2093Hz (C7)
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(1318.5, now);
+    osc1.frequency.exponentialRampToValueAtTime(1330, now + 0.15);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(2093, now);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.22);
+    osc2.stop(now + 0.22);
+  } catch (err) {
+    logger.warn('Failed to synthesize cash chink', err);
+  }
+}
+
+/**
+ * Synthesizes the acoustic crack and sub-bass resonance of a cue ball break shot.
+ * Used for the dramatic tournament launch ignition sequence.
+ */
+export function playBreakShotCrack(): void {
+  if (isSoundMuted.value) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    // 1. Sharp wooden ball-to-ball acoustic transient (filtered noise burst)
+    const bufferSize = Math.floor(ctx.sampleRate * 0.08); // 80ms noise burst
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.Q.setValueAtTime(2.5, now);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.35, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+
+    // 2. Heavy sub-bass pool table resonance thud (160Hz -> 48Hz)
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime(160, now);
+    subOsc.frequency.exponentialRampToValueAtTime(48, now + 0.25);
+
+    subGain.gain.setValueAtTime(0.4, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    subOsc.connect(subGain);
+    subGain.connect(ctx.destination);
+
+    subOsc.start(now);
+    subOsc.stop(now + 0.28);
+  } catch (err) {
+    logger.warn('Failed to synthesize break shot crack', err);
+  }
+}
+

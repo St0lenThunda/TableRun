@@ -100,4 +100,55 @@ describe('useQrTargetUrl Composable', () => {
     expect(targetUrl.value).toContain('https://tablerun.app')
     expect(targetUrl.value).not.toContain('10.0.0.192')
   })
+
+  it('accurately synchronizes channelSlug with localStorage and reflects it in targetUrl', () => {
+    const map = new Map<string, string>()
+    map.set('tablerun_channel_id', 'speed-felt-pocket-88')
+
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => map.set(k, v),
+        removeItem: (k: string) => map.delete(k),
+        clear: () => map.clear(),
+        length: 1,
+        key: () => null,
+      },
+      configurable: true,
+      writable: true,
+    })
+
+    const { channelSlug, targetUrl, refreshChannelSlug } = useQrTargetUrl()
+    refreshChannelSlug()
+
+    expect(channelSlug.value).toBe('speed-felt-pocket-88')
+    expect(targetUrl.value).toContain('?channel=speed-felt-pocket-88#player')
+
+    // Simulate updating localStorage
+    map.set('tablerun_channel_id', 'crisp-ferrule-strike-42')
+    refreshChannelSlug()
+
+    expect(channelSlug.value).toBe('crisp-ferrule-strike-42')
+    expect(targetUrl.value).toContain('?channel=crisp-ferrule-strike-42#player')
+  })
+
+  it('copies channel slug to clipboard and sets isSlugCopied flag', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {
+        clipboard: {
+          writeText: writeTextMock,
+        },
+      },
+      configurable: true,
+      writable: true,
+    })
+
+    const { channelSlug, isSlugCopied, handleCopySlug } = useQrTargetUrl()
+    await handleCopySlug()
+
+    expect(writeTextMock).toHaveBeenCalledWith(channelSlug.value)
+    expect(isSlugCopied.value).toBe(true)
+  })
 })
+

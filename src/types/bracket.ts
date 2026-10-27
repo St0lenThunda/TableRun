@@ -24,6 +24,12 @@ export type BracketFormat = 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION';
 export type BracketType = 'WINNERS' | 'LOSERS' | 'FINALS' | 'FINALS_RESET';
 
 /**
+ * Tab view options in the Knockout Bracket UI.
+ * Supports viewing Winners alone, Losers alone, Both simultaneously, or Grand Finals.
+ */
+export type BracketTab = 'WINNERS' | 'BOTH' | 'LOSERS' | 'FINALS';
+
+/**
  * Lifecycle state machine of an individual tournament match.
  * - BYE: Automatically resolved match because one slot was empty or unassigned.
  * - PENDING: Waiting on prerequisite matches to finish before participants are known.
@@ -68,6 +74,10 @@ export interface Player {
   skillLevel?: number;
   /** Optional avatar or profile image URL */
   avatarUrl?: string;
+  /** Whether the player has paid their entry fee */
+  hasPaid?: boolean;
+  /** Amount of entry fee collected from the player */
+  feePaid?: number;
 }
 
 /**
@@ -184,4 +194,8 @@ export interface Tournament {
   creatorPin?: string;
   /** True when transmitted over the public sync channel with private creator credentials stripped */
   creatorLocked?: boolean;
+  /** Whether the tournament tracks entry fees and payouts */
+  trackFinancials?: boolean;
+  /** Entry fee per player in dollars */
+  entryFee?: number;
 }

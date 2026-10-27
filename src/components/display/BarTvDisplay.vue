@@ -12,10 +12,10 @@ import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
 import TvTableCard from './TvTableCard.vue';
 import TvOnDeckQueue from './TvOnDeckQueue.vue';
-import TvSponsorCard from './TvSponsorCard.vue';
 import TvSponsorTicker from './TvSponsorTicker.vue';
 import TvPairingScreen from './TvPairingScreen.vue';
-import TvDiagnosticModal from './TvDiagnosticModal.vue';
+import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
+import { fetchRemoteTournamentState } from '../../services/syncService';
 import type { Match } from '../../types/bracket';
 import {
   Maximize,
@@ -33,11 +33,9 @@ const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
 
-// Live Real-Time Clock & Sponsor Rotations
+// Live Real-Time Clock
 const currentTime = ref('');
 let clockIntervalId: number | null = null;
-let headerIntervalId: number | null = null;
-let gridIntervalId: number | null = null;
 
 function updateClock() {
   const now = new Date();
@@ -45,20 +43,21 @@ function updateClock() {
 }
 
 const isPairingViewOpen = ref(false);
-const isDiagnosticsOpen = ref(false);
 
 function handleTvKeyDown(e: KeyboardEvent) {
   // Toggle diagnostics modal when pressing 'D' on keyboard or TV remote
   if (e.key === 'd' || e.key === 'D') {
-    isDiagnosticsOpen.value = !isDiagnosticsOpen.value;
+    displayStore.toggleDiagnostics();
+  }
+  // Toggle bottom commercial ads marquee when pressing 'A' on keyboard or TV remote
+  if (e.key === 'a' || e.key === 'A') {
+    displayStore.toggleTvAds();
   }
 }
 
 onMounted(() => {
   updateClock();
   clockIntervalId = setInterval(updateClock, 1000) as unknown as number;
-  headerIntervalId = setInterval(() => { sponsorStore.rotateNext('TV_HEADER'); }, 12000) as unknown as number;
-  gridIntervalId = setInterval(() => { sponsorStore.rotateNext('TV_GRID_CARD'); }, 14000) as unknown as number;
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', handleTvKeyDown);
   }
@@ -66,8 +65,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (clockIntervalId !== null) clearInterval(clockIntervalId);
-  if (headerIntervalId !== null) clearInterval(headerIntervalId);
-  if (gridIntervalId !== null) clearInterval(gridIntervalId);
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', handleTvKeyDown);
   }
@@ -86,16 +83,52 @@ const championName = computed(() => {
 
 /**
  * Handles pairing completion from TvPairingScreen.
- * Closes the rendezvous screen and seamlessly launches the live 4K Bar TV scoreboard.
+ * Seamlessly transitions from the rendezvous pairing screen into the live 4K Bar TV scoreboard.
+ *
+ * In commercial pool halls, TV sticks (like onn. Google TV running TV Bro) often boot to the default
+ * kiosk URL `tablerun.netlify.app/#display`. When the tournament director claims the TV's code on mobile,
+ * this function:
+ * 1. Confirms the pair visually for 800ms.
+ * 2. If the active tournament is already in memory, immediately drops the pairing overlay.
+ * 3. If the tournament state is still in-flight over Netlify serverless Blobs, retries state fetches.
+ * 4. As a guaranteed hard fallback for low-power Android WebViews, executes a clean location reload
+ *    with `?channel=...#display` so the cold-boot lifecycle re-hydrates IndexedDB cleanly.
+ *
+ * @param channel - The paired cue-sports channel slug
  */
-function handleScreenPaired(channel: string) {
-  setTimeout(() => {
+async function handleScreenPaired(channel: string): Promise<void> {
+  // Give the viewer a brief visual moment (800ms) to see the green success confirmation
+  await new Promise((resolve) => setTimeout(resolve, 800));
+
+  // Fast path: If the tournament snapshot was already applied to memory, reveal scoreboard instantly
+  if (bracketStore.activeTournament) {
     isPairingViewOpen.value = false;
-    // Hard fallback: If bracketStore still lacks tournament after 2.5s, reload with channel param
-    if (!bracketStore.activeTournament && typeof window !== 'undefined') {
-      window.location.href = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}#display`;
+    return;
+  }
+
+  // Adaptive polling: Attempt up to 3 quick state fetches (spaced 700ms apart)
+  // to allow the director's device to finish publishing its snapshot to Netlify Blobs
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const restored = await fetchRemoteTournamentState();
+    if (restored || bracketStore.activeTournament) {
+      isPairingViewOpen.value = false;
+      return;
     }
-  }, 1200);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+  }
+
+  // Deterministic fallback for low-power TV sticks / TV Bro browser:
+  // Force a clean document reload with the new channel query parameter so App.vue
+  // runs its cold-boot lifecycle. In TV Bro, if history.replaceState already set the URL,
+  // assigning location.href to the same string is a no-op; location.reload() guarantees execution.
+  if (typeof window !== 'undefined') {
+    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}#display`;
+    if (window.location.href !== targetUrl) {
+      window.location.replace(targetUrl);
+    } else {
+      window.location.reload();
+    }
+  }
 }
 </script>
 
@@ -113,21 +146,24 @@ function handleScreenPaired(channel: string) {
 
         <div class="tv-event-meta">
           <h2 class="tv-tournament-title">
-            {{ bracketStore.activeTournament?.name ?? 'TableRun Tournament' }}
-            <span v-if="sponsorStore.activeHeaderSponsor" class="tv-title-sponsor">
-              — Presented by {{ sponsorStore.activeHeaderSponsor.businessName }}
-            </span>
+            {{ bracketStore.activeTournament ? bracketStore.activeTournament.name : '4K Bar TV Signage Kiosk' }}
           </h2>
           <div class="tv-badges">
-            <span class="tv-meta-tag format-tag">
-              {{ bracketStore.activeTournament?.format === 'DOUBLE_ELIMINATION' ? 'DOUBLE ELIMINATION' : 'KNOCKOUT' }}
-            </span>
-            <span class="tv-meta-tag discipline-tag">
-              {{ bracketStore.activeTournament?.discipline ?? '8-BALL' }}
-            </span>
-            <span class="tv-meta-tag race-tag">
-              RACE TO {{ bracketStore.activeTournament?.defaultRaceTo ?? 3 }}
-            </span>
+            <template v-if="bracketStore.activeTournament">
+              <span class="tv-meta-tag format-tag">
+                {{ bracketStore.activeTournament.format === 'DOUBLE_ELIMINATION' ? 'DOUBLE ELIMINATION' : 'KNOCKOUT' }}
+              </span>
+              <span class="tv-meta-tag discipline-tag">
+                {{ bracketStore.activeTournament.discipline }}
+              </span>
+              <span class="tv-meta-tag race-tag">
+                RACE TO {{ bracketStore.activeTournament.defaultRaceTo ?? 3 }}
+              </span>
+            </template>
+            <template v-else>
+              <span class="tv-meta-tag format-tag">PAIRING RENDEZVOUS</span>
+              <span class="tv-meta-tag race-tag">LIVE KIOSK</span>
+            </template>
           </div>
         </div>
       </div>
@@ -139,16 +175,16 @@ function handleScreenPaired(channel: string) {
           <span>{{ currentTime }}</span>
         </div>
 
-        <!-- Sponsor / Demo Manager Trigger -->
+        <!-- Toggleable 3D Commercial Ads Marquee Button -->
         <button
           type="button"
-          class="tv-control-btn btn-sponsor"
-          :class="{ 'is-demo': sponsorStore.isDemoMode }"
-          :title="sponsorStore.isDemoMode ? 'Demo Mode Active — Click to manage sponsors' : 'Manage Venue Sponsors'"
-          @click="sponsorStore.openManager()"
+          class="tv-control-btn btn-ads"
+          :class="{ 'is-active': displayStore.isTvAdsVisible }"
+          :title="displayStore.isTvAdsVisible ? 'Hide Bottom Ads Marquee (Press A)' : 'Show Bottom Ads Marquee (Press A)'"
+          @click="displayStore.toggleTvAds()"
         >
           <Sparkles :size="14" />
-          <span>{{ sponsorStore.isDemoMode ? 'Demo Mode' : 'Sponsors' }}</span>
+          <span>Ads: {{ displayStore.isTvAdsVisible ? 'ON' : 'OFF' }}</span>
         </button>
 
         <!-- Telemetry & Diagnostic Modal Trigger -->
@@ -156,7 +192,7 @@ function handleScreenPaired(channel: string) {
           type="button"
           class="tv-control-btn btn-diag"
           title="Display Telemetry & Diagnostics (Press D)"
-          @click="isDiagnosticsOpen = true"
+          @click="displayStore.openDiagnostics()"
         >
           <Activity :size="15" />
           <span>Diag</span>
@@ -184,9 +220,8 @@ function handleScreenPaired(channel: string) {
           <Maximize v-else :size="16" />
         </button>
 
-        <!-- Exit TV Mode Button: Only visible to authorized Directors (prevents TV Bro patrons from editing bracket) -->
+        <!-- Exit TV Mode Button: Return to Bracket View -->
         <button
-          v-if="bracketStore.canEditMatches"
           type="button"
           class="tv-control-btn btn-exit"
           title="Return to Bracket View"
@@ -225,259 +260,21 @@ function handleScreenPaired(channel: string) {
           :match="getMatchForTable(table.currentMatchId)"
           :handicap-type="bracketStore.activeTournament?.handicapType"
         />
-
-        <!-- High-Contrast Sponsor Grid Card -->
-        <TvSponsorCard
-          v-if="sponsorStore.activeGridSponsor && (sponsorStore.isDemoMode || tableStore.openTableCount > 0)"
-          :sponsor="sponsorStore.activeGridSponsor"
-        />
       </div>
     </main>
 
-    <!-- Bottom On-Deck Queue Strip & Sponsor Ticker -->
+    <!-- Bottom On-Deck Queue Strip, Optional 3D Commercial Showcase Marquee & Sponsor Ticker -->
     <footer class="tv-footer">
       <TvOnDeckQueue :queued-matches="bracketStore.readyQueue" />
-      <TvSponsorTicker v-if="sponsorStore.activeTickerSponsor" />
+      <div v-if="displayStore.isTvAdsVisible" class="tv-bottom-ads-strip">
+        <TvShowcaseCarousel />
+      </div>
+      <TvSponsorTicker v-else-if="sponsorStore.activeTickerSponsor" />
     </footer>
     </template>
-
-    <!-- TV Diagnostic Telemetry Modal -->
-    <TvDiagnosticModal
-      :is-open="isDiagnosticsOpen"
-      @close="isDiagnosticsOpen = false"
-    />
   </div>
 </template>
 
 <style scoped>
-.bar-tv-root {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-  background: radial-gradient(circle at top center, #0f172a 0%, #060913 100%);
-  color: #f8fafc;
-  overflow: hidden;
-  user-select: none;
-}
-
-/* Header */
-.tv-header {
-  height: 64px;
-  background: rgba(11, 16, 29, 0.98);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-  padding: 0 28px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-  z-index: 10;
-}
-
-.tv-header-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.tv-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ball-icon {
-  width: 28px;
-  height: 28px;
-  background: #000;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #fff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-.ball-icon span {
-  font-size: 13px;
-  font-weight: 900;
-  color: #fff;
-}
-
-.brand-text {
-  font-size: 18px;
-  font-weight: 900;
-  letter-spacing: -0.5px;
-  background: linear-gradient(135deg, #38bdf8, #06b6d4);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.tv-v-divider {
-  width: 1px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.tv-event-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tv-tournament-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #f1f5f9;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.tv-title-sponsor {
-  font-size: 13px;
-  font-weight: 700;
-  color: #38bdf8;
-  letter-spacing: normal;
-}
-
-.tv-badges {
-  display: flex;
-  gap: 6px;
-}
-
-.tv-meta-tag {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-.format-tag { background: rgba(6, 182, 212, 0.15); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.3); }
-.discipline-tag { background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
-.race-tag { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-
-.tv-header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.tv-live-clock {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 800;
-  color: #38bdf8;
-  background: rgba(6, 182, 212, 0.1);
-  border: 1px solid rgba(6, 182, 212, 0.25);
-  padding: 6px 12px;
-  border-radius: 8px;
-}
-
-.tv-control-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
-  padding: 7px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  transition: all 0.15s;
-}
-
-.tv-control-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-}
-
-.btn-sponsor {
-  background: rgba(56, 189, 248, 0.1);
-  border-color: rgba(56, 189, 248, 0.25);
-  color: #38bdf8;
-}
-
-.btn-sponsor:hover {
-  background: rgba(56, 189, 248, 0.2);
-}
-
-.btn-sponsor.is-demo {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
-}
-
-.btn-exit {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
-}
-.btn-exit:hover {
-  background: rgba(245, 158, 11, 0.28);
-}
-
-/* Champion Banner */
-.champion-banner {
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.05) 100%);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-  padding: 8px 28px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.trophy-bounce {
-  color: #fbbf24;
-}
-
-.champ-text-group {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.champ-sub {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.8px;
-  color: #fbbf24;
-}
-
-.champ-name {
-  font-size: 15px;
-  font-weight: 800;
-  color: #fff;
-}
-
-.champ-sparkle {
-  color: #fbbf24;
-}
-
-/* Tables Area */
-.tv-tables-container {
-  flex: 1;
-  padding: 24px 28px;
-  overflow-y: auto;
-}
-
-.tv-tables-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 20px;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-/* Footer Queue */
-.tv-footer {
-  flex-shrink: 0;
-}
+@import './barTvDisplay.css';
 </style>

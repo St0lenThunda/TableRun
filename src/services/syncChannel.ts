@@ -70,12 +70,17 @@ export const CUE_SLUG_PATTERN = /^[a-z]+-[a-z]+-[a-z]+-\d{2,4}$/;
  * Returns this device's own channel ID, creating and persisting one on first use.
  * Generates a random, memorable cue-sports slug (e.g. 'chalk-break-run-42')
  * that is easy to type on TV on-screen keyboards and remember across a bar room.
- * Upgrades any legacy non-slug random strings stored previously.
+ * Upgrades legacy non-slug random strings while preserving any existing valid hyphenated slug.
  */
 export function getOwnChannelId(): string {
   const ls = storage();
   const existing = ls?.getItem(OWN_CHANNEL_KEY);
-  if (existing && CUE_SLUG_PATTERN.test(existing)) return existing;
+  if (existing) {
+    // Keep existing if it matches the cue slug pattern or is a valid hyphenated channel identifier
+    if (CUE_SLUG_PATTERN.test(existing) || (CHANNEL_ID_PATTERN.test(existing) && existing.includes('-'))) {
+      return existing;
+    }
+  }
   const fresh = generateRandomChannelSlug();
   ls?.setItem(OWN_CHANNEL_KEY, fresh);
   return fresh;
@@ -84,6 +89,7 @@ export function getOwnChannelId(): string {
 /**
  * Regenerates this device's own channel ID with a new random cue-sports slug.
  * Clears any follower ?channel= from URL query string so the new slug takes effect.
+ * Notifies all in-window listeners via a custom 'tablerun:channel-changed' event.
  */
 export function regenerateOwnChannelId(): string {
   const fresh = generateRandomChannelSlug();
@@ -98,6 +104,11 @@ export function regenerateOwnChannelId(): string {
     }
   }
 
+  // Dispatch custom event so in-window composables (e.g. useQrTargetUrl) react immediately
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('tablerun:channel-changed', { detail: { channelId: fresh } }));
+  }
+
   return fresh;
 }
 
@@ -109,6 +120,11 @@ export function regenerateOwnChannelId(): string {
 export function setOwnChannelId(channelId: string): boolean {
   if (!CHANNEL_ID_PATTERN.test(channelId)) return false;
   storage()?.setItem(OWN_CHANNEL_KEY, channelId);
+
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('tablerun:channel-changed', { detail: { channelId } }));
+  }
+
   return true;
 }
 
@@ -154,10 +170,12 @@ export function setChannelSecret(channelId: string, secret: string): void {
  *
  * @param base - Origin + path, e.g. `https://tablerun.app/`
  * @param hash - View hash without '#', e.g. 'player' or 'display'
+ * @param channelId - Optional explicit channel ID or slug (defaults to getOwnChannelId() from localStorage)
  */
-export function buildChannelShareUrl(base: string, hash: string): string {
+export function buildChannelShareUrl(base: string, hash: string, channelId?: string): string {
   const url = new URL(base);
-  url.searchParams.set(CHANNEL_QUERY_PARAM, getActiveChannelId());
+  const targetChannel = channelId || getOwnChannelId();
+  url.searchParams.set(CHANNEL_QUERY_PARAM, targetChannel);
   url.hash = hash;
   return url.toString();
 }

@@ -9,7 +9,7 @@
  * 4. The TV receives the paired channel and immediately launches the 4K Bar TV scoreboard.
  */
 
-import { ref, computed, onUnmounted } from 'vue';
+import { ref, computed, onUnmounted, getCurrentInstance } from 'vue';
 import { getActiveChannelId, setOwnChannelId } from '../services/syncChannel';
 import { reconnectSyncChannel, broadcastStateUpdate } from '../services/syncService';
 import { logger } from '../utils/logger';
@@ -77,15 +77,19 @@ export function useTvPairing() {
             status: 'PENDING' | 'PAIRED' | 'EXPIRED';
             channel?: string;
           };
-          pairStatus.value = data.status;
           if (data.status === 'PAIRED' && data.channel) {
+            // Set channel BEFORE status so watchers on pairStatus have guaranteed access to pairedChannel
             pairedChannel.value = data.channel;
+            pairStatus.value = 'PAIRED';
             setOwnChannelId(data.channel);
             stopPolling();
             logger.info(`[TvPairing] Screen paired! Connecting to channel: ${data.channel}`);
             await reconnectSyncChannel(data.channel);
           } else if (data.status === 'EXPIRED') {
+            pairStatus.value = 'EXPIRED';
             stopPolling();
+          } else {
+            pairStatus.value = data.status;
           }
         }
       } catch (err) {
@@ -161,9 +165,11 @@ export function useTvPairing() {
     claimError.value = null;
   }
 
-  onUnmounted(() => {
-    stopPolling();
-  });
+  if (getCurrentInstance()) {
+    onUnmounted(() => {
+      stopPolling();
+    });
+  }
 
   return {
     // TV State
