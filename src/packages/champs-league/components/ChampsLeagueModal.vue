@@ -7,12 +7,15 @@
 
 import { ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import { useChampsSession } from '../composables/useChampsSession';
 import ChampsMatrixView from './ChampsMatrixView.vue';
 import ChampsQuickScoreDrawer from './ChampsQuickScoreDrawer.vue';
 import ChampsSignaturePad from './ChampsSignaturePad.vue';
 import ChampsSeasonStatsView from './ChampsSeasonStatsView.vue';
 import ChampsSeasonScheduleTab from './ChampsSeasonScheduleTab.vue';
 import ChampsDuesManagerTab from './ChampsDuesManagerTab.vue';
+import ChampsPlayerMatchView from './ChampsPlayerMatchView.vue';
+import ChampsTeamPickerModal from './ChampsTeamPickerModal.vue';
 import type { LeagueScheduleFixture } from '../types';
 import {
   X,
@@ -23,12 +26,26 @@ import {
   Trophy,
   Calendar,
   DollarSign,
+  Users,
+  Smartphone,
 } from 'lucide-vue-next';
 
 const store = useChampsLeagueStore();
+const {
+  hasSession,
+  isCaptain,
+  isPlayer,
+  sessionPlayerName,
+  isTeamPickerOpen,
+  openTeamPicker,
+  closeTeamPicker,
+} = useChampsSession();
 
 const mainMode = ref<'scorecard' | 'schedule' | 'season' | 'dues'>('scorecard');
 const activeSigningTeam = ref<'home' | 'away' | null>(null);
+const showCaptainPlayerPreview = ref<boolean>(false);
+
+import './champsLeagueModal.css';
 
 function openSignaturePad(team: 'home' | 'away'): void {
   activeSigningTeam.value = team;
@@ -49,95 +66,139 @@ function handlePrint(): void {
 
 function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void {
   if (fixture.isBye) return;
-  store.activeSheet.homeTeam.name = fixture.homeTeamName;
-  store.activeSheet.awayTeam.name = fixture.awayTeamName;
-  store.activeSheet.date = date;
+  store.startNewScoresheet(fixture.homeTeamName, fixture.awayTeamName, date);
   mainMode.value = 'scorecard';
+}
+
+function handleCloseModal(): void {
+  store.closeModal();
+  if (typeof window !== 'undefined' && window.location.hash === '#league') {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
 }
 </script>
 
 <template>
-  <div v-if="store.isOpen" class="champs-modal-backdrop" @click.self="store.closeModal">
+  <div v-if="store.isOpen" class="champs-modal-backdrop" @click.self="handleCloseModal">
     <div class="champs-modal-dialog">
-      <!-- Top Bar -->
+      <!-- Top Bar: 2-Row Responsive Layout (Always Accessible Close Button) -->
       <div class="modal-top-bar">
-        <div class="title-cluster">
-          <FileSpreadsheet class="w-5 h-5 text-emerald-400" />
-          <div class="titles">
-            <h2 class="main-title">Champ's 8-Ball League Suite</h2>
-            <div class="mode-toggles">
-              <button
-                class="mode-btn"
-                :class="{ active: mainMode === 'scorecard' }"
-                @click="mainMode = 'scorecard'"
-              >
-                <FileSpreadsheet class="w-3.5 h-3.5" />
-                <span>Match Score Sheet</span>
-              </button>
-              <button
-                class="mode-btn"
-                :class="{ active: mainMode === 'schedule' }"
-                @click="mainMode = 'schedule'"
-              >
-                <Calendar class="w-3.5 h-3.5 text-sky-400" />
-                <span>14-Week Schedule</span>
-              </button>
-              <button
-                class="mode-btn"
-                :class="{ active: mainMode === 'season' }"
-                @click="mainMode = 'season'"
-              >
-                <Trophy class="w-3.5 h-3.5 text-amber-300" />
-                <span>Season Standings & Awards</span>
-              </button>
-              <button
-                class="mode-btn"
-                :class="{ active: mainMode === 'dues' }"
-                @click="mainMode = 'dues'"
-              >
-                <DollarSign class="w-3.5 h-3.5 text-emerald-400" />
-                <span>Dues & Financials</span>
-              </button>
+        <!-- Row 1: Brand & Window Actions -->
+        <div class="top-bar-header-row">
+          <div class="title-cluster">
+            <div class="brand-icon-pill">
+              <FileSpreadsheet :size="18" />
             </div>
+            <h2 class="main-title">Champ's 8-Ball League</h2>
+          </div>
+
+          <div class="modal-actions">
+            <!-- Team & Role Selector Pill Button -->
+            <button
+              class="action-btn team-picker-btn"
+              :title="hasSession ? `${sessionPlayerName} (${isCaptain ? 'Captain' : 'Player'}) - Tap to switch` : 'Select your team & role'"
+              @click="openTeamPicker"
+            >
+              <Users :size="14" class="text-sky-400" />
+              <span>{{ hasSession ? (isCaptain ? '🛡️ Captain' : '👤 Player') : 'Pick Team' }}</span>
+            </button>
+
+            <!-- Captain Preview Toggle -->
+            <button
+              v-if="mainMode === 'scorecard' && isCaptain"
+              class="action-btn preview-toggle-btn"
+              :title="showCaptainPlayerPreview ? 'Return to Captain Scoring Matrix' : 'Preview Live Player View'"
+              @click="showCaptainPlayerPreview = !showCaptainPlayerPreview"
+            >
+              <Smartphone :size="14" class="text-cyan-400" />
+              <span>{{ showCaptainPlayerPreview ? 'Captain View' : 'Player View' }}</span>
+            </button>
+
+            <button
+              v-if="mainMode === 'scorecard'"
+              class="action-btn demo-btn"
+              title="Load the real-world photo score sheet demo"
+              @click="store.loadDemoSheet"
+            >
+              <Sparkles :size="14" class="text-amber-300" />
+              <span>Demo</span>
+            </button>
+
+            <button
+              v-if="mainMode === 'scorecard'"
+              class="action-btn btn-text-hide"
+              title="Reset to blank match"
+              @click="store.resetSheet"
+            >
+              <RotateCcw :size="14" />
+              <span>Reset</span>
+            </button>
+
+            <button
+              class="action-btn btn-text-hide"
+              title="Print or export PDF"
+              @click="handlePrint"
+            >
+              <Printer :size="14" />
+              <span>Print</span>
+            </button>
+
+            <button
+              class="close-btn"
+              title="Close League Suite"
+              aria-label="Close"
+              @click="handleCloseModal"
+            >
+              <X :size="20" />
+            </button>
           </div>
         </div>
 
-        <div class="modal-actions">
+        <!-- Row 2: Horizontal Scrollable Segmented Pill Dock -->
+        <div class="mode-toggles" role="tablist" aria-label="League Navigation Modes">
           <button
-            v-if="mainMode === 'scorecard'"
-            class="action-btn demo-btn"
-            title="Load the real-world photo score sheet demo"
-            @click="store.loadDemoSheet"
+            type="button"
+            role="tab"
+            :aria-selected="mainMode === 'scorecard'"
+            class="mode-btn"
+            :class="{ active: mainMode === 'scorecard' }"
+            @click="mainMode = 'scorecard'"
           >
-            <Sparkles class="w-3.5 h-3.5 text-amber-300" />
-            <span>Load Match Demo</span>
+            <FileSpreadsheet :size="15" />
+            <span>Score Sheet</span>
           </button>
-
           <button
-            v-if="mainMode === 'scorecard'"
-            class="action-btn"
-            title="Reset to blank match"
-            @click="store.resetSheet"
+            type="button"
+            role="tab"
+            :aria-selected="mainMode === 'schedule'"
+            class="mode-btn"
+            :class="{ active: mainMode === 'schedule' }"
+            @click="mainMode = 'schedule'"
           >
-            <RotateCcw class="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <Calendar :size="15" class="text-sky-400" />
+            <span>14-Wk Schedule</span>
           </button>
-
           <button
-            class="action-btn"
-            title="Print or export PDF"
-            @click="handlePrint"
+            type="button"
+            role="tab"
+            :aria-selected="mainMode === 'season'"
+            class="mode-btn"
+            :class="{ active: mainMode === 'season' }"
+            @click="mainMode = 'season'"
           >
-            <Printer class="w-3.5 h-3.5" />
-            <span>Print</span>
+            <Trophy :size="15" class="text-amber-300" />
+            <span>Standings & Honors</span>
           </button>
-
           <button
-            class="close-btn"
-            title="Close"
-            @click="store.closeModal"
+            type="button"
+            role="tab"
+            :aria-selected="mainMode === 'dues'"
+            class="mode-btn"
+            :class="{ active: mainMode === 'dues' }"
+            @click="mainMode = 'dues'"
           >
-            <X class="w-5 h-5" />
+            <DollarSign :size="15" class="text-emerald-400" />
+            <span>Dues & Cash</span>
           </button>
         </div>
       </div>
@@ -146,11 +207,19 @@ function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void
       <div class="modal-body">
         <!-- Mode 1: Match Score Sheet -->
         <template v-if="mainMode === 'scorecard'">
-          <div class="matrix-pane">
-            <ChampsMatrixView @open-signature="openSignaturePad" />
+          <!-- If user is regular Player/Spectator OR Captain in preview mode, render dedicated #player layout -->
+          <div v-if="isPlayer || showCaptainPlayerPreview" class="matrix-pane">
+            <ChampsPlayerMatchView @open-team-picker="openTeamPicker" />
           </div>
-          <!-- Quick Score Drawer (Mobile & Quick-Tap Scoring) -->
-          <ChampsQuickScoreDrawer v-if="store.activeRackSelection" />
+          <!-- Otherwise (Captain or Unassigned), render Full Matrix View -->
+          <div v-else class="matrix-pane">
+            <ChampsMatrixView
+              @open-signature="openSignaturePad"
+              @open-team-picker="openTeamPicker"
+            />
+          </div>
+          <!-- Quick Score Drawer (Mobile & Quick-Tap Scoring for Captain) -->
+          <ChampsQuickScoreDrawer v-if="!isPlayer && !showCaptainPlayerPreview && store.activeRackSelection" />
         </template>
 
         <!-- Mode 2: 14-Week Schedule & Table Matrix -->
@@ -189,192 +258,13 @@ function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void
         @save="handleSaveSignature"
         @cancel="activeSigningTeam = null"
       />
+
+      <!-- Team Picker & Captain Responsibility Warning Modal -->
+      <ChampsTeamPickerModal
+        :is-open="isTeamPickerOpen || (!hasSession && store.isOpen && mainMode === 'scorecard')"
+        @close="closeTeamPicker"
+      />
     </div>
   </div>
 </template>
 
-<style scoped>
-.champs-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 900;
-  padding: 1rem;
-}
-
-.champs-modal-dialog {
-  background: #090e17;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 12px;
-  width: 100%;
-  max-width: 960px;
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-}
-
-.modal-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #020617;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 0.75rem 1.25rem;
-  flex-shrink: 0;
-}
-
-.title-cluster {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.titles {
-  display: flex;
-  flex-direction: column;
-}
-
-.main-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #f8fafc;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.mode-toggles {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.25rem;
-}
-
-.mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
-  padding: 0.2rem 0.55rem;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.mode-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f8fafc;
-}
-
-.mode-btn.active {
-  background: #10b981;
-  color: #022c22;
-  border-color: #059669;
-}
-
-.modal-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.action-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.demo-btn {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #fde68a;
-}
-
-.demo-btn:hover {
-  background: rgba(245, 158, 11, 0.25);
-  color: #fff;
-}
-
-.close-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.close-btn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.modal-body {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.matrix-pane {
-  padding: 1rem;
-  overflow-y: auto;
-}
-
-.print-branding-bar {
-  display: none;
-}
-
-@media print {
-  .modal-top-bar,
-  .quick-drawer,
-  .close-btn {
-    display: none !important;
-  }
-  .champs-modal-dialog {
-    max-height: none !important;
-    border: none !important;
-    background: #fff !important;
-    color: #000 !important;
-  }
-  .print-branding-bar {
-    display: flex !important;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px dashed #94a3b8;
-    padding-top: 8px;
-    margin-top: 12px;
-    font-size: 9px;
-    font-weight: 800;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-}
-</style>

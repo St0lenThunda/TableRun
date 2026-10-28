@@ -19,13 +19,15 @@ import {
   VibrateOff,
   QrCode,
   ChevronRight,
-  Radio
+  Radio,
+  FileSpreadsheet
 } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useHelpStore } from '../../stores/helpStore'
 import { useQrStore } from '../../stores/qrStore'
 import { useTvPairing } from '../../composables/useTvPairing'
+import { useChampsLeagueStore } from '../../packages/champs-league'
 import {
   isHapticsEnabled,
   toggleHaptics,
@@ -37,6 +39,7 @@ const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const helpStore = useHelpStore()
 const qrStore = useQrStore()
+const champsLeagueStore = useChampsLeagueStore()
 const { openPairModal } = useTvPairing()
 
 const showPinModal = ref(false)
@@ -80,7 +83,7 @@ async function handleUnlockDirector(): Promise<void> {
   }
 }
 
-function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing'): void {
+function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'league'): void {
   hapticKeyTap()
   displayStore.closeMobileMenu()
 
@@ -96,6 +99,11 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing'): void {
     displayStore.toggleTvMode(true)
   } else if (route === 'landing') {
     displayStore.toggleLandingMode(true)
+  } else if (route === 'league') {
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#league'
+    }
+    champsLeagueStore.openModal()
   }
 }
 </script>
@@ -215,6 +223,26 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing'): void {
                         <span class="item-title">App Info & Overview</span>
                       </div>
                       <span class="item-subtitle">Product specs, rulebooks, and feature showcase</span>
+                    </div>
+                    <ChevronRight :size="16" class="item-arrow" />
+                  </button>
+
+                  <!-- 5. Champ's 8-Ball League -->
+                  <button
+                    type="button"
+                    class="menu-item-row"
+                    :class="{ active: champsLeagueStore.isOpen }"
+                    @click="handleNavigate('league')"
+                  >
+                    <div class="item-icon-box gold">
+                      <FileSpreadsheet :size="18" />
+                    </div>
+                    <div class="item-text-group">
+                      <div class="item-title-row">
+                        <span class="item-title">Champ's 8-Ball League</span>
+                        <span class="badge-addon">Add-On</span>
+                      </div>
+                      <span class="item-subtitle">Weekly match scoresheets, 14-week schedule & dues</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -508,6 +536,17 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing'): void {
 .item-icon-box.emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; }
 .item-icon-box.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
 .item-icon-box.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.item-icon-box.gold { background: rgba(234, 179, 8, 0.18); color: #facc15; }
+
+.badge-addon {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.08rem 0.35rem;
+  background: rgba(234, 179, 8, 0.2);
+  color: #fde047;
+  border-radius: 9999px;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
 
 .item-text-group {
   flex: 1;

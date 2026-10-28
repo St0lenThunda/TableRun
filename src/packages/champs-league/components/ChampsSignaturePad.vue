@@ -30,14 +30,40 @@ onMounted(() => {
 function initCanvas(): void {
   const canvas = canvasRef.value;
   if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  // Set internal resolution matching physical device pixels for high-DPI screens
+  canvas.width = Math.floor((rect.width || 400) * dpr);
+  canvas.height = Math.floor((rect.height || 140) * dpr);
+
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Set crisp stroke styles
-  ctx.strokeStyle = '#10b981'; // Emerald ink
+  ctx.scale(dpr, dpr);
+  ctx.strokeStyle = props.team === 'home' ? '#10b981' : '#3b82f6';
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+}
+
+function getCanvasCoords(e: MouseEvent | TouchEvent, canvas: HTMLCanvasElement): { x: number; y: number } {
+  const rect = canvas.getBoundingClientRect();
+  let clientX = 0;
+  let clientY = 0;
+
+  if ('touches' in e && e.touches.length > 0) {
+    clientX = e.touches[0].clientX;
+    clientY = e.touches[0].clientY;
+  } else if ('clientX' in e) {
+    clientX = e.clientX;
+    clientY = e.clientY;
+  }
+
+  return {
+    x: clientX - rect.left,
+    y: clientY - rect.top,
+  };
 }
 
 function startDrawing(e: MouseEvent | TouchEvent): void {
@@ -49,12 +75,9 @@ function startDrawing(e: MouseEvent | TouchEvent): void {
   isDrawing.value = true;
   hasDrawn.value = true;
 
-  const rect = canvas.getBoundingClientRect();
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-  const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-
+  const coords = getCanvasCoords(e, canvas);
   ctx.beginPath();
-  ctx.moveTo(clientX - rect.left, clientY - rect.top);
+  ctx.moveTo(coords.x, coords.y);
 }
 
 function draw(e: MouseEvent | TouchEvent): void {
@@ -64,11 +87,8 @@ function draw(e: MouseEvent | TouchEvent): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const rect = canvas.getBoundingClientRect();
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-  const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-
-  ctx.lineTo(clientX - rect.left, clientY - rect.top);
+  const coords = getCanvasCoords(e, canvas);
+  ctx.lineTo(coords.x, coords.y);
   ctx.stroke();
 }
 
@@ -82,7 +102,12 @@ function clearCanvas(): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  // Clear using full internal buffer resolution
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+
   hasDrawn.value = false;
 }
 
@@ -269,15 +294,17 @@ function handleSave(): void {
 .btn-cancel {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
-  padding: 0.45rem 0.8rem;
-  border-radius: 6px;
-  font-size: 0.8rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  min-height: 44px;
 }
 
 .btn-clear:hover,
@@ -289,15 +316,17 @@ function handleSave(): void {
 .btn-confirm {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   background: #10b981;
   border: 1px solid #059669;
   color: #022c22;
-  padding: 0.45rem 0.9rem;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
   cursor: pointer;
+  min-height: 44px;
   transition: all 0.15s ease;
 }
 
@@ -309,5 +338,30 @@ function handleSave(): void {
 .btn-confirm:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .signature-card {
+    width: 95%;
+    padding: 1rem 0.75rem;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .btn-confirm {
+    width: 100%;
+    order: 3;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  .btn-clear, .btn-cancel {
+    flex: 1;
+  }
 }
 </style>

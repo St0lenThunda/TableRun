@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useSetupStore } from '../../stores/setupStore'
+import { useChampsLeagueStore } from '../../packages/champs-league'
 import {
   Sparkles,
   Trophy,
@@ -20,12 +21,14 @@ import {
   Tv,
   Smartphone,
   ShieldCheck,
+  FileSpreadsheet,
 } from 'lucide-vue-next'
 import LandingHeroPreviewCard from './LandingHeroPreviewCard.vue'
 
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
+const champsLeagueStore = useChampsLeagueStore()
 
 /** Whether a tournament is already in progress in local storage */
 const hasActiveTournament = computed(() => {
@@ -45,6 +48,16 @@ async function handleLaunchDemo() {
  */
 function handleCreateTournament() {
   setupStore.openModal()
+}
+
+/**
+ * Launches the official Champ's 8-Ball League Suite directly from root.
+ */
+function handleOpenLeague() {
+  if (typeof window !== 'undefined') {
+    window.location.hash = '#league'
+  }
+  champsLeagueStore.openModal()
 }
 
 /**
@@ -106,11 +119,21 @@ function handleResumeTournament() {
 
       <button
         type="button"
+        class="btn-cta league"
+        title="Open Champ's 8-Ball League score sheets, 14-week schedule & dues ledger"
+        @click="handleOpenLeague"
+      >
+        <FileSpreadsheet :size="15" />
+        <span>League Suite</span>
+      </button>
+
+      <button
+        type="button"
         class="btn-cta secondary"
         @click="handleLaunchDemo"
       >
         <Play :size="15" />
-        <span>Try Live Demo (8-Player)</span>
+        <span>Try Live Demo</span>
       </button>
 
       <button
@@ -336,6 +359,21 @@ function handleResumeTournament() {
   filter: brightness(1.15);
   transform: translateY(-2px);
   box-shadow: 0 8px 30px rgba(6, 182, 212, 0.65), 0 0 16px rgba(6, 182, 212, 0.45);
+}
+
+.btn-cta.league {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.16), rgba(245, 158, 11, 0.28));
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: #fef08a;
+  box-shadow: 0 4px 18px rgba(234, 179, 8, 0.22);
+}
+
+.btn-cta.league:hover {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.28), rgba(245, 158, 11, 0.42));
+  border-color: #facc15;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.4), 0 0 12px rgba(234, 179, 8, 0.25);
 }
 
 .btn-cta.secondary {

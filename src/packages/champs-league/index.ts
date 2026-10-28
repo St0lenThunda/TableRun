@@ -12,6 +12,13 @@ export * from './types';
 export * from './engine/champsLeagueEngine';
 export * from './engine/champsSeasonEngine';
 export * from './engine/champsScheduleEngine';
+export * from './engine/champsScheduleCalendarEngine';
+export * from './engine/champsCaptainsEngine';
+export * from './engine/champsRoundLineupEngine';
+export * from './engine/champsRosterPopulationEngine';
+export * from './composables/useChampsCaptains';
+export * from './composables/useChampsRoundLineups';
+export * from './composables/useChampsSession';
 export * from './stores/champsLeagueStore';
 export * from './stores/champsDuesStore';
 
@@ -19,6 +26,12 @@ export { default as ChampsLeagueModal } from './components/ChampsLeagueModal.vue
 export { default as ChampsMatrixView } from './components/ChampsMatrixView.vue';
 export { default as ChampsQuickScoreDrawer } from './components/ChampsQuickScoreDrawer.vue';
 export { default as ChampsSignaturePad } from './components/ChampsSignaturePad.vue';
+export { default as ChampsCaptainStatusBar } from './components/ChampsCaptainStatusBar.vue';
+export { default as ChampsChangingOfTheGuardModal } from './components/ChampsChangingOfTheGuardModal.vue';
+export { default as ChampsRoundLineupAdjusterModal } from './components/ChampsRoundLineupAdjusterModal.vue';
+export { default as ChampsNewSheetModal } from './components/ChampsNewSheetModal.vue';
+export { default as ChampsTeamPickerModal } from './components/ChampsTeamPickerModal.vue';
+export { default as ChampsPlayerMatchView } from './components/ChampsPlayerMatchView.vue';
 export { default as ChampsSeasonStatsView } from './components/ChampsSeasonStatsView.vue';
 export { default as ChampsSeasonStandingsTab } from './components/ChampsSeasonStandingsTab.vue';
 export { default as ChampsSeasonScheduleTab } from './components/ChampsSeasonScheduleTab.vue';

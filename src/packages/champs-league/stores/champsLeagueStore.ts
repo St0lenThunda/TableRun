@@ -9,13 +9,20 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { ChampMatchSheet, LeagueTeam, RackAchievements } from '../types';
+import type { ChampMatchSheet, LeagueTeam, RackAchievements, LeaguePlayer, LineupChangeProposal } from '../types';
 import {
   createDefaultChampMatchSheet,
   createChampsPhotoDemoSheet,
   recalculateMatchSheet,
 } from '../engine/champsLeagueEngine';
+import {
+  createLineupProposal,
+  recordCaptainApproval,
+  isProposalFullyApproved,
+  applyApprovedLineup,
+} from '../engine/champsLineupEngine';
 import { createChampsPhotoSeasonDemo } from '../engine/champsSeasonEngine';
+import { autoPopulateMatchSheet } from '../engine/champsRosterPopulationEngine';
 import type { LeagueSeasonStats } from '../types';
 import { createLogger } from '../../../utils/logger';
 
@@ -256,6 +263,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
    */
   function loadDemoSheet(): void {
     activeSheet.value = createChampsPhotoDemoSheet();
+    pendingLineupProposal.value = null;
     persistSheet();
     logger.info('Loaded real-world Champ League photo demo preset');
   }
@@ -284,7 +292,28 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
 
     activeSheet.value = createDefaultChampMatchSheet(defaultHome, defaultAway);
     activeRackSelection.value = null;
+    pendingLineupProposal.value = null;
     persistSheet();
+  }
+
+  /**
+   * Starts a new official scoresheet with automatically populated teams,
+   * player rosters, and handicap ratings from the official league stats.
+   *
+   * @param homeQuery - Team name (e.g. "Da Pooligans") or team number (e.g. 6)
+   * @param awayQuery - Team name (e.g. "Alpha Cues") or team number (e.g. 7)
+   * @param date - Optional match date string (YYYY-MM-DD)
+   */
+  function startNewScoresheet(
+    homeQuery: string | number,
+    awayQuery: string | number,
+    date?: string,
+  ): void {
+    activeSheet.value = autoPopulateMatchSheet(homeQuery, awayQuery, date);
+    activeRackSelection.value = null;
+    pendingLineupProposal.value = null;
+    persistSheet();
+    logger.info(`Started new scoresheet automatically populated for ${homeQuery} vs ${awayQuery}`);
   }
 
   /**
@@ -292,6 +321,100 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
    */
   function setActiveViewTab(tab: 'scorecard' | 'standings' | 'shooters' | 'awards'): void {
     activeViewTab.value = tab;
+  }
+
+  /**
+   * Active pending lineup change proposal, or null if lineups are locked/current.
+   */
+  const pendingLineupProposal = ref<LineupChangeProposal | null>(
+    activeSheet.value.pendingLineupProposal || null,
+  );
+
+  /**
+   * Audit trail of all approved lineup reorders for this match.
+   */
+  const lineupAuditLog = computed(
+    () => activeSheet.value.lineupAuditLog || [],
+  );
+
+  /**
+   * Drafts a new lineup reorder proposal.
+   * Does NOT modify the active roster immediately — enters pending state awaiting both captains' approval.
+   *
+   * @param team - 'home' or 'away'
+   * @param newOrder - Reordered 3-player list
+   * @param initiatedBy - Name of the captain or role drafting the change
+   * @param note - Optional explanation
+   */
+  function proposeLineupReorder(
+    team: 'home' | 'away',
+    newOrder: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+    initiatedBy?: string,
+    note?: string,
+  ): void {
+    const proposal = createLineupProposal(
+      activeSheet.value,
+      team,
+      { [team]: newOrder },
+      initiatedBy || (team === 'home' ? 'Home Captain' : 'Away Captain'),
+      note,
+    );
+
+    pendingLineupProposal.value = proposal;
+    activeSheet.value.pendingLineupProposal = proposal;
+    persistSheet();
+    logger.info(`Drafted lineup reorder proposal for ${team} team: awaiting dual captain sign-off`);
+  }
+
+  /**
+   * Signs off on the pending lineup proposal as either Home or Away captain.
+   * If both captains have signed off, the reordered roster is automatically applied to the match sheet.
+   *
+   * @param captainRole - 'home' or 'away'
+   * @param captainName - Display name of the approving captain
+   * @param signatureData - Optional digital canvas signature URL
+   */
+  function approveLineup(
+    captainRole: 'home' | 'away',
+    captainName?: string,
+    signatureData?: string,
+  ): boolean {
+    if (!pendingLineupProposal.value) return false;
+
+    const currentProposal = pendingLineupProposal.value;
+    const name = captainName || (captainRole === 'home' ? activeSheet.value.homeTeam.players[0]?.name : activeSheet.value.awayTeam.players[0]?.name) || 'Captain';
+
+    const updatedProposal = recordCaptainApproval(
+      currentProposal,
+      captainRole,
+      name,
+      signatureData,
+    );
+
+    // If both captains have now approved, immediately apply the changes
+    if (isProposalFullyApproved(updatedProposal)) {
+      activeSheet.value = applyApprovedLineup(activeSheet.value, updatedProposal);
+      pendingLineupProposal.value = null;
+      persistSheet();
+      logger.info('Lineup reorder approved by both captains and successfully applied to match sheet');
+      return true;
+    } else {
+      pendingLineupProposal.value = updatedProposal;
+      activeSheet.value.pendingLineupProposal = updatedProposal;
+      persistSheet();
+      logger.info(`Recorded ${captainRole} captain approval for lineup proposal`);
+      return false;
+    }
+  }
+
+  /**
+   * Cancels and discards the pending lineup change proposal, restoring original order.
+   */
+  function rejectLineupProposal(): void {
+    pendingLineupProposal.value = null;
+    activeSheet.value.pendingLineupProposal = null;
+    persistSheet();
+    logger.info('Pending lineup proposal cancelled and discarded');
   }
 
   return {
@@ -302,6 +425,8 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     seasonStats,
     activeRackSelection,
     currentMatchup,
+    pendingLineupProposal,
+    lineupAuditLog,
     openModal,
     closeModal,
     setViewMode,
@@ -316,5 +441,9 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     clearSignatures,
     loadDemoSheet,
     resetSheet,
+    startNewScoresheet,
+    proposeLineupReorder,
+    approveLineup,
+    rejectLineupProposal,
   };
 });

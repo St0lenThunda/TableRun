@@ -13,16 +13,18 @@ import { computed } from 'vue'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useSetupStore } from '../../stores/setupStore'
+import { useChampsLeagueStore } from '../../packages/champs-league'
 import LandingHero from './LandingHero.vue'
 import LandingFeatureGrid from './LandingFeatureGrid.vue'
 import LandingWorkflowSection from './LandingWorkflowSection.vue'
 import LandingCtaBanner from './LandingCtaBanner.vue'
 import LandingFooter from './LandingFooter.vue'
-import { Sparkles, Play } from 'lucide-vue-next'
+import { Sparkles, Play, Trophy } from 'lucide-vue-next'
 
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
+const champsLeagueStore = useChampsLeagueStore()
 
 const hasActiveTournament = computed(() => {
   return !!bracketStore.activeTournament && bracketStore.matches.length > 0
@@ -39,6 +41,24 @@ async function handleLaunchDemo() {
 
 function handleResumeBracket() {
   displayStore.toggleLandingMode(false)
+}
+
+/**
+ * Launches the official Champ's 8-Ball League Suite directly from root.
+ */
+function handleOpenLeague() {
+  if (typeof window !== 'undefined') {
+    window.location.hash = '#league'
+  }
+  champsLeagueStore.openModal()
+}
+
+function handleBrandClick() {
+  if (displayStore.isMobileViewport) {
+    displayStore.toggleMobileMenu()
+  } else {
+    scrollToTop()
+  }
 }
 
 function scrollToSection(id: string) {
@@ -59,7 +79,7 @@ function scrollToTop() {
     <header class="landing-header">
       <div class="header-content">
         <!-- Brand Identity -->
-        <div class="brand-group" @click="scrollToTop">
+        <div class="brand-group" title="Toggle Navigation Menu" @click="handleBrandClick">
           <div class="ball-icon"><span>8</span></div>
           <span class="brand-name">TableRun</span>
           <span class="brand-badge">v0.30</span>
@@ -73,6 +93,16 @@ function scrollToTop() {
 
         <!-- Right Header Actions -->
         <div class="header-actions">
+          <button
+            type="button"
+            class="btn-nav league"
+            title="Launch Champ's 8-Ball League Suite"
+            @click="handleOpenLeague"
+          >
+            <Trophy :size="13" />
+            <span>League Night</span>
+          </button>
+
           <button
             v-if="hasActiveTournament"
             type="button"
@@ -245,6 +275,18 @@ function scrollToTop() {
   gap: 6px;
   border: none;
   transition: all 0.2s;
+}
+
+.btn-nav.league {
+  background: rgba(234, 179, 8, 0.14);
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  color: #fde047;
+}
+
+.btn-nav.league:hover {
+  background: rgba(234, 179, 8, 0.28);
+  border-color: #facc15;
+  color: #ffffff;
 }
 
 .btn-nav.resume {

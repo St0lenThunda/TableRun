@@ -1,0 +1,107 @@
+/**
+ * @file useChampsSession.test.ts
+ * @description Comprehensive Vitest unit tests for the Champs League device session composable,
+ * captain responsibility warning, and player routing.
+ */
+
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setActivePinia, createPinia } from 'pinia';
+import { useChampsSession } from '../useChampsSession';
+import { useChampsLeagueStore } from '../../stores/champsLeagueStore';
+
+describe('useChampsSession Composable', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    // Clear localStorage mockup
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.clear();
+    }
+    const session = useChampsSession();
+    session.clearSession();
+  });
+
+  it('initializes with no session by default', () => {
+    const session = useChampsSession();
+    expect(session.hasSession.value).toBe(false);
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isPlayer.value).toBe(false);
+    expect(session.sessionTeam.value).toBeNull();
+    expect(session.sessionPlayerName.value).toBe('');
+  });
+
+  it('correctly reports captain establishment for home and away teams', () => {
+    const store = useChampsLeagueStore();
+    const session = useChampsSession();
+
+    // Default sheet has unclaimed captains
+    expect(session.isTeamCaptainEstablished('home')).toBe(false);
+    expect(session.isTeamCaptainEstablished('away')).toBe(false);
+    expect(session.getTeamCaptainName('home')).toBeNull();
+
+    // Claim home captain
+    session.claimCaptainSession('home', 'Travis', 'h1');
+    expect(session.isTeamCaptainEstablished('home')).toBe(true);
+    expect(session.getTeamCaptainName('home')).toBe('Travis');
+    expect(session.isTeamCaptainEstablished('away')).toBe(false);
+    expect(store.activeSheet.homeCaptain?.name).toBe('Travis');
+  });
+
+  it('grants CAPTAIN role when player accepts captain responsibility', () => {
+    const session = useChampsSession();
+
+    session.claimCaptainSession('home', 'Michael', 'h2');
+
+    expect(session.hasSession.value).toBe(true);
+    expect(session.isCaptain.value).toBe(true);
+    expect(session.isPlayer.value).toBe(false);
+    expect(session.sessionTeam.value).toBe('home');
+    expect(session.sessionPlayerName.value).toBe('Michael');
+  });
+
+  it('grants PLAYER role when teammate joins after captain is established', () => {
+    const session = useChampsSession();
+
+    // Player joins as regular teammate
+    session.joinAsPlayerSession('home', 'Matt', 'h3');
+
+    expect(session.hasSession.value).toBe(true);
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isPlayer.value).toBe(true);
+    expect(session.sessionTeam.value).toBe('home');
+    expect(session.sessionPlayerName.value).toBe('Matt');
+  });
+
+  it('allows clearing session to switch teams or re-pick profile', () => {
+    const session = useChampsSession();
+
+    session.claimCaptainSession('away', 'Tony', 'a1');
+    expect(session.isCaptain.value).toBe(true);
+
+    // Switch team/clear session
+    session.clearSession();
+
+    expect(session.hasSession.value).toBe(false);
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isPlayer.value).toBe(false);
+    expect(session.isTeamPickerOpen.value).toBe(true);
+  });
+
+  it('auto-populates the match lineup and opponent when a league team is chosen', () => {
+    const store = useChampsLeagueStore();
+    const session = useChampsSession();
+
+    const side = session.selectLeagueTeamAndPopulate('Da Pooligans');
+    expect(['home', 'away']).toContain(side);
+
+    const chosenTeam = side === 'home' ? store.activeSheet.homeTeam : store.activeSheet.awayTeam;
+    expect(chosenTeam.name).toBe('Da Pooligans');
+    expect(chosenTeam.players).toHaveLength(3);
+    expect(chosenTeam.players[0].handicap).toBeGreaterThan(0);
+
+    // Selecting a team already on the active sheet preserves existing captain state
+    session.claimCaptainSession(side, chosenTeam.players[0].name, chosenTeam.players[0].id);
+    const sameSide = session.selectLeagueTeamAndPopulate('Da Pooligans');
+    expect(sameSide).toBe(side);
+    expect(session.isTeamCaptainEstablished(side)).toBe(true);
+  });
+});

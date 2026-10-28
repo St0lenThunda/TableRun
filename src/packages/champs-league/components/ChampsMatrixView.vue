@@ -4,21 +4,67 @@
  * @description The Full 4-Round League Match Sheet Matrix.
  * Faithfully mirrors the layout and arithmetic of the official Champ's 8-Ball League paper sheet,
  * augmented with real-time automatic handicap bonus calculation, round tallies, and signature blocks.
+ * Supports responsive mobile single-round carousel or full 4-round desktop matrix.
  */
 
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   PenTool,
   CheckCircle,
+  PlusCircle,
+  Sliders,
 } from 'lucide-vue-next';
+import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
+import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
+import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue';
+import ChampsNewSheetModal from './ChampsNewSheetModal.vue';
+import './champsMatrix.css';
+import './champsCaptains.css';
+
+const props = withDefaults(
+  defineProps<{
+    readOnly?: boolean;
+  }>(),
+  {
+    readOnly: false,
+  },
+);
 
 const emit = defineEmits<{
   (e: 'openSignature', team: 'home' | 'away'): void;
+  (e: 'openTeamPicker'): void;
 }>();
 
 const store = useChampsLeagueStore();
 const sheet = computed(() => store.activeSheet);
+
+// Modal control states
+const isGuardModalOpen = ref<boolean>(false);
+const isRoundAdjustOpen = ref<boolean>(false);
+const isNewSheetOpen = ref<boolean>(false);
+const adjustingRoundNumber = ref<number>(1);
+
+function openRoundAdjust(roundNumber: number): void {
+  adjustingRoundNumber.value = roundNumber;
+  isRoundAdjustOpen.value = true;
+}
+
+/**
+ * Mobile active round selector.
+ * Allows mobile captains to focus on a single round at a time with large touch targets,
+ * or toggle 'ALL' to view all rounds simultaneously.
+ */
+const selectedMobileRound = ref<number | 'ALL'>(0);
+
+const displayedRounds = computed(() => {
+  if (selectedMobileRound.value === 'ALL') {
+    return sheet.value.rounds.map((round, rIdx) => ({ round, rIdx }));
+  }
+  const idx = typeof selectedMobileRound.value === 'number' ? selectedMobileRound.value : 0;
+  const target = sheet.value.rounds[idx];
+  return target ? [{ round: target, rIdx: idx }] : [];
+});
 
 function getPlayer(team: 'home' | 'away', index: number) {
   const target = team === 'home' ? sheet.value.homeTeam : sheet.value.awayTeam;
@@ -26,6 +72,7 @@ function getPlayer(team: 'home' | 'away', index: number) {
 }
 
 function handleRackClick(roundIndex: number, rackIndex: number) {
+  if (props.readOnly) return;
   store.selectRack(roundIndex, rackIndex);
 }
 </script>
@@ -40,6 +87,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.date"
           type="date"
           class="date-input"
+          :disabled="props.readOnly"
         />
       </div>
 
@@ -49,6 +97,22 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       </div>
 
       <div class="status-indicator">
+        <button
+          v-if="!props.readOnly"
+          type="button"
+          class="btn-new-sheet"
+          title="Start new official scoresheet with automatically populated rosters & handicaps"
+          @click="isNewSheetOpen = true"
+        >
+          <PlusCircle :size="14" />
+          <span>New Match</span>
+        </button>
+        <span
+          v-if="props.readOnly"
+          class="status-pill read-only-pill"
+        >
+          Spectator Mode
+        </span>
         <span
           class="status-pill"
           :class="sheet.status"
@@ -58,6 +122,13 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       </div>
     </div>
 
+    <!-- Master Dual-Captain Connection & Authorization Bar -->
+    <ChampsCaptainStatusBar
+      :read-only="props.readOnly"
+      @open-changing-of-the-guard="isGuardModalOpen = true"
+      @open-team-picker="emit('openTeamPicker')"
+    />
+
     <!-- Team Rosters & Total Handicap Summary Strip -->
     <div class="teams-strip">
       <div class="team-meta home">
@@ -65,6 +136,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.homeTeam.name"
           class="team-name-input"
           placeholder="Home Team Name"
+          :disabled="props.readOnly"
         />
         <div class="handicap-total-box">
           <span class="label">Team Total Handicap:</span>
@@ -87,6 +159,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.awayTeam.name"
           class="team-name-input"
           placeholder="Away Team Name"
+          :disabled="props.readOnly"
         />
         <div class="handicap-total-box">
           <span class="label">Team Total Handicap:</span>
@@ -95,13 +168,63 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       </div>
     </div>
 
+    <!-- Mobile Round Switcher Bar (<768px Viewport) -->
+    <div class="mobile-round-bar" role="tablist" aria-label="Select Round to View">
+      <button
+        v-for="(r, idx) in sheet.rounds"
+        :key="`round-tab-${idx}`"
+        type="button"
+        role="tab"
+        :aria-selected="selectedMobileRound === idx"
+        class="round-tab-btn"
+        :class="{ active: selectedMobileRound === idx }"
+        @click="selectedMobileRound = idx"
+      >
+        <span>Round {{ r.roundNumber }}</span>
+        <span class="round-tab-score">
+          {{ r.homeTotalRoundPoints }} - {{ r.awayTotalRoundPoints }}
+        </span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="selectedMobileRound === 'ALL'"
+        class="round-tab-btn"
+        :class="{ active: selectedMobileRound === 'ALL' }"
+        @click="selectedMobileRound = 'ALL'"
+      >
+        <span>All 4</span>
+        <span class="round-tab-score">Full View</span>
+      </button>
+    </div>
+
     <!-- 4 Round Grid Blocks -->
     <div class="rounds-stack">
       <div
-        v-for="(round, rIdx) in sheet.rounds"
+        v-for="{ round, rIdx } in displayedRounds"
         :key="`round-${round.roundNumber}`"
         class="round-block"
       >
+        <!-- Round Action & Break Indicator Header Bar -->
+        <div class="round-block-bar">
+          <div class="round-num-title">
+            <span class="round-label">Round {{ round.roundNumber }}</span>
+            <span class="break-notice">
+              {{ round.homeBreaks ? `${sheet.homeTeam.name} Breaks` : `${sheet.awayTeam.name} Breaks` }}
+            </span>
+          </div>
+          <button
+            v-if="!props.readOnly"
+            type="button"
+            class="btn-round-adjust-lineup"
+            :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
+            @click="openRoundAdjust(round.roundNumber)"
+          >
+            <Sliders :size="13" />
+            <span>Adjust Round {{ round.roundNumber }} Lineup</span>
+          </button>
+        </div>
+
         <!-- Home Half Table -->
         <div class="round-half home-half">
           <div class="half-header">
@@ -210,7 +333,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
         </div>
 
-        <div class="signature-box" @click="emit('openSignature', 'home')">
+        <div class="signature-box" :class="{ 'read-only': props.readOnly }" @click="!props.readOnly && emit('openSignature', 'home')">
           <div class="sig-label">Home Captain Signature</div>
           <div v-if="sheet.homeCaptainSignature" class="signed-display">
             <CheckCircle class="w-4 h-4 text-emerald-400" />
@@ -218,7 +341,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
           <div v-else class="unsigned-cta">
             <PenTool class="w-4 h-4" />
-            <span>Click to Sign</span>
+            <span>{{ props.readOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
           </div>
         </div>
       </div>
@@ -235,7 +358,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
         </div>
 
-        <div class="signature-box" @click="emit('openSignature', 'away')">
+        <div class="signature-box" :class="{ 'read-only': props.readOnly }" @click="!props.readOnly && emit('openSignature', 'away')">
           <div class="sig-label">Away Captain Signature</div>
           <div v-if="sheet.awayCaptainSignature" class="signed-display">
             <CheckCircle class="w-4 h-4 text-emerald-400" />
@@ -243,7 +366,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
           <div v-else class="unsigned-cta">
             <PenTool class="w-4 h-4" />
-            <span>Click to Sign</span>
+            <span>{{ props.readOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
           </div>
         </div>
       </div>
@@ -253,407 +376,20 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     <div class="print-brand-tag">
       TableRun - A StolenThunda Product
     </div>
+
+    <!-- Modals: Changing of the Guard, Round Lineup Adjuster, and New Sheet -->
+    <ChampsChangingOfTheGuardModal
+      :is-open="isGuardModalOpen"
+      @close="isGuardModalOpen = false"
+    />
+    <ChampsRoundLineupAdjusterModal
+      :is-open="isRoundAdjustOpen"
+      :round-number="adjustingRoundNumber"
+      @close="isRoundAdjustOpen = false"
+    />
+    <ChampsNewSheetModal
+      :is-open="isNewSheetOpen"
+      @close="isNewSheetOpen = false"
+    />
   </div>
 </template>
-
-<style scoped>
-.matrix-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  color: #f1f5f9;
-}
-
-.sheet-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #020617;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 0.6rem 1rem;
-}
-
-.date-field {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-.date-input {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f8fafc;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-}
-
-.title-block {
-  text-align: center;
-}
-
-.league-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: #f8fafc;
-  margin: 0;
-}
-
-.sheet-subtitle {
-  font-size: 0.7rem;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.status-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.25rem 0.6rem;
-  border-radius: 9999px;
-  text-transform: uppercase;
-}
-
-.status-pill.signed {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border: 1px solid #10b981;
-}
-
-.status-pill.completed {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
-  border: 1px solid #3b82f6;
-}
-
-.status-pill.in_progress {
-  background: rgba(251, 191, 36, 0.2);
-  color: #fbbf24;
-  border: 1px solid #f59e0b;
-}
-
-.teams-strip {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
-  background: #090e17;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 0.6rem 1rem;
-}
-
-.team-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.team-meta.home {
-  border-left: 3px solid #10b981;
-  padding-left: 0.5rem;
-}
-
-.team-meta.away {
-  border-right: 3px solid #3b82f6;
-  padding-right: 0.5rem;
-}
-
-.team-name-input {
-  background: transparent;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #f8fafc;
-  outline: none;
-}
-
-.handicap-total-box {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.75rem;
-  color: #94a3b8;
-}
-
-.handicap-total-box .value {
-  font-weight: 800;
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.15);
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-}
-
-.vs-divider {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 0.75rem;
-  font-weight: 900;
-  color: #64748b;
-}
-
-.hdcp-diff-callout {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  margin-top: 0.2rem;
-  white-space: nowrap;
-}
-
-.hdcp-diff-callout.away {
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
-}
-
-.hdcp-diff-callout.home {
-  background: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
-}
-
-.rounds-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.round-block {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-}
-
-.round-half {
-  background: #0b1120;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.half-header {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.5fr;
-  background: #1e293b;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-}
-
-.matchup-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.5fr;
-  align-items: center;
-  padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.matchup-row:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.matchup-row.active {
-  background: rgba(16, 185, 129, 0.15);
-  border-left: 2px solid #10b981;
-}
-
-.player-name {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.hdcp-col {
-  font-size: 0.8rem;
-  color: #fbbf24;
-  font-weight: 600;
-}
-
-.score-pill {
-  display: inline-block;
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  font-size: 0.9rem;
-  font-weight: 800;
-  padding: 0.1rem 0.5rem;
-  border-radius: 4px;
-}
-
-.score-pill.away {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-}
-
-.badges-col {
-  display: flex;
-  gap: 0.2rem;
-}
-
-.mini-badge {
-  font-size: 0.6rem;
-  font-weight: 800;
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px;
-}
-
-.mini-badge.ten {
-  background: #f59e0b;
-  color: #451a03;
-}
-
-.mini-badge.ero {
-  background: #10b981;
-  color: #022c22;
-}
-
-.mini-badge.eight {
-  background: #8b5cf6;
-  color: #2e1065;
-}
-
-.round-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.4rem 0.6rem;
-  background: #020617;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.hdcp-bonus {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #fbbf24;
-}
-
-.round-points-tally {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.tally-label {
-  font-size: 0.75rem;
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-.tally-score {
-  font-size: 1rem;
-  font-weight: 900;
-  color: #cbd5e1;
-}
-
-.tally-score.winner {
-  color: #10b981;
-}
-
-.away-half .tally-score.winner {
-  color: #3b82f6;
-}
-
-.match-summary-footer {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  margin-top: 0.25rem;
-}
-
-.summary-half {
-  background: #090e17;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.totals-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.total-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.total-row .label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #94a3b8;
-}
-
-.total-row .total-val {
-  font-size: 1.15rem;
-  font-weight: 900;
-  color: #f8fafc;
-}
-
-.signature-box {
-  background: #020617;
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  padding: 0.5rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.signature-box:hover {
-  border-color: #10b981;
-}
-
-.sig-label {
-  font-size: 0.65rem;
-  color: #64748b;
-  text-transform: uppercase;
-  margin-bottom: 0.25rem;
-}
-
-.signed-display {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #34d399;
-  font-weight: 700;
-  font-size: 0.8rem;
-}
-
-.unsigned-cta {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #64748b;
-  font-size: 0.8rem;
-}
-
-.print-brand-tag {
-  display: none;
-}
-
-@media print {
-  .print-brand-tag {
-    display: block !important;
-    text-align: center;
-    font-size: 8px;
-    font-weight: 800;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding-top: 6px;
-    margin-top: 6px;
-    border-top: 1px dashed #cbd5e1;
-  }
-}
-</style>

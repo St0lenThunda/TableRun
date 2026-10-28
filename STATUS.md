@@ -1,14 +1,23 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 7 — Mobile Director Floor Commander & Owner Admin Suite  
-**Current Version**: `v0.9.0`  
-**Last Updated**: 2026-10-27  
+**Current Phase**: Phase 8 — Champ's League Governance, Dual-Captain Control & Player Layout  
+**Current Version**: `v0.10.0`  
+**Last Updated**: 2026-10-28  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Bracket Elimination Engine** (`src/engine/bracket/`):
+1. ✅ **Champ's League Dual-Captain Governance & Player Experience (ADR-011)**:
+   - Device session persistence (`useChampsSession.ts`) and dynamic role routing (`CAPTAIN` vs `PLAYER`).
+   - First-to-login Captain Responsibility Warning (`ChampsTeamPickerModal.vue`) presenting explicit scoring and signing mandates before granting control.
+   - Dedicated mobile `#player` live match state layout (`ChampsPlayerMatchView.vue`, `champsPlayerMatch.css`) featuring live scoreboards, active rack focus with `YOU` shooter indicators, personal 4-round schedule ("Your Matchups Tonight"), and 1-tap full scoresheet spectator inspection.
+   - 1-tap League Team Picker with automatic scheduled opponent, table, and 3-player lineup/handicap population from the 14-week calendar (`champsRosterPopulationEngine.ts`).
+   - Mutual dual-captain connection bar (`ChampsCaptainStatusBar.vue`) and Changing of the Guard protocol (`ChampsChangingOfTheGuardModal.vue`).
+   - Mutual drag-and-drop lineup reordering (`ChampsLineupApprovalModal.vue`) and per-round lineup pairing adjuster (`ChampsRoundLineupAdjusterModal.vue`).
+   - Real-time date-aware calendar announcement engine (`champsScheduleCalendarEngine.ts`).
+   - Option 4 hybrid root access from landing page hero, feature grid, and mobile nav drawer (`LandingHero.vue`, `LandingPageView.vue`, `MobileNavDrawer.vue`).
+2. ✅ **Bracket Elimination Engine** (`src/engine/bracket/`):
    - Canonical binary fold seeding (`seeding.ts`) with power-of-2 auto-expansion and Round 1 BYE auto-advancement.
    - Single Elimination knockout tree generation and forward slot linking.
    - True Double Elimination engine (`doubleElimination.ts`) with Winners bracket, Losers bracket crossover routing (avoiding early rematches), and Grand Finals Reset sudden-death logic.

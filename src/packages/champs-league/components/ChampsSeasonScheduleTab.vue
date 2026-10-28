@@ -2,12 +2,20 @@
 /**
  * @file ChampsSeasonScheduleTab.vue
  * @description Interactive 14-week schedule orchestrator for Champ's 8-Ball League.
- * Supports adjustable 3, 4, or 5+ venue tables, dynamic match table reassignments,
- * conflict warnings, and clean isolation for teams on "BYE" (no table assigned).
  *
- * Anti-God Component Rule: Decomposed into specialized sub-components:
+ * Real-Time Calendar Awareness & Starting Date Search:
+ * - Knows today's exact date and synchronizes week completion (`isCompleted`, `isCurrent`).
+ * - Dynamic real-time announcements: live countdowns ("TONIGHT", "TOMORROW", "IN X DAYS"),
+ *   milestone recognition, and BYE team alerts.
+ * - Starting Date Search: Filter fixtures starting on or after any chosen date,
+ *   with one-tap presets ("From Today", "Next Match", "All Weeks").
+ * - Director Tool: Shift entire 14-week season starting date dynamically.
+ * - Supports 3, 4, or 5+ venue tables, table reassignment, and table conflict auditing.
+ *
+ * Anti-God Component Rule: Modular architecture (< 500 lines threshold) with subcomponents:
  * - ChampsScheduleCardsView.vue (Weekly cards with inline table pickers and bye banners)
  * - ChampsScheduleMatrixView.vue (Paper score sheet grid layout)
+ * - champsScheduleTab.css (Extracted stylesheet for design tokens & layout)
  */
 
 import { ref, computed } from 'vue';
@@ -16,6 +24,14 @@ import {
   rebalanceScheduleTables,
   CHAMPS_TEAM_DIRECTORY,
 } from '../engine/champsScheduleEngine';
+import {
+  computeScheduleCalendarStatus,
+  syncScheduleWeeksWithCalendar,
+  filterScheduleByStartingDate,
+  shiftScheduleStartingDate,
+  formatLocalIsoDate,
+  formatCalendarDateLabel,
+} from '../engine/champsScheduleCalendarEngine';
 import type { LeagueScheduleWeek, LeagueScheduleFixture } from '../types';
 import ChampsScheduleCardsView from './ChampsScheduleCardsView.vue';
 import ChampsScheduleMatrixView from './ChampsScheduleMatrixView.vue';
@@ -25,7 +41,15 @@ import {
   Filter,
   Sparkles,
   Sliders,
+  Search,
+  X,
+  Coffee,
+  Clock,
+  Target,
+  Settings,
+  CalendarDays,
 } from 'lucide-vue-next';
+import './champsScheduleTab.css';
 
 const emit = defineEmits<{
   (e: 'select-fixture', fixture: LeagueScheduleFixture, date: string): void;
@@ -35,10 +59,26 @@ const emit = defineEmits<{
 const scheduleData = ref(getChampsSeasonSchedule(4));
 const venueTableCount = ref<number>(4);
 
-// Filter states
+// Today's real local date (YYYY-MM-DD)
+const todayIso = formatLocalIsoDate();
+
+// Synchronize initial completion and active focus flags with real calendar
+syncScheduleWeeksWithCalendar(scheduleData.value.weeks, todayIso);
+
+// Dynamic reactive schedule calendar announcements
+const calendarStatus = computed(() =>
+  computeScheduleCalendarStatus(scheduleData.value.weeks, todayIso)
+);
+
+// Filter and Search states
 const selectedHalf = ref<'all' | '1' | '2'>('all');
 const selectedTeamFilter = ref<number | 'all'>('all');
 const viewMode = ref<'cards' | 'matrix'>('cards');
+const searchStartingDate = ref<string>('');
+
+// Director Season Start Date Editor state
+const showDirectorStartEditor = ref<boolean>(false);
+const customSeasonStartDate = ref<string>('2026-09-03');
 
 /**
  * Handle venue table count change (e.g. 3, 4, or 5 tables).
@@ -56,28 +96,77 @@ function handleMatchTableChange(fixture: LeagueScheduleFixture, newTable: number
 }
 
 /**
- * Filtered weeks based on user selections.
+ * Sets the starting date search filter to a specific ISO date.
+ */
+function setStartingDateFilter(dateIso: string): void {
+  searchStartingDate.value = dateIso;
+}
+
+/**
+ * Clears the starting date search filter to display all weeks.
+ */
+function clearStartingDateFilter(): void {
+  searchStartingDate.value = '';
+}
+
+/**
+ * Smoothly scrolls the viewport to the currently active or upcoming week card.
+ */
+function jumpToCurrentWeek(): void {
+  if (!calendarStatus.value.activeWeekNumber) return;
+  const targetId =
+    viewMode.value === 'cards'
+      ? `week-card-${calendarStatus.value.activeWeekNumber}`
+      : `matrix-week-row-${calendarStatus.value.activeWeekNumber}`;
+  const el = document.getElementById(targetId);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+/**
+ * Director Action: Shift the official season start date and recalculate all 14 Thursdays.
+ */
+function handleApplyCustomSeasonStart(): void {
+  if (!customSeasonStartDate.value) return;
+  shiftScheduleStartingDate(scheduleData.value.weeks, customSeasonStartDate.value);
+  syncScheduleWeeksWithCalendar(scheduleData.value.weeks, todayIso);
+  showDirectorStartEditor.value = false;
+}
+
+/**
+ * Filtered weeks based on starting date search and user selections.
  */
 const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
-  return scheduleData.value.weeks.filter((week) => {
-    if (selectedHalf.value === '1' && week.half !== 1) return false;
-    if (selectedHalf.value === '2' && week.half !== 2) return false;
+  let weeks = scheduleData.value.weeks;
 
-    if (selectedTeamFilter.value !== 'all') {
-      const teamNum = Number(selectedTeamFilter.value);
-      const hasTeam = week.fixtures.some(
-        (f) => f.homeTeamNumber === teamNum || f.awayTeamNumber === teamNum
-      );
-      if (!hasTeam) return false;
-    }
-    return true;
-  });
+  // 1. Starting date search / filter
+  if (searchStartingDate.value && searchStartingDate.value.trim() !== '') {
+    weeks = filterScheduleByStartingDate(weeks, searchStartingDate.value);
+  }
+
+  // 2. Half filter
+  if (selectedHalf.value === '1') {
+    weeks = weeks.filter((w) => w.half === 1);
+  } else if (selectedHalf.value === '2') {
+    weeks = weeks.filter((w) => w.half === 2);
+  }
+
+  // 3. Team filter
+  if (selectedTeamFilter.value !== 'all') {
+    const teamNum = Number(selectedTeamFilter.value);
+    weeks = weeks.filter((w) =>
+      w.fixtures.some((f) => f.homeTeamNumber === teamNum || f.awayTeamNumber === teamNum)
+    );
+  }
+
+  return weeks;
 });
 </script>
 
 <template>
   <div class="schedule-tab">
-    <!-- Header Banner & Active Night Alert -->
+    <!-- Header Banner & Real-Time Date Aware Announcements -->
     <div class="schedule-header">
       <div class="header-titles">
         <div class="flex items-center gap-2">
@@ -91,30 +180,121 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
         </p>
       </div>
 
-      <!-- Tonight's Highlight Banner -->
-      <div class="tonight-card">
-        <div class="flex items-center gap-1.5 text-amber-400 font-bold text-xs uppercase tracking-wider">
-          <Sparkles class="w-3.5 h-3.5" />
-          <span>Active League Night</span>
+      <!-- Real-Time Dynamic Highlight & Announcement Card -->
+      <div
+        class="announcement-card"
+        :class="{
+          'is-tonight': calendarStatus.isLeagueNight,
+          'is-upcoming': !calendarStatus.isLeagueNight && calendarStatus.daysUntilNextNight > 0,
+          'is-completed': calendarStatus.seasonPhase === 'COMPLETED',
+        }"
+      >
+        <div class="announcement-top-row">
+          <div class="status-badge-cluster">
+            <span v-if="calendarStatus.isLeagueNight" class="pulse-indicator"></span>
+            <Sparkles v-if="calendarStatus.isLeagueNight" class="w-4 h-4 text-amber-400" />
+            <Clock v-else-if="calendarStatus.daysUntilNextNight === 1" class="w-4 h-4 text-cyan-400" />
+            <Calendar v-else class="w-4 h-4 text-sky-400" />
+            <span class="announcement-badge-text">{{ calendarStatus.statusPillText }}</span>
+          </div>
+          <span class="today-date-text">Today: {{ calendarStatus.todayLabel }}</span>
         </div>
-        <div class="text-xs text-slate-200 mt-0.5">
-          <strong class="text-white">Week 8 (Tonight, Oct 22, 2026)</strong> — Second Half Kickoff!
+
+        <div class="announcement-headline">
+          <strong>{{ calendarStatus.headline }}</strong>
+        </div>
+
+        <div class="announcement-subtext">
+          {{ calendarStatus.milestoneDescription }}
+        </div>
+
+        <div class="announcement-chips-row">
+          <span v-if="calendarStatus.activeWeek" class="announcement-chip bye-chip">
+            <Coffee class="w-3.5 h-3.5 text-amber-400" />
+            <span>{{ calendarStatus.byeTeamNotice }}</span>
+          </span>
+          <span v-if="calendarStatus.matchupSummary" class="announcement-chip tables-chip">
+            {{ calendarStatus.matchupSummary }}
+          </span>
+          <button
+            v-if="calendarStatus.activeWeek"
+            type="button"
+            class="btn-jump-active"
+            title="Jump to current / upcoming week"
+            @click="jumpToCurrentWeek"
+          >
+            <Target class="w-3.5 h-3.5 text-sky-400" />
+            <span>Jump to Week {{ calendarStatus.activeWeekNumber }}</span>
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Controls Ribbon -->
     <div class="controls-ribbon">
+      <!-- Starting Date Search & Preset Ribbon -->
+      <div class="filter-group date-search-group">
+        <span class="filter-label"><Search class="w-3.5 h-3.5 text-sky-400" /> Start Date:</span>
+        <div class="date-input-wrapper">
+          <input
+            v-model="searchStartingDate"
+            type="date"
+            class="date-search-input"
+            title="Filter schedule starting on or after this date"
+            aria-label="Filter schedule starting on or after this date"
+          />
+          <button
+            v-if="searchStartingDate"
+            type="button"
+            class="clear-date-btn"
+            title="Clear date filter"
+            aria-label="Clear date filter"
+            @click="clearStartingDateFilter"
+          >
+            <X class="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <!-- Quick Starting Date Presets -->
+        <button
+          class="pill-btn date-quick-btn"
+          :class="{ active: searchStartingDate === todayIso }"
+          title="Filter schedule starting from today forward"
+          @click="setStartingDateFilter(todayIso)"
+        >
+          From Today
+        </button>
+
+        <button
+          v-if="calendarStatus.activeWeek"
+          class="pill-btn date-quick-btn"
+          :class="{ active: searchStartingDate === calendarStatus.activeWeek.date }"
+          title="Filter from upcoming match date forward"
+          @click="setStartingDateFilter(calendarStatus.activeWeek.date)"
+        >
+          Next Match
+        </button>
+
+        <button
+          v-if="searchStartingDate"
+          class="pill-btn date-quick-btn reset-btn"
+          title="Show all 14 weeks"
+          @click="clearStartingDateFilter"
+        >
+          All Weeks
+        </button>
+      </div>
+
       <!-- Venue Tables Capacity Selector (3, 4, 5 tables) -->
       <div class="filter-group">
-        <span class="filter-label"><Sliders class="w-3.5 h-3.5 text-sky-400" /> Venue Tables:</span>
+        <span class="filter-label"><Sliders class="w-3.5 h-3.5 text-sky-400" /> Tables:</span>
         <button
           class="pill-btn table-stepper"
           :class="{ active: venueTableCount === 3 }"
           title="Rebalance schedule for 3 available tables"
           @click="handleTableCapacityChange(3)"
         >
-          3 Tables
+          3
         </button>
         <button
           class="pill-btn table-stepper"
@@ -122,7 +302,7 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
           title="Use default 4-table rotation"
           @click="handleTableCapacityChange(4)"
         >
-          4 Tables
+          4
         </button>
         <button
           class="pill-btn table-stepper"
@@ -130,7 +310,7 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
           title="Expand schedule across 5 available tables"
           @click="handleTableCapacityChange(5)"
         >
-          5 Tables
+          5
         </button>
       </div>
 
@@ -166,6 +346,7 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
         <select
           v-model="selectedTeamFilter"
           class="team-select"
+          aria-label="Filter schedule by team"
         >
           <option value="all">All 7 Teams</option>
           <option
@@ -177,6 +358,18 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
           </option>
         </select>
       </div>
+
+      <!-- Director Season Start Date Config Button -->
+      <button
+        type="button"
+        class="director-config-btn"
+        :class="{ active: showDirectorStartEditor }"
+        title="Adjust Season Starting Date (Director Tool)"
+        @click="showDirectorStartEditor = !showDirectorStartEditor"
+      >
+        <Settings class="w-3.5 h-3.5" />
+        <span>Season Start</span>
+      </button>
 
       <!-- View Toggle -->
       <div class="view-toggle">
@@ -197,12 +390,58 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
       </div>
     </div>
 
+    <!-- Director Season Start Date Popover / Bar -->
+    <div v-if="showDirectorStartEditor" class="director-date-editor">
+      <div class="flex items-center gap-2">
+        <CalendarDays class="w-4 h-4 text-amber-400" />
+        <span class="text-xs font-bold text-slate-200">Director Tool — Season Starting Date:</span>
+      </div>
+      <input
+        v-model="customSeasonStartDate"
+        type="date"
+        class="date-search-input"
+        aria-label="Custom season starting date"
+      />
+      <button
+        type="button"
+        class="btn-apply-start-date"
+        @click="handleApplyCustomSeasonStart"
+      >
+        Shift All 14 Weeks
+      </button>
+      <button
+        type="button"
+        class="btn-cancel-editor"
+        @click="showDirectorStartEditor = false"
+      >
+        Cancel
+      </button>
+    </div>
+
+    <!-- Active Starting Date Search Indicator -->
+    <div v-if="searchStartingDate" class="active-filter-indicator">
+      <span class="text-xs text-sky-300">
+        Filtered from starting date:
+        <strong class="text-white">{{ formatCalendarDateLabel(searchStartingDate) }}</strong>
+        ({{ filteredWeeks.length }} of {{ scheduleData.totalWeeks }} weeks shown)
+      </span>
+      <button
+        type="button"
+        class="btn-clear-chip"
+        @click="clearStartingDateFilter"
+      >
+        <X class="w-3 h-3" />
+        <span>Clear Filter</span>
+      </button>
+    </div>
+
     <!-- VIEW 1: Weekly Cards Layout -->
     <ChampsScheduleCardsView
       v-if="viewMode === 'cards'"
       :weeks="filteredWeeks"
       :selected-team-filter="selectedTeamFilter"
       :venue-table-count="venueTableCount"
+      :today-iso="todayIso"
       @select-fixture="(fix, dt) => emit('select-fixture', fix, dt)"
       @change-table="handleMatchTableChange"
     />
@@ -212,105 +451,7 @@ const filteredWeeks = computed<LeagueScheduleWeek[]>(() => {
       v-else
       :weeks="filteredWeeks"
       :selected-team-filter="selectedTeamFilter"
+      :today-iso="todayIso"
     />
   </div>
 </template>
-
-<style scoped>
-.schedule-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.schedule-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 0.85rem 1rem;
-}
-
-.tonight-card {
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  border-radius: 6px;
-  padding: 0.4rem 0.75rem;
-}
-
-.controls-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-}
-
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.filter-label {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-}
-
-.pill-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
-  padding: 0.25rem 0.6rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.pill-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.pill-btn.active {
-  background: #0284c7;
-  border-color: #38bdf8;
-  color: #fff;
-}
-
-.table-stepper.active {
-  background: #0d9488;
-  border-color: #2dd4bf;
-}
-
-.team-select {
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f1f5f9;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border-radius: 4px;
-  padding: 0.25rem 0.5rem;
-  outline: none;
-}
-
-.view-toggle {
-  display: flex;
-  gap: 0.25rem;
-}
-</style>

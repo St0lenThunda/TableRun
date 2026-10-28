@@ -130,6 +130,182 @@ export interface ChampMatchSheet {
   awayCaptainSignature: string | null;
   /** Overall match lifecycle state */
   status: 'in_progress' | 'completed' | 'signed';
+  /** Currently connected and claimed Home Team Captain */
+  homeCaptain?: LeagueCaptain | null;
+  /** Currently connected and claimed Away Team Captain */
+  awayCaptain?: LeagueCaptain | null;
+  /** Pending Changing of the Guard proposal requiring dual captain sign-off */
+  pendingGuardProposal?: ChangingOfTheGuardProposal | null;
+  /** Historical audit trail of approved captain replacements */
+  guardAuditLog?: GuardAuditLogEntry[];
+  /** Pending lineup change proposal requiring dual captain sign-off */
+  pendingLineupProposal?: LineupChangeProposal | null;
+  /** Pending round-specific lineup change proposal requiring dual captain sign-off */
+  pendingRoundLineupProposal?: RoundLineupProposal | null;
+  /** Audit log of approved lineup modifications for match integrity */
+  lineupAuditLog?: LineupAuditLogEntry[];
+}
+
+/**
+ * An active team captain who has claimed scoresheet control for the league night.
+ */
+export interface LeagueCaptain {
+  /** Which team the captain represents ('home' or 'away') */
+  team: 'home' | 'away';
+  /** Display name of the claimed captain */
+  name: string;
+  /** Optional ID of the player in the roster */
+  playerId?: string | null;
+  /** ISO timestamp when captaincy was claimed */
+  claimedAt: string;
+  /** Whether the captain is currently connected and active */
+  isConnected: boolean;
+}
+
+/**
+ * Proposal to replace an active captain during the match (Changing of the Guard).
+ * E.g. when a captain has to go home early, BOTH current captains must approve the handover.
+ */
+export interface ChangingOfTheGuardProposal {
+  /** Unique proposal identifier */
+  id: string;
+  /** Which team's captain is stepping down ('home' or 'away') */
+  targetTeam: 'home' | 'away';
+  /** Name of the current captain being replaced */
+  currentCaptainName: string;
+  /** Name of the incoming new captain */
+  newCaptainName: string;
+  /** Optional player ID of the incoming captain */
+  newCaptainPlayerId?: string | null;
+  /** Justification for the change (e.g. "Has to go home early") */
+  reason: string;
+  /** Name of the person or captain who initiated the request */
+  initiatedBy: string;
+  /** ISO timestamp when the change was initiated */
+  initiatedAt: string;
+  /** Home captain's approval status */
+  homeApproval: CaptainLineupApproval;
+  /** Away captain's approval status */
+  awayApproval: CaptainLineupApproval;
+  /** Proposal status */
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+/**
+ * Historical record of an approved Changing of the Guard handover.
+ */
+export interface GuardAuditLogEntry {
+  /** Unique audit identifier */
+  id: string;
+  /** ISO timestamp when both captains approved */
+  timestamp: string;
+  /** Friendly date and time label */
+  timestampLabel: string;
+  /** Target team whose captain stepped down */
+  targetTeam: 'home' | 'away';
+  /** Outgoing captain name */
+  oldCaptainName: string;
+  /** Incoming captain name */
+  newCaptainName: string;
+  /** Reason provided */
+  reason: string;
+  /** Approving Home captain name */
+  homeApprovedBy: string;
+  /** Approving Away captain name */
+  awayApprovedBy: string;
+}
+
+/**
+ * A pending lineup modification for a specific individual round (Round 1, 2, 3, or 4).
+ * Allows captains to adjust the player pairings for that round with the approval of both captains.
+ */
+export interface RoundLineupProposal {
+  /** Unique proposal identifier */
+  id: string;
+  /** Round number being adjusted (1, 2, 3, or 4) */
+  roundNumber: number;
+  /** Proposed matchups with updated player indices */
+  proposedMatchups: [LeagueRackMatchup, LeagueRackMatchup, LeagueRackMatchup];
+  /** Original snapshot of matchups prior to this adjustment */
+  originalMatchups: [LeagueRackMatchup, LeagueRackMatchup, LeagueRackMatchup];
+  /** Display name of the person or captain who proposed the round lineup */
+  initiatedBy: string;
+  /** ISO timestamp when the change was drafted */
+  initiatedAt: string;
+  /** Approval status from the Home team captain */
+  homeApproval: CaptainLineupApproval;
+  /** Approval status from the Away team captain */
+  awayApproval: CaptainLineupApproval;
+  /** Current status of the proposal */
+  status: 'pending' | 'approved' | 'rejected';
+  /** Optional notes */
+  note?: string;
+}
+
+/**
+ * An individual captain's approval record for a lineup or guard change.
+ */
+export interface CaptainLineupApproval {
+  /** Whether the captain has approved this proposal */
+  approved: boolean;
+  /** ISO timestamp when approval was granted */
+  approvedAt: string | null;
+  /** Display name of the approving captain or team representative */
+  captainName: string;
+  /** Optional digital signature data URL or verification badge */
+  signatureData?: string | null;
+}
+
+/**
+ * A pending lineup modification requiring mutual consent from both team captains.
+ * In cue-sports leagues, changing the lineup order affects the round-robin matchup matrix.
+ * Both captains must sign off before the new roster rotation takes effect.
+ */
+export interface LineupChangeProposal {
+  /** Unique proposal identifier */
+  id: string;
+  /** Which team's lineup was modified ('home' | 'away' | 'both') */
+  targetTeam: 'home' | 'away' | 'both';
+  /** Proposed player order for the Home team */
+  proposedHomePlayers: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
+  /** Proposed player order for the Away team */
+  proposedAwayPlayers: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
+  /** Original snapshot of Home team players before this proposal */
+  originalHomePlayers: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
+  /** Original snapshot of Away team players before this proposal */
+  originalAwayPlayers: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
+  /** Display name of the person or captain who drafted the reorder */
+  initiatedBy: string;
+  /** ISO timestamp when the change was drafted */
+  initiatedAt: string;
+  /** Approval status from the Home team captain */
+  homeApproval: CaptainLineupApproval;
+  /** Approval status from the Away team captain */
+  awayApproval: CaptainLineupApproval;
+  /** Current status of the proposal */
+  status: 'pending' | 'approved' | 'rejected';
+  /** Optional notes or justification (e.g. "Tactical reorder before start") */
+  note?: string;
+}
+
+/**
+ * Historical record of an approved lineup change.
+ */
+export interface LineupAuditLogEntry {
+  /** Unique audit entry identifier */
+  id: string;
+  /** ISO timestamp when both captains approved and the change took effect */
+  timestamp: string;
+  /** Friendly date and time label */
+  timestampLabel: string;
+  /** Target team modified */
+  targetTeam: 'home' | 'away' | 'both';
+  /** Summary of the new lineup order */
+  summary: string;
+  /** Home captain approval details */
+  homeCaptainName: string;
+  /** Away captain approval details */
+  awayCaptainName: string;
 }
 
 /**

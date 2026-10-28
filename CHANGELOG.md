@@ -2,6 +2,27 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.10.0] - 2026-10-28
+
+### Added
+- **ADR-011: Dual-Captain Match Governance, First-to-Login Captaincy & Real-Time Player Layout (`useChampsSession.ts`, `ChampsTeamPickerModal.vue`, `ChampsPlayerMatchView.vue`, `ChampsCaptainStatusBar.vue`)**:
+  - **Per-Device Role Management (`useChampsSession.ts`)**: Device identity persistence in `localStorage`, automated role routing (`CAPTAIN` vs `PLAYER`), and profile switching.
+  - **First-to-Login Captain Responsibility Warning (`ChampsTeamPickerModal.vue`, `champsCaptains.css`)**: Warns the first player to connect for Home or Away of their official scoring, lineup approval, Changing of the Guard, and scorecard-signing duties before granting captain authority.
+  - **1-Tap League Team Selection & Auto-Population (`champsRosterPopulationEngine.ts`)**: Added `resolveScheduledMatchupForTeam` and `selectLeagueTeamAndPopulate` to automatically resolve scheduled opponents from the 14-week division calendar and populate official 3-player lineups and numerical handicaps without manual entry.
+  - **Dedicated Mobile `#player` Live Match View (`ChampsPlayerMatchView.vue`, `champsPlayerMatch.css`)**: High-impact real-time dashboard for non-captain players and spectators featuring live match scoreboards, active table rack status with `YOU` shooter indicators, a personal 4-round schedule ("Your Matchups Tonight"), and a 1-tap toggle to inspect the full official 4-round scoresheet in spectator mode.
+  - **Captain Preview Toggle (`ChampsLeagueModal.vue`)**: Allows active captains to preview the mobile `#player` layout with one click.
+- **Mutual Dual-Captain Scoring & Changing of the Guard Protocol (`useChampsCaptains.ts`, `champsCaptainsEngine.ts`, `ChampsChangingOfTheGuardModal.vue`)**:
+  - Real-time connection hub requiring both captains to assume control of the official scoresheet.
+  - Changing of the Guard modal allowing captain substitution with mutual digital signature verification and an audit trail.
+- **Mutual Drag-and-Drop Lineup Reordering & Per-Round Adjuster (`champsLineupEngine.ts`, `champsRoundLineupEngine.ts`, `ChampsLineupApprovalModal.vue`, `ChampsRoundLineupAdjusterModal.vue`)**:
+  - Drag-and-drop 3-player roster reordering requiring mutual captain sign-off before committing changes to the scoresheet.
+  - Per-round lineup pairing adjustments with dual-captain sign-off and audit logging.
+- **Real-Time Calendar-Aware Schedule & Announcements (`champsScheduleCalendarEngine.ts`, `ChampsSeasonScheduleTab.vue`, `champsScheduleTab.css`)**:
+  - Calendar engine resolving the current day (e.g. Wednesday, Oct. 28, 2026) to dynamically flag active/completed weeks and generate real-time countdown banners (`TONIGHT`, `TOMORROW`, `IN X DAYS`, `COMPLETED`) with BYE alerts and milestone descriptions.
+  - Date search filter and custom season start date projection across consecutive Thursdays.
+- **Option 4: First-Class Hybrid Root Landing Suite (`LandingHero.vue`, `LandingPageView.vue`, `MobileNavDrawer.vue`)**:
+  - Direct 1-click League Suite access from the landing page hero banner, feature showcase grid, and mobile 8-ball navigation drawer without requiring tournament creation.
+
 ## [0.9.0] - 2026-10-27
 
 ### Added

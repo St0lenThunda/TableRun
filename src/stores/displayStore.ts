@@ -248,11 +248,11 @@ export const useDisplayStore = defineStore('display', () => {
       if (hash === '#bracket' || hash === '#league') {
         isLandingMode.value = false
         if (hash === '#bracket') {
-          mobileDirectorMode.value = 'BRACKET'
+          setMobileDirectorMode('BRACKET')
         }
       } else if (hash === '#floor') {
         isLandingMode.value = false
-        mobileDirectorMode.value = 'FLOOR'
+        setMobileDirectorMode('FLOOR')
       } else if (hash === '#display' || hash === '#player') {
         isLandingMode.value = false
       } else {
@@ -267,11 +267,11 @@ export const useDisplayStore = defineStore('display', () => {
         if (currentHash === '#bracket' || currentHash === '#league') {
           isLandingMode.value = false
           if (currentHash === '#bracket') {
-            mobileDirectorMode.value = 'BRACKET'
+            setMobileDirectorMode('BRACKET')
           }
         } else if (currentHash === '#floor') {
           isLandingMode.value = false
-          mobileDirectorMode.value = 'FLOOR'
+          setMobileDirectorMode('FLOOR')
         } else if (currentHash === '#display' || currentHash === '#player') {
           isLandingMode.value = false
         } else {

@@ -11,6 +11,7 @@ import { CHAMPS_TEAM_DIRECTORY } from '../engine/champsScheduleEngine';
 defineProps<{
   weeks: LeagueScheduleWeek[];
   selectedTeamFilter: number | 'all';
+  todayIso?: string;
 }>();
 
 /**
@@ -60,6 +61,7 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
         <tbody>
           <tr
             v-for="week in weeks"
+            :id="`matrix-week-row-${week.weekNumber}`"
             :key="week.weekNumber"
             :class="{ 'current-row': week.isCurrent }"
           >
@@ -67,9 +69,13 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
               <div class="font-bold text-white text-xs">W{{ week.weekNumber }}</div>
               <div class="text-[11px] text-slate-400">{{ week.dateLabel }}</div>
               <span
-                v-if="week.isCurrent"
+                v-if="todayIso && week.date === todayIso"
                 class="matrix-tonight-badge"
               >TONIGHT</span>
+              <span
+                v-else-if="week.isCurrent"
+                class="matrix-upnext-badge"
+              >UP NEXT</span>
             </td>
             <td
               v-for="(_, num) in CHAMPS_TEAM_DIRECTORY"
@@ -167,6 +173,18 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
   padding: 0.05rem 0.3rem;
   border-radius: 2px;
   margin-top: 0.2rem;
+}
+
+.matrix-upnext-badge {
+  display: inline-block;
+  background: #0284c7;
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 900;
+  padding: 0.05rem 0.3rem;
+  border-radius: 2px;
+  margin-top: 0.2rem;
+  letter-spacing: 0.05em;
 }
 
 .matrix-td-cell {

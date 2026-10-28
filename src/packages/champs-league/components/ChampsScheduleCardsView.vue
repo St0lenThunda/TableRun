@@ -13,12 +13,14 @@ import {
   ChevronRight,
   AlertTriangle,
   Coffee,
+  Calendar,
 } from 'lucide-vue-next';
 
 defineProps<{
   weeks: LeagueScheduleWeek[];
   selectedTeamFilter: number | 'all';
   venueTableCount: number;
+  todayIso?: string;
 }>();
 
 const emit = defineEmits<{
@@ -65,6 +67,7 @@ function getTableColor(tableNum: number | null): string {
   <div class="weeks-cards-container">
     <div
       v-for="week in weeks"
+      :id="`week-card-${week.weekNumber}`"
       :key="week.weekNumber"
       class="week-card"
       :class="{ 'current-week-card': week.isCurrent, 'completed-week': week.isCompleted }"
@@ -87,11 +90,18 @@ function getTableColor(tableNum: number | null): string {
             <span>Conflict: Table {{ auditWeekTableConflicts(week).join(', ') }}</span>
           </span>
 
+          <!-- Real-Time Dynamic Status Badges -->
           <span
-            v-if="week.isCurrent"
+            v-if="todayIso && week.date === todayIso"
             class="status-chip active-chip"
           >
             <Clock class="w-3 h-3 animate-pulse" /> TONIGHT
+          </span>
+          <span
+            v-else-if="week.isCurrent"
+            class="status-chip upnext-chip"
+          >
+            <Calendar class="w-3 h-3 text-sky-400" /> UP NEXT
           </span>
           <span
             v-else-if="week.isCompleted"
@@ -265,6 +275,12 @@ function getTableColor(tableNum: number | null): string {
   background: rgba(245, 158, 11, 0.2);
   color: #fbbf24;
   border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.status-chip.upnext-chip {
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
 }
 
 .status-chip.completed-chip {

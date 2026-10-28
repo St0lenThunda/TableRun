@@ -1,0 +1,468 @@
+/**
+ * @file champsLineup.css
+ * @description Tactile drag-and-drop lineup ordering and dual-captain approval styling.
+ * Designed for both high-density desktop matrix and touch-friendly mobile screens.
+ */
+
+/* ==========================================================================
+   Lineup Manager Container
+   ========================================================================== */
+.lineup-manager-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: #020617;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+}
+
+.lineup-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lineup-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lineup-title-icon {
+  color: #38bdf8;
+}
+
+.lineup-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  margin: 0;
+}
+
+.lineup-rule-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.lineup-dual-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 680px) {
+  .lineup-dual-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Team Lineup Column
+   ========================================================================== */
+.team-lineup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #090e17;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+}
+
+.team-lineup-col.home {
+  border-left: 3px solid #10b981;
+}
+
+.team-lineup-col.away {
+  border-left: 3px solid #3b82f6;
+}
+
+.col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.team-badge-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.team-badge-tag.home {
+  color: #34d399;
+}
+
+.team-badge-tag.away {
+  color: #60a5fa;
+}
+
+.team-total-hdcp {
+  font-size: 0.72rem;
+  font-family: monospace;
+  color: #cbd5e1;
+}
+
+.players-dnd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+/* ==========================================================================
+   Player Lineup Card (Draggable & Touch Accessible)
+   ========================================================================== */
+.player-lineup-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  user-select: none;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  min-height: 44px;
+}
+
+.player-lineup-card:hover {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.player-lineup-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+  border-style: dashed;
+}
+
+.player-lineup-card.is-drag-over {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  transform: translateY(2px);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+
+.drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  color: #64748b;
+  cursor: grab;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.drag-handle:hover,
+.drag-handle:active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+  cursor: grabbing;
+}
+
+.slot-indicator {
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-family: monospace;
+  color: #94a3b8;
+  width: 22px;
+  text-align: center;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.player-name-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-hdcp-chip {
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-family: monospace;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+/* Touch accessibility up/down nudge buttons (min 44px hit area) */
+.touch-reorder-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+
+.nudge-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nudge-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #f8fafc;
+}
+
+.nudge-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Dual Captain Approval Banner / Modal
+   ========================================================================== */
+.lineup-approval-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  padding: 0.85rem 1.15rem;
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.15);
+  animation: pulseAmberGlow 2.5s infinite alternate;
+}
+
+@keyframes pulseAmberGlow {
+  0% {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.15);
+  }
+  100% {
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.3);
+  }
+}
+
+.lineup-approval-banner.is-all-approved {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border-color: #10b981;
+  animation: pulseGreenGlow 2s infinite alternate;
+}
+
+@keyframes pulseGreenGlow {
+  0% {
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+  }
+}
+
+.banner-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.banner-status-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.lineup-approval-banner.is-all-approved .banner-status-title {
+  color: #34d399;
+}
+
+.banner-proposed-summary {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.captains-approval-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .captains-approval-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.captain-approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+}
+
+.captain-approval-card.approved {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.cap-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cap-role-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.cap-approved-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cap-pending-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.cap-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-approve-captain {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all 0.15s ease;
+}
+
+.btn-approve-captain:hover {
+  background: #0369a1;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+}
+
+.btn-sign-captain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-sign-captain:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.banner-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.btn-cancel-reorder {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 40px;
+  transition: all 0.15s ease;
+}
+
+.btn-cancel-reorder:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+/* ==========================================================================
+   Lineup Audit Log Toggle & Drawer
+   ========================================================================== */
+.audit-log-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.audit-log-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
