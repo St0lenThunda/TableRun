@@ -213,3 +213,4 @@ export interface OwnerExportData {
   /** Financial ledger history */
   financials: OwnerFinancialRecord[];
 }
+

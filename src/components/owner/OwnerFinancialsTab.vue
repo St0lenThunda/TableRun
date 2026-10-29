@@ -278,3 +278,4 @@ async function removeRecord(id: string): Promise<void> {
     </div>
   </div>
 </template>
+

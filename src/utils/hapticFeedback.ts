@@ -173,6 +173,31 @@ export function hapticFeat(): void {
   triggerHaptic(HAPTIC_PATTERNS.FEAT_CELEBRATION);
 }
 
+/**
+ * Convenience semantic wrapper for sensory haptic feedback levels.
+ *
+ * @param level - 'light' | 'medium' | 'heavy' | 'success' | 'warning'
+ * @returns boolean - True if haptic was triggered
+ */
+export function triggerHapticFeedback(
+  level: 'light' | 'medium' | 'heavy' | 'success' | 'warning' = 'light'
+): boolean {
+  switch (level) {
+    case 'light':
+      return triggerHaptic(HAPTIC_PATTERNS.KEY_TAP);
+    case 'medium':
+      return triggerHaptic(HAPTIC_PATTERNS.CONFIRM);
+    case 'heavy':
+      return triggerHaptic(80);
+    case 'success':
+      return triggerHaptic(HAPTIC_PATTERNS.FEAT_CELEBRATION);
+    case 'warning':
+      return triggerHaptic([100, 50, 100]);
+    default:
+      return triggerHaptic(HAPTIC_PATTERNS.KEY_TAP);
+  }
+}
+
 /** Whether a repeating continuous table call alert is currently active */
 export const isAlertActive = ref<boolean>(false);
 

@@ -212,3 +212,4 @@ async function handleFileSelected(event: Event): Promise<void> {
     </div>
   </div>
 </template>
+

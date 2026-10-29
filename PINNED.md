@@ -58,7 +58,7 @@
 - **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 
 ## Known Issues
-- None. (Zero open regressions; all 251 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
+- None. (Zero open regressions; all 271 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
 
 ## Hot Files
 - [src/components/display/BarTvDisplay.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/BarTvDisplay.vue) - Fullscreen TV kiosk display container
