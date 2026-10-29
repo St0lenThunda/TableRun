@@ -1,34 +1,38 @@
 <script setup lang="ts">
 /**
  * @file ChampsTeamPickerModal.vue
- * @description Team Selection, Player Identity, and Captain Responsibility Warning Modal.
+ * @description Team Selection, Player Identity, Captain Acceptance, and Tonight's Lineup Hub.
  *
  * Implements:
- * 1. Team Picker: Select Home or Away team for the match.
+ * 1. Clean Slate Team Picker: Displays all 7 official league teams with tonight's scheduled
+ *    fixtures (unbiased by example teams).
  * 2. Player Selector: Choose name from roster or enter custom sub.
  * 3. First-to-Login Captain Responsibility Warning:
  *    If the player is 1 of the first two to connect, presents explicit warning
  *    that they carry scoring and signature authority for their team.
- * 4. Subsequent-to-Login Player Routing:
- *    If a captain is already established, routes player to the #player layout.
+ * 4. Side-by-Side Lineup Builder ("Who's Playing Tonight?"):
+ *    Upon accepting captaincy, captain arranges tonight's 3 starting shooters from
+ *    the available roster & substitute pool via drag-and-drop or 1-tap touch swap.
+ * 5. Mid-Match Substitution & Sub Promotion Modals accessible directly from Lineup Builder.
  */
 
 import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
-import {
-  getLeagueTeamRosters,
-  type SelectableRosterPlayer,
-} from '../engine/champsRosterPopulationEngine';
+import type { SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
+import ChampsTeamGrid from './ChampsTeamGrid.vue';
 import ChampsRosterMemberPicker from './ChampsRosterMemberPicker.vue';
+import ChampsLineupBuilder from './ChampsLineupBuilder.vue';
+import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
+import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
 import {
   ShieldAlert,
   ShieldCheck,
   Users,
   X,
-  ChevronRight,
   ArrowLeft,
-  Sparkles,
+  User,
+  Check,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -50,21 +54,25 @@ const {
   joinAsPlayerSession,
 } = useChampsSession();
 
-// Local flow states
+// Flow steps
 const selectedTeam = ref<'home' | 'away' | null>(null);
 const selectedPlayerName = ref<string>('');
 const selectedPlayerId = ref<string | null>(null);
 const customPlayerInput = ref<string>('');
 const isCustomPlayer = ref<boolean>(false);
-const showMatchupPicker = ref<boolean>(false);
+const isBuildingLineup = ref<boolean>(false);
 
-// New matchup picker states
-const leagueRosters = computed(() => getLeagueTeamRosters());
-const newHomeTeamName = ref<string>(store.activeSheet.homeTeam.name);
-const newAwayTeamName = ref<string>(store.activeSheet.awayTeam.name);
+// Sub-modals for mid-match adjustments and dues promotion
+const isMidMatchSubOpen = ref<boolean>(false);
+const isPromoteSubOpen = ref<boolean>(false);
 
 const activeHomeTeam = computed(() => store.activeSheet.homeTeam);
 const activeAwayTeam = computed(() => store.activeSheet.awayTeam);
+
+const selectedTeamName = computed(() => {
+  if (!selectedTeam.value) return '';
+  return selectedTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name;
+});
 
 const isCaptainEstablishedForSelectedTeam = computed(() => {
   if (!selectedTeam.value) return false;
@@ -83,24 +91,20 @@ const activeLineup = computed(() => {
     : store.activeSheet.awayTeam.players;
 });
 
-function handleSelectTeam(team: 'home' | 'away'): void {
-  selectedTeam.value = team;
+/**
+ * Handles picking an official league team from the clean 7-team grid.
+ * Resolves the scheduled match fixture (Home vs Away, Table, Date) and populates lineups.
+ *
+ * @param teamName - Official league team name
+ */
+function handlePickLeagueTeam(teamName: string): void {
+  const side = selectLeagueTeamAndPopulate(teamName);
+  selectedTeam.value = side;
   selectedPlayerName.value = '';
   selectedPlayerId.value = null;
   isCustomPlayer.value = false;
   customPlayerInput.value = '';
-}
-
-/**
- * Picks any team from the official league roster list, automatically populates
- * the match lineup for that team and its scheduled opponent, and opens the
- * player identity + captain responsibility warning screen.
- *
- * @param teamName - Selected league team name
- */
-function handlePickLeagueTeam(teamName: string): void {
-  const side = selectLeagueTeamAndPopulate(teamName);
-  handleSelectTeam(side);
+  isBuildingLineup.value = false;
 }
 
 function handleSelectRosterPlayer(player: SelectableRosterPlayer): void {
@@ -149,7 +153,23 @@ function handleCreateGuestSub(name: string, handicap: number): void {
   handleAssignLineupSlot(2, newSub);
 }
 
+/**
+ * Captain accepts initial warning: advances to Step 3 Lineup Assembly
+ * so captain can configure who is playing tonight before locking the match.
+ */
 function handleAcceptCaptain(): void {
+  const name = isCustomPlayer.value && customPlayerInput.value.trim()
+    ? customPlayerInput.value.trim()
+    : selectedPlayerName.value;
+  if (!name) return;
+
+  isBuildingLineup.value = true;
+}
+
+/**
+ * Locks in tonight's 3-player starting lineup, grants captain session authority, and starts match.
+ */
+function handleFinalizeCaptainAndStartMatch(): void {
   if (!selectedTeam.value) return;
   const name = isCustomPlayer.value && customPlayerInput.value.trim()
     ? customPlayerInput.value.trim()
@@ -157,9 +177,13 @@ function handleAcceptCaptain(): void {
   if (!name) return;
 
   claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value);
+  isBuildingLineup.value = false;
   emit('close');
 }
 
+/**
+ * Joins as a non-scoring team player / spectator.
+ */
 function handleJoinAsPlayer(): void {
   if (!selectedTeam.value) return;
   const name = isCustomPlayer.value && customPlayerInput.value.trim()
@@ -168,14 +192,8 @@ function handleJoinAsPlayer(): void {
   if (!name) return;
 
   joinAsPlayerSession(selectedTeam.value, name, selectedPlayerId.value);
+  isBuildingLineup.value = false;
   emit('close');
-}
-
-function handleApplyNewMatchup(): void {
-  if (newHomeTeamName.value === newAwayTeamName.value) return;
-  store.startNewScoresheet(newHomeTeamName.value, newAwayTeamName.value);
-  showMatchupPicker.value = false;
-  selectedTeam.value = null;
 }
 
 function resetSelection(): void {
@@ -184,26 +202,49 @@ function resetSelection(): void {
   selectedPlayerId.value = null;
   isCustomPlayer.value = false;
   customPlayerInput.value = '';
+  isBuildingLineup.value = false;
 }
 </script>
 
 <template>
   <div v-if="isOpen" class="guard-modal-backdrop" @click.self="hasSession ? emit('close') : undefined">
-    <div class="team-picker-modal-card" role="dialog" aria-modal="true" aria-label="League Team & Role Picker">
+    <div
+      class="team-picker-modal-card"
+      :class="{ 'is-lineup-builder-mode': isBuildingLineup }"
+      role="dialog"
+      aria-modal="true"
+      aria-label="League Team & Role Picker"
+    >
       <!-- Header -->
       <div class="guard-modal-header">
         <div class="header-left">
           <div class="guard-icon-wrap" :class="{ warning: selectedTeam && !isCaptainEstablishedForSelectedTeam }">
             <Users v-if="!selectedTeam" :size="20" />
-            <ShieldAlert v-else-if="!isCaptainEstablishedForSelectedTeam" :size="20" />
+            <ShieldAlert v-else-if="!isCaptainEstablishedForSelectedTeam && !isBuildingLineup" :size="20" />
             <ShieldCheck v-else :size="20" />
           </div>
           <div>
             <h3 class="guard-modal-title">
-              {{ !selectedTeam ? 'League Night • Select Your Team' : !isCaptainEstablishedForSelectedTeam ? 'Captain Responsibility Warning' : 'Join Match as Player' }}
+              {{
+                !selectedTeam
+                  ? "League Night • Select Your Team"
+                  : isBuildingLineup
+                  ? "Who's Playing Tonight? • Lineup Setup"
+                  : !isCaptainEstablishedForSelectedTeam
+                  ? "Captain Responsibility Warning"
+                  : "Join Match as Player"
+              }}
             </h3>
             <p class="guard-modal-subtitle">
-              {{ !selectedTeam ? 'Connect your device to tonight\'s official match sheet' : !isCaptainEstablishedForSelectedTeam ? 'You are 1 of the first two to connect for this match' : `Captain ${establishedCaptainName} is active for this team` }}
+              {{
+                !selectedTeam
+                  ? "Select your team tonight to join match or lead as captain"
+                  : isBuildingLineup
+                  ? `Arrange ${selectedTeamName}'s 3 starters from official roster & subs`
+                  : !isCaptainEstablishedForSelectedTeam
+                  ? "You are 1 of the first two to connect for this match"
+                  : `Captain ${establishedCaptainName} is active for this team`
+              }}
             </p>
           </div>
         </div>
@@ -219,142 +260,35 @@ function resetSelection(): void {
         </button>
       </div>
 
-      <!-- STEP 1: Team Picker Screen -->
+      <!-- STEP 1: Clean Slate All Teams Grid (Unbiased by Example Matches) -->
       <div v-if="!selectedTeam" class="team-picker-body">
-        <!-- New Matchup Selector Button -->
-        <div class="matchup-toggle-row">
+        <ChampsTeamGrid @select-team="handlePickLeagueTeam" />
+      </div>
+
+      <!-- STEP 3: Side-by-Side Lineup Builder ("Who's Playing Tonight?") -->
+      <div v-else-if="isBuildingLineup" class="lineup-builder-body">
+        <button type="button" class="btn-back-link" @click="isBuildingLineup = false">
+          <ArrowLeft :size="13" />
+          <span>Back to Player Picker</span>
+        </button>
+
+        <ChampsLineupBuilder
+          :team-side="selectedTeam"
+          :team-name="selectedTeamName"
+          @open-mid-match-sub="isMidMatchSubOpen = true"
+          @open-promote-sub="isPromoteSubOpen = true"
+        />
+
+        <!-- Bottom Action Bar to Lock Lineup and Start Match -->
+        <div class="lineup-lock-footer">
           <button
             type="button"
-            class="btn-matchup-toggle"
-            @click="showMatchupPicker = !showMatchupPicker"
+            class="btn-lock-lineup-start"
+            @click="handleFinalizeCaptainAndStartMatch"
           >
-            <Sparkles :size="13" class="text-amber-400" />
-            <span>{{ showMatchupPicker ? 'Hide Matchup Setup' : 'Need different teams? Pick from Schedule' }}</span>
+            <Check :size="18" />
+            <span>Lock In Lineup &amp; Start Match</span>
           </button>
-        </div>
-
-        <!-- Collapsible Matchup Setup -->
-        <div v-if="showMatchupPicker" class="matchup-picker-tray">
-          <div class="picker-pair-grid">
-            <div class="team-select-group">
-              <label>Home Team:</label>
-              <select v-model="newHomeTeamName" class="select-team-dropdown">
-                <option v-for="t in leagueRosters" :key="`home-${t.teamName}`" :value="t.teamName">
-                  #{{ t.teamNumber }} {{ t.teamName }}
-                </option>
-              </select>
-            </div>
-            <div class="team-select-group">
-              <label>Away Team:</label>
-              <select v-model="newAwayTeamName" class="select-team-dropdown">
-                <option v-for="t in leagueRosters" :key="`away-${t.teamName}`" :value="t.teamName">
-                  #{{ t.teamNumber }} {{ t.teamName }}
-                </option>
-              </select>
-            </div>
-          </div>
-          <button
-            type="button"
-            class="btn-apply-matchup"
-            :disabled="newHomeTeamName === newAwayTeamName"
-            @click="handleApplyNewMatchup"
-          >
-            Apply Match Teams & Populate Lineup
-          </button>
-        </div>
-
-        <!-- Primary Team Cards: Home vs Away -->
-        <div class="teams-choice-grid">
-          <!-- Home Team Card -->
-          <div
-            class="team-choice-card home"
-            role="button"
-            tabindex="0"
-            @click="handleSelectTeam('home')"
-          >
-            <div class="card-top-tag home-tag">HOME TEAM</div>
-            <div class="card-team-title">{{ activeHomeTeam.name }}</div>
-            <div class="card-hdcp-tag">Total Handicap: {{ store.activeSheet.homeTotalHandicap }}</div>
-
-            <!-- Captain Status Badge -->
-            <div class="card-captain-status">
-              <span v-if="isTeamCaptainEstablished('home')" class="cap-status-pill claimed">
-                <ShieldCheck :size="13" />
-                <span>Captain: {{ getTeamCaptainName('home') }}</span>
-              </span>
-              <span v-else class="cap-status-pill unclaimed">
-                <ShieldAlert :size="13" />
-                <span>Captain Unclaimed (1st to login leads)</span>
-              </span>
-            </div>
-
-            <div class="card-roster-preview">
-              <span v-for="p in activeHomeTeam.players" :key="p.name" class="roster-pill">
-                {{ p.name }} ({{ p.handicap }})
-              </span>
-            </div>
-
-            <button type="button" class="btn-select-team home">
-              <span>Select {{ activeHomeTeam.name }}</span>
-              <ChevronRight :size="15" />
-            </button>
-          </div>
-
-          <!-- Away Team Card -->
-          <div
-            class="team-choice-card away"
-            role="button"
-            tabindex="0"
-            @click="handleSelectTeam('away')"
-          >
-            <div class="card-top-tag away-tag">AWAY TEAM</div>
-            <div class="card-team-title">{{ activeAwayTeam.name }}</div>
-            <div class="card-hdcp-tag">Total Handicap: {{ store.activeSheet.awayTotalHandicap }}</div>
-
-            <!-- Captain Status Badge -->
-            <div class="card-captain-status">
-              <span v-if="isTeamCaptainEstablished('away')" class="cap-status-pill claimed">
-                <ShieldCheck :size="13" />
-                <span>Captain: {{ getTeamCaptainName('away') }}</span>
-              </span>
-              <span v-else class="cap-status-pill unclaimed">
-                <ShieldAlert :size="13" />
-                <span>Captain Unclaimed (1st to login leads)</span>
-              </span>
-            </div>
-
-            <div class="card-roster-preview">
-              <span v-for="p in activeAwayTeam.players" :key="p.name" class="roster-pill">
-                {{ p.name }} ({{ p.handicap }})
-              </span>
-            </div>
-
-            <button type="button" class="btn-select-team away">
-              <span>Select {{ activeAwayTeam.name }}</span>
-              <ChevronRight :size="15" />
-            </button>
-          </div>
-        </div>
-
-        <!-- 1-Tap All League Teams Strip (Auto-Populates Scheduled Matchup & Lineup) -->
-        <div class="all-league-teams-strip">
-          <span class="all-teams-label">Or pick any team to auto-load their scheduled match &amp; lineup:</span>
-          <div class="all-teams-pills">
-            <button
-              v-for="t in leagueRosters"
-              :key="`quick-team-${t.teamNumber}`"
-              type="button"
-              class="quick-team-pill"
-              :class="{
-                'is-active-match':
-                  t.teamName === activeHomeTeam.name || t.teamName === activeAwayTeam.name,
-              }"
-              @click="handlePickLeagueTeam(t.teamName)"
-            >
-              <span class="quick-team-num">#{{ t.teamNumber }}</span>
-              <span class="quick-team-name">{{ t.teamName }}</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -367,12 +301,12 @@ function resetSelection(): void {
 
         <div class="selected-team-banner" :class="selectedTeam">
           <span class="banner-team-role">{{ selectedTeam === 'home' ? 'Home Team' : 'Away Team' }}:</span>
-          <strong class="banner-team-name">{{ selectedTeam === 'home' ? activeHomeTeam.name : activeAwayTeam.name }}</strong>
+          <strong class="banner-team-name">{{ selectedTeamName }}</strong>
         </div>
 
         <!-- Roster Members & Substitutes Selector Panel -->
         <ChampsRosterMemberPicker
-          :team-name="selectedTeam === 'home' ? activeHomeTeam.name : activeAwayTeam.name"
+          :team-name="selectedTeamName"
           :team-side="selectedTeam"
           :selected-player-name="selectedPlayerName"
           :selected-player-id="selectedPlayerId"
@@ -392,11 +326,11 @@ function resetSelection(): void {
             <h4 class="warning-title">Captain Scoring Responsibility</h4>
           </div>
           <p class="warning-copy">
-            As the <strong>first player</strong> to connect for {{ selectedTeam === 'home' ? activeHomeTeam.name : activeAwayTeam.name }}, you have official responsibility as <strong>Team Captain</strong>:
+            As the <strong>first player</strong> to connect for {{ selectedTeamName }}, you have official responsibility as <strong>Team Captain</strong>:
           </p>
           <ul class="warning-list">
+            <li>Setting tonight's 3-player lineup and handicaps</li>
             <li>Submitting and scoring live racks for your team</li>
-            <li>Approving round matchup lineup adjustments</li>
             <li>Authorizing Changing of the Guard if you leave early</li>
             <li>Signing the official match scorecard at the end of the night</li>
           </ul>
@@ -449,5 +383,22 @@ function resetSelection(): void {
         </div>
       </div>
     </div>
+
+    <!-- Pre-Match Sub & Promotion Modals -->
+    <ChampsMidMatchSubModal
+      v-if="selectedTeam"
+      :is-open="isMidMatchSubOpen"
+      :team-side="selectedTeam"
+      :team-name="selectedTeamName"
+      @close="isMidMatchSubOpen = false"
+    />
+
+    <ChampsPromoteSubModal
+      v-if="selectedTeam"
+      :is-open="isPromoteSubOpen"
+      :team-side="selectedTeam"
+      :team-name="selectedTeamName"
+      @close="isPromoteSubOpen = false"
+    />
   </div>
 </template>

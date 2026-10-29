@@ -14,11 +14,15 @@ import {
   CheckCircle,
   PlusCircle,
   Sliders,
+  ArrowRightLeft,
+  UserCheck,
 } from 'lucide-vue-next';
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
 import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
 import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue';
 import ChampsNewSheetModal from './ChampsNewSheetModal.vue';
+import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
+import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
 import './champsMatrix.css';
 import './champsCaptains.css';
 
@@ -43,11 +47,25 @@ const sheet = computed(() => store.activeSheet);
 const isGuardModalOpen = ref<boolean>(false);
 const isRoundAdjustOpen = ref<boolean>(false);
 const isNewSheetOpen = ref<boolean>(false);
+const isMidMatchSubOpen = ref<boolean>(false);
+const isPromoteSubOpen = ref<boolean>(false);
 const adjustingRoundNumber = ref<number>(1);
+const subTargetTeam = ref<'home' | 'away'>('home');
 
 function openRoundAdjust(roundNumber: number): void {
   adjustingRoundNumber.value = roundNumber;
   isRoundAdjustOpen.value = true;
+}
+
+function openMidMatchSub(roundNumber: number, team: 'home' | 'away'): void {
+  adjustingRoundNumber.value = roundNumber;
+  subTargetTeam.value = team;
+  isMidMatchSubOpen.value = true;
+}
+
+function openPromoteSub(team: 'home' | 'away'): void {
+  subTargetTeam.value = team;
+  isPromoteSubOpen.value = true;
 }
 
 /**
@@ -106,6 +124,16 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
         >
           <PlusCircle :size="14" />
           <span>New Match</span>
+        </button>
+        <button
+          v-if="!props.readOnly"
+          type="button"
+          class="btn-new-sheet btn-promote-action"
+          title="Promote a substitute to official permanent roster and record dues adjustment"
+          @click="openPromoteSub('home')"
+        >
+          <UserCheck :size="14" />
+          <span>Promote Sub</span>
         </button>
         <span
           v-if="props.readOnly"
@@ -213,16 +241,28 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
               {{ round.homeBreaks ? `${sheet.homeTeam.name} Breaks` : `${sheet.awayTeam.name} Breaks` }}
             </span>
           </div>
-          <button
-            v-if="!props.readOnly"
-            type="button"
-            class="btn-round-adjust-lineup"
-            :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
-            @click="openRoundAdjust(round.roundNumber)"
-          >
-            <Sliders :size="13" />
-            <span>Adjust Round {{ round.roundNumber }} Lineup</span>
-          </button>
+          <div class="round-actions-group">
+            <button
+              v-if="!props.readOnly"
+              type="button"
+              class="btn-round-adjust-lineup"
+              :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
+              @click="openRoundAdjust(round.roundNumber)"
+            >
+              <Sliders :size="13" />
+              <span>Pairings</span>
+            </button>
+            <button
+              v-if="!props.readOnly"
+              type="button"
+              class="btn-round-adjust-lineup btn-sub-action"
+              :title="`Mid-match player substitution starting Round ${round.roundNumber} forward (e.g. late arrival or emergency)`"
+              @click="openMidMatchSub(round.roundNumber, 'home')"
+            >
+              <ArrowRightLeft :size="13" />
+              <span>Sub Player</span>
+            </button>
+          </div>
         </div>
 
         <!-- Home Half Table -->
@@ -390,6 +430,18 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     <ChampsNewSheetModal
       :is-open="isNewSheetOpen"
       @close="isNewSheetOpen = false"
+    />
+    <ChampsMidMatchSubModal
+      :is-open="isMidMatchSubOpen"
+      :team-side="subTargetTeam"
+      :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
+      @close="isMidMatchSubOpen = false"
+    />
+    <ChampsPromoteSubModal
+      :is-open="isPromoteSubOpen"
+      :team-side="subTargetTeam"
+      :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
+      @close="isPromoteSubOpen = false"
     />
   </div>
 </template>

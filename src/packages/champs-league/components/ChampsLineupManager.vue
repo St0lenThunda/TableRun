@@ -16,17 +16,40 @@ import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { reorderPlayerList } from '../engine/champsLineupEngine';
 import type { LeaguePlayer } from '../types';
+import ChampsLineupBuilder from './ChampsLineupBuilder.vue';
+import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
+import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
 import {
   GripVertical,
   ChevronUp,
   ChevronDown,
   Users,
   ShieldAlert,
+  Columns,
+  Clock,
+  UserCheck,
+  Sparkles,
 } from 'lucide-vue-next';
 import './champsLineup.css';
 
 const store = useChampsLeagueStore();
 const sheet = computed(() => store.activeSheet);
+
+// View mode in lineup manager: 'chevrons' | 'builder'
+const managerMode = ref<'chevrons' | 'builder'>('chevrons');
+const isMidMatchSubOpen = ref<boolean>(false);
+const isPromoteSubOpen = ref<boolean>(false);
+const activeModalTeam = ref<'home' | 'away'>('home');
+
+function openMidMatchSub(team: 'home' | 'away'): void {
+  activeModalTeam.value = team;
+  isMidMatchSubOpen.value = true;
+}
+
+function openPromoteSub(team: 'home' | 'away'): void {
+  activeModalTeam.value = team;
+  isPromoteSubOpen.value = true;
+}
 
 // Active drag tracking state
 const draggedTeam = ref<'home' | 'away' | null>(null);
@@ -152,20 +175,48 @@ function getDisplayPlayers(team: 'home' | 'away'): [LeaguePlayer, LeaguePlayer, 
 
 <template>
   <div class="lineup-manager-section">
-    <!-- Header with title and rule hint -->
+    <!-- Header with title, view switcher, and rule hint -->
     <div class="lineup-header-bar">
       <div class="lineup-title-wrap">
         <Users class="lineup-title-icon" :size="16" />
         <h3 class="lineup-title">Team Lineups & Rotation Order</h3>
       </div>
-      <div class="lineup-rule-badge" title="Lineup changes require sign-off by both captains">
-        <ShieldAlert :size="13" />
-        <span>Dual Captain Approval Required to Reorder</span>
+      <div class="header-right-tools">
+        <!-- View Mode Switcher -->
+        <button
+          type="button"
+          class="mode-switch-btn"
+          @click="managerMode = managerMode === 'chevrons' ? 'builder' : 'chevrons'"
+        >
+          <Columns :size="13" />
+          <span>{{ managerMode === 'chevrons' ? 'Side-by-Side Builder' : 'Quick Chevrons' }}</span>
+        </button>
+
+        <div class="lineup-rule-badge" title="Lineup changes require sign-off by both captains">
+          <ShieldAlert :size="13" />
+          <span>Dual Captain Approval</span>
+        </div>
       </div>
     </div>
 
-    <!-- Dual Team Columns: Home (Left) & Away (Right) -->
-    <div class="lineup-dual-cols">
+    <!-- SIDE-BY-SIDE LINEUP BUILDER VIEW -->
+    <div v-if="managerMode === 'builder'" class="lineup-builder-views-stack">
+      <ChampsLineupBuilder
+        team-side="home"
+        :team-name="sheet.homeTeam.name"
+        @open-mid-match-sub="openMidMatchSub('home')"
+        @open-promote-sub="openPromoteSub('home')"
+      />
+      <ChampsLineupBuilder
+        team-side="away"
+        :team-name="sheet.awayTeam.name"
+        @open-mid-match-sub="openMidMatchSub('away')"
+        @open-promote-sub="openPromoteSub('away')"
+      />
+    </div>
+
+    <!-- DUAL TEAM COLUMNS CHEVRON VIEW -->
+    <div v-else class="lineup-dual-cols">
       <!-- Home Team Lineup -->
       <div class="team-lineup-col home">
         <div class="col-header">
@@ -292,5 +343,20 @@ function getDisplayPlayers(team: 'home' | 'away'): [LeaguePlayer, LeaguePlayer, 
         </div>
       </div>
     </div>
+
+    <!-- Mid-Match Substitution Modal -->
+    <ChampsMidMatchSubModal
+      :is-open="isMidMatchSubOpen"
+      :team-side="activeModalTeam"
+      :team-name="activeModalTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
+      @close="isMidMatchSubOpen = false"
+    />
+
+    <!-- Promote Sub to Roster Modal -->
+    <ChampsPromoteSubModal
+      :is-open="isPromoteSubOpen"
+      :team-name="activeModalTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
+      @close="isPromoteSubOpen = false"
+    />
   </div>
 </template>

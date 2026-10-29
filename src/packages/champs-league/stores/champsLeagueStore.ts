@@ -20,7 +20,9 @@ import {
   recordCaptainApproval,
   isProposalFullyApproved,
   applyApprovedLineup,
+  executeMidMatchSubstitution,
 } from '../engine/champsLineupEngine';
+import { useChampsDuesStore } from './champsDuesStore';
 import { createChampsPhotoSeasonDemo } from '../engine/champsSeasonEngine';
 import { autoPopulateMatchSheet } from '../engine/champsRosterPopulationEngine';
 import type { LeagueSeasonStats } from '../types';
@@ -252,6 +254,94 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   }
 
   /**
+   * Executes a mid-match shooter substitution starting from a specific round.
+   * Preserves all scores and handicaps for prior completed rounds, while updating
+   * subsequent rounds with the incoming player (e.g. Logan replacing Bud).
+   *
+   * @param team - 'home' or 'away'
+   * @param slotIndex - 0, 1, or 2
+   * @param enteringPlayer - The incoming shooter
+   * @param effectiveRoundNumber - Round number where the sub enters (1..4)
+   * @param reason - Explanation for captain audit log
+   */
+  function substituteMidMatch(
+    team: 'home' | 'away',
+    slotIndex: number,
+    enteringPlayer: LeaguePlayer,
+    effectiveRoundNumber: number = 3,
+    reason: string = 'Mid-match player substitution',
+  ): void {
+    activeSheet.value = executeMidMatchSubstitution(
+      activeSheet.value,
+      team,
+      slotIndex,
+      enteringPlayer,
+      effectiveRoundNumber,
+      reason,
+    );
+    persistSheet();
+    logger.info(
+      `Substituted ${enteringPlayer.name} into ${team} Slot ${slotIndex + 1} starting Round ${effectiveRoundNumber} (${reason})`,
+    );
+  }
+
+  /**
+   * Promotes a substitute player to official permanent team roster status.
+   * Updates seasonal rosters and registers the $25 upgrade fee in the dues ledger.
+   *
+   * @param teamName - Official team name
+   * @param playerName - Substitute player name
+   * @param handicap - Official handicap rating
+   */
+  function promoteSubToPermanentRoster(
+    teamName: string,
+    playerName: string,
+    handicap: number,
+  ): void {
+    const roster = seasonStats.value.teamRosters.find(
+      (r) => r.teamName.toLowerCase() === teamName.toLowerCase(),
+    );
+    const teamNumber = roster?.teamNumber ?? 1;
+
+    if (roster) {
+      const existingMember = roster.members.find(
+        (m) => m.playerName.toLowerCase() === playerName.toLowerCase(),
+      );
+      if (existingMember) {
+        existingMember.handicap = handicap;
+      } else {
+        roster.members.push({
+          playerName,
+          totalPoints: 0,
+          totalGamesPlayed: 0,
+          totalWins: 0,
+          ero: 0,
+          eightOnBreak: 0,
+          tenZero: 0,
+          totalFeats: 0,
+          handicap,
+          winPercentage: 0,
+        });
+      }
+    }
+
+    const duesStore = useChampsDuesStore();
+    duesStore.recordPlayerPayment(
+      teamNumber,
+      playerName,
+      25,
+      'CASH',
+      undefined,
+      `Promoted sub to permanent roster: ${playerName} ($25.00 upgrade dues)`,
+      'PLAYER_START',
+    );
+
+    logger.info(
+      `Promoted sub ${playerName} to permanent roster for ${teamName} (Team #${teamNumber})`,
+    );
+  }
+
+  /**
    * Updates a team's display name.
    */
   function updateTeamName(team: 'home' | 'away', name: string): void {
@@ -474,6 +564,8 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     toggleBadge,
     updatePlayer,
     substitutePlayer,
+    substituteMidMatch,
+    promoteSubToPermanentRoster,
     updateTeamName,
     signSheet,
     clearSignatures,

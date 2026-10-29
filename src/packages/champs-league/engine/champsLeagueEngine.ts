@@ -259,8 +259,17 @@ export function recalculateMatchSheet(sheet: ChampMatchSheet): ChampMatchSheet {
       }
     });
 
-    const homeTotal = homeRaw + homeHandicapPoints;
-    const awayTotal = awayRaw + awayHandicapPoints;
+    // Resolve effective lineup for this round (accommodating mid-match substitutions)
+    const roundHomeLineup = round.homeLineupSnapshot ?? sheet.homeTeam.players;
+    const roundAwayLineup = round.awayLineupSnapshot ?? sheet.awayTeam.players;
+    const roundHomeHdcp = roundHomeLineup.reduce((sum, p) => sum + p.handicap, 0);
+    const roundAwayHdcp = roundAwayLineup.reduce((sum, p) => sum + p.handicap, 0);
+
+    const { homeHandicapPoints: rHomeHdcpPts, awayHandicapPoints: rAwayHdcpPts } =
+      calculateHandicapPoints(roundHomeHdcp, roundAwayHdcp);
+
+    const homeTotal = homeRaw + rHomeHdcpPts;
+    const awayTotal = awayRaw + rAwayHdcpPts;
 
     totalMatchHome += homeTotal;
     totalMatchAway += awayTotal;
@@ -283,8 +292,8 @@ export function recalculateMatchSheet(sheet: ChampMatchSheet): ChampMatchSheet {
       ...round,
       homeRawPoints: homeRaw,
       awayRawPoints: awayRaw,
-      homeHandicapPoints,
-      awayHandicapPoints,
+      homeHandicapPoints: rHomeHdcpPts,
+      awayHandicapPoints: rAwayHdcpPts,
       homeTotalRoundPoints: homeTotal,
       awayTotalRoundPoints: awayTotal,
       winner,

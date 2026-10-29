@@ -93,6 +93,10 @@ export interface LeagueRound {
   awayTotalRoundPoints: number;
   /** Winner of the round based on total points */
   winner: 'home' | 'away' | 'tie' | null;
+  /** Custom Home lineup snapshot for this specific round (for mid-match substitutions) */
+  homeLineupSnapshot?: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
+  /** Custom Away lineup snapshot for this specific round (for mid-match substitutions) */
+  awayLineupSnapshot?: [LeaguePlayer, LeaguePlayer, LeaguePlayer];
 }
 
 /**

@@ -239,6 +239,12 @@
 /* ==========================================================================
    3. Per-Round Lineup Adjuster Button & Modal
    ========================================================================== */
+.round-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-round-adjust-lineup {
   display: inline-flex;
   align-items: center;
@@ -258,6 +264,30 @@
 .btn-round-adjust-lineup:hover {
   background: rgba(99, 102, 241, 0.25);
   border-color: #6366f1;
+  color: #ffffff;
+}
+
+.btn-round-adjust-lineup.btn-sub-action {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fde047;
+}
+
+.btn-round-adjust-lineup.btn-sub-action:hover {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: #eab308;
+  color: #ffffff;
+}
+
+.btn-new-sheet.btn-promote-action {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.btn-new-sheet.btn-promote-action:hover {
+  background: rgba(16, 185, 129, 0.3);
+  border-color: #10b981;
   color: #ffffff;
 }
 
@@ -478,6 +508,11 @@
   display: flex;
   flex-direction: column;
   padding: 24px;
+  transition: max-width 0.25s ease;
+}
+
+.team-picker-modal-card.is-lineup-builder-mode {
+  max-width: 860px;
 }
 
 .team-picker-body {
@@ -485,6 +520,162 @@
   flex-direction: column;
   gap: 18px;
   margin-top: 14px;
+}
+
+/* ==========================================================================
+   Clean Slate All-Teams Grid (Unbiased Instantiation)
+   ========================================================================== */
+.champs-team-grid-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.team-grid-header-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 4px 2px;
+}
+
+.teams-list-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.league-team-select-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  min-height: 56px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+}
+
+.league-team-select-card:hover {
+  transform: translateY(-2px);
+  background: rgba(30, 41, 59, 0.95);
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.league-team-select-card.has-active-match {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.1);
+}
+
+.league-team-select-card.is-bye-team {
+  opacity: 0.75;
+}
+
+.team-card-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.team-badge-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.team-identity-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.team-title-text {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.team-matchup-subtitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.team-card-trail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.team-card-arrow {
+  color: #64748b;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.league-team-select-card:hover .team-card-arrow {
+  color: #38bdf8;
+  transform: translateX(3px);
+}
+
+/* ==========================================================================
+   Lineup Builder Step Mode & Lock Footer
+   ========================================================================== */
+.lineup-builder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.lineup-lock-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-lock-lineup-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+  transition: all 0.2s ease;
+}
+
+.btn-lock-lineup-start:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+  transform: translateY(-2px);
 }
 
 .matchup-toggle-row {
@@ -1447,6 +1638,222 @@
   color: #38bdf8;
   margin-top: 2px;
   opacity: 0.8;
+}
+
+/* ==========================================================================
+   9. Mid-Match Substitution & Sub Promotion Modals
+   ========================================================================== */
+.mid-match-modal,
+.promote-sub-modal {
+  max-width: 580px;
+}
+
+.slots-choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.slot-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 6px;
+  cursor: pointer;
+  min-height: 52px;
+  transition: all 0.15s ease;
+}
+
+.slot-choice-btn:hover {
+  background: rgba(51, 65, 85, 0.85);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.slot-choice-btn.active {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+}
+
+.candidates-scroll-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.candidate-chip-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all 0.15s ease;
+}
+
+.candidate-chip-btn:hover {
+  background: rgba(51, 65, 85, 0.85);
+}
+
+.candidate-chip-btn.active {
+  background: rgba(6, 182, 212, 0.2);
+  border-color: #06b6d4;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+}
+
+.cand-role.sub {
+  font-size: 8.5px;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.rounds-choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.round-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all 0.15s ease;
+}
+
+.round-choice-btn.active {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  color: #fde047;
+}
+
+.sub-impact-preview-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #fcd34d;
+}
+
+.preview-schedule-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+}
+
+.flow-step.highlight {
+  color: #38bdf8;
+}
+
+/* Sub Promotion Financial Dues Conversion Card */
+.dues-conversion-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conversion-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #34d399;
+}
+
+.conversion-flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fee-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.fee-label {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.fee-amount {
+  font-size: 15px;
+  font-weight: 800;
+  font-family: var(--mono, monospace);
+  color: #f1f5f9;
+}
+
+.fee-amount.paid {
+  color: #94a3b8;
+}
+
+.fee-amount.delta {
+  color: #34d399;
+}
+
+.fee-status {
+  font-size: 9.5px;
+  color: #64748b;
+}
+
+.conversion-note {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-confirm-action.promote {
+  background: linear-gradient(135deg, #059669, #10b981);
 }
 
 @media (max-width: 600px) {

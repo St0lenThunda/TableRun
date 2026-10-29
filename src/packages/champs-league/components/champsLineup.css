@@ -466,3 +466,350 @@
   background: rgba(255, 255, 255, 0.1);
   color: #f8fafc;
 }
+
+/* ==========================================================================
+   Side-by-Side Lineup Builder (Available Pool ➔ Tonight's 3 Shooters)
+   ========================================================================== */
+.champs-side-by-side-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #020617;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.builder-action-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 12px;
+}
+
+.ribbon-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ribbon-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.ribbon-hint {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ribbon-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ribbon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all 0.2s ease;
+}
+
+.ribbon-btn.sub-btn {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+}
+
+.ribbon-btn.sub-btn:hover {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: #f59e0b;
+}
+
+.ribbon-btn.promote-btn {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.ribbon-btn.promote-btn:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #10b981;
+}
+
+.side-by-side-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+}
+
+.pane-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pane-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pane-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.roster-filter-pills.mini {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.roster-filter-pill.mini {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  min-height: 28px;
+  border-radius: 6px;
+}
+
+.pool-candidates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.pool-candidate-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: grab;
+  min-height: 48px;
+  transition: all 0.15s ease;
+}
+
+.pool-candidate-card:hover {
+  background: rgba(51, 65, 85, 0.85);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.pool-candidate-card.selected {
+  background: rgba(6, 182, 212, 0.18);
+  border-color: #06b6d4;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+}
+
+.pool-candidate-card.in-lineup {
+  border-left: 3px solid #38bdf8;
+}
+
+.card-drag-handle {
+  color: #64748b;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+}
+
+.card-info-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cand-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.card-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+}
+
+.cand-hdcp {
+  color: #38bdf8;
+  font-family: var(--mono, monospace);
+  font-weight: 700;
+}
+
+.cand-gp {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.cand-slot-tag {
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+.cand-bench-tag {
+  color: #64748b;
+}
+
+.btn-quick-assign-hint {
+  background: #06b6d4;
+  color: #000;
+  border: none;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Right Column Lineup Drop Zones */
+.lineup-hdcp-total {
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: var(--mono, monospace);
+  color: #38bdf8;
+  background: rgba(6, 182, 212, 0.15);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.lineup-drop-zones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lineup-drop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  min-height: 80px;
+  transition: all 0.2s ease;
+}
+
+.lineup-drop-card:hover {
+  background: rgba(51, 65, 85, 0.9);
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.lineup-drop-card.drag-over {
+  border-color: #38bdf8;
+  background: rgba(6, 182, 212, 0.25);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+  transform: scale(1.02);
+}
+
+.lineup-drop-card.can-assign {
+  border-style: dashed;
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.slot-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.slot-number-pill {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+}
+
+.sub-indicator-badge {
+  font-size: 9px;
+  font-weight: 800;
+  background: #d97706;
+  color: #ffffff;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.slot-shooter-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-user-icon {
+  color: #38bdf8;
+}
+
+.slot-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.slot-shooter-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.slot-shooter-hdcp {
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: var(--mono, monospace);
+}
+
+.slot-drop-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+@media (max-width: 680px) {
+  .side-by-side-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

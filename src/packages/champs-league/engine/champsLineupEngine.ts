@@ -227,3 +227,126 @@ export function reorderPlayerList(
 
   return result as [LeaguePlayer, LeaguePlayer, LeaguePlayer];
 }
+
+/**
+ * Executes a mid-match shooter substitution starting from a specific round (e.g. Round 2, 3, or 4).
+ * Specifically addresses the real-world pool league problem where an expected missing player
+ * arrives late (e.g. Logan arrives after Bud played Round 1 & 2), or an emergency occurs.
+ *
+ * Rules:
+ * 1. Prior completed rounds (< effectiveRoundNumber) remain permanently locked with the exiting player's scores and handicaps.
+ * 2. Subsequent rounds (>= effectiveRoundNumber) have their lineup snapshot updated with the entering player.
+ * 3. Match arithmetic, round handicaps, and differential bonus points are recalculated for future rounds only.
+ * 4. Logs a detailed entry to the lineup audit log for captain transparency.
+ *
+ * @param sheet - Active match sheet
+ * @param teamSide - 'home' | 'away'
+ * @param slotIndex - Lineup slot index (0, 1, or 2)
+ * @param enteringPlayer - The incoming shooter (member or sub)
+ * @param effectiveRoundNumber - The round (1..4) where the substitution takes effect
+ * @param reason - Explanation (e.g. "Late arrival replacement")
+ * @returns Updated match sheet
+ */
+export function executeMidMatchSubstitution(
+  sheet: ChampMatchSheet,
+  teamSide: 'home' | 'away',
+  slotIndex: number,
+  enteringPlayer: LeaguePlayer,
+  effectiveRoundNumber: number = 3,
+  reason: string = 'Mid-match player substitution',
+): ChampMatchSheet {
+  const exitingPlayer = teamSide === 'home'
+    ? sheet.homeTeam.players[slotIndex]
+    : sheet.awayTeam.players[slotIndex];
+
+  const updatedRounds = sheet.rounds.map((round) => {
+    // If this round is before the substitution took effect, ensure it preserves the prior lineup
+    if (round.roundNumber < effectiveRoundNumber) {
+      if (teamSide === 'home' && !round.homeLineupSnapshot) {
+        return {
+          ...round,
+          homeLineupSnapshot: [
+            { ...sheet.homeTeam.players[0] },
+            { ...sheet.homeTeam.players[1] },
+            { ...sheet.homeTeam.players[2] },
+          ] as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+        };
+      }
+      if (teamSide === 'away' && !round.awayLineupSnapshot) {
+        return {
+          ...round,
+          awayLineupSnapshot: [
+            { ...sheet.awayTeam.players[0] },
+            { ...sheet.awayTeam.players[1] },
+            { ...sheet.awayTeam.players[2] },
+          ] as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+        };
+      }
+      return round;
+    }
+
+    // From effectiveRoundNumber onward, apply the substitution
+    if (teamSide === 'home') {
+      const currentSnapshot = round.homeLineupSnapshot
+        ? [...round.homeLineupSnapshot]
+        : [
+            { ...sheet.homeTeam.players[0] },
+            { ...sheet.homeTeam.players[1] },
+            { ...sheet.homeTeam.players[2] },
+          ];
+      currentSnapshot[slotIndex] = { ...enteringPlayer };
+      return {
+        ...round,
+        homeLineupSnapshot: currentSnapshot as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+      };
+    } else {
+      const currentSnapshot = round.awayLineupSnapshot
+        ? [...round.awayLineupSnapshot]
+        : [
+            { ...sheet.awayTeam.players[0] },
+            { ...sheet.awayTeam.players[1] },
+            { ...sheet.awayTeam.players[2] },
+          ];
+      currentSnapshot[slotIndex] = { ...enteringPlayer };
+      return {
+        ...round,
+        awayLineupSnapshot: currentSnapshot as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+      };
+    }
+  }) as [LeagueRound, LeagueRound, LeagueRound, LeagueRound];
+
+  // Also update sheet team players if effectiveRoundNumber is <= current active round
+  const updatedTeam = teamSide === 'home'
+    ? {
+        ...sheet.homeTeam,
+        players: [...sheet.homeTeam.players] as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+      }
+    : {
+        ...sheet.awayTeam,
+        players: [...sheet.awayTeam.players] as [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+      };
+  updatedTeam.players[slotIndex] = { ...enteringPlayer };
+
+  const now = new Date();
+  const timeLabel = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const auditEntry: LineupAuditLogEntry = {
+    id: `audit-sub-${Date.now()}`,
+    timestamp: now.toISOString(),
+    timestampLabel: timeLabel,
+    targetTeam: teamSide,
+    summary: `Slot ${slotIndex + 1}: ${enteringPlayer.name} (Hdcp ${enteringPlayer.handicap}) subbed in for ${exitingPlayer.name} starting Round ${effectiveRoundNumber} (${reason})`,
+    homeCaptainName: sheet.homeCaptain?.name || 'Home Captain',
+    awayCaptainName: sheet.awayCaptain?.name || 'Away Captain',
+  };
+
+  const updatedSheet: ChampMatchSheet = {
+    ...sheet,
+    homeTeam: teamSide === 'home' ? updatedTeam : sheet.homeTeam,
+    awayTeam: teamSide === 'away' ? updatedTeam : sheet.awayTeam,
+    rounds: updatedRounds,
+    lineupAuditLog: [...(sheet.lineupAuditLog || []), auditEntry],
+  };
+
+  return recalculateMatchSheet(updatedSheet);
+}

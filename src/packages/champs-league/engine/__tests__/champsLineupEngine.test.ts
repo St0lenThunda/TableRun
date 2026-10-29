@@ -10,6 +10,7 @@ import {
   recordCaptainApproval,
   isProposalFullyApproved,
   applyApprovedLineup,
+  executeMidMatchSubstitution,
 } from '../champsLineupEngine';
 import { createDefaultChampMatchSheet } from '../champsLeagueEngine';
 import type { LeagueTeam, LeaguePlayer } from '../../types';
@@ -168,6 +169,82 @@ describe('champsLineupEngine', () => {
       expect(updatedSheet.lineupAuditLog![0].homeCaptainName).toBe('Alex');
       expect(updatedSheet.lineupAuditLog![0].awayCaptainName).toBe('Tony');
       expect(updatedSheet.lineupAuditLog![0].summary).toContain('Spank, Alex, Craig');
+    });
+  });
+
+  describe('executeMidMatchSubstitution (The Logan & Bud Scenario)', () => {
+    it('preserves prior completed rounds with Bud while substituting Logan starting Round 3', () => {
+      // Away team starts with Tony (6), Kyle (6), and Bud (8)
+      const initialAway: LeagueTeam = {
+        name: 'Alpha Cues',
+        players: [
+          { id: 'a1', name: 'Tony', handicap: 6 },
+          { id: 'a2', name: 'Kyle', handicap: 6 },
+          { id: 'a3', name: 'Bud', handicap: 8, isSub: true },
+        ],
+      };
+
+      // Home team has 22 total handicap (7 + 8 + 7)
+      // Away team has 20 total handicap (6 + 6 + 8) -> Difference is 2 -> Away gets +2 per round initially
+      let sheet = createDefaultChampMatchSheet(homeTeam, initialAway);
+
+      // Score Round 1 and Round 2 with Bud
+      sheet.rounds[0].matchups[2].awayScore = 8;
+      sheet.rounds[0].matchups[2].homeScore = 10;
+      sheet.rounds[1].matchups[2].awayScore = 10;
+      sheet.rounds[1].matchups[2].homeScore = 7;
+
+      // In Round 3, Logan arrives! Relieve Bud with Logan (Handicap 7)
+      const incomingLogan: LeaguePlayer = {
+        id: 'a-logan',
+        name: 'Logan',
+        handicap: 7,
+      };
+
+      const updatedSheet = executeMidMatchSubstitution(
+        sheet,
+        'away',
+        2, // Slot 3
+        incomingLogan,
+        3, // Starting Round 3
+        'Logan arrived late to relieve Bud',
+      );
+
+      // 1. Verify Round 1 & Round 2 preserve Bud in their awayLineupSnapshot
+      expect(updatedSheet.rounds[0].awayLineupSnapshot).toBeDefined();
+      expect(updatedSheet.rounds[0].awayLineupSnapshot![2].name).toBe('Bud');
+      expect(updatedSheet.rounds[0].awayLineupSnapshot![2].handicap).toBe(8);
+
+      expect(updatedSheet.rounds[1].awayLineupSnapshot).toBeDefined();
+      expect(updatedSheet.rounds[1].awayLineupSnapshot![2].name).toBe('Bud');
+      expect(updatedSheet.rounds[1].awayLineupSnapshot![2].handicap).toBe(8);
+
+      // 2. Verify Round 3 & Round 4 feature Logan in their awayLineupSnapshot
+      expect(updatedSheet.rounds[2].awayLineupSnapshot).toBeDefined();
+      expect(updatedSheet.rounds[2].awayLineupSnapshot![2].name).toBe('Logan');
+      expect(updatedSheet.rounds[2].awayLineupSnapshot![2].handicap).toBe(7);
+
+      expect(updatedSheet.rounds[3].awayLineupSnapshot).toBeDefined();
+      expect(updatedSheet.rounds[3].awayLineupSnapshot![2].name).toBe('Logan');
+      expect(updatedSheet.rounds[3].awayLineupSnapshot![2].handicap).toBe(7);
+
+      // 3. Verify prior round scores are intact
+      expect(updatedSheet.rounds[0].matchups[2].awayScore).toBe(8);
+      expect(updatedSheet.rounds[1].matchups[2].awayScore).toBe(10);
+
+      // 4. Verify handicap calculation:
+      // Rounds 1-2: Home (22) vs Away (20) -> Away receives +2
+      expect(updatedSheet.rounds[0].awayHandicapPoints).toBe(2);
+      expect(updatedSheet.rounds[1].awayHandicapPoints).toBe(2);
+
+      // Rounds 3-4: Home (22) vs Away with Logan (6 + 6 + 7 = 19) -> Difference is 3 -> Away receives +3!
+      expect(updatedSheet.rounds[2].awayHandicapPoints).toBe(3);
+      expect(updatedSheet.rounds[3].awayHandicapPoints).toBe(3);
+
+      // 5. Verify audit log entry
+      expect(updatedSheet.lineupAuditLog).toBeDefined();
+      const lastAudit = updatedSheet.lineupAuditLog![updatedSheet.lineupAuditLog!.length - 1];
+      expect(lastAudit.summary).toContain('Logan (Hdcp 7) subbed in for Bud starting Round 3');
     });
   });
 });

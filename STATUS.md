@@ -8,7 +8,15 @@
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Full Roster Members & Substitutes Pool for League Night (`ChampsRosterMemberPicker.vue`, `ChampsTeamPickerModal.vue`, `ChampsNewSheetModal.vue`)**:
+1. ✅ **Approach 3: Unified Captain Roster Management Hub (`ChampsTeamPickerModal.vue`, `ChampsTeamGrid.vue`, `ChampsLineupBuilder.vue`, `ChampsMidMatchSubModal.vue`, `ChampsPromoteSubModal.vue`, `ChampsLineupManager.vue`, `champsLineupEngine.ts`)**:
+   - **Clean Slate 7-Team Picker (`ChampsTeamGrid.vue`)**: Replaced example-geared score sheet cards with a neutral 7-team grid showing each team's number, scheduled matchup tonight (e.g. `vs Opponent • Table #`), and live captain status (`Claimed` vs `Unclaimed`). Selecting any team auto-populates the official fixture and roster pool.
+   - **Side-by-Side Lineup Builder ("Who's Playing Tonight?", `ChampsLineupBuilder.vue`)**: Dedicated two-column view (Left: Available Shooters with All/Members/Subs filtering; Right: Tonight's 3 Starters) featuring drag-and-drop, 1-tap touch slot swap, live total handicap tally, and 1-click access to mid-match sub and promote sub modals.
+   - **Mid-Match Substitution Wizard (`ChampsMidMatchSubModal.vue`, `champsLineupEngine.ts`)**: Solves the real-world pool hall scenario where a substitute (e.g. Bud) plays Rounds 1 & 2, then the starter (e.g. Logan) arrives for Round 3. Prior completed rounds are permanently preserved with Bud's scores and original handicap bonuses via `homeLineupSnapshot` and `awayLineupSnapshot`; subsequent rounds ($\ge 3$) update to Logan with recalculated round handicap points. Captain audit trail automatically logged.
+   - **Sub-to-Permanent Roster Promotion (`ChampsPromoteSubModal.vue`, `champsLeagueStore.ts`)**: Upgrades an active substitute to official permanent roster status, updating `seasonStats.teamRosters` and recording the official \$25 dues balance adjustment (\$35 season fee minus \$10 initial sub fee) in `champsDuesStore` under `PLAYER_START`.
+   - **Dual Matrix & Pre-Match Integration (`ChampsMatrixView.vue`, `ChampsLineupManager.vue`)**: Direct access to Mid-Match Sub and Promote Sub modals both during initial match setup and live during the match across all 4 rounds.
+   - All 41 test files, 281 tests passing in 510ms; 0 TypeScript errors.
+
+2. ✅ **Full Roster Members & Substitutes Pool for League Night (`ChampsRosterMemberPicker.vue`, `ChampsTeamPickerModal.vue`, `ChampsNewSheetModal.vue`)**:
    - When picking a team or starting a scoresheet, all regular starters, reserves, and division substitutes are available for choosing with official handicaps.
    - Category filtering (`All`, `Members`, `Subs`) and quick search.
    - Interactive 3-player lineup slot preview (Slots 1, 2, 3) with live swapping, real-time total handicap updates, and automatic round differential calculation.
