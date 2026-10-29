@@ -304,3 +304,4 @@ function handleTapAssignSlot(slotIndex: number): void {
     </div>
   </div>
 </template>
+

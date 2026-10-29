@@ -238,3 +238,4 @@ function handleConfirmSubstitution(): void {
     </div>
   </div>
 </template>
+

@@ -168,3 +168,4 @@ function handleConfirmPromotion(): void {
     </div>
   </div>
 </template>
+

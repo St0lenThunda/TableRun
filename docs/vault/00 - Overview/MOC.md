@@ -67,6 +67,7 @@ Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the s
 - [[Local Bar Conversion Playbook (Challonge & Paper League Transition)]] — 3-night-a-week bar conversion playbook.
 - [[Incumbent Tournament Director Outreach & Partnership Playbook]] — Objection handling and revenue-share models for existing TDs.
 - [[Champ's 8-Ball League Monetization & Marketing Playbook]] — Field manual for pitching and monetizing the Champ's 8-Ball League Suite.
+- [[Champ's Sanctuary Pitch & Local Community Revenue Agreement]] — Founder origin story, venue gift terms, 5-meal punch card, and 75/25 local business ad share.
 
 ### Agreements & Discovery
 - [[Turnkey TD-in-a-Box Venue Agreement]] — Standard operating contract and revenue-share agreement.

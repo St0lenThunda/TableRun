@@ -130,3 +130,4 @@ const teamCards = computed<TeamCardDisplay[]>(() => {
     </div>
   </div>
 </template>
+
