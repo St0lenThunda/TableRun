@@ -300,6 +300,58 @@
   margin: 0 auto;
 }
 
+/* 2-Up Jumbo Stadium Layout */
+.tv-tables-container.is-paged-2 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tv-tables-paged-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .tv-tables-paged-2 {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* 2-Table Carousel Slide Animations */
+.tv-slide-next-enter-active,
+.tv-slide-next-leave-active,
+.tv-slide-prev-enter-active,
+.tv-slide-prev-leave-active {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tv-slide-next-enter-from {
+  opacity: 0;
+  transform: translateX(40px) scale(0.98);
+}
+
+.tv-slide-next-leave-to {
+  opacity: 0;
+  transform: translateX(-40px) scale(0.98);
+}
+
+.tv-slide-prev-enter-from {
+  opacity: 0;
+  transform: translateX(-40px) scale(0.98);
+}
+
+.tv-slide-prev-leave-to {
+  opacity: 0;
+  transform: translateX(40px) scale(0.98);
+}
+
 /* Footer Queue & Marquee */
 .tv-footer {
   flex-shrink: 0;

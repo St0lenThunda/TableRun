@@ -17,6 +17,8 @@ import TvSponsorTicker from './TvSponsorTicker.vue';
 import TvPairingScreen from './TvPairingScreen.vue';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
 import TvLeagueScoreboard from './TvLeagueScoreboard.vue';
+import TvCarouselPagination from './TvCarouselPagination.vue';
+import { useTvTableCarousel } from '../../composables/useTvTableCarousel';
 import { fetchRemoteTournamentState } from '../../services/syncService';
 import type { Match } from '../../types/bracket';
 import {
@@ -29,6 +31,8 @@ import {
   Tv,
   Activity,
   Shield,
+  Columns,
+  LayoutGrid,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
@@ -36,6 +40,7 @@ const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
 const { isCompactTv, is4kTv } = useTvViewport();
+const carousel = useTvTableCarousel(computed(() => tableStore.tables));
 
 // Live Real-Time Clock
 const currentTime = ref('');
@@ -60,6 +65,21 @@ function handleTvKeyDown(e: KeyboardEvent) {
   // Toggle broadcast feed between Tournament and League when pressing 'L'
   if (e.key === 'l' || e.key === 'L') {
     displayStore.toggleTvDisplayFeed();
+  }
+  // Toggle table layout between 2-Up Jumbo and All-Table Grid when pressing 'T'
+  if (e.key === 't' || e.key === 'T') {
+    displayStore.toggleTvTableLayout();
+  }
+  // Pause / resume 7-second carousel rotation when pressing Spacebar
+  if (e.key === ' ') {
+    e.preventDefault();
+    displayStore.toggleTvRotationPause();
+  }
+  // Manual previous / next table cycling via arrow keys
+  if (e.key === 'ArrowRight') {
+    carousel.nextPage();
+  } else if (e.key === 'ArrowLeft') {
+    carousel.prevPage();
   }
 }
 
@@ -230,6 +250,19 @@ async function handleScreenPaired(channel: string): Promise<void> {
           <span class="btn-text">{{ displayStore.effectiveTvFeed === 'LEAGUE' ? 'League' : 'Tourney' }}</span>
         </button>
 
+        <!-- Toggle 2-Up Jumbo vs All-Table Grid (Press T) -->
+        <button
+          v-if="displayStore.effectiveTvFeed !== 'LEAGUE'"
+          type="button"
+          class="tv-control-btn btn-layout"
+          :title="displayStore.tvTableLayout === 'PAGED_2' ? 'Switch to All-Table Grid (Press T)' : 'Switch to 2-Up Jumbo (Press T)'"
+          @click="displayStore.toggleTvTableLayout()"
+        >
+          <Columns v-if="displayStore.tvTableLayout === 'PAGED_2'" :size="14" />
+          <LayoutGrid v-else :size="14" />
+          <span class="btn-text">{{ displayStore.tvTableLayout === 'PAGED_2' ? '2-Up' : 'Grid' }}</span>
+        </button>
+
         <!-- Fullscreen Toggle -->
         <button
           type="button"
@@ -276,17 +309,34 @@ async function handleScreenPaired(channel: string): Promise<void> {
           <Sparkles :size="18" class="champ-sparkle" />
         </div>
 
-        <!-- Active Tables Grid (Scrollable if > 6 tables) -->
-        <main class="tv-tables-container">
-          <div class="tv-tables-grid">
-            <TvTableCard
-              v-for="table in tableStore.tables"
-              :key="table.id"
-              :table="table"
-              :match="getMatchForTable(table.currentMatchId)"
-              :handicap-type="bracketStore.activeTournament?.handicapType"
-            />
-          </div>
+        <!-- 2-Table Carousel Navigation & Countdown Bar -->
+        <TvCarouselPagination
+          :current-page="carousel.currentPage.value"
+          :total-pages="carousel.totalPages.value"
+          :table-range-label="carousel.tableRangeLabel.value"
+          :rotation-progress="carousel.rotationProgress.value"
+          :is-rotation-active="carousel.isRotationActive.value"
+          @next="carousel.nextPage"
+          @prev="carousel.prevPage"
+          @go-to="carousel.goToPage"
+        />
+
+        <!-- Active Tables Container (2-Up Jumbo or All-Table Grid) -->
+        <main class="tv-tables-container" :class="{ 'is-paged-2': displayStore.tvTableLayout === 'PAGED_2' }">
+          <Transition :name="`tv-slide-${carousel.pageDirection.value}`" mode="out-in">
+            <div
+              :key="displayStore.tvTableLayout === 'PAGED_2' ? carousel.currentPage.value : 'all'"
+              :class="displayStore.tvTableLayout === 'PAGED_2' ? 'tv-tables-paged-2' : 'tv-tables-grid'"
+            >
+              <TvTableCard
+                v-for="table in carousel.visibleTables.value"
+                :key="table.id"
+                :table="table"
+                :match="getMatchForTable(table.currentMatchId)"
+                :handicap-type="bracketStore.activeTournament?.handicapType"
+              />
+            </div>
+          </Transition>
         </main>
 
         <!-- Bottom On-Deck Queue Strip, Optional 3D Commercial Showcase Marquee & Sponsor Ticker -->

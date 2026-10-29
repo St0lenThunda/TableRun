@@ -8,7 +8,16 @@
 
 ## 🎯 Completed Objectives
 
-1. ✅ **TableRun Owner Admin Suite — Multi-Venue CRM, Hardware Fleet & Offline Commercial Ledger (ADR-014)**:
+1. ✅ **2-Table Overhead Bar TV Carousel & Stadium Mode (`#display`, `useTvTableCarousel.ts`, `TvCarouselPagination.vue`)**:
+   - **Configurable 2-Up Jumbo vs All-Table Grid Mode (`tvTableLayout: 'PAGED_2' | 'GRID_ALL'`)**: In 2-Up mode, tables are displayed jumbo-sized in pairs for readability across long pool halls and sports bars.
+   - **7-Second Hardware-Accelerated Auto-Rotation Engine (`useTvTableCarousel.ts`)**: Rotates tables in pairs every 7000ms with directional CSS slide animations (`.tv-slide-next-*` and `.tv-slide-prev-*`). Automatically suppresses rotation if venue has $\le 2$ tables.
+   - **Full TV Remote & Keyboard Mapping**:
+     - `'T'` / `'t'`: Instant toggle between 2-Up Jumbo and All-Table Grid.
+     - `Spacebar`: Toggle pause/resume (`isTvRotationPaused`) with default scroll suppression.
+     - `ArrowLeft` / `ArrowRight`: Manual previous/next table page cycling with wrap-around.
+   - **Interactive Pagination & Progress Bar (`TvCarouselPagination.vue`)**: Table range label ("Tables 1–2 of 3"), interactive jump dots, 7-second linear fluid progress bar, pause status pill, and layout mode switcher.
+   - 6 automated unit tests in `src/composables/__tests__/useTvTableCarousel.test.ts` (all 41 test files, 277 tests passing in 442ms; 0 TypeScript errors).
+2. ✅ **TableRun Owner Admin Suite — Multi-Venue CRM, Hardware Fleet & Offline Commercial Ledger (ADR-014)**:
    - Dedicated Master PIN-guarded back-office mission control (`/#owner` / `/#admin`, `OwnerAdminView.vue`).
    - Tactile 4-digit Master Security PIN challenge pad (`OwnerPinModal.vue`) with haptic feedback, shake animation on invalid PIN, and session isolation.
    - **Venue CRM & Facility Profiles (`OwnerVenuesTab.vue`)**: Multi-venue facility directories, primary GM contacts, Wi-Fi credentials with 1-click copy, permanent broadcast vanity slugs, and physical table fleet management with add/edit/delete/availability toggles.

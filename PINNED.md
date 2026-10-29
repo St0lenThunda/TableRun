@@ -1,9 +1,18 @@
 # 📌 Pinned Context
 
-> Last pinned: 2026-10-29T00:52:00-04:00  
-> Session: Completed Domain Realignment, Context Guard & Fast Test Runner (411ms Vitest), TV Resolution Detection & Safe-Zone Overscan Insets (ADR-012, `useTvViewport.ts`), Plug-and-Play LeagueRuleKit Architecture (ADR-013), and full Obsidian Vault restructuring with logical subdirectories. All 39 test suites (251 tests) passing in 517ms; 0 TypeScript errors.
+> Last pinned: 2026-10-29T14:43:00-04:00  
+> Session: Completed Hybrid Stadium Mode (Configurable 2-Up Jumbo vs All-Table Grid with 7s Carousel & Remote Controls) for Bar TV Display (`#display`). Built `useTvTableCarousel.ts` (197 lines) and `TvCarouselPagination.vue` (242 lines). All 41 test suites (277 tests) passing in sub-second 442ms; 0 TypeScript errors.
 
 ## What Was Done
+- **2-Table Overhead Bar TV Carousel & Stadium Mode (`#display`, `useTvTableCarousel.ts`, `TvCarouselPagination.vue`, `BarTvDisplay.vue`, `displayStore.ts`, `barTvDisplay.css`)**:
+  - **Configurable 2-Up Jumbo Mode (`tvTableLayout: 'PAGED_2' | 'GRID_ALL'`)**: In 2-Up mode, venue tables are chunked into pairs and displayed jumbo-sized for maximum visibility across dim, noisy pool halls and sports bars.
+  - **7-Second Auto-Rotation Engine (`useTvTableCarousel.ts`)**: Rotates through table pairs every 7000ms with hardware-accelerated CSS slide transitions (`.tv-slide-next-*` and `.tv-slide-prev-*`). Automatically suppresses rotation if $\le 2$ tables exist or when layout is switched to All-Table Grid.
+  - **Interactive TV Remote & Keyboard Controls**:
+    - `'T'` / `'t'`: Instant toggle between 2-Up Jumbo and All-Table Grid mode.
+    - `Spacebar`: Toggle pause/resume (`isTvRotationPaused`) with `e.preventDefault()` to lock TV screen positioning.
+    - `ArrowLeft` / `ArrowRight`: Manual previous/next table page navigation with wrap-around.
+  - **TV Carousel Navigation Bar (`TvCarouselPagination.vue`)**: Renders table range labels ("Tables 1–2 of 6"), interactive page dots, 7-second fluid linear countdown progress bar, pause pill indicator, and 1-click layout toggle.
+  - Added unit test suite `src/composables/__tests__/useTvTableCarousel.test.ts` (6 automated unit tests).
 - **TableRun Owner Admin Suite (`ADR-014`, `ownerStore.ts`, `OwnerAdminView.vue`, `ownerAdmin.css`)**:
   - Implemented offline back-office mission control (`/#owner` / `/#admin`) protected by interactive 4-digit Master Security PIN keypad challenge (`OwnerPinModal.vue`).
   - **Venue CRM & Facility Profiles (`OwnerVenuesTab.vue`)**: Multi-venue facility directories, primary GM contacts, Wi-Fi credentials with 1-click copy, permanent broadcast vanity slugs, and physical table fleet management with add/edit/delete/availability toggles.
@@ -58,7 +67,7 @@
 - **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 
 ## Known Issues
-- None. (Zero open regressions; all 271 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
+- None. (Zero open regressions; all 277 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
 
 ## Hot Files
 - [src/components/display/BarTvDisplay.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/BarTvDisplay.vue) - Fullscreen TV kiosk display container

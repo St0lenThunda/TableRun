@@ -10,6 +10,7 @@ import { ref, computed } from 'vue'
 export type MobileDirectorViewMode = 'FLOOR' | 'BRACKET';
 export type TvOverscanMode = 'AUTO' | 'NONE' | 'MINIMAL' | 'SAFE';
 export type TvDisplayFeed = 'TOURNAMENT' | 'LEAGUE' | 'AUTO';
+export type TvTableLayout = 'PAGED_2' | 'GRID_ALL';
 
 export const useDisplayStore = defineStore('display', () => {
   const isTvMode = ref<boolean>(false)
@@ -57,6 +58,7 @@ export const useDisplayStore = defineStore('display', () => {
   const STORAGE_KEY_TV_ADS = 'tablerun_tv_ads_visible'
   const STORAGE_KEY_TV_OVERSCAN = 'tablerun_tv_overscan_mode'
   const STORAGE_KEY_TV_FEED = 'tablerun_tv_display_feed'
+  const STORAGE_KEY_TV_TABLE_LAYOUT = 'tablerun_tv_table_layout'
 
   // Persisted state for 3D commercial ads & league honors marquee on Bar TV (#display)
   const isTvAdsVisible = ref<boolean>(
@@ -64,6 +66,16 @@ export const useDisplayStore = defineStore('display', () => {
       ? localStorage.getItem(STORAGE_KEY_TV_ADS) !== 'false'
       : true
   )
+
+  // Persisted table layout mode for overhead Bar TV (#display): 'PAGED_2' (2-Up Jumbo) or 'GRID_ALL'
+  const tvTableLayout = ref<TvTableLayout>(
+    typeof localStorage !== 'undefined'
+      ? (localStorage.getItem(STORAGE_KEY_TV_TABLE_LAYOUT) as TvTableLayout) || 'PAGED_2'
+      : 'PAGED_2'
+  )
+
+  // Pause flag for 7-second carousel rotation (Spacebar toggle on TV remote)
+  const isTvRotationPaused = ref<boolean>(false)
 
   // Persisted overscan safe-margin mode for TV displays ('AUTO', 'NONE', 'MINIMAL', 'SAFE')
   const tvOverscanMode = ref<TvOverscanMode>(
@@ -99,6 +111,38 @@ export const useDisplayStore = defineStore('display', () => {
   function toggleTvDisplayFeed(): void {
     const nextFeed: TvDisplayFeed = effectiveTvFeed.value === 'LEAGUE' ? 'TOURNAMENT' : 'LEAGUE'
     setTvDisplayFeed(nextFeed)
+  }
+
+  /**
+   * Sets the active overhead Bar TV table layout ('PAGED_2' or 'GRID_ALL').
+   */
+  function setTvTableLayout(layout: TvTableLayout): void {
+    tvTableLayout.value = layout
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY_TV_TABLE_LAYOUT, layout)
+      } catch {
+        // Ignore storage exceptions
+      }
+    }
+  }
+
+  /**
+   * Toggles between 'PAGED_2' (2-Up Jumbo) and 'GRID_ALL' table layouts on Bar TVs.
+   */
+  function toggleTvTableLayout(): void {
+    setTvTableLayout(tvTableLayout.value === 'PAGED_2' ? 'GRID_ALL' : 'PAGED_2')
+  }
+
+  /**
+   * Toggles or sets pause state for the 7-second 2-table carousel rotation.
+   */
+  function toggleTvRotationPause(forcedState?: boolean): void {
+    if (typeof forcedState === 'boolean') {
+      isTvRotationPaused.value = forcedState
+    } else {
+      isTvRotationPaused.value = !isTvRotationPaused.value
+    }
   }
 
   /**
@@ -348,11 +392,6 @@ export const useDisplayStore = defineStore('display', () => {
    */
   function initDisplayRoute(): void {
     if (typeof window !== 'undefined') {
-      const hash = window.location.hash
-      isTvMode.value = hash === '#display'
-      isPlayerMode.value = hash === '#player'
-      isOwnerMode.value = hash === '#owner' || hash === '#admin'
-
       // Check query parameter for feed override: ?feed=league or ?feed=tournament
       const urlParams = new URLSearchParams(window.location.search)
       const feedOverride = urlParams.get('feed')?.toLowerCase()
@@ -362,45 +401,26 @@ export const useDisplayStore = defineStore('display', () => {
         tvDisplayFeed.value = 'TOURNAMENT'
       }
 
-      // Root URL ('') or '#landing' / '#about' defaults to Landing Page!
-      if (hash === '#owner' || hash === '#admin') {
-        isLandingMode.value = false
-      } else if (hash === '#bracket' || hash === '#league') {
-        isLandingMode.value = false
-        if (hash === '#bracket') {
-          setMobileDirectorMode('BRACKET')
-        }
-      } else if (hash === '#floor') {
-        isLandingMode.value = false
-        setMobileDirectorMode('FLOOR')
-      } else if (hash === '#display' || hash === '#player') {
-        isLandingMode.value = false
-      } else {
-        isLandingMode.value = true
-      }
+      function syncFromHash(rawHash: string): void {
+        isTvMode.value = rawHash === '#display'
+        isPlayerMode.value = rawHash === '#player'
+        isOwnerMode.value = rawHash === '#owner' || rawHash === '#admin'
 
-      window.addEventListener('hashchange', () => {
-        const currentHash = window.location.hash
-        isTvMode.value = currentHash === '#display'
-        isPlayerMode.value = currentHash === '#player'
-        isOwnerMode.value = currentHash === '#owner' || currentHash === '#admin'
-
-        if (currentHash === '#owner' || currentHash === '#admin') {
+        if (rawHash === '#bracket' || rawHash === '#league') {
           isLandingMode.value = false
-        } else if (currentHash === '#bracket' || currentHash === '#league') {
-          isLandingMode.value = false
-          if (currentHash === '#bracket') {
-            setMobileDirectorMode('BRACKET')
-          }
-        } else if (currentHash === '#floor') {
+          if (rawHash === '#bracket') setMobileDirectorMode('BRACKET')
+        } else if (rawHash === '#floor') {
           isLandingMode.value = false
           setMobileDirectorMode('FLOOR')
-        } else if (currentHash === '#display' || currentHash === '#player') {
+        } else if (rawHash === '#display' || rawHash === '#player' || rawHash === '#owner' || rawHash === '#admin') {
           isLandingMode.value = false
         } else {
           isLandingMode.value = true
         }
-      })
+      }
+
+      syncFromHash(window.location.hash)
+      window.addEventListener('hashchange', () => syncFromHash(window.location.hash))
 
       // Track viewport width dynamically for mobile responsiveness
       window.addEventListener('resize', () => {
@@ -446,6 +466,11 @@ export const useDisplayStore = defineStore('display', () => {
     effectiveTvFeed,
     setTvDisplayFeed,
     toggleTvDisplayFeed,
+    tvTableLayout,
+    setTvTableLayout,
+    toggleTvTableLayout,
+    isTvRotationPaused,
+    toggleTvRotationPause,
     initDisplayRoute,
   }
 })
