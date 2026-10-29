@@ -44,13 +44,23 @@ In cue sports and local taprooms, trust and respect are built on authentic human
 >
 > *I’m a software developer, and I wanted to repay that debt. I built TableRun from scratch specifically for our league. It does all the math automatically, updates the standings, handles subs and handicap bonuses, and puts the live scoreboard on the bar TVs so players know their tables from the bar.*
 >
-> *I want to gift this software to Champ's. It will never cost the bar a single dime. All I want is to partner with you guys on a local business ad share on the screens and a monthly meal punch card so I can eat dinner here with my league family."*
+> *I want to gift this software to Champ's. It will never cost the bar a single dime. In exchange, I want Champ's to be my official flagship testing lab—where we test all the newest features, and where you guys get any custom tweaks you want before anyone else. All I ask for compensation is a monthly meal punch card so I can eat dinner here with my league family, and a 75/25 split on local business ads rotating on the screens."*
 
 ---
 
-## 3. The 3-Pillar Compensation Structure
+## 3. The 4-Pillar Partnership & Compensation Structure
 
-### Pillar 1: Sustenance & Dignity (The 5-Meal VIP Punch Card)
+### Pillar 1: The Flagship Living Lab Stipulation (Mutual Innovation)
+- **The Concept**: Champ's is designated as the **Official Proving Ground & Premier Beta Testing Lab** for TableRun.
+- **Why It Elevates Champ's**:
+  - Champ's becomes the premier tech-forward pool room in the region, seen by players as an innovative leader.
+  - Champ's gets **first access** to every new feature (automated Calcutta boards, dual brackets, digital shot clocks, TV carousels).
+  - Any custom feature or rule tweak requested by the Secretary or Owner gets prioritized and built directly into the platform.
+- **Why It Protects the Developer**:
+  - Establishes explicit permission to test updates, gather real-time telemetry, and iterate poolside without anyone feeling like an uninvited experiment.
+  - Normalizes iterative software development—if a button is moved or a feature is polished, the players understand: *"We’re the test lab, we make this software better."*
+
+### Pillar 2: Sustenance & Dignity (The 5-Meal VIP Punch Card)
 - **The Ask**: A monthly punch card for **5 free kitchen meals** (burgers, sandwiches, or entrees) plus house fountain drinks during league nights.
 - **The Economics for the Venue**:
   - A \$14.00 kitchen burger costs the venue **~\$3.50 to \$4.00** in wholesale food ingredients.
@@ -58,7 +68,7 @@ In cue sports and local taprooms, trust and respect are built on authentic human
   - Value to the Founder: Nutritional security, dignity, and being treated like valued family in the room.
   - *Why the owner will say yes*: Bar owners trade kitchen food for high-value tech/trade services every day. It feels practically free to them.
 
-### Pillar 2: Local Community Ad Revenue (75% / 25% Split)
+### Pillar 3: Local Community Ad Revenue (75% / 25% Split)
 - **The Mechanics**:
   - 10 digital sponsorship rotation cards on the Overhead TV (`#display`) and on shooters' mobile match screens (`#player`).
   - Pricing: **\$50.00 to \$75.00 / month** per local business slot.
@@ -73,7 +83,7 @@ In cue sports and local taprooms, trust and respect are built on authentic human
   - Local barbershops, tattoo parlors, and pizza joints
   - Theme: *"Local blue-collar businesses supporting local businesses."*
 
-### Pillar 3: Pilot Fast-Cash (Tonight / Next Week)
+### Pillar 4: Pilot Fast-Cash (Tonight / Next Week)
 - **The Action**: Approach 2 league regulars who own small businesses.
 - **The Offer**: *"Founding Season Sponsor"* spot for **\$100 cash upfront** for the remainder of the season.
 - **Outcome**: Immediate **\$100–\$200 cash in hand** within 48 hours.
@@ -106,18 +116,26 @@ To eliminate fear of technology failure or disruption:
      for all weekly league nights, tournament brackets, and bar TV displays.
    - Venue software subscription fee: $0.00 / month (Free in perpetuity).
 
-3. SUSTENANCE COMPENSATION:
+3. FLAGSHIP TESTING LAB & R&D STIPULATION:
+   - Venue is designated as the official Flagship Proving Ground & Testing Lab
+     for TableRun software enhancements, new feature experiments, and beta tools.
+   - Venue receives premier first-access to all future software capabilities and
+     custom house rule adjustments at zero software licensing fee.
+   - Technologist retains exclusive intellectual property, source code ownership,
+     and commercial distribution rights.
+
+4. SUSTENANCE COMPENSATION:
    - Venue provides Technologist with a monthly Five (5) Meal VIP Punch Card
      honored at the venue kitchen during league and tournament nights.
 
-4. LOCAL BUSINESS SPONSORSHIP REVENUE:
+5. LOCAL BUSINESS SPONSORSHIP REVENUE:
    - Technologist manages the digital billboard rotation on Venue displays.
    - Maximum 10 sponsor slots ($50–$75/month each).
    - Gross revenue split:
      * 75% to Technologist (Platform maintenance, server costs, software upkeep).
      * 25% to Venue (Facility broadcast rights, paid monthly).
 
-5. TERMINATION & GOOD FAITH:
+6. TERMINATION & GOOD FAITH:
    - Either party may cancel with 30 days written notice. All active sponsor
      commitments will be honored through their paid billing cycle.
 
@@ -125,3 +143,4 @@ Signed: ___________________________ (Venue GM/Owner)    Date: _______________
 Signed: ___________________________ (Developer)          Date: _______________
 ================================================================================
 ```
+
