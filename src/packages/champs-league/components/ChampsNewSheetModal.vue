@@ -12,7 +12,6 @@ import { ref, computed, watch } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   getLeagueTeamRosters,
-  findTeamRoster,
   getTeamRosterSelectionPool,
   type SelectableRosterPlayer,
 } from '../engine/champsRosterPopulationEngine';
@@ -23,7 +22,6 @@ import {
   X,
   Check,
   Calendar,
-  Users,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 

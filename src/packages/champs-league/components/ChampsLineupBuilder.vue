@@ -25,12 +25,9 @@ import {
   Users,
   Sparkles,
   ArrowRightLeft,
-  ArrowRight,
   User,
-  Plus,
   Clock,
   UserCheck,
-  Check,
 } from 'lucide-vue-next';
 import './champsLineup.css';
 import './champsCaptains.css';

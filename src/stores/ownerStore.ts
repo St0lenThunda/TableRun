@@ -11,7 +11,6 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type {
   VenueProfile,
-  VenueTableItem,
   HardwareDevice,
   OwnerFinancialRecord,
   OwnerExportData,

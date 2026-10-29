@@ -11,7 +11,7 @@ import { useChampsLeagueStore } from '../../packages/champs-league/stores/champs
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
-import type { LeagueRound, LeagueRackMatchup } from '../../packages/champs-league/types';
+import type { LeagueRound } from '../../packages/champs-league/types';
 import {
   Shield,
   Trophy,
@@ -19,9 +19,6 @@ import {
   Target,
   ArrowRight,
   Sparkles,
-  Flame,
-  Award,
-  Users,
 } from 'lucide-vue-next';
 
 import './tvLeagueScoreboard.css';
@@ -274,7 +271,7 @@ function getShooterInfo(team: 'home' | 'away', playerIndex: number) {
           >
             <span class="standing-rank">#{{ rankIdx + 1 }}</span>
             <span>{{ team.teamName }}</span>
-            <span class="standing-record">({{ team.totalPoints }} pts, {{ team.roundsWon }}W)</span>
+            <span class="standing-record">({{ team.roundPoints }} pts)</span>
             <span class="marquee-divider">•</span>
           </div>
           <div
@@ -284,7 +281,7 @@ function getShooterInfo(team: 'home' | 'away', playerIndex: number) {
           >
             <span class="text-amber-400 font-bold">⭐ Top Gun:</span>
             <span>{{ shooter.playerName }} ({{ shooter.teamName }})</span>
-            <span class="standing-record">{{ shooter.averagePoints.toFixed(1) }} avg • {{ shooter.eros }} EROs</span>
+            <span class="standing-record">{{ shooter.pointsPerGame.toFixed(1) }} avg • {{ shooter.totalWins }} wins</span>
             <span class="marquee-divider">•</span>
           </div>
         </div>

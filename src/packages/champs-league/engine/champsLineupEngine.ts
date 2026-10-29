@@ -12,6 +12,7 @@
 import type {
   ChampMatchSheet,
   LeaguePlayer,
+  LeagueRound,
   LineupChangeProposal,
   LineupAuditLogEntry,
 } from '../types';

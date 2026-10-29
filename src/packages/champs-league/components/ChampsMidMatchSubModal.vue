@@ -26,9 +26,6 @@ import {
   ArrowRightLeft,
   X,
   User,
-  ShieldCheck,
-  Calendar,
-  AlertCircle,
   Clock,
   Sparkles,
 } from 'lucide-vue-next';

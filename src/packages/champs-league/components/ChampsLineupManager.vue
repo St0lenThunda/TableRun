@@ -26,9 +26,6 @@ import {
   Users,
   ShieldAlert,
   Columns,
-  Clock,
-  UserCheck,
-  Sparkles,
 } from 'lucide-vue-next';
 import './champsLineup.css';
 

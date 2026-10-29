@@ -9,7 +9,7 @@
 import { ref, computed } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import type { HardwareDevice, HardwareDeviceType, KioskBrowserType } from '../../types/owner';
-import { Tv, Plus, Trash2, RefreshCw, Cast, CheckCircle2 } from 'lucide-vue-next';
+import { Tv, Plus, Trash2, RefreshCw, CheckCircle2 } from 'lucide-vue-next';
 
 const ownerStore = useOwnerStore();
 

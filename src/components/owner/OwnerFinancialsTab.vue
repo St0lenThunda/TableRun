@@ -9,7 +9,7 @@
 import { ref, computed } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import type { OwnerFinancialCategory, OwnerPaymentMethod, OwnerTransactionStatus } from '../../types/owner';
-import { DollarSign, Plus, Trash2, CheckCircle2, TrendingUp, AlertCircle } from 'lucide-vue-next';
+import { Plus, Trash2, CheckCircle2, TrendingUp } from 'lucide-vue-next';
 
 const ownerStore = useOwnerStore();
 

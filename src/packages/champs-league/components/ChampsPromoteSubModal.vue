@@ -14,7 +14,6 @@
 
 import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
-import { useChampsDuesStore } from '../stores/champsDuesStore';
 import {
   getTeamRosterSelectionPool,
   type SelectableRosterPlayer,
@@ -24,9 +23,7 @@ import {
   X,
   User,
   DollarSign,
-  ShieldAlert,
   ArrowRight,
-  CheckCircle2,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -41,7 +38,6 @@ const emit = defineEmits<{
 }>();
 
 const store = useChampsLeagueStore();
-const duesStore = useChampsDuesStore();
 
 // Form states
 const selectedSubName = ref<string>('');

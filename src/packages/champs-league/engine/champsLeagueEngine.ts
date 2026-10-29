@@ -223,12 +223,6 @@ export function recalculateMatchSheet(sheet: ChampMatchSheet): ChampMatchSheet {
   const homeTotalHandicap = sheet.homeTeam.players.reduce((sum, p) => sum + p.handicap, 0);
   const awayTotalHandicap = sheet.awayTeam.players.reduce((sum, p) => sum + p.handicap, 0);
 
-  // 2. Determine per-round handicap difference points
-  const { homeHandicapPoints, awayHandicapPoints } = calculateHandicapPoints(
-    homeTotalHandicap,
-    awayTotalHandicap,
-  );
-
   let totalMatchHome = 0;
   let totalMatchAway = 0;
   let homeRoundWins = 0;

@@ -8,7 +8,7 @@
 
 import { ref } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
-import { ShieldAlert, Download, Upload, Key, CheckCircle2, AlertTriangle } from 'lucide-vue-next';
+import { ShieldAlert, Download, Upload, Key, CheckCircle2 } from 'lucide-vue-next';
 import { triggerHapticFeedback } from '../../utils/hapticFeedback';
 
 const ownerStore = useOwnerStore();

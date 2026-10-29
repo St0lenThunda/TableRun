@@ -403,7 +403,13 @@
 /* =====================================================================
    RESPONSIVE HEADER & COMPACT TV RULES (720p HD & Constrained TV Sticks)
    ===================================================================== */
-.bar-tv-root.is-compact-tv .tv-header,
+.bar-tv-root.is-compact-tv .tv-header {
+  height: 52px;
+  min-height: 52px;
+  padding: 0 16px;
+  gap: 8px;
+}
+
 @media (max-width: 1280px), (max-height: 768px) {
   .tv-header {
     height: 52px;
