@@ -33,6 +33,7 @@ import TvPairingModal from './components/common/TvPairingModal.vue'
 import TvDiagnosticModal from './components/display/TvDiagnosticModal.vue'
 import MobileDirectorFloorView from './components/bracket/MobileDirectorFloorView.vue'
 import ScoreModal from './components/bracket/ScoreModal.vue'
+import OwnerAdminView from './components/owner/OwnerAdminView.vue'
 import { Check, X } from 'lucide-vue-next'
 import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
 
@@ -77,8 +78,11 @@ onMounted(async () => {
 
 <template>
   <div class="app-layout">
+    <!-- 0. Owner Admin Suite View (#owner / #admin) -->
+    <OwnerAdminView v-if="displayStore.isOwnerMode" />
+
     <!-- 1. Full-Screen Bar TV Signage View (#display) -->
-    <BarTvDisplay v-if="displayStore.isTvMode" />
+    <BarTvDisplay v-else-if="displayStore.isTvMode" />
 
     <!-- 2. Mobile Player Phone Portal View (#player) -->
     <PlayerPortalView v-else-if="displayStore.isPlayerMode" />

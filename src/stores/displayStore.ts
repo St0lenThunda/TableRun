@@ -15,6 +15,7 @@ export const useDisplayStore = defineStore('display', () => {
   const isTvMode = ref<boolean>(false)
   const isPlayerMode = ref<boolean>(false)
   const isLandingMode = ref<boolean>(false)
+  const isOwnerMode = ref<boolean>(false)
   const isFullscreen = ref<boolean>(false)
   const isMobileMenuOpen = ref<boolean>(false)
   const isDiagnosticsOpen = ref<boolean>(false)
@@ -212,6 +213,7 @@ export const useDisplayStore = defineStore('display', () => {
     if (isTvMode.value) {
       isPlayerMode.value = false
       isLandingMode.value = false
+      isOwnerMode.value = false
     }
 
     // Sync URL hash for kiosk auto-launching (e.g., http://localhost:5173/#display)
@@ -238,6 +240,7 @@ export const useDisplayStore = defineStore('display', () => {
     if (isPlayerMode.value) {
       isTvMode.value = false
       isLandingMode.value = false
+      isOwnerMode.value = false
     }
 
     // Sync URL hash for mobile player scanning (e.g., http://localhost:5173/#player)
@@ -266,6 +269,7 @@ export const useDisplayStore = defineStore('display', () => {
     if (isLandingMode.value) {
       isTvMode.value = false
       isPlayerMode.value = false
+      isOwnerMode.value = false
     }
 
     // Sync URL: root `/` for landing page, `#bracket` for live tournament operations
@@ -282,6 +286,32 @@ export const useDisplayStore = defineStore('display', () => {
       } else {
         // Navigating into live bracket operations
         window.location.hash = 'bracket'
+      }
+    }
+  }
+
+  /**
+   * Toggles the application into or out of the Owner Admin Suite (#owner / #admin).
+   */
+  function toggleOwnerMode(forcedState?: boolean): void {
+    closeMobileMenu()
+    if (typeof forcedState === 'boolean') {
+      isOwnerMode.value = forcedState
+    } else {
+      isOwnerMode.value = !isOwnerMode.value
+    }
+
+    if (isOwnerMode.value) {
+      isTvMode.value = false
+      isPlayerMode.value = false
+      isLandingMode.value = false
+    }
+
+    if (typeof window !== 'undefined') {
+      if (isOwnerMode.value) {
+        window.location.hash = 'owner'
+      } else if (window.location.hash === '#owner' || window.location.hash === '#admin') {
+        history.replaceState(null, '', window.location.pathname + window.location.search)
       }
     }
   }
@@ -321,6 +351,7 @@ export const useDisplayStore = defineStore('display', () => {
       const hash = window.location.hash
       isTvMode.value = hash === '#display'
       isPlayerMode.value = hash === '#player'
+      isOwnerMode.value = hash === '#owner' || hash === '#admin'
 
       // Check query parameter for feed override: ?feed=league or ?feed=tournament
       const urlParams = new URLSearchParams(window.location.search)
@@ -332,7 +363,9 @@ export const useDisplayStore = defineStore('display', () => {
       }
 
       // Root URL ('') or '#landing' / '#about' defaults to Landing Page!
-      if (hash === '#bracket' || hash === '#league') {
+      if (hash === '#owner' || hash === '#admin') {
+        isLandingMode.value = false
+      } else if (hash === '#bracket' || hash === '#league') {
         isLandingMode.value = false
         if (hash === '#bracket') {
           setMobileDirectorMode('BRACKET')
@@ -350,8 +383,11 @@ export const useDisplayStore = defineStore('display', () => {
         const currentHash = window.location.hash
         isTvMode.value = currentHash === '#display'
         isPlayerMode.value = currentHash === '#player'
+        isOwnerMode.value = currentHash === '#owner' || currentHash === '#admin'
 
-        if (currentHash === '#bracket' || currentHash === '#league') {
+        if (currentHash === '#owner' || currentHash === '#admin') {
+          isLandingMode.value = false
+        } else if (currentHash === '#bracket' || currentHash === '#league') {
           isLandingMode.value = false
           if (currentHash === '#bracket') {
             setMobileDirectorMode('BRACKET')
@@ -383,6 +419,7 @@ export const useDisplayStore = defineStore('display', () => {
     isTvMode,
     isPlayerMode,
     isLandingMode,
+    isOwnerMode,
     isFullscreen,
     isMobileMenuOpen,
     isDiagnosticsOpen,
@@ -395,6 +432,7 @@ export const useDisplayStore = defineStore('display', () => {
     toggleTvMode,
     togglePlayerMode,
     toggleLandingMode,
+    toggleOwnerMode,
     toggleFullscreen,
     openDiagnostics,
     closeDiagnostics,

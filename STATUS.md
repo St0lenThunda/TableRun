@@ -8,7 +8,15 @@
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Bar TV Overhead League Signage Mirroring (`#display` + `#league`)**:
+1. ✅ **TableRun Owner Admin Suite — Multi-Venue CRM, Hardware Fleet & Offline Commercial Ledger (ADR-014)**:
+   - Dedicated Master PIN-guarded back-office mission control (`/#owner` / `/#admin`, `OwnerAdminView.vue`).
+   - Tactile 4-digit Master Security PIN challenge pad (`OwnerPinModal.vue`) with haptic feedback, shake animation on invalid PIN, and session isolation.
+   - **Venue CRM & Facility Profiles (`OwnerVenuesTab.vue`)**: Multi-venue facility directories, primary GM contacts, Wi-Fi credentials with 1-click copy, permanent broadcast vanity slugs, and physical table fleet management with add/edit/delete/availability toggles.
+   - **Hardware Streaming Stick Fleet (`OwnerHardwareTab.vue`)**: Managed inventory for deployed commodity sticks (Walmart onn. Google TV 4K, Amazon Fire TV), assigned bar TV screen mapping, kiosk browser lockdown (TV Bro), default feed presets (`TOURNAMENT` vs `LEAGUE`), Title Safe overscan modes (`AUTO`, `MINIMAL`, `SAFE`, `NONE`), and 6-digit display rendezvous pairing PIN generators.
+   - **Commercial Financial Ledger (`OwnerFinancialsTab.vue`)**: Offline transaction accounting for SaaS subscriptions, turnkey kit hardware sales, weekly TD pot cuts, and 50/50 TV sponsor ad splits, with live revenue metrics (Total Collected, Monthly SaaS, Hardware, Pending).
+   - **Security & Data Sovereignty (`OwnerSecurityTab.vue`)**: Master PIN credential rotation, 1-click portable JSON offline backup export and restore, and strict Dexie v2 schema isolation preventing public spectator data leakage.
+   - Unit tests: 18 automated tests in `src/stores/__tests__/ownerStore.test.ts` (40/40 files, 271/271 tests passing in ~490ms; 0 TypeScript errors).
+2. ✅ **Bar TV Overhead League Signage Mirroring (`#display` + `#league`)**:
    - `TvLeagueScoreboard.vue` (<300 lines) with high-contrast stadium dark aesthetic and SMPTE RP 2046 Title Safe insets.
    - Live Division Team Battle header: Home vs Away points numerals, round wins, VS badge, active round status pill, and handicap differential banner.
    - Active 3-Table Matchups grid: Table numbers, shooter names/ratings, break ball cue badges, live 10-point rack score boxes, and achievement badges (`10-0`, `ERO`, `8OB`).

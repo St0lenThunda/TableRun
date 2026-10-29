@@ -36,6 +36,7 @@ Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the s
 - [[ADR-011 Dual-Captain Match Governance, First-to-Login Captaincy & Real-Time Player Layout]] — Mutual captaincy, Changing of the Guard, and `#player` layout.
 - [[ADR-012 TV Viewport Resolution Detection, Broadcast Safe Zones & Adaptive Kiosk Header Scaling]] — 720p/1080p/4K tier detection and overscan insets.
 - [[ADR-013 Plug-and-Play LeagueRuleKit Architecture & White-Label Commercial Kits]] — Strategy pattern for commercial venue kits and custom rules.
+- [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]] — Multi-venue CRM, streaming stick inventory, and offline revenue accounting.
 
 ---
 

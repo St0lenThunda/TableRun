@@ -20,7 +20,8 @@ import {
   QrCode,
   ChevronRight,
   Radio,
-  FileSpreadsheet
+  FileSpreadsheet,
+  ShieldCheck
 } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
@@ -83,7 +84,7 @@ async function handleUnlockDirector(): Promise<void> {
   }
 }
 
-function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'league'): void {
+function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'league' | 'owner'): void {
   hapticKeyTap()
   displayStore.closeMobileMenu()
 
@@ -104,6 +105,8 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
       window.location.hash = '#league'
     }
     champsLeagueStore.openModal()
+  } else if (route === 'owner') {
+    displayStore.toggleOwnerMode(true)
   }
 }
 </script>
@@ -243,6 +246,26 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                         <span class="badge-addon">Add-On</span>
                       </div>
                       <span class="item-subtitle">Weekly match scoresheets, 14-week schedule & dues</span>
+                    </div>
+                    <ChevronRight :size="16" class="item-arrow" />
+                  </button>
+
+                  <!-- 6. Owner Admin Suite -->
+                  <button
+                    type="button"
+                    class="menu-item-row"
+                    :class="{ active: displayStore.isOwnerMode }"
+                    @click="handleNavigate('owner')"
+                  >
+                    <div class="item-icon-box amber">
+                      <ShieldCheck :size="18" />
+                    </div>
+                    <div class="item-text-group">
+                      <div class="item-title-row">
+                        <span class="item-title">Owner Admin Suite</span>
+                        <span class="badge-locked"><Lock :size="10" /> PIN Required</span>
+                      </div>
+                      <span class="item-subtitle">Multi-venue CRM, TV sticks, and commercial ledger</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>

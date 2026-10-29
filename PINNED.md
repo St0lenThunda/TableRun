@@ -4,6 +4,13 @@
 > Session: Completed Domain Realignment, Context Guard & Fast Test Runner (411ms Vitest), TV Resolution Detection & Safe-Zone Overscan Insets (ADR-012, `useTvViewport.ts`), Plug-and-Play LeagueRuleKit Architecture (ADR-013), and full Obsidian Vault restructuring with logical subdirectories. All 39 test suites (251 tests) passing in 517ms; 0 TypeScript errors.
 
 ## What Was Done
+- **TableRun Owner Admin Suite (`ADR-014`, `ownerStore.ts`, `OwnerAdminView.vue`, `ownerAdmin.css`)**:
+  - Implemented offline back-office mission control (`/#owner` / `/#admin`) protected by interactive 4-digit Master Security PIN keypad challenge (`OwnerPinModal.vue`).
+  - **Venue CRM & Facility Profiles (`OwnerVenuesTab.vue`)**: Multi-venue facility directories, primary GM contacts, Wi-Fi credentials with 1-click copy, permanent broadcast vanity slugs, and physical table fleet management with add/edit/delete/availability toggles.
+  - **Hardware Streaming Stick Fleet (`OwnerHardwareTab.vue`)**: Managed inventory for deployed commodity sticks (Walmart onn. Google TV 4K, Amazon Fire TV), assigned bar TV screen mapping, kiosk browser lockdown (TV Bro), default feed presets (`TOURNAMENT` vs `LEAGUE`), Title Safe overscan modes (`AUTO`, `MINIMAL`, `SAFE`, `NONE`), and 6-digit display rendezvous pairing PIN generators.
+  - **Commercial Financial Ledger (`OwnerFinancialsTab.vue`)**: Offline transaction accounting for SaaS subscriptions, turnkey kit hardware sales, weekly TD pot cuts, and 50/50 TV sponsor ad splits, with live revenue metrics (Total Collected, Monthly SaaS, Hardware, Pending).
+  - **Security & Data Sovereignty (`OwnerSecurityTab.vue`)**: Master PIN credential rotation, 1-click portable JSON offline backup export and restore, and strict Dexie v2 schema isolation preventing public spectator data leakage.
+  - Added unit test suite `src/stores/__tests__/ownerStore.test.ts` (18 unit tests; all 40 test files / 271 tests passing in ~490ms; 0 TypeScript errors).
 - **Bar TV Overhead League Signage Mirroring (`Step 3`, `TvLeagueScoreboard.vue`, `tvLeagueScoreboard.css`, `BarTvDisplay.vue`, `displayStore.ts`)**:
   - Implemented `TvLeagueScoreboard.vue` (<300 lines) displaying live Division Team Battle header (Home vs Away match points, round wins, VS badge, active round pill, handicap differential).
   - Implemented 3-Table active matchup cards with live rack scoring, break indicators, shooter ratings, and achievement tags (10-0, ERO, 8OB).
@@ -48,6 +55,7 @@
 - **Decision 7 (Permanent Venue Vanity Slugs & Physical Collateral Alignment)**: Permanent venue vanity slugs locked into ADR-009.
 - **Decision 8 (TV Resolution Safe Insets & Compact Flex Scaling)**: SMPTE RP 2046 Title Safe insets and responsive header flex collapsing locked into ADR-012.
 - **Decision 9 (Declarative LeagueRuleKit Strategy Pattern)**: Multi-venue commercial white-label packaging and custom rule kits locked into ADR-013.
+- **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 
 ## Known Issues
 - None. (Zero open regressions; all 251 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
