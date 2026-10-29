@@ -8,19 +8,22 @@
  * (correct team/handicap vs correct team/handicap"
  */
 
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   getLeagueTeamRosters,
   findTeamRoster,
-  buildStartingTeam,
+  getTeamRosterSelectionPool,
+  type SelectableRosterPlayer,
 } from '../engine/champsRosterPopulationEngine';
 import { calculateHandicapPoints } from '../engine/champsLeagueEngine';
+import type { LeaguePlayer } from '../types';
 import {
   PlusCircle,
   X,
   Check,
   Calendar,
+  Users,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -39,24 +42,70 @@ const selectedHomeTeam = ref<number>(6); // Default: Da Pooligans
 const selectedAwayTeam = ref<number>(7); // Default: Alpha Cues
 const matchDate = ref<string>(new Date().toISOString().split('T')[0]);
 
-// Live computed starting rosters
-const homeRosterPreview = computed(() => {
-  const r = findTeamRoster(selectedHomeTeam.value);
-  return r ? buildStartingTeam(r) : null;
-});
+// Pools of all members and subs
+const homePool = computed(() => getTeamRosterSelectionPool(selectedHomeTeam.value));
+const awayPool = computed(() => getTeamRosterSelectionPool(selectedAwayTeam.value));
 
-const awayRosterPreview = computed(() => {
-  const r = findTeamRoster(selectedAwayTeam.value);
-  return r ? buildStartingTeam(r) : null;
-});
+// Lineup slot selections
+const homeSlots = ref<[string, string, string]>(['', '', '']);
+const awaySlots = ref<[string, string, string]>(['', '', '']);
+
+// Pre-fill starting 3 when team changes
+watch(
+  () => selectedHomeTeam.value,
+  () => {
+    const p = homePool.value.allSelectable;
+    homeSlots.value = [p[0]?.name || '', p[1]?.name || '', p[2]?.name || ''];
+  },
+  { immediate: true },
+);
+
+watch(
+  () => selectedAwayTeam.value,
+  () => {
+    const p = awayPool.value.allSelectable;
+    awaySlots.value = [p[0]?.name || '', p[1]?.name || '', p[2]?.name || ''];
+  },
+  { immediate: true },
+);
+
+function resolvePlayer(pool: SelectableRosterPlayer[], name: string, fallbackIdx: number): LeaguePlayer {
+  const match = pool.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (match) {
+    return {
+      id: match.id,
+      name: match.name,
+      handicap: match.handicap,
+      isSub: match.isSub,
+    };
+  }
+  return {
+    id: `player-${fallbackIdx}`,
+    name: name || `Shooter ${fallbackIdx}`,
+    handicap: 7,
+  };
+}
+
+// Live computed starting rosters
+const homeRosterPlayers = computed<[LeaguePlayer, LeaguePlayer, LeaguePlayer]>(() => [
+  resolvePlayer(homePool.value.allSelectable, homeSlots.value[0], 1),
+  resolvePlayer(homePool.value.allSelectable, homeSlots.value[1], 2),
+  resolvePlayer(homePool.value.allSelectable, homeSlots.value[2], 3),
+]);
+
+const awayRosterPlayers = computed<[LeaguePlayer, LeaguePlayer, LeaguePlayer]>(() => [
+  resolvePlayer(awayPool.value.allSelectable, awaySlots.value[0], 1),
+  resolvePlayer(awayPool.value.allSelectable, awaySlots.value[1], 2),
+  resolvePlayer(awayPool.value.allSelectable, awaySlots.value[2], 3),
+]);
 
 // Live computed handicaps & differential
 const homeTotalHdcp = computed(() => {
-  return homeRosterPreview.value?.players.reduce((sum, p) => sum + p.handicap, 0) || 0;
+  return homeRosterPlayers.value.reduce((sum, p) => sum + p.handicap, 0);
 });
 
 const awayTotalHdcp = computed(() => {
-  return awayRosterPreview.value?.players.reduce((sum, p) => sum + p.handicap, 0) || 0;
+  return awayRosterPlayers.value.reduce((sum, p) => sum + p.handicap, 0);
 });
 
 const hdcpDiff = computed(() => {
@@ -67,7 +116,13 @@ const hdcpDiff = computed(() => {
  * Creates the new scoresheet with automatically populated teams, handicaps, and rounds.
  */
 function handleCreate(): void {
-  store.startNewScoresheet(selectedHomeTeam.value, selectedAwayTeam.value, matchDate.value);
+  store.startNewScoresheet(
+    selectedHomeTeam.value,
+    selectedAwayTeam.value,
+    matchDate.value,
+    homeRosterPlayers.value,
+    awayRosterPlayers.value,
+  );
   emit('close');
 }
 </script>
@@ -114,15 +169,34 @@ function handleCreate(): void {
             </option>
           </select>
 
-          <!-- Auto-Populated Home Roster Preview -->
-          <div v-if="homeRosterPreview" class="roster-preview-list">
+          <!-- Auto-Populated Home Roster / Sub Selectors -->
+          <div class="roster-preview-list">
             <div
-              v-for="p in homeRosterPreview.players"
-              :key="p.id"
-              class="roster-preview-item"
+              v-for="slotIdx in [0, 1, 2]"
+              :key="`home-slot-${slotIdx}`"
+              class="roster-preview-item slot-select-item"
             >
-              <span>{{ p.name }}</span>
-              <span class="hdcp-pill">Hdcp: {{ p.handicap }}</span>
+              <span class="slot-mini-label">Slot {{ slotIdx + 1 }}:</span>
+              <select v-model="homeSlots[slotIdx]" class="slot-select-dropdown">
+                <optgroup label="Official Team Members">
+                  <option
+                    v-for="m in homePool.members"
+                    :key="`h-m-${m.name}`"
+                    :value="m.name"
+                  >
+                    {{ m.name }} (Hdcp {{ m.handicap }})
+                  </option>
+                </optgroup>
+                <optgroup label="Substitutes & Fill-Ins">
+                  <option
+                    v-for="s in homePool.subs"
+                    :key="`h-s-${s.name}`"
+                    :value="s.name"
+                  >
+                    {{ s.name }} [SUB] (Hdcp {{ s.handicap }})
+                  </option>
+                </optgroup>
+              </select>
             </div>
             <div class="preview-total-row">
               <span>Total Handicap:</span>
@@ -145,15 +219,34 @@ function handleCreate(): void {
             </option>
           </select>
 
-          <!-- Auto-Populated Away Roster Preview -->
-          <div v-if="awayRosterPreview" class="roster-preview-list">
+          <!-- Auto-Populated Away Roster / Sub Selectors -->
+          <div class="roster-preview-list">
             <div
-              v-for="p in awayRosterPreview.players"
-              :key="p.id"
-              class="roster-preview-item"
+              v-for="slotIdx in [0, 1, 2]"
+              :key="`away-slot-${slotIdx}`"
+              class="roster-preview-item slot-select-item"
             >
-              <span>{{ p.name }}</span>
-              <span class="hdcp-pill">Hdcp: {{ p.handicap }}</span>
+              <span class="slot-mini-label">Slot {{ slotIdx + 1 }}:</span>
+              <select v-model="awaySlots[slotIdx]" class="slot-select-dropdown">
+                <optgroup label="Official Team Members">
+                  <option
+                    v-for="m in awayPool.members"
+                    :key="`a-m-${m.name}`"
+                    :value="m.name"
+                  >
+                    {{ m.name }} (Hdcp {{ m.handicap }})
+                  </option>
+                </optgroup>
+                <optgroup label="Substitutes & Fill-Ins">
+                  <option
+                    v-for="s in awayPool.subs"
+                    :key="`a-s-${s.name}`"
+                    :value="s.name"
+                  >
+                    {{ s.name }} [SUB] (Hdcp {{ s.handicap }})
+                  </option>
+                </optgroup>
+              </select>
             </div>
             <div class="preview-total-row">
               <span>Total Handicap:</span>

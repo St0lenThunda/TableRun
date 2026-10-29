@@ -9,6 +9,8 @@ import {
   buildStartingTeam,
   autoPopulateMatchSheet,
   getLeagueTeamRosters,
+  getDivisionSubPool,
+  getTeamRosterSelectionPool,
 } from '../champsRosterPopulationEngine';
 
 describe('champsRosterPopulationEngine — Auto-Populate Teams & Handicaps', () => {
@@ -55,5 +57,60 @@ describe('champsRosterPopulationEngine — Auto-Populate Teams & Handicaps', () 
     // Both captains start unclaimed
     expect(sheet.homeCaptain).toBeNull();
     expect(sheet.awayCaptain).toBeNull();
+  });
+
+  it('retrieves all team members and substitutes when picking a team', () => {
+    // Team 1: Newby has 5 members on official roster (Paul, Bill, Mike S., Dan, Patti)
+    const newbyPool = getTeamRosterSelectionPool(1);
+    expect(newbyPool.teamName).toBe('Newby');
+    expect(newbyPool.members).toHaveLength(5);
+
+    const memberNames = newbyPool.members.map((m) => m.name);
+    expect(memberNames).toContain('Paul');
+    expect(memberNames).toContain('Bill');
+    expect(memberNames).toContain('Mike S.');
+    expect(memberNames).toContain('Dan');
+    expect(memberNames).toContain('Patti');
+
+    // Substitutes list contains division fill-in shooters
+    expect(newbyPool.subs.length).toBeGreaterThanOrEqual(2);
+    const subNames = newbyPool.subs.map((s) => s.name);
+    expect(subNames).toContain('Martin');
+    expect(subNames).toContain('Rainey');
+
+    // All selectable contains combined de-duplicated list
+    expect(newbyPool.allSelectable.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('retrieves division-wide sub pool with accurate handicap ratings', () => {
+    const subPool = getDivisionSubPool();
+    expect(subPool.length).toBeGreaterThanOrEqual(10);
+
+    const martin = subPool.find((s) => s.name === 'Martin');
+    expect(martin).toBeDefined();
+    expect(martin?.handicap).toBe(5);
+    expect(martin?.isSub).toBe(true);
+
+    const medina = subPool.find((s) => s.name === 'Medina');
+    expect(medina).toBeDefined();
+    expect(medina?.handicap).toBe(9);
+  });
+
+  it('allows starting a match sheet with custom selected members and substitutes', () => {
+    // Newby playing with Dan (8), Patti (8, sub), and Paul (8)
+    const customHome = [
+      { id: '1-dan', name: 'Dan', handicap: 8 },
+      { id: '1-patti', name: 'Patti', handicap: 8, isSub: true },
+      { id: '1-paul', name: 'Paul', handicap: 8 },
+    ] as const;
+
+    const sheet = autoPopulateMatchSheet('Newby', 'Triple D\'s', '2026-10-27', customHome as any);
+
+    expect(sheet.homeTeam.name).toBe('Newby');
+    expect(sheet.homeTeam.players[0].name).toBe('Dan');
+    expect(sheet.homeTeam.players[1].name).toBe('Patti');
+    expect(sheet.homeTeam.players[1].isSub).toBe(true);
+    expect(sheet.homeTeam.players[2].name).toBe('Paul');
+    expect(sheet.homeTotalHandicap).toBe(24);
   });
 });

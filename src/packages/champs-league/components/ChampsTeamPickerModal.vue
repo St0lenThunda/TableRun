@@ -16,13 +16,15 @@
 import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
-import { getLeagueTeamRosters } from '../engine/champsRosterPopulationEngine';
+import {
+  getLeagueTeamRosters,
+  type SelectableRosterPlayer,
+} from '../engine/champsRosterPopulationEngine';
+import ChampsRosterMemberPicker from './ChampsRosterMemberPicker.vue';
 import {
   ShieldAlert,
   ShieldCheck,
-  User,
   Users,
-  Check,
   X,
   ChevronRight,
   ArrowLeft,
@@ -74,6 +76,13 @@ const establishedCaptainName = computed(() => {
   return getTeamCaptainName(selectedTeam.value);
 });
 
+const activeLineup = computed(() => {
+  if (!selectedTeam.value) return store.activeSheet.homeTeam.players;
+  return selectedTeam.value === 'home'
+    ? store.activeSheet.homeTeam.players
+    : store.activeSheet.awayTeam.players;
+});
+
 function handleSelectTeam(team: 'home' | 'away'): void {
   selectedTeam.value = team;
   selectedPlayerName.value = '';
@@ -94,15 +103,57 @@ function handlePickLeagueTeam(teamName: string): void {
   handleSelectTeam(side);
 }
 
-function handleSelectPlayer(name: string, id?: string | null): void {
-  selectedPlayerName.value = name;
-  selectedPlayerId.value = id || null;
-  isCustomPlayer.value = false;
+function handleSelectRosterPlayer(player: SelectableRosterPlayer): void {
+  selectedPlayerName.value = player.name;
+  selectedPlayerId.value = player.id;
+  isCustomPlayer.value = player.isSub;
+  customPlayerInput.value = '';
+
+  // If the chosen player or sub is not yet in the active 3-player match lineup,
+  // automatically slot them into Slot 3 so they appear on the scoresheet and personal schedule
+  const inLineup = activeLineup.value.some(
+    (p) => p.name.toLowerCase().trim() === player.name.toLowerCase().trim(),
+  );
+  if (!inLineup && selectedTeam.value) {
+    store.substitutePlayer(selectedTeam.value, 2, {
+      id: player.id,
+      name: player.name,
+      handicap: player.handicap,
+      isSub: player.isSub,
+    });
+  }
+}
+
+function handleAssignLineupSlot(slotIndex: number, player: SelectableRosterPlayer): void {
+  if (!selectedTeam.value) return;
+  store.substitutePlayer(selectedTeam.value, slotIndex, {
+    id: player.id,
+    name: player.name,
+    handicap: player.handicap,
+    isSub: player.isSub,
+  });
+  selectedPlayerName.value = player.name;
+  selectedPlayerId.value = player.id;
+  isCustomPlayer.value = player.isSub;
+}
+
+function handleCreateGuestSub(name: string, handicap: number): void {
+  if (!selectedTeam.value) return;
+  const newSub: SelectableRosterPlayer = {
+    id: `guest-sub-${Date.now()}`,
+    name,
+    handicap,
+    isSub: true,
+    roleLabel: 'Guest',
+  };
+  handleAssignLineupSlot(2, newSub);
 }
 
 function handleAcceptCaptain(): void {
   if (!selectedTeam.value) return;
-  const name = isCustomPlayer.value ? customPlayerInput.value.trim() : selectedPlayerName.value;
+  const name = isCustomPlayer.value && customPlayerInput.value.trim()
+    ? customPlayerInput.value.trim()
+    : selectedPlayerName.value;
   if (!name) return;
 
   claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value);
@@ -111,7 +162,9 @@ function handleAcceptCaptain(): void {
 
 function handleJoinAsPlayer(): void {
   if (!selectedTeam.value) return;
-  const name = isCustomPlayer.value ? customPlayerInput.value.trim() : selectedPlayerName.value;
+  const name = isCustomPlayer.value && customPlayerInput.value.trim()
+    ? customPlayerInput.value.trim()
+    : selectedPlayerName.value;
   if (!name) return;
 
   joinAsPlayerSession(selectedTeam.value, name, selectedPlayerId.value);
@@ -317,45 +370,17 @@ function resetSelection(): void {
           <strong class="banner-team-name">{{ selectedTeam === 'home' ? activeHomeTeam.name : activeAwayTeam.name }}</strong>
         </div>
 
-        <!-- Roster Member Selector -->
-        <div class="roster-select-section">
-          <label class="section-label">Who is using this device?</label>
-          <div class="player-chips-grid">
-            <button
-              v-for="p in (selectedTeam === 'home' ? activeHomeTeam.players : activeAwayTeam.players)"
-              :key="p.name"
-              type="button"
-              class="player-chip-btn"
-              :class="{ selected: selectedPlayerName === p.name && !isCustomPlayer }"
-              @click="handleSelectPlayer(p.name, p.id)"
-            >
-              <User :size="14" />
-              <span class="player-chip-name">{{ p.name }}</span>
-              <span class="player-chip-hdcp">Hdcp {{ p.handicap }}</span>
-              <Check v-if="selectedPlayerName === p.name && !isCustomPlayer" :size="14" class="check-icon" />
-            </button>
-          </div>
-
-          <!-- Custom / Substitute Player Option -->
-          <div class="custom-player-option">
-            <button
-              type="button"
-              class="btn-toggle-custom"
-              :class="{ active: isCustomPlayer }"
-              @click="isCustomPlayer = !isCustomPlayer"
-            >
-              <span>+ I am a substitute or guest shooter</span>
-            </button>
-            <input
-              v-if="isCustomPlayer"
-              v-model="customPlayerInput"
-              type="text"
-              class="custom-player-input"
-              placeholder="Enter your name..."
-              autofocus
-            />
-          </div>
-        </div>
+        <!-- Roster Members & Substitutes Selector Panel -->
+        <ChampsRosterMemberPicker
+          :team-name="selectedTeam === 'home' ? activeHomeTeam.name : activeAwayTeam.name"
+          :team-side="selectedTeam"
+          :selected-player-name="selectedPlayerName"
+          :selected-player-id="selectedPlayerId"
+          :active-lineup="activeLineup"
+          @select-player="handleSelectRosterPlayer"
+          @assign-slot="handleAssignLineupSlot"
+          @create-guest-sub="handleCreateGuestSub"
+        />
 
         <!-- SCENARIO A: First to Login — Captain Responsibility Warning -->
         <div

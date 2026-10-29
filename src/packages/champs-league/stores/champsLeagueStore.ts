@@ -223,6 +223,35 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   }
 
   /**
+   * Substitutes a new player or sub into a team's active 3-player match lineup slot.
+   * Recalculates team total handicap and per-round differential points automatically.
+   *
+   * @param team - 'home' or 'away'
+   * @param playerIndex - Lineup slot index (0, 1, or 2)
+   * @param player - The substitute or roster player to insert
+   */
+  function substitutePlayer(
+    team: 'home' | 'away',
+    playerIndex: number,
+    player: LeaguePlayer,
+  ): void {
+    const targetTeam = team === 'home' ? activeSheet.value.homeTeam : activeSheet.value.awayTeam;
+    if (targetTeam.players[playerIndex]) {
+      targetTeam.players[playerIndex] = {
+        id: player.id || `sub-${Date.now()}`,
+        name: player.name,
+        handicap: Math.max(1, Math.min(10, player.handicap)),
+        isSub: player.isSub ?? false,
+      };
+      activeSheet.value = recalculateMatchSheet(activeSheet.value);
+      persistSheet();
+      logger.info(
+        `Substituted ${player.name} (Hdcp ${player.handicap}) into ${team} team Slot ${playerIndex + 1}`,
+      );
+    }
+  }
+
+  /**
    * Updates a team's display name.
    */
   function updateTeamName(team: 'home' | 'away', name: string): void {
@@ -308,8 +337,16 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     homeQuery: string | number,
     awayQuery: string | number,
     date?: string,
+    customHomePlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+    customAwayPlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
   ): void {
-    activeSheet.value = autoPopulateMatchSheet(homeQuery, awayQuery, date);
+    activeSheet.value = autoPopulateMatchSheet(
+      homeQuery,
+      awayQuery,
+      date,
+      customHomePlayers,
+      customAwayPlayers,
+    );
     activeRackSelection.value = null;
     pendingLineupProposal.value = null;
     persistSheet();
@@ -436,6 +473,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     updateRackScore,
     toggleBadge,
     updatePlayer,
+    substitutePlayer,
     updateTeamName,
     signSheet,
     clearSignatures,

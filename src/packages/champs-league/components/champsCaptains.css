@@ -356,6 +356,29 @@
   color: #cbd5e1;
 }
 
+.slot-select-item {
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-mini-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.slot-select-dropdown {
+  flex: 1;
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: #fff;
+  font-size: 12px;
+  min-height: 36px;
+}
+
 .hdcp-pill {
   font-weight: 700;
   color: #38bdf8;
@@ -1053,6 +1076,379 @@
   cursor: not-allowed;
 }
 
+/* ==========================================================================
+   8. Full Roster Members & Substitutes Selection Panel
+   ========================================================================== */
+.champs-roster-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.roster-picker-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.section-sub-hint {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.roster-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.roster-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 36px;
+  transition: all 0.2s ease;
+}
+
+.roster-filter-pill:hover {
+  background: rgba(51, 65, 85, 0.85);
+  color: #f1f5f9;
+}
+
+.roster-filter-pill.active {
+  background: rgba(6, 182, 212, 0.18);
+  border-color: #06b6d4;
+  color: #38bdf8;
+}
+
+.player-chips-grid.expanded {
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.player-chip-btn.comprehensive {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 12px;
+  min-height: 58px;
+}
+
+.chip-main-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.chip-user-icon {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.player-chip-btn.selected .chip-user-icon {
+  color: #38bdf8;
+}
+
+.roster-role-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.roster-role-badge.starter {
+  background: rgba(6, 182, 212, 0.2);
+  color: #67e8f9;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.roster-role-badge.reserve {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.roster-role-badge.sub {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.chip-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.chip-stat-tag {
+  color: #94a3b8;
+  font-family: var(--mono, monospace);
+  font-size: 10.5px;
+}
+
+.chip-slot-tag {
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 10.5px;
+}
+
+.chip-bench-tag {
+  color: #64748b;
+  font-size: 10.5px;
+}
+
+/* Custom / Guest Substitute Inline Form */
+.custom-guest-sub-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.btn-trigger-guest-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all 0.2s;
+}
+
+.btn-trigger-guest-sub:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #f1f5f9;
+}
+
+.guest-sub-inline-card {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guest-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #fcd34d;
+}
+
+.guest-inputs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guest-name-input {
+  flex: 1;
+  min-width: 140px;
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #fff;
+  font-size: 13px;
+  min-height: 40px;
+}
+
+.guest-hdcp-select-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.guest-hdcp-select {
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: #fff;
+  font-size: 13px;
+  min-height: 40px;
+}
+
+.btn-confirm-guest-sub {
+  background: #d97706;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.btn-cancel-guest-sub {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 8px;
+  min-height: 40px;
+}
+
+/* Tonight's Lineup Slots Tray */
+.tonight-lineup-tray {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lineup-tray-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tray-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lineup-tray-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.lineup-tray-subtitle {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.tray-hdcp-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: var(--mono, monospace);
+  color: #38bdf8;
+  background: rgba(6, 182, 212, 0.12);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(6, 182, 212, 0.25);
+}
+
+.lineup-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.lineup-slot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 8px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 72px;
+  transition: all 0.2s;
+}
+
+.lineup-slot-card:hover {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: rgba(51, 65, 85, 0.8);
+  transform: translateY(-1px);
+}
+
+.lineup-slot-card.is-selected-shooter {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.15);
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+}
+
+.slot-num-badge {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+}
+
+.slot-player-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.slot-player-hdcp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-family: var(--mono, monospace);
+}
+
+.slot-sub-pill {
+  font-size: 8.5px;
+  font-weight: 800;
+  background: #d97706;
+  color: #fff;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.slot-swap-action {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: #38bdf8;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
 @media (max-width: 600px) {
   .teams-choice-grid {
     grid-template-columns: 1fr;
@@ -1062,6 +1458,9 @@
   }
   .team-picker-modal-card {
     padding: 16px;
+  }
+  .lineup-slots-grid {
+    grid-template-columns: 1fr;
   }
 }
 

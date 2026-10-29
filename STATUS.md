@@ -8,7 +8,13 @@
 
 ## 🎯 Completed Objectives
 
-1. ✅ **2-Table Overhead Bar TV Carousel & Stadium Mode (`#display`, `useTvTableCarousel.ts`, `TvCarouselPagination.vue`)**:
+1. ✅ **Full Roster Members & Substitutes Pool for League Night (`ChampsRosterMemberPicker.vue`, `ChampsTeamPickerModal.vue`, `ChampsNewSheetModal.vue`)**:
+   - When picking a team or starting a scoresheet, all regular starters, reserves, and division substitutes are available for choosing with official handicaps.
+   - Category filtering (`All`, `Members`, `Subs`) and quick search.
+   - Interactive 3-player lineup slot preview (Slots 1, 2, 3) with live swapping, real-time total handicap updates, and automatic round differential calculation.
+   - 1-tap Guest / Unlisted Substitute entry with custom handicap assignment.
+   - 280 automated unit tests passing across all 41 test files in 506ms; 0 TypeScript errors.
+2. ✅ **2-Table Overhead Bar TV Carousel & Stadium Mode (`#display`, `useTvTableCarousel.ts`, `TvCarouselPagination.vue`)**:
    - **Configurable 2-Up Jumbo vs All-Table Grid Mode (`tvTableLayout: 'PAGED_2' | 'GRID_ALL'`)**: In 2-Up mode, tables are displayed jumbo-sized in pairs for readability across long pool halls and sports bars.
    - **7-Second Hardware-Accelerated Auto-Rotation Engine (`useTvTableCarousel.ts`)**: Rotates tables in pairs every 7000ms with directional CSS slide animations (`.tv-slide-next-*` and `.tv-slide-prev-*`). Automatically suppresses rotation if venue has $\le 2$ tables.
    - **Full TV Remote & Keyboard Mapping**:

@@ -17,6 +17,8 @@ export interface LeaguePlayer {
   name: string;
   /** Assigned numerical handicap rating (e.g. 6, 7, 8) */
   handicap: number;
+  /** Whether the player is participating as an active substitute or fill-in */
+  isSub?: boolean;
 }
 
 /**

@@ -36,6 +36,44 @@ export interface ResolvedLeagueMatchup {
 }
 
 /**
+ * A selectable roster player or substitute candidate for team lineup building.
+ */
+export interface SelectableRosterPlayer {
+  /** Unique identifier for the player */
+  id: string;
+  /** Player display name */
+  name: string;
+  /** Numerical handicap skill rating (1..10) */
+  handicap: number;
+  /** Whether the shooter is participating as a substitute */
+  isSub: boolean;
+  /** Role classification within the team */
+  roleLabel: 'Starter' | 'Reserve' | 'Sub' | 'Guest';
+  /** Total games played in the current season */
+  gamesPlayed?: number;
+  /** Seasonal win rate percentage */
+  winPercentage?: number;
+  /** Primary team affiliation */
+  teamAffiliation?: string;
+}
+
+/**
+ * Team selection pool containing all official roster members and available substitutes.
+ */
+export interface TeamRosterSelectionPool {
+  /** Numerical team number (1..7) */
+  teamNumber: number;
+  /** Team name */
+  teamName: string;
+  /** Official regular and reserve rostered members of this team */
+  members: SelectableRosterPlayer[];
+  /** Dedicated substitutes and recognized division fill-in shooters */
+  subs: SelectableRosterPlayer[];
+  /** All members and substitutes combined for easy multi-select filtering */
+  allSelectable: SelectableRosterPlayer[];
+}
+
+/**
  * Resolves the official scheduled matchup (Home vs Away, Table, and Date) for any
  * chosen league team. Checks the active/upcoming calendar week first, and falls back
  * to the nearest scheduled non-BYE week if the selected team happens to be on a BYE.
@@ -128,13 +166,116 @@ export function findTeamRoster(
 }
 
 /**
+ * Official division-wide substitute pool containing recognized fill-in shooters
+ * and their official handicap ratings from the season ledger.
+ */
+export function getDivisionSubPool(): SelectableRosterPlayer[] {
+  return [
+    { id: 'sub-bill', name: 'Bill', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Newby' },
+    { id: 'sub-patti', name: 'Patti', handicap: 8, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 50.0, teamAffiliation: 'Newby' },
+    { id: 'sub-martin', name: 'Martin', handicap: 5, isSub: true, roleLabel: 'Sub', gamesPlayed: 8, winPercentage: 12.5, teamAffiliation: 'Giant Legends' },
+    { id: 'sub-toma', name: 'Toma', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Giant Legends' },
+    { id: 'sub-seth', name: 'Seth', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 6, winPercentage: 33.33, teamAffiliation: 'TBD' },
+    { id: 'sub-sara', name: 'Sara', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 12, winPercentage: 25.0, teamAffiliation: 'TBD' },
+    { id: 'sub-rainey', name: 'Rainey', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Da Pooligans' },
+    { id: 'sub-medina', name: 'Medina', handicap: 9, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 75.0, teamAffiliation: 'Da Pooligans' },
+    { id: 'sub-logan', name: 'Logan', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 12, winPercentage: 50.0, teamAffiliation: 'Alpha Cues' },
+    { id: 'sub-bud', name: 'Bud', handicap: 8, isSub: true, roleLabel: 'Sub', gamesPlayed: 6, winPercentage: 50.0, teamAffiliation: 'Alpha Cues' },
+  ];
+}
+
+/**
+ * Builds the comprehensive roster and substitute pool for a team.
+ * Guarantees that when starting league night and picking a team, all rostered
+ * members (starters, reserves) and substitutes are available for choosing.
+ *
+ * @param teamQuery - Team name or team number
+ * @returns TeamRosterSelectionPool with all members and subs
+ */
+export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRosterSelectionPool {
+  const breakdown = findTeamRoster(teamQuery);
+  const teamNumber = breakdown?.teamNumber ?? (typeof teamQuery === 'number' ? teamQuery : 1);
+  const teamName = breakdown?.teamName ?? String(teamQuery);
+
+  const members: SelectableRosterPlayer[] = [];
+  const subs: SelectableRosterPlayer[] = [];
+
+  if (breakdown) {
+    // Categorize rostered members based on games played / seasonal role
+    breakdown.members.forEach((m, idx) => {
+      const isSub = m.totalGamesPlayed <= 4 && idx >= 3;
+      const roleLabel: SelectableRosterPlayer['roleLabel'] =
+        m.totalGamesPlayed >= 14 ? 'Starter' : isSub ? 'Sub' : 'Reserve';
+
+      const player: SelectableRosterPlayer = {
+        id: `${teamNumber}-m-${m.playerName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+        name: m.playerName,
+        handicap: m.handicap,
+        isSub,
+        roleLabel,
+        gamesPlayed: m.totalGamesPlayed,
+        winPercentage: m.winPercentage,
+        teamAffiliation: teamName,
+      };
+
+      members.push(player);
+      if (isSub) {
+        subs.push(player);
+      }
+    });
+  }
+
+  // Include division-wide substitutes that are not already in the team's member list
+  const divisionSubs = getDivisionSubPool();
+  divisionSubs.forEach((sub) => {
+    const alreadyListed = members.some(
+      (m) => m.name.toLowerCase() === sub.name.toLowerCase(),
+    );
+    if (!alreadyListed) {
+      subs.push(sub);
+    }
+  });
+
+  // Combine members and subs, de-duplicating by name
+  const seenNames = new Set<string>();
+  const allSelectable: SelectableRosterPlayer[] = [];
+
+  for (const p of [...members, ...subs]) {
+    const key = p.name.toLowerCase();
+    if (!seenNames.has(key)) {
+      seenNames.add(key);
+      allSelectable.push(p);
+    }
+  }
+
+  return {
+    teamNumber,
+    teamName,
+    members,
+    subs,
+    allSelectable,
+  };
+}
+
+/**
  * Converts a team's roster breakdown into a standard 3-player starting lineup for a match.
- * Selects the top 3 players by games played/ranking and includes their official handicaps.
+ * Selects the top 3 players by games played/ranking or applies user-selected players.
  *
  * @param breakdown - Full team roster breakdown
+ * @param selectedPlayers - Optional custom 3-player lineup
  * @returns 3-player LeagueTeam tuple
  */
-export function buildStartingTeam(breakdown: LeagueTeamRosterBreakdown): LeagueTeam {
+export function buildStartingTeam(
+  breakdown: LeagueTeamRosterBreakdown,
+  selectedPlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+): LeagueTeam {
+  if (selectedPlayers && selectedPlayers.length === 3) {
+    return {
+      name: breakdown.teamName,
+      players: [selectedPlayers[0], selectedPlayers[1], selectedPlayers[2]],
+    };
+  }
+
   // Take top 3 players from roster or pad if fewer
   const members = breakdown.members.slice(0, 3);
   const players: [LeaguePlayer, LeaguePlayer, LeaguePlayer] = [
@@ -174,15 +315,17 @@ export function autoPopulateMatchSheet(
   homeQuery: string | number,
   awayQuery: string | number,
   date?: string,
+  customHomePlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+  customAwayPlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
 ): ChampMatchSheet {
   const homeRoster = findTeamRoster(homeQuery);
   const awayRoster = findTeamRoster(awayQuery);
 
   const homeTeam: LeagueTeam = homeRoster
-    ? buildStartingTeam(homeRoster)
+    ? buildStartingTeam(homeRoster, customHomePlayers)
     : {
         name: typeof homeQuery === 'string' ? homeQuery : `Team ${homeQuery}`,
-        players: [
+        players: customHomePlayers || [
           { id: 'h1', name: 'Player 1', handicap: 7 },
           { id: 'h2', name: 'Player 2', handicap: 7 },
           { id: 'h3', name: 'Player 3', handicap: 7 },
@@ -190,10 +333,10 @@ export function autoPopulateMatchSheet(
       };
 
   const awayTeam: LeagueTeam = awayRoster
-    ? buildStartingTeam(awayRoster)
+    ? buildStartingTeam(awayRoster, customAwayPlayers)
     : {
         name: typeof awayQuery === 'string' ? awayQuery : `Team ${awayQuery}`,
-        players: [
+        players: customAwayPlayers || [
           { id: 'a1', name: 'Player 1', handicap: 7 },
           { id: 'a2', name: 'Player 2', handicap: 7 },
           { id: 'a3', name: 'Player 3', handicap: 7 },

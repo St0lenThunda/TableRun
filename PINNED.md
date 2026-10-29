@@ -1,9 +1,16 @@
 # 📌 Pinned Context
 
-> Last pinned: 2026-10-29T14:43:00-04:00  
-> Session: Completed Hybrid Stadium Mode (Configurable 2-Up Jumbo vs All-Table Grid with 7s Carousel & Remote Controls) for Bar TV Display (`#display`). Built `useTvTableCarousel.ts` (197 lines) and `TvCarouselPagination.vue` (242 lines). All 41 test suites (277 tests) passing in sub-second 442ms; 0 TypeScript errors.
+> Last pinned: 2026-10-29T14:56:00-04:00  
+> Session: Implemented Full Roster Members & Substitutes Selection for Champ's League Night (`ChampsRosterMemberPicker.vue`, `ChampsTeamPickerModal.vue`, `ChampsNewSheetModal.vue`, `champsRosterPopulationEngine.ts`). When picking a team or starting a scoresheet, all regular starters, reserves, division-wide substitutes, and custom guest shooters are available for choosing with live 3-player lineup slot swapping and instant handicap recalculation. All 41 test suites (280 tests) passing in 506ms; 0 TypeScript errors.
 
 ## What Was Done
+- **Full Roster Members & Substitutes Pool for League Night (`ChampsRosterMemberPicker.vue`, `ChampsTeamPickerModal.vue`, `ChampsNewSheetModal.vue`, `champsRosterPopulationEngine.ts`, `champsLeagueStore.ts`)**:
+  - **Comprehensive Member & Sub Selection Pool**: When picking a team, all official team members (starters, reserves like Dan and Patti for Newby, Martin and Toma for Giant Legends, etc.) as well as recognized division substitutes (Bill, Patti, Martin, Toma, Seth, Sara, Rainey, Medina, Logan, Bud) are immediately available for choosing with official handicap ratings.
+  - **Category Filter Tabs**: Quick filtering between `[ All ]`, `[ Members ]`, and `[ Subs ]` with count badges.
+  - **Tonight's 3-Player Lineup Tray & Live Slot Swapping**: Visual preview of tonight's 3 active match lineup slots (Slots 1, 2, 3) with 1-tap slot assignment/swapping, real-time total handicap updates, and automatic round differential calculation.
+  - **Guest / Unlisted Substitute Form**: Quick input for guest shooters with numerical handicap selection (1–10, default 7).
+  - **New Scoresheet Modal Slot Selectors (`ChampsNewSheetModal.vue`)**: Configurable starting lineup dropdowns for Home and Away teams populated with all members and subs.
+  - Added unit test coverage in `champsRosterPopulationEngine.test.ts` (3 new tests; 280 tests passing).
 - **2-Table Overhead Bar TV Carousel & Stadium Mode (`#display`, `useTvTableCarousel.ts`, `TvCarouselPagination.vue`, `BarTvDisplay.vue`, `displayStore.ts`, `barTvDisplay.css`)**:
   - **Configurable 2-Up Jumbo Mode (`tvTableLayout: 'PAGED_2' | 'GRID_ALL'`)**: In 2-Up mode, venue tables are chunked into pairs and displayed jumbo-sized for maximum visibility across dim, noisy pool halls and sports bars.
   - **7-Second Auto-Rotation Engine (`useTvTableCarousel.ts`)**: Rotates through table pairs every 7000ms with hardware-accelerated CSS slide transitions (`.tv-slide-next-*` and `.tv-slide-prev-*`). Automatically suppresses rotation if $\le 2$ tables exist or when layout is switched to All-Table Grid.
@@ -67,7 +74,7 @@
 - **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 
 ## Known Issues
-- None. (Zero open regressions; all 277 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
+- None. (Zero open regressions; all 280 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
 
 ## Hot Files
 - [src/components/display/BarTvDisplay.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/BarTvDisplay.vue) - Fullscreen TV kiosk display container
