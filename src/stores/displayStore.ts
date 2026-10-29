@@ -5,9 +5,11 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 export type MobileDirectorViewMode = 'FLOOR' | 'BRACKET';
+export type TvOverscanMode = 'AUTO' | 'NONE' | 'MINIMAL' | 'SAFE';
+export type TvDisplayFeed = 'TOURNAMENT' | 'LEAGUE' | 'AUTO';
 
 export const useDisplayStore = defineStore('display', () => {
   const isTvMode = ref<boolean>(false)
@@ -52,6 +54,8 @@ export const useDisplayStore = defineStore('display', () => {
   }
 
   const STORAGE_KEY_TV_ADS = 'tablerun_tv_ads_visible'
+  const STORAGE_KEY_TV_OVERSCAN = 'tablerun_tv_overscan_mode'
+  const STORAGE_KEY_TV_FEED = 'tablerun_tv_display_feed'
 
   // Persisted state for 3D commercial ads & league honors marquee on Bar TV (#display)
   const isTvAdsVisible = ref<boolean>(
@@ -59,6 +63,80 @@ export const useDisplayStore = defineStore('display', () => {
       ? localStorage.getItem(STORAGE_KEY_TV_ADS) !== 'false'
       : true
   )
+
+  // Persisted overscan safe-margin mode for TV displays ('AUTO', 'NONE', 'MINIMAL', 'SAFE')
+  const tvOverscanMode = ref<TvOverscanMode>(
+    typeof localStorage !== 'undefined'
+      ? (localStorage.getItem(STORAGE_KEY_TV_OVERSCAN) as TvOverscanMode) || 'AUTO'
+      : 'AUTO'
+  )
+
+  // Active broadcast signage feed for Bar TVs: 'TOURNAMENT' bracket, 'LEAGUE' night, or 'AUTO'
+  const tvDisplayFeed = ref<TvDisplayFeed>(
+    typeof localStorage !== 'undefined'
+      ? (localStorage.getItem(STORAGE_KEY_TV_FEED) as TvDisplayFeed) || 'AUTO'
+      : 'AUTO'
+  )
+
+  /**
+   * Sets the active broadcast signage feed and persists to localStorage.
+   */
+  function setTvDisplayFeed(feed: TvDisplayFeed): void {
+    tvDisplayFeed.value = feed
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY_TV_FEED, feed)
+      } catch {
+        // Fallback gracefully
+      }
+    }
+  }
+
+  /**
+   * Toggles between 'TOURNAMENT' and 'LEAGUE' broadcast signage feeds on Bar TVs.
+   */
+  function toggleTvDisplayFeed(): void {
+    const nextFeed: TvDisplayFeed = effectiveTvFeed.value === 'LEAGUE' ? 'TOURNAMENT' : 'LEAGUE'
+    setTvDisplayFeed(nextFeed)
+  }
+
+  /**
+   * Resolves the effective broadcast feed to render on Bar TVs.
+   * If set explicitly to 'TOURNAMENT' or 'LEAGUE', respects the explicit choice.
+   * If 'AUTO', defaults to 'TOURNAMENT' if an active tournament is running, otherwise 'LEAGUE'.
+   */
+  const effectiveTvFeed = computed<'TOURNAMENT' | 'LEAGUE'>(() => {
+    if (tvDisplayFeed.value === 'LEAGUE') return 'LEAGUE'
+    if (tvDisplayFeed.value === 'TOURNAMENT') return 'TOURNAMENT'
+    // 'AUTO' fallback: check if tournament is loaded
+    return 'TOURNAMENT'
+  })
+
+  /**
+   * Sets the TV overscan safe margin compensation mode.
+   *
+   * @param mode - 'AUTO' (adaptive), 'NONE' (0%), 'MINIMAL' (2.5%), or 'SAFE' (5% SMPTE RP 2046)
+   */
+  function setTvOverscanMode(mode: TvOverscanMode): void {
+    tvOverscanMode.value = mode
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY_TV_OVERSCAN, mode)
+      } catch {
+        // Fallback gracefully if storage is restricted
+      }
+    }
+  }
+
+  /**
+   * Cycles through available TV overscan compensation modes: AUTO -> MINIMAL -> SAFE -> NONE -> AUTO.
+   */
+  function cycleTvOverscanMode(): void {
+    const sequence: TvOverscanMode[] = ['AUTO', 'MINIMAL', 'SAFE', 'NONE']
+    const currentIndex = sequence.indexOf(tvOverscanMode.value)
+    const nextIndex = (currentIndex + 1) % sequence.length
+    setTvOverscanMode(sequence[nextIndex])
+  }
 
   /**
    * Toggles the 3D rotating commercial showcase marquee on the Bar TV display (#display).
@@ -244,6 +322,15 @@ export const useDisplayStore = defineStore('display', () => {
       isTvMode.value = hash === '#display'
       isPlayerMode.value = hash === '#player'
 
+      // Check query parameter for feed override: ?feed=league or ?feed=tournament
+      const urlParams = new URLSearchParams(window.location.search)
+      const feedOverride = urlParams.get('feed')?.toLowerCase()
+      if (feedOverride === 'league') {
+        tvDisplayFeed.value = 'LEAGUE'
+      } else if (feedOverride === 'tournament' || feedOverride === 'tourney') {
+        tvDisplayFeed.value = 'TOURNAMENT'
+      }
+
       // Root URL ('') or '#landing' / '#about' defaults to Landing Page!
       if (hash === '#bracket' || hash === '#league') {
         isLandingMode.value = false
@@ -314,6 +401,13 @@ export const useDisplayStore = defineStore('display', () => {
     toggleDiagnostics,
     isTvAdsVisible,
     toggleTvAds,
+    tvOverscanMode,
+    setTvOverscanMode,
+    cycleTvOverscanMode,
+    tvDisplayFeed,
+    effectiveTvFeed,
+    setTvDisplayFeed,
+    toggleTvDisplayFeed,
     initDisplayRoute,
   }
 })

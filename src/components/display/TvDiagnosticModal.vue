@@ -8,6 +8,8 @@
 
 import { watch, onMounted, onUnmounted } from 'vue';
 import { useTvDiagnostics } from '../../composables/useTvDiagnostics';
+import { useTvViewport } from '../../composables/useTvViewport';
+import { useDisplayStore } from '../../stores/displayStore';
 import {
   Activity,
   RefreshCw,
@@ -47,6 +49,9 @@ const {
   startTelemetryMonitoring,
   stopTelemetryMonitoring,
 } = useTvDiagnostics();
+
+const displayStore = useDisplayStore();
+const { telemetry, resolutionTier } = useTvViewport();
 
 // Update telemetry when modal opens
 watch(
@@ -246,12 +251,65 @@ onUnmounted(() => {
             </div>
             <div class="info-grid">
               <div class="info-item">
-                <span class="info-label">Resolution</span>
+                <span class="info-label">TV Tier</span>
+                <span class="info-value font-bold" :class="resolutionTier === 'COMPACT_720P' ? 'text-amber' : resolutionTier === 'ULTRA_4K' ? 'text-cyan' : 'text-success'">
+                  {{ resolutionTier === 'COMPACT_720P' ? '720p HD Compact' : resolutionTier === 'ULTRA_4K' ? '4K UHD Stadium' : '1080p FHD Standard' }}
+                </span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">CSS Viewport</span>
                 <span class="info-value font-mono">{{ displayEnvironment.viewport }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Hardware Render Buffer</span>
+                <span class="info-value font-mono">{{ telemetry.physicalWidth }} × {{ telemetry.physicalHeight }} (DPR {{ telemetry.devicePixelRatio }}x)</span>
               </div>
               <div class="info-item">
                 <span class="info-label">Display Mode</span>
                 <span class="info-value">{{ displayEnvironment.isFullscreen ? 'Native Fullscreen' : 'Windowed / Browser' }}</span>
+              </div>
+            </div>
+
+            <!-- Interactive Overscan Safe Zone Selector -->
+            <div class="overscan-control-group">
+              <span class="overscan-title">Overscan Safe Inset (Bezel Protection):</span>
+              <div class="overscan-buttons">
+                <button
+                  type="button"
+                  class="btn-overscan"
+                  :class="{ 'is-active': displayStore.tvOverscanMode === 'AUTO' }"
+                  title="Automatically enable 2.5% safe margin on TVs / 720p viewports"
+                  @click="displayStore.setTvOverscanMode('AUTO')"
+                >
+                  Auto
+                </button>
+                <button
+                  type="button"
+                  class="btn-overscan"
+                  :class="{ 'is-active': displayStore.tvOverscanMode === 'NONE' }"
+                  title="0% margin (for 1:1 Pixel Match / Computer Monitors)"
+                  @click="displayStore.setTvOverscanMode('NONE')"
+                >
+                  0% (Off)
+                </button>
+                <button
+                  type="button"
+                  class="btn-overscan"
+                  :class="{ 'is-active': displayStore.tvOverscanMode === 'MINIMAL' }"
+                  title="2.5% safe inset (covers standard HDMI overscan)"
+                  @click="displayStore.setTvOverscanMode('MINIMAL')"
+                >
+                  2.5%
+                </button>
+                <button
+                  type="button"
+                  class="btn-overscan"
+                  :class="{ 'is-active': displayStore.tvOverscanMode === 'SAFE' }"
+                  title="5.0% SMPTE Title Safe Area (for heavily cropped TVs)"
+                  @click="displayStore.setTvOverscanMode('SAFE')"
+                >
+                  5.0%
+                </button>
               </div>
             </div>
           </section>

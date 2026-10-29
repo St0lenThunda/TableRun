@@ -1,28 +1,100 @@
-# TableRun Map of Content (MOC)
+# TableRun Master Map of Content (MOC)
 
-- [[Vision & Purpose]] — Product thesis and problem definition
-- [[System Architecture]] — Vue 3, Pinia, Dexie.js offline schema
-- [[Elimination Bracket Mechanics]] — Directed acyclic graph (DAG), serpentine seeding, and Grand Finals reset architecture
-- [[Smart Table Allocation]] — Event-driven table liberation, readyQueue batch pairing, and re-entrant auto-scheduling
-- [[Real-Time Cross-Device Synchronization]] — 3-tier hybrid topology (BroadcastChannel, SSE, Netlify serverless delta polling), zero-trust security, and offline Dexie persistence
-- [[Feature Set & Specifications]] — Technical capabilities, domain rules, and architecture specs
-- [[Tournament Financials, Payouts & Calcutta Auctions]] — Prize purse distribution curves, cash bill rounding, Calcutta 50% buy-backs, and late-night chop agreements
-- [[Handicap & Table Rules]] — Billiards handicap conversions and table queues
-- [[ADR-005 All-Cash League Dues & Mobile Captain Attestation]] — All-cash league fee ledger, 1-handed thumb scoring drawer, dual signatures, and per-round handicap rules
-- [[ADR-006 Random Cue-Sports Channel Slugs & 6-Digit TV Pairing]] — Human-readable channel slugs, 10-minute ephemeral TV pairing codes, and Anti-God modularization
-- [[Venue Hardware & Software Setup]] — Director console, Bar TV HDMI/wireless topologies, and sub-5-minute venue onboarding
-- [[Onn Google TV Hardware Setup & Display Kiosk Guide]] — Turnkey setup guide for Walmart onn. streaming stick, TV Bro browser, and hands-off bar scoreboard kiosk
-- [[Abbreviations & Nomenclature]] — Match codes, bracket notation, and pool hall terminology
-- [[Sales Presentation & Feature Guide]] — Full pitch deck, operational ROI, competitive comparison, and feature guide
-- [[Incumbent Tournament Director Outreach & Partnership Playbook]] — Scripts, psychology, objection handling, and revenue share models for existing TDs
-- [[Venue & Director Discovery Questionnaire]] — Pre-flight operational questions, table economics, bar revenue, and AV cabling checks
-- [[Local Bar Conversion Playbook (Challonge & Paper League Transition)]] — Strategy for replacing Challonge tournaments and paper league scorecards in a 3-night-a-week bar
-- [[Champ's 8-Ball League Monetization & Marketing Playbook]] — Operational field manual for pitching, deploying, and monetizing the Champ's 8-Ball League Suite
-- [[Turnkey TD-in-a-Box Venue Agreement]] — Standard operating contract & revenue-share agreement for independent tournament directors and venue owners
-- [[TableRun vs Challonge & DigitalPool Battle Card]] — Field sales battle card, head-to-head operational matrix, and counter-pitch scripts
-- [[Printable Table-Tent & Beer Coaster Production Assets]] — Physical media print specifications, optical QR engineering, and companion HTML print station
-- [[Revenue Model]] — Perpetual license, venue display pack, offline keys
-- [[Fast-Cash Monetization Playbook]] — Immediate cash flow strategies: TDaaS, Turnkey Venue Kits, Display Sponsorships, and 7-day sprint
-- [[Venue Advertising & Local Sponsorship Architecture]] — Anti-programmatic doctrine, Bar TV sponsor cards, mobile promo slots, and local ad pricing models
-- [[Venue Licensing & Multi-Display Hardware Architecture]] — Cryptographic offline capability tokens, zero-cloud verification, unmetered display broadcasts, and turnkey streaming dongles
-- [[Roadmap]] — Development phases and technical milestones
+Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the software architecture, tournament domain engines, commercial venue sales playbooks, hardware display guides, and release management standards for TableRun.
+
+---
+
+## 00 — Overview & Product Vision
+- [[Vision & Purpose]] — Product thesis, offline-first philosophy, and poolside operational constraints.
+- [[MOC]] — This master navigation index.
+- [[Feature Set & Specifications]] — Complete technical inventory of tournament and league capabilities.
+
+---
+
+## 01 — Brand, Identity & Design Tokens
+- [[Design System & Visual Tokens]] — Dark glassmorphic aesthetic, vivid status accents, $\ge 44\text{px}$ touch targets, and monospace clocks.
+- [[Abbreviations & Nomenclature]] — Pool hall terminology, bracket notation, and scoring codes.
+
+---
+
+## 03 — Technical Architecture
+
+### Core Engineering Systems
+- [[System Architecture]] — Vue 3, Pinia reactive bridge, Dexie.js IndexedDB schema, and PWA service worker.
+- [[Elimination Bracket Mechanics]] — Directed acyclic graph (DAG) bracket progression, serpentine seeding, and Grand Finals reset logic.
+- [[Smart Table Allocation]] — Event-driven table liberation, readyQueue batch pairing, and re-entrant mutex guards.
+- [[Real-Time Cross-Device Synchronization]] — 3-tier hybrid sync (BroadcastChannel, SSE push, and Netlify Blobs delta polling).
+
+### Architecture Decision Records (ADRs)
+- [[ADR-004 Auto-Assign Default]] — Default-ON table scheduling with manual director override.
+- [[ADR-005 All-Cash League Dues & Mobile Captain Attestation]] — All-cash ledger, thumb scoring drawer, and dual captain signatures.
+- [[ADR-006 Random Cue-Sports Channel Slugs & 6-Digit TV Pairing]] — Memorable 2-word cue slugs and 10-minute pairing codes.
+- [[ADR-007 Public Snapshot Kiosk Security & Remote Spectator Authorization Isolation]] — Read-only public endpoints vs creator tokens.
+- [[ADR-008 TV Screen Rendezvous Reconnection & Real-Time Display Telemetry]] — Cold-boot auto-reconnect and hardware telemetry.
+- [[ADR-009 Permanent Venue Vanity Slugs, Physical Print Collateral & Resilient Player Pairing]] — Branded venue URLs and optical QR decals.
+- [[ADR-010 Dual-Lane Simultaneous Double Elimination Visualization with Ambient Focus Glow]] — High-density double elimination bracket canvas.
+- [[ADR-011 Dual-Captain Match Governance, First-to-Login Captaincy & Real-Time Player Layout]] — Mutual captaincy, Changing of the Guard, and `#player` layout.
+- [[ADR-012 TV Viewport Resolution Detection, Broadcast Safe Zones & Adaptive Kiosk Header Scaling]] — 720p/1080p/4K tier detection and overscan insets.
+- [[ADR-013 Plug-and-Play LeagueRuleKit Architecture & White-Label Commercial Kits]] — Strategy pattern for commercial venue kits and custom rules.
+
+---
+
+## 04 — Cue Sports, Tournaments & League Operations
+
+### League Systems
+- [[Commercial League Packages & Venue Custom Rule Kits]] — Commercial packaging, Turn-Key Venue Kits, and 3/5/Scotch Doubles rule kits.
+
+### Tournament Rules & Referee
+- [[Handicap & Table Rules]] — FargoRate differences, APA skill levels, and table allocation queue rules.
+- [[Tournament Financials, Payouts & Calcutta Auctions]] — Prize distribution curves, bill rounding, Calcutta 50% buy-backs, and chop agreements.
+- [[Tournament Shot Clock Rules & Referee Operations]] — 30s shot countdown, 60s break resets, audio-tactile haptic alerts, and extension banks.
+
+### Hardware & Displays
+- [[Venue Hardware & Software Setup]] — Director console, Bar TV HDMI/wireless topologies, and 5-minute onboarding.
+- [[Onn Google TV Hardware Setup & Display Kiosk Guide]] — Turnkey setup for Walmart onn. streaming sticks, TV Bro browser, and hands-off scoreboards.
+
+---
+
+## 05 — Sales, Outreach & Commercial Playbooks
+
+### Battle Cards & Pitch Decks
+- [[Sales Presentation & Feature Guide]] — Full pitch deck, operational ROI, competitive advantages, and feature breakdown.
+- [[TableRun vs Challonge & DigitalPool Battle Card]] — Head-to-head field comparison matrix and counter-pitch scripts.
+- [[TableRun Dedicated Sales Package & Commercial Playbook]] — The commercial roadmap and outreach campaign.
+
+### Playbooks & Scripts
+- [[Local Bar Conversion Playbook (Challonge & Paper League Transition)]] — 3-night-a-week bar conversion playbook.
+- [[Incumbent Tournament Director Outreach & Partnership Playbook]] — Objection handling and revenue-share models for existing TDs.
+- [[Champ's 8-Ball League Monetization & Marketing Playbook]] — Field manual for pitching and monetizing the Champ's 8-Ball League Suite.
+
+### Agreements & Discovery
+- [[Turnkey TD-in-a-Box Venue Agreement]] — Standard operating contract and revenue-share agreement.
+- [[Venue & Director Discovery Questionnaire]] — Pre-flight venue discovery audit and AV checks.
+
+### Collateral & Print Assets
+- [[Printable Table-Tent & Beer Coaster Production Assets]] — Physical print specifications, optical QR codes, and print stations.
+- [[Local Sponsor Media Kit & Rate Card]] — Sponsorship pricing, impression models, and commercial advertiser packages.
+- [[Bar Owner Tournament ROI & Dwell Time Calculator]] — Customer dwell time, beverage sales boost, and table monetization math.
+
+---
+
+## 06 — Pricing, Monetization & Licensing
+- [[Revenue Model]] — Perpetual license, venue display packs, and offline key distribution.
+- [[Fast-Cash Monetization Playbook]] — Immediate cash flow: TDaaS, Turnkey Venue Kits, and Display Sponsorships.
+- [[Venue Licensing & Multi-Display Hardware Architecture]] — Cryptographic offline capability tokens and unmetered display broadcasts.
+- [[Venue Advertising & Local Sponsorship Architecture]] — Anti-programmatic venue ads, 3D rotating marquees, and local business promo slots.
+
+---
+
+## 08 — Legal & Compliance
+- [[Tournament & Calcutta Compliance]] — Games of skill legal exemptions, Calcutta 100% payout rules, and digital signature attestation.
+
+---
+
+## 09 — Roadmap & Milestones
+- [[Roadmap]] — Development phases, completed objectives, and technical milestones.
+
+---
+
+## 10 — Operations & Stewardship
+- [[Release Management & Workflow Standards]] — Pre-flight verification, sub-second testing, `/ship`, and `/explain` protocols.

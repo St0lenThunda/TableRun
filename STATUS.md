@@ -8,7 +8,20 @@
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Champ's League Dual-Captain Governance & Player Experience (ADR-011)**:
+1. ✅ **Bar TV Overhead League Signage Mirroring (`#display` + `#league`)**:
+   - `TvLeagueScoreboard.vue` (<300 lines) with high-contrast stadium dark aesthetic and SMPTE RP 2046 Title Safe insets.
+   - Live Division Team Battle header: Home vs Away points numerals, round wins, VS badge, active round status pill, and handicap differential banner.
+   - Active 3-Table Matchups grid: Table numbers, shooter names/ratings, break ball cue badges, live 10-point rack score boxes, and achievement badges (`10-0`, `ERO`, `8OB`).
+   - Next-Round On-Deck strip: Real-time preview of upcoming round pairings for shooters.
+   - Bottom Division Standings Marquee: Rolling top division standings (#1–#6) and Top Gun honors (averages, EROs), alternating with commercial sponsor slides if active.
+   - Dual Feed TV Routing: Header Feed toggle button (`[ 🛡️ League / 🏆 Tourney ]`), `'L'` key TV remote shortcut, and URL parameter auto-selection (`?feed=league`).
+2. ✅ **TV Viewport Resolution Detection, Broadcast Safe Zones & Adaptive Kiosk Header Scaling (ADR-012)**:
+   - `useTvViewport.ts`: Composable calculating physical render buffers ($\text{screen} \times \text{dpr}$) and categorizing displays into `COMPACT_720P`, `STANDARD_1080P`, and `ULTRA_4K` tiers.
+   - Title Safe Zone Overscan System: Implements SMPTE RP 2046 standards (`AUTO`, `NONE`, `MINIMAL` 2.5%, `SAFE` 5.0%), injecting `--tv-safe-inset-*` custom properties to prevent physical TV bezel clipping.
+   - Responsive Header Flex Collapsing: Fluid tournament title truncation (`text-overflow: ellipsis`), button text label collapse to high-contrast icons, and secondary badge minimization for $\le 1280\text{px}$ viewports and budget TV sticks (onn. Google TV, Fire TV Sticks).
+   - Interactive TV Calibration: In `TvDiagnosticModal.vue`, venue AV operators can inspect detected resolution tiers, physical render buffers, and toggle overscan compensation modes with 1-tap/remote control.
+   - Unit tests: 6 automated tests in `src/composables/__tests__/useTvViewport.test.ts` (39/39 files, 251/251 tests passing in ~430ms).
+2. ✅ **Champ's League Dual-Captain Governance & Player Experience (ADR-011)**:
    - Device session persistence (`useChampsSession.ts`) and dynamic role routing (`CAPTAIN` vs `PLAYER`).
    - First-to-login Captain Responsibility Warning (`ChampsTeamPickerModal.vue`) presenting explicit scoring and signing mandates before granting control.
    - Dedicated mobile `#player` live match state layout (`ChampsPlayerMatchView.vue`, `champsPlayerMatch.css`) featuring live scoreboards, active rack focus with `YOU` shooter indicators, personal 4-round schedule ("Your Matchups Tonight"), and 1-tap full scoresheet spectator inspection.

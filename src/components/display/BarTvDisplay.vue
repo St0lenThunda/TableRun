@@ -10,11 +10,13 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useTvViewport } from '../../composables/useTvViewport';
 import TvTableCard from './TvTableCard.vue';
 import TvOnDeckQueue from './TvOnDeckQueue.vue';
 import TvSponsorTicker from './TvSponsorTicker.vue';
 import TvPairingScreen from './TvPairingScreen.vue';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
+import TvLeagueScoreboard from './TvLeagueScoreboard.vue';
 import { fetchRemoteTournamentState } from '../../services/syncService';
 import type { Match } from '../../types/bracket';
 import {
@@ -26,12 +28,14 @@ import {
   Sparkles,
   Tv,
   Activity,
+  Shield,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
+const { isCompactTv, is4kTv } = useTvViewport();
 
 // Live Real-Time Clock
 const currentTime = ref('');
@@ -52,6 +56,10 @@ function handleTvKeyDown(e: KeyboardEvent) {
   // Toggle bottom commercial ads marquee when pressing 'A' on keyboard or TV remote
   if (e.key === 'a' || e.key === 'A') {
     displayStore.toggleTvAds();
+  }
+  // Toggle broadcast feed between Tournament and League when pressing 'L'
+  if (e.key === 'l' || e.key === 'L') {
+    displayStore.toggleTvDisplayFeed();
   }
 }
 
@@ -133,7 +141,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
 </script>
 
 <template>
-  <div class="bar-tv-root">
+  <div class="bar-tv-root" :class="{ 'is-compact-tv': isCompactTv, 'is-4k-tv': is4kTv }">
     <!-- Top Broadcast Header Bar -->
     <header class="tv-header">
       <div class="tv-header-left">
@@ -145,7 +153,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
         <div class="tv-v-divider"></div>
 
         <div class="tv-event-meta">
-          <h2 class="tv-tournament-title">
+          <h2 class="tv-tournament-title" :title="bracketStore.activeTournament?.name">
             {{ bracketStore.activeTournament ? bracketStore.activeTournament.name : '4K Bar TV Signage Kiosk' }}
           </h2>
           <div class="tv-badges">
@@ -184,7 +192,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
           @click="displayStore.toggleTvAds()"
         >
           <Sparkles :size="14" />
-          <span>Ads: {{ displayStore.isTvAdsVisible ? 'ON' : 'OFF' }}</span>
+          <span class="btn-text">Ads: {{ displayStore.isTvAdsVisible ? 'ON' : 'OFF' }}</span>
         </button>
 
         <!-- Telemetry & Diagnostic Modal Trigger -->
@@ -195,7 +203,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
           @click="displayStore.openDiagnostics()"
         >
           <Activity :size="15" />
-          <span>Diag</span>
+          <span class="btn-text">Diag</span>
         </button>
 
         <!-- TV Screen Pairing Toggle -->
@@ -206,7 +214,20 @@ async function handleScreenPaired(channel: string): Promise<void> {
           @click="isPairingViewOpen = !isPairingViewOpen"
         >
           <Tv :size="15" />
-          <span>{{ isPairingViewOpen ? 'Scoreboard' : 'Pair' }}</span>
+          <span class="btn-text">{{ isPairingViewOpen ? 'Scoreboard' : 'Pair' }}</span>
+        </button>
+
+        <!-- Toggle between Tournament Bracket and League Night Broadcast Feeds -->
+        <button
+          type="button"
+          class="tv-control-btn btn-feed"
+          :class="{ 'is-league': displayStore.effectiveTvFeed === 'LEAGUE' }"
+          :title="`Switch Display Feed (Press L) — Currently showing ${displayStore.effectiveTvFeed}`"
+          @click="displayStore.toggleTvDisplayFeed()"
+        >
+          <Shield v-if="displayStore.effectiveTvFeed === 'LEAGUE'" :size="14" class="text-amber-400" />
+          <Trophy v-else :size="14" class="text-sky-400" />
+          <span class="btn-text">{{ displayStore.effectiveTvFeed === 'LEAGUE' ? 'League' : 'Tourney' }}</span>
         </button>
 
         <!-- Fullscreen Toggle -->
@@ -228,49 +249,55 @@ async function handleScreenPaired(channel: string): Promise<void> {
           @click="displayStore.toggleTvMode(false)"
         >
           <ArrowLeft :size="15" />
-          <span>Bracket</span>
+          <span class="btn-text">Exit</span>
         </button>
       </div>
     </header>
 
     <!-- TV Pairing Screen (When not paired or user opens pairing) -->
     <TvPairingScreen
-      v-if="!bracketStore.activeTournament || isPairingViewOpen"
+      v-if="!bracketStore.activeTournament && displayStore.effectiveTvFeed !== 'LEAGUE' || isPairingViewOpen"
       @paired="handleScreenPaired"
     />
 
     <template v-else>
-      <!-- Optional Champion Announcement Banner -->
-      <div v-if="championName" class="champion-banner">
-        <Trophy :size="20" class="trophy-bounce" />
-        <div class="champ-text-group">
-          <span class="champ-sub">TOURNAMENT CHAMPION</span>
-          <span class="champ-name">{{ championName }}</span>
+      <!-- LEAGUE NIGHT OVERHEAD SIGNAGE FEED -->
+      <TvLeagueScoreboard v-if="displayStore.effectiveTvFeed === 'LEAGUE'" />
+
+      <!-- TOURNAMENT BRACKET OVERHEAD SIGNAGE FEED -->
+      <template v-else>
+        <!-- Optional Champion Announcement Banner -->
+        <div v-if="championName" class="champion-banner">
+          <Trophy :size="20" class="trophy-bounce" />
+          <div class="champ-text-group">
+            <span class="champ-sub">TOURNAMENT CHAMPION</span>
+            <span class="champ-name">{{ championName }}</span>
+          </div>
+          <Sparkles :size="18" class="champ-sparkle" />
         </div>
-        <Sparkles :size="18" class="champ-sparkle" />
-      </div>
 
-      <!-- Active Tables Grid (Scrollable if > 6 tables) -->
-      <main class="tv-tables-container">
-      <div class="tv-tables-grid">
-        <TvTableCard
-          v-for="table in tableStore.tables"
-          :key="table.id"
-          :table="table"
-          :match="getMatchForTable(table.currentMatchId)"
-          :handicap-type="bracketStore.activeTournament?.handicapType"
-        />
-      </div>
-    </main>
+        <!-- Active Tables Grid (Scrollable if > 6 tables) -->
+        <main class="tv-tables-container">
+          <div class="tv-tables-grid">
+            <TvTableCard
+              v-for="table in tableStore.tables"
+              :key="table.id"
+              :table="table"
+              :match="getMatchForTable(table.currentMatchId)"
+              :handicap-type="bracketStore.activeTournament?.handicapType"
+            />
+          </div>
+        </main>
 
-    <!-- Bottom On-Deck Queue Strip, Optional 3D Commercial Showcase Marquee & Sponsor Ticker -->
-    <footer class="tv-footer">
-      <TvOnDeckQueue :queued-matches="bracketStore.readyQueue" />
-      <div v-if="displayStore.isTvAdsVisible" class="tv-bottom-ads-strip">
-        <TvShowcaseCarousel />
-      </div>
-      <TvSponsorTicker v-else-if="sponsorStore.activeTickerSponsor" />
-    </footer>
+        <!-- Bottom On-Deck Queue Strip, Optional 3D Commercial Showcase Marquee & Sponsor Ticker -->
+        <footer class="tv-footer">
+          <TvOnDeckQueue :queued-matches="bracketStore.readyQueue" />
+          <div v-if="displayStore.isTvAdsVisible" class="tv-bottom-ads-strip">
+            <TvShowcaseCarousel />
+          </div>
+          <TvSponsorTicker v-else-if="sponsorStore.activeTickerSponsor" />
+        </footer>
+      </template>
     </template>
   </div>
 </template>

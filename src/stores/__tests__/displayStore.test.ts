@@ -206,5 +206,41 @@ describe('Display Store (TV & Player Modes)', () => {
     store.toggleMobileDirectorMode()
     expect(store.mobileDirectorMode).toBe('FLOOR')
   })
+
+  it('manages TV broadcast signage feed between Tournament and League', () => {
+    const store = useDisplayStore()
+    expect(store.tvDisplayFeed).toBe('AUTO')
+    expect(store.effectiveTvFeed).toBe('TOURNAMENT')
+
+    store.setTvDisplayFeed('LEAGUE')
+    expect(store.tvDisplayFeed).toBe('LEAGUE')
+    expect(store.effectiveTvFeed).toBe('LEAGUE')
+    expect(localStorage.getItem('tablerun_tv_display_feed')).toBe('LEAGUE')
+
+    store.toggleTvDisplayFeed()
+    expect(store.tvDisplayFeed).toBe('TOURNAMENT')
+    expect(store.effectiveTvFeed).toBe('TOURNAMENT')
+
+    store.toggleTvDisplayFeed()
+    expect(store.tvDisplayFeed).toBe('LEAGUE')
+  })
+
+  it('manages TV overscan safe inset modes and cycling', () => {
+    const store = useDisplayStore()
+    expect(store.tvOverscanMode).toBe('AUTO')
+
+    store.setTvOverscanMode('MINIMAL')
+    expect(store.tvOverscanMode).toBe('MINIMAL')
+    expect(localStorage.getItem('tablerun_tv_overscan_mode')).toBe('MINIMAL')
+
+    store.cycleTvOverscanMode()
+    expect(store.tvOverscanMode).toBe('SAFE')
+
+    store.cycleTvOverscanMode()
+    expect(store.tvOverscanMode).toBe('NONE')
+
+    store.cycleTvOverscanMode()
+    expect(store.tvOverscanMode).toBe('AUTO')
+  })
 })
 

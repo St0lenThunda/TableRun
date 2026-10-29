@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Temporary test & debug artifacts
+.tmp/
+*.tmp
+debug_*.png
+test_*.png
+screenshot_*.png
