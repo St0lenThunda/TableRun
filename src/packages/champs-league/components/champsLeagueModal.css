@@ -188,13 +188,15 @@
 
 .modal-body {
   flex: 1;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .matrix-pane {
+  flex: 1;
+  min-height: 0;
   padding: 1rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

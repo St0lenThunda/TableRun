@@ -8,6 +8,7 @@
 import { ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
+import { useTvPairing } from '../../../composables/useTvPairing';
 import ChampsMatrixView from './ChampsMatrixView.vue';
 import ChampsQuickScoreDrawer from './ChampsQuickScoreDrawer.vue';
 import ChampsSignaturePad from './ChampsSignaturePad.vue';
@@ -28,9 +29,11 @@ import {
   DollarSign,
   Users,
   Smartphone,
+  Tv,
 } from 'lucide-vue-next';
 
 const store = useChampsLeagueStore();
+const { openPairModal } = useTvPairing();
 const {
   hasSession,
   isCaptain,
@@ -93,6 +96,16 @@ function handleCloseModal(): void {
           </div>
 
           <div class="modal-actions">
+            <!-- TV Screen Pairing Button -->
+            <button
+              class="action-btn tv-pair-btn"
+              title="Pair an Overhead Bar TV Screen to this League Match"
+              @click="openPairModal"
+            >
+              <Tv :size="14" class="text-emerald-400" />
+              <span>Pair TV</span>
+            </button>
+
             <!-- Team & Role Selector Pill Button -->
             <button
               class="action-btn team-picker-btn"

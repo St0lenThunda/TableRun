@@ -336,4 +336,67 @@ const raceTo = computed(() => {
   color: #64748b;
   font-weight: 500;
 }
+
+/* Compact & Responsive Scales for 2-Table Side-by-Side Zero-Scroll */
+@media (max-width: 960px), (max-height: 768px) {
+  .tv-card-header {
+    padding: 8px 14px;
+  }
+  .table-num {
+    font-size: 16px;
+  }
+  .tv-match-content {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .competitor-row {
+    padding: 7px 12px;
+  }
+  .competitor-name {
+    font-size: 15px;
+    max-width: 170px;
+  }
+  .competitor-score {
+    font-size: 22px;
+    padding: 2px 10px;
+    min-width: 42px;
+  }
+  .tv-empty-content {
+    padding: 14px 14px;
+  }
+  .empty-title {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tv-card-header {
+    padding: 6px 10px;
+  }
+  .table-num {
+    font-size: 14px;
+  }
+  .table-size {
+    font-size: 10.5px;
+  }
+  .tv-match-content {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  .competitor-row {
+    padding: 5px 8px;
+  }
+  .competitor-name {
+    font-size: 13px;
+    max-width: 110px;
+  }
+  .competitor-score {
+    font-size: 18px;
+    padding: 2px 6px;
+    min-width: 34px;
+  }
+  .empty-sub {
+    display: none;
+  }
+}
 </style>

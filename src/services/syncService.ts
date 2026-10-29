@@ -15,6 +15,8 @@ import { db, type BilliardTable } from '../db';
 import { logger } from '../utils/logger';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
+import { useChampsLeagueStore } from '../packages/champs-league';
+import type { ChampMatchSheet } from '../packages/champs-league/types';
 import type { Tournament, Match, Player } from '../types/bracket';
 import {
   getActiveChannelId, getChannelSecret, setOwnChannelId,
@@ -33,6 +35,7 @@ export interface SyncPayload {
     matches: Match[];
     players: Player[];
     tables: BilliardTable[];
+    champsSheet?: ChampMatchSheet;
   };
   auth?: {
     creatorPin?: string;
@@ -112,8 +115,10 @@ export function initSyncService(): void {
   try {
     const bracketStore = useBracketStore();
     const tableStore = useTableStore();
+    const champsStore = useChampsLeagueStore();
     bracketStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     tableStore.$subscribe(() => { triggerDebouncedBroadcast(); });
+    champsStore.$subscribe(() => { triggerDebouncedBroadcast(); });
   } catch (storeErr) {
     logger.warn('[SyncHub] Store subscription skipped (test/ssr environment)', storeErr);
   }
@@ -179,6 +184,12 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
       if (tables) {
         tableStore.applyRemoteTables(tables);
       }
+      if (payload.data.champsSheet) {
+        const champsStore = useChampsLeagueStore();
+        if (typeof champsStore.syncRemoteSheet === 'function') {
+          champsStore.syncRemoteSheet(payload.data.champsSheet);
+        }
+      }
 
       // 2. Cache in local Dexie so viewers survive page refreshes
       if (tournament) await db.tournaments.put(tournament);
@@ -205,8 +216,9 @@ export async function broadcastStateUpdate(): Promise<void> {
 
   const bracketStore = useBracketStore();
   const tableStore = useTableStore();
+  const champsStore = useChampsLeagueStore();
   const channel = getActiveChannelId();
-  const isReset = !bracketStore.activeTournament;
+  const isReset = !bracketStore.activeTournament && !champsStore.activeSheet;
 
   // Sanitized tournament model stripped of creatorToken and creatorPin
   const publicTournament = toPublicTournament(bracketStore.activeTournament);
@@ -224,6 +236,7 @@ export async function broadcastStateUpdate(): Promise<void> {
           matches: bracketStore.matches,
           players: bracketStore.players,
           tables: tableStore.tables,
+          champsSheet: champsStore.activeSheet,
         },
   };
 

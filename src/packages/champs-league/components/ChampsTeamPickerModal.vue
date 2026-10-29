@@ -204,61 +204,75 @@ function resetSelection(): void {
   customPlayerInput.value = '';
   isBuildingLineup.value = false;
 }
+
+/**
+ * Dismisses the team picker modal.
+ * If the user has no active session, closes the league suite as well so they are never trapped.
+ */
+function handleDismiss(): void {
+  emit('close');
+  if (!hasSession.value) {
+    store.closeModal();
+    if (typeof window !== 'undefined' && window.location.hash === '#league') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+}
 </script>
 
 <template>
-  <div v-if="isOpen" class="guard-modal-backdrop" @click.self="hasSession ? emit('close') : undefined">
-    <div
-      class="team-picker-modal-card"
-      :class="{ 'is-lineup-builder-mode': isBuildingLineup }"
-      role="dialog"
-      aria-modal="true"
-      aria-label="League Team & Role Picker"
-    >
-      <!-- Header -->
-      <div class="guard-modal-header">
-        <div class="header-left">
-          <div class="guard-icon-wrap" :class="{ warning: selectedTeam && !isCaptainEstablishedForSelectedTeam }">
-            <Users v-if="!selectedTeam" :size="20" />
-            <ShieldAlert v-else-if="!isCaptainEstablishedForSelectedTeam && !isBuildingLineup" :size="20" />
-            <ShieldCheck v-else :size="20" />
+  <Teleport to="body">
+    <div v-if="isOpen" class="guard-modal-backdrop" @click.self="handleDismiss">
+      <div
+        class="team-picker-modal-card"
+        :class="{ 'is-lineup-builder-mode': isBuildingLineup }"
+        role="dialog"
+        aria-modal="true"
+        aria-label="League Team & Role Picker"
+      >
+        <!-- Header -->
+        <div class="guard-modal-header">
+          <div class="header-left">
+            <div class="guard-icon-wrap" :class="{ warning: selectedTeam && !isCaptainEstablishedForSelectedTeam }">
+              <Users v-if="!selectedTeam" :size="20" />
+              <ShieldAlert v-else-if="!isCaptainEstablishedForSelectedTeam && !isBuildingLineup" :size="20" />
+              <ShieldCheck v-else :size="20" />
+            </div>
+            <div>
+              <h3 class="guard-modal-title">
+                {{
+                  !selectedTeam
+                    ? "League Night • Select Your Team"
+                    : isBuildingLineup
+                    ? "Who's Playing Tonight? • Lineup Setup"
+                    : !isCaptainEstablishedForSelectedTeam
+                    ? "Captain Responsibility Warning"
+                    : "Join Match as Player"
+                }}
+              </h3>
+              <p class="guard-modal-subtitle">
+                {{
+                  !selectedTeam
+                    ? "Select your team tonight to join match or lead as captain"
+                    : isBuildingLineup
+                    ? `Arrange ${selectedTeamName}'s 3 starters from official roster & subs`
+                    : !isCaptainEstablishedForSelectedTeam
+                    ? "You are 1 of the first two to connect for this match"
+                    : `Captain ${establishedCaptainName} is active for this team`
+                }}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 class="guard-modal-title">
-              {{
-                !selectedTeam
-                  ? "League Night • Select Your Team"
-                  : isBuildingLineup
-                  ? "Who's Playing Tonight? • Lineup Setup"
-                  : !isCaptainEstablishedForSelectedTeam
-                  ? "Captain Responsibility Warning"
-                  : "Join Match as Player"
-              }}
-            </h3>
-            <p class="guard-modal-subtitle">
-              {{
-                !selectedTeam
-                  ? "Select your team tonight to join match or lead as captain"
-                  : isBuildingLineup
-                  ? `Arrange ${selectedTeamName}'s 3 starters from official roster & subs`
-                  : !isCaptainEstablishedForSelectedTeam
-                  ? "You are 1 of the first two to connect for this match"
-                  : `Captain ${establishedCaptainName} is active for this team`
-              }}
-            </p>
-          </div>
-        </div>
 
-        <button
-          v-if="hasSession"
-          type="button"
-          class="btn-close-modal"
-          aria-label="Close"
-          @click="emit('close')"
-        >
-          <X :size="18" />
-        </button>
-      </div>
+          <button
+            type="button"
+            class="btn-close-modal"
+            aria-label="Close"
+            @click="handleDismiss"
+          >
+            <X :size="20" />
+          </button>
+        </div>
 
       <!-- STEP 1: Clean Slate All Teams Grid (Unbiased by Example Matches) -->
       <div v-if="!selectedTeam" class="team-picker-body">
@@ -401,4 +415,5 @@ function resetSelection(): void {
       @close="isPromoteSubOpen = false"
     />
   </div>
+  </Teleport>
 </template>

@@ -58,7 +58,13 @@ const pairUrl = computed<string>(() => {
   if (typeof window === 'undefined' || !pairingCode.value) return '';
   const origin = window.location.origin;
   const pathname = window.location.pathname;
-  return `${origin}${pathname}#bracket?pair=${pairingCode.value}`;
+  const isLeague = displayStore.effectiveTvFeed === 'LEAGUE';
+  const targetHash = isLeague ? '#league' : '#bracket';
+  return `${origin}${pathname}?pair=${pairingCode.value}${targetHash}`;
+});
+
+watch(pairUrl, () => {
+  updateQr();
 });
 
 async function updateQr(): Promise<void> {
@@ -106,11 +112,15 @@ async function handleStartDemo(): Promise<void> {
                 <h2 class="title">Pair This Screen</h2>
                 <span class="live-kiosk-pill">
                   <span class="pulse-dot"></span>
-                  TV Kiosk
+                  {{ displayStore.effectiveTvFeed === 'LEAGUE' ? 'League Night Signage' : 'TV Kiosk' }}
                 </span>
               </div>
               <p class="subtitle">
-                Connect this television to a live tournament in seconds without typing passwords.
+                {{
+                  displayStore.effectiveTvFeed === 'LEAGUE'
+                    ? "Connect this television to live Champ's 8-Ball League in seconds without typing passwords."
+                    : "Connect this television to a live tournament in seconds without typing passwords."
+                }}
               </p>
             </div>
           </div>
@@ -153,7 +163,14 @@ async function handleStartDemo(): Promise<void> {
             <!-- Concise 3-Step Guide -->
             <ol class="step-list">
               <li>Open <strong>TableRun</strong> on phone.</li>
-              <li>Tap <strong>🎱 Menu</strong> &rarr; <strong>Pair Bar TV</strong>.</li>
+              <li>
+                <span v-if="displayStore.effectiveTvFeed === 'LEAGUE'">
+                  Tap <strong>Pair TV</strong> in <strong>#league</strong> suite.
+                </span>
+                <span v-else>
+                  Tap <strong>🎱 Menu</strong> &rarr; <strong>Pair Bar TV</strong>.
+                </span>
+              </li>
               <li>Type the 6-digit code above.</li>
             </ol>
           </section>

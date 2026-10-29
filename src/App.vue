@@ -36,6 +36,7 @@ import ScoreModal from './components/bracket/ScoreModal.vue'
 import OwnerAdminView from './components/owner/OwnerAdminView.vue'
 import { Check, X } from 'lucide-vue-next'
 import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
+import { useTvPairing } from './composables/useTvPairing'
 
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
@@ -50,14 +51,35 @@ onMounted(async () => {
 
   // Auto-open Champ's League modal if URL contains #league
   if (typeof window !== 'undefined') {
-    if (window.location.hash === '#league') {
+    if (window.location.hash.startsWith('#league')) {
       champsLeagueStore.openModal()
     }
     window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#league') {
+      if (window.location.hash.startsWith('#league')) {
         champsLeagueStore.openModal()
       }
     })
+
+    // Auto-pair TV screen if URL contains pair code parameter (from TV QR code scan)
+    const urlParams = new URLSearchParams(window.location.search)
+    let pairCode = urlParams.get('pair')
+    if (!pairCode && window.location.hash.includes('pair=')) {
+      const hashQuery = window.location.hash.split('?')[1] || window.location.hash.split('&')[1]
+      if (hashQuery) {
+        pairCode = new URLSearchParams(hashQuery).get('pair')
+      }
+    }
+    if (pairCode) {
+      const { claimPairCode } = useTvPairing()
+      claimPairCode(pairCode).then((success) => {
+        if (success) {
+          bracketStore.notificationMessage = `Connected & paired TV Screen (${pairCode}) successfully!`
+          const cleanHash = window.location.hash.split('?')[0]
+          const cleanUrl = window.location.pathname + (cleanHash || '')
+          history.replaceState(null, '', cleanUrl)
+        }
+      })
+    }
   }
 
   // 1. Try to restore active tournament from local Dexie database (retains state on page refresh)

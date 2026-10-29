@@ -66,6 +66,10 @@ function handleTvKeyDown(e: KeyboardEvent) {
   if (e.key === 'l' || e.key === 'L') {
     displayStore.toggleTvDisplayFeed();
   }
+  // Toggle Pairing Screen when pressing 'P' on keyboard or TV remote
+  if (e.key === 'p' || e.key === 'P') {
+    isPairingViewOpen.value = !isPairingViewOpen.value;
+  }
   // Toggle table layout between 2-Up Jumbo and All-Table Grid when pressing 'T'
   if (e.key === 't' || e.key === 'T') {
     displayStore.toggleTvTableLayout();
@@ -150,7 +154,9 @@ async function handleScreenPaired(channel: string): Promise<void> {
   // runs its cold-boot lifecycle. In TV Bro, if history.replaceState already set the URL,
   // assigning location.href to the same string is a no-op; location.reload() guarantees execution.
   if (typeof window !== 'undefined') {
-    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}#display`;
+    const isLeague = displayStore.effectiveTvFeed === 'LEAGUE';
+    const targetHash = isLeague ? '#display?feed=league' : '#display';
+    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}${targetHash}`;
     if (window.location.href !== targetUrl) {
       window.location.replace(targetUrl);
     } else {
@@ -322,11 +328,20 @@ async function handleScreenPaired(channel: string): Promise<void> {
         />
 
         <!-- Active Tables Container (2-Up Jumbo or All-Table Grid) -->
-        <main class="tv-tables-container" :class="{ 'is-paged-2': displayStore.tvTableLayout === 'PAGED_2' }">
+        <main
+          class="tv-tables-container"
+          :class="{
+            'is-paged-2': displayStore.tvTableLayout === 'PAGED_2',
+            'has-2-tables': carousel.visibleTables.value.length === 2
+          }"
+        >
           <Transition :name="`tv-slide-${carousel.pageDirection.value}`" mode="out-in">
             <div
               :key="displayStore.tvTableLayout === 'PAGED_2' ? carousel.currentPage.value : 'all'"
-              :class="displayStore.tvTableLayout === 'PAGED_2' ? 'tv-tables-paged-2' : 'tv-tables-grid'"
+              :class="[
+                displayStore.tvTableLayout === 'PAGED_2' ? 'tv-tables-paged-2' : 'tv-tables-grid',
+                { 'has-2-tables': carousel.visibleTables.value.length === 2 }
+              ]"
             >
               <TvTableCard
                 v-for="table in carousel.visibleTables.value"

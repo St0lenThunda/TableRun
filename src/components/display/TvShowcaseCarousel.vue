@@ -98,7 +98,7 @@ function resolveIcon(name?: string) {
                 :alt="activeSlide.title"
                 class="sponsor-img-logo"
               />
-              <component :is="resolveIcon(activeSlide.iconName)" v-else :size="24" class="floating-icon" />
+              <component :is="resolveIcon(activeSlide.iconName)" v-else :size="22" class="floating-icon" />
             </div>
           </div>
 
@@ -208,14 +208,14 @@ function resolveIcon(name?: string) {
 .stadium-marquee-banner.emerald { --neon: #34d399; --neon-dim: rgba(52, 211, 153, 0.4); }
 .stadium-marquee-banner.purple { --neon: #c084fc; --neon-dim: rgba(192, 132, 252, 0.4); }
 
-/* High-Contrast Stadium Marquee Banner with Generous Bottom Padding (3.5rem) */
+/* High-Contrast Stadium Marquee Banner with Optimized Compact Vertical Padding (10% height reduction) */
 .stadium-marquee-banner {
   width: 100%; position: relative;
   background: linear-gradient(90deg, #181206 0%, #221808 25%, #191206 50%, #241908 75%, #181206 100%);
   border-top: 2px solid var(--neon, #f59e0b);
   border-bottom: 2px solid var(--neon, #f59e0b);
   box-shadow: 0 -8px 30px var(--neon-dim, rgba(245, 158, 11, 0.4)), 0 0 50px rgba(0, 0, 0, 0.9);
-  padding: 0.85rem 2rem 1.25rem 2rem;
+  padding: 0.65rem 1.75rem 0.85rem 1.75rem;
   overflow: hidden; box-sizing: border-box;
 }
 
@@ -264,44 +264,49 @@ function resolveIcon(name?: string) {
   border-radius: 4px; font-size: 9px; font-weight: 900; background: #10b981; color: #000;
 }
 .icon-halo-box {
-  width: 50px; height: 50px; border-radius: 12px;
+  width: 44px; height: 44px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   background: #000; border: 2px solid var(--neon, #f59e0b); color: var(--neon, #f59e0b);
   box-shadow: 0 0 16px var(--neon-dim, rgba(245, 158, 11, 0.5));
 }
 .floating-icon { animation: ghostFloat 3s ease-in-out infinite; }
-.sponsor-img-logo { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+.sponsor-img-logo { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 
 /* ZONE 2: Headline */
-.zone-headline { flex: 1; min-width: 220px; }
+.zone-headline { flex: 1; min-width: 0; }
 .ad-title {
-  margin: 0; font-size: 1.45rem; font-weight: 900; color: #ffffff;
-  letter-spacing: -0.01em; line-height: 1.2;
+  margin: 0; font-size: 1.3rem; font-weight: 900; color: #ffffff;
+  letter-spacing: -0.01em; line-height: 1.15;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 20px var(--neon-dim, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.ad-subtitle { margin: 3px 0 0 0; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; line-height: 1.3; }
+.ad-subtitle {
+  margin: 2px 0 0 0; font-size: 0.8rem; font-weight: 600; color: #cbd5e1; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* ZONE 3: Offers & Stats */
-.zone-showcase { flex: 1.6; }
+.zone-showcase { flex: 1.6; min-width: 0; }
 .promo-callout-strip {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
   background: rgba(0, 0, 0, 0.65); border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 8px 14px; border-radius: 10px;
+  padding: 6px 12px; border-radius: 8px;
+  min-width: 0; overflow: hidden;
 }
 .promo-code-card {
   display: inline-flex; align-items: center; gap: 6px;
   background: #fbbf24; color: #000; font-weight: 900; font-size: 11px;
-  padding: 3px 9px; border-radius: 6px;
+  padding: 3px 9px; border-radius: 6px; flex-shrink: 0;
 }
 .code-highlight { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.05em; }
-.contact-card { display: inline-flex; align-items: center; gap: 5px; color: #e2e8f0; font-size: 12px; font-weight: 700; }
-.deal-text { font-size: 11px; color: #94a3b8; font-weight: 500; }
+.contact-card { display: inline-flex; align-items: center; gap: 5px; color: #e2e8f0; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.deal-text { font-size: 11px; color: #94a3b8; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .league-stats-strip { width: 100%; }
 .stat-highlight-pill {
   background: rgba(0, 0, 0, 0.6); border: 1.5px solid var(--neon, #f59e0b);
-  border-radius: 8px; padding: 8px 14px; box-shadow: 0 0 15px var(--neon-dim, transparent);
+  border-radius: 8px; padding: 6px 12px; box-shadow: 0 0 15px var(--neon-dim, transparent);
 }
-.stat-main-text { font-size: 0.95rem; font-weight: 800; color: #ffffff; letter-spacing: 0.02em; }
+.stat-main-text { font-size: 0.9rem; font-weight: 800; color: #ffffff; letter-spacing: 0.02em; }
 
 /* ZONE 4: Controls */
 .zone-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
@@ -315,7 +320,7 @@ function resolveIcon(name?: string) {
 .btn-pause-pill.paused { background: #f59e0b; color: #000; }
 .arrow-buttons { display: flex; gap: 6px; }
 .arrow-btn {
-  width: 32px; height: 32px; border-radius: 6px;
+  width: 30px; height: 30px; border-radius: 6px;
   background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);
   color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
 }

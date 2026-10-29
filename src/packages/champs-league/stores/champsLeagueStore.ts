@@ -544,6 +544,19 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     logger.info('Pending lineup proposal cancelled and discarded');
   }
 
+  /**
+   * Defensive merge of remote league match sheet from paired director or secondary device.
+   * Updates in-memory activeSheet and persists locally.
+   *
+   * @param remoteSheet - Remote ChampMatchSheet payload
+   */
+  function syncRemoteSheet(remoteSheet: ChampMatchSheet): void {
+    if (!remoteSheet || !remoteSheet.rounds) return;
+    activeSheet.value = recalculateMatchSheet(remoteSheet);
+    persistSheet();
+    logger.info(`[ChampsLeague] Applied remote sheet sync: ${remoteSheet.homeTeam.name} vs ${remoteSheet.awayTeam.name}`);
+  }
+
   return {
     isOpen,
     viewMode,
@@ -575,5 +588,6 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     proposeLineupReorder,
     approveLineup,
     rejectLineupProposal,
+    syncRemoteSheet,
   };
 });
