@@ -13,6 +13,12 @@ import type { OwnerExportData } from '../../types/owner';
 describe('Owner Admin Store (useOwnerStore)', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    if (typeof localStorage !== 'undefined') {
+      localStorage.clear();
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.clear();
+    }
   });
 
   describe('Security & Master PIN Authentication', () => {
