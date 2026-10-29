@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
 **Current Phase**: Phase 8 — Champ's League Governance, Dual-Captain Control & Player Layout  
-**Current Version**: `v0.10.0`  
-**Last Updated**: 2026-10-28  
+**Current Version**: `v0.11.0`  
+**Last Updated**: 2026-10-29  
 
 ---
 
