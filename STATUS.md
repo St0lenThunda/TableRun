@@ -1,14 +1,21 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 9 — Owner Admin Suite, Self-Aware Media Stick Fleet & Offline License Guard  
-**Current Version**: `v0.13.0`  
+**Current Phase**: Phase 10 — Progressive Disclosure Conversion Portal, 5-Mode Interactive Sandbox & Venue League Entitlement Gate  
+**Current Version**: `v0.14.0`  
 **Last Updated**: 2026-10-30  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Self-Aware Media Stick Fleet, 35-Day Dead-Man's Lease, Offline Kill/Unlock Codes & QR Tap-to-Claim Provisioning (`ADR-015`, `licenseGuard.ts`, `stickCore.ts`, `useStickRuntime.ts`)**:
+1. ✅ **Progressive Disclosure Landing Page, 4-Mode Hero Playground, Resumable Bracket State Guard & Venue League Entitlement Gate (`ADR-016`, `landingPlayground.ts`, `LandingPlaygroundWidget.vue`, `LandingFeatureGrid.vue`, `LandingFeatureCard.vue`, `LandingSpecsAccordion.vue`, `licenseGuard.ts`, `OwnerVenueLicenseCard.vue`)**:
+   - **Option 5 (4-Mode Interactive Hero Playground)**: Replaced static `LandingHeroPreviewCard.vue` and removed all `"Try Live Demo"` buttons in favor of `LandingPlaygroundWidget.vue` backed by pure engine `src/engine/playground/landingPlayground.ts` (`Live Table & Auto-Assign`, `Purse & Chop Calculator`, `Player Haptic Pager`, and `League Night Matrix`).
+   - **Approaches 1, 3 & 4 (Domain Category Tabs, `<details>` Progressive Disclosure Cards & Collapsible 7-Module Spec Drawer)**: Added 5 category filter pills (`Tournaments & Pace`, `League Night Suite`, `Payouts & Calcutta`, `TVs & Phone Pager`, `All (12)`), compact cards (`LandingFeatureCard.vue`) with mutually exclusive `<details name="landing-feature-card">` technical spec drawers, and a collapsed-by-default 7-module specification accordion (`LandingSpecsAccordion.vue`).
+   - **Navigation State Cleanup (`bracketStore.hasResumableTournament`)**: Removed duplicate `.active-tourney-banner` and `Resume Live Bracket` CTA from `LandingHero.vue`, consolidating to the single sticky header `Live Bracket` pill in `LandingPageView.vue` bound to `hasResumableTournament` (which ignores completed tournaments and untouched 0-match demo seeds).
+   - **Venue League Suite Entitlement & Champ's North Sanctuary (`ownerStore.isLeagueEntitled`, `evaluateVenueLeagueEntitlement`)**: Gated interactive `League Night` / `League Suite` launch buttons (`LandingPageView.vue`, `LandingHero.vue`, `LandingCtaBanner.vue`, `LandingFeatureCard.vue`) and `#league` route (`App.vue`) behind `ownerStore.isLeagueEntitled`. Permanently exempted **Champ's North** (`venue-champs-billiards`, `champs-billiards`, `champs-north`) via `isChampsSanctuaryVenue`, and added a per-venue `League Night Suite (#league)` toggle in `#owner` (`OwnerVenueLicenseCard.vue`).
+   - All 46 test files (345 unit tests) passing; 0 TypeScript errors.
+
+2. ✅ **Self-Aware Media Stick Fleet, 35-Day Dead-Man's Lease, Offline Kill/Unlock Codes & QR Tap-to-Claim Provisioning (`ADR-015`, `licenseGuard.ts`, `stickCore.ts`, `useStickRuntime.ts`)**:
    - **Approach 1 (Batch Minting & Printable Box Stickers)**: 1-tap batch minting (`OwnerStickBatchModal.vue`, `batchMintSticks()`) generating sequential `TR-STICK-###` asset tags and 128-bit cryptographic secrets (`stickKey`), paired with a print-ready QR box sticker sheet (`OwnerStickLabelSheet.vue`). Scanning a box label once auto-enrolls the stick and flips its warehouse status from `• Factory Sealed Box` to `✓ Flashed & Ready`.
    - **Approach 2 (Autonomous Stick Runtime & Telemetry HUD)**: Provisioned sticks persist their identity in `localStorage`, track boot counts, and transmit 30s heartbeats (`/api/sync/stick-checkin`) reporting viewport resolution, app version, and active venue channel. Pressing `I` / `INFO` on the TV remote (or tapping the top-left 64×48px hotspot) opens `StickHud.vue`; `#owner` cards render live `🟢 ONLINE` (< 90s), `🟡 Seen recently` (< 15m), or `🔴 OFFLINE` presence dots (`OwnerStickStatusStrip.vue`).
    - **Approach 3 & 4 (Remote Cloud Kill Switch, 35-Day Dead-Man's Lease & Offline HMAC-SHA256 Codes)**: Over-the-air `Suspend Stick` toggle (`OwnerStickSecurityModal.vue`, `/api/sync/stick-control`) locks delinquent sticks on next check-in (`StickLockScreen.vue`). Monthly sticks hold a 35-day local lease that auto-renews while online and in good standing, locking autonomously if Wi-Fi is unplugged to evade billing. Pure `licenseGuard.ts` engine derives monthly rotating 6-digit HMAC-SHA256 codes (`KILL`, `UNLOCK`, `RENEW`) verified 100% offline via `StickCodeEntry.vue` with previous-month rollover tolerance.

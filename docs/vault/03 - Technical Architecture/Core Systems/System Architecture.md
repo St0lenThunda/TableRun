@@ -22,3 +22,4 @@
 - [[ADR-004 Auto-Assign Default]] — Table assignment automation policies and re-entrancy protection.
 - [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]] — Isolated Dexie v2 back-office suite and zero-spectator-leakage architecture.
 - [[ADR-015 Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning]] — Cryptographic 35-day lease, HMAC-SHA256 service codes, telemetry heartbeat, and QR tap-to-claim.
+- [[ADR-016 Progressive Disclosure Landing Page, Hero Playground & Venue League Entitlement Gate]] — Interactive hero playground, `<details>` progressive disclosure, resumable bracket guard, and venue League Suite entitlement with Champ's North sanctuary exemption.

@@ -92,25 +92,28 @@ function setBracketTab(tab: BracketTab): void {
 .sub-bracket-pills-bar {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  background: rgba(10, 15, 26, 0.88);
+  gap: 5px;
+  background: rgba(2, 6, 23, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.32);
   border-radius: 999px;
-  padding: 3px 4px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 1px rgba(255, 255, 255, 0.2);
+  padding: 5px 6px;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.75),
+    0 6px 24px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(6, 182, 212, 0.15);
   user-select: none;
 }
 
 .sub-pill-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  color: #e2e8f0;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
@@ -119,11 +122,18 @@ function setBracketTab(tab: BracketTab): void {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
   touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
+.sub-pill-btn.btn-winners .pill-icon { color: #38bdf8; }
+.sub-pill-btn.btn-both .pill-icon { color: #a78bfa; }
+.sub-pill-btn.btn-losers .pill-icon { color: #fbbf24; }
+
 .sub-pill-btn:hover {
-  color: #f1f5f9;
-  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(30, 41, 59, 1);
+  transform: translateY(-1px);
 }
 
 .sub-pill-btn:active {

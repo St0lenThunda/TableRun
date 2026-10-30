@@ -284,33 +284,43 @@ function getTableLabel(tableId: string | null): string | null {
 
 .bracket-subtabs {
   display: flex;
-  gap: 0.35rem;
-  background: rgba(15, 23, 42, 0.6);
-  padding: 0.25rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.45rem;
+  background: rgba(2, 6, 23, 0.88);
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 0 16px rgba(6, 182, 212, 0.1);
 }
 
 .subtab-btn {
   flex: 1;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.3rem;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: #94a3b8;
-  font-size: 0.72rem;
-  font-weight: 700;
+  gap: 0.4rem;
+  padding: 0.45rem 0.4rem;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 9px;
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 800;
   cursor: pointer;
   transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.subtab-btn:hover {
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.55);
 }
 
 .subtab-btn.active {
-  background: rgba(6, 182, 212, 0.18);
-  color: #38bdf8;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.35), rgba(2, 132, 199, 0.25));
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(6, 182, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .subtab-count {

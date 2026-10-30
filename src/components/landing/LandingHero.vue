@@ -7,41 +7,22 @@
  * Provides primary CTAs to launch tournament setup or try a live demo.
  */
 
-import { computed } from 'vue'
-import { useBracketStore } from '../../stores/bracketStore'
-import { useDisplayStore } from '../../stores/displayStore'
 import { useSetupStore } from '../../stores/setupStore'
+import { useOwnerStore } from '../../stores/ownerStore'
 import { useChampsLeagueStore } from '../../packages/champs-league'
 import {
   Sparkles,
-  Trophy,
   Zap,
-  Play,
-  ArrowRight,
   Tv,
   Smartphone,
   ShieldCheck,
   FileSpreadsheet,
 } from 'lucide-vue-next'
-import LandingHeroPreviewCard from './LandingHeroPreviewCard.vue'
+import LandingPlaygroundWidget from './LandingPlaygroundWidget.vue'
 
-const bracketStore = useBracketStore()
-const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
+const ownerStore = useOwnerStore()
 const champsLeagueStore = useChampsLeagueStore()
-
-/** Whether a tournament is already in progress in local storage */
-const hasActiveTournament = computed(() => {
-  return !!bracketStore.activeTournament && bracketStore.matches.length > 0
-})
-
-/**
- * Initiates an 8-player live demo tournament and switches to the live bracket view.
- */
-async function handleLaunchDemo() {
-  await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 8, '8-BALL', 3)
-  displayStore.toggleLandingMode(false)
-}
 
 /**
  * Opens the comprehensive tournament creation modal.
@@ -51,47 +32,24 @@ function handleCreateTournament() {
 }
 
 /**
- * Launches the official Champ's 8-Ball League Suite directly from root.
+ * Launches the official Champ's 8-Ball League Suite directly from root
+ * when the current venue session is entitled.
  */
 function handleOpenLeague() {
+  if (!ownerStore.isLeagueEntitled) return
   if (typeof window !== 'undefined') {
     window.location.hash = '#league'
   }
   champsLeagueStore.openModal()
 }
-
-/**
- * Returns to the existing live tournament bracket.
- */
-function handleResumeTournament() {
-  displayStore.toggleLandingMode(false)
-}
 </script>
 
 <template>
   <section class="hero-section">
-    <!-- Active Tournament Resumption Banner -->
-    <div v-if="hasActiveTournament" class="active-tourney-banner">
-      <div class="banner-status">
-        <span class="live-dot"></span>
-        <span class="banner-label">Active Tournament in Progress:</span>
-        <strong class="banner-name">{{ bracketStore.activeTournament?.name }}</strong>
-        <span class="banner-meta">({{ bracketStore.completedMatchesCount }}/{{ bracketStore.playableMatchesTotal }} matches completed)</span>
-      </div>
-      <button
-        type="button"
-        class="banner-resume-btn"
-        @click="handleResumeTournament"
-      >
-        <span>Return to Live Bracket</span>
-        <ArrowRight :size="14" />
-      </button>
-    </div>
-
     <!-- Badge -->
     <div class="hero-badge">
       <Sparkles :size="14" class="badge-icon" />
-      <span>TableRun v0.30.0 • The Modern Tournament Management Engine</span>
+      <span>TableRun v0.14.0 • The Modern Tournament &amp; League Operating System</span>
     </div>
 
     <!-- Main Title & Copy -->
@@ -118,6 +76,7 @@ function handleResumeTournament() {
       </button>
 
       <button
+        v-if="ownerStore.isLeagueEntitled"
         type="button"
         class="btn-cta league"
         title="Open Champ's 8-Ball League score sheets, 14-week schedule & dues ledger"
@@ -126,29 +85,10 @@ function handleResumeTournament() {
         <FileSpreadsheet :size="15" />
         <span>League Suite</span>
       </button>
-
-      <button
-        type="button"
-        class="btn-cta secondary"
-        @click="handleLaunchDemo"
-      >
-        <Play :size="15" />
-        <span>Try Live Demo</span>
-      </button>
-
-      <button
-        v-if="hasActiveTournament"
-        type="button"
-        class="btn-cta resume"
-        @click="handleResumeTournament"
-      >
-        <Trophy :size="15" />
-        <span>Resume Live Bracket</span>
-      </button>
     </div>
 
-    <!-- Interactive Live Match Simulation Showcase -->
-    <LandingHeroPreviewCard />
+    <!-- Option 5: Interactive 4-Mode Micro-Playground Switcher -->
+    <LandingPlaygroundWidget />
 
     <!-- Highlighted Feature Badges Bar -->
     <div class="hero-badges-bar">

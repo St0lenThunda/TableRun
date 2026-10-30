@@ -68,16 +68,19 @@ onMounted(async () => {
     }
   }
 
-  // Auto-open Champ's League modal if URL contains #league
+  // Auto-open Champ's League modal if URL contains #league and venue is entitled
   if (typeof window !== 'undefined') {
-    if (window.location.hash.startsWith('#league')) {
-      champsLeagueStore.openModal()
-    }
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash.startsWith('#league')) {
+    const tryOpenLeagueFromHash = () => {
+      if (!window.location.hash.startsWith('#league')) return
+      if (ownerStore.isLeagueEntitled) {
         champsLeagueStore.openModal()
+      } else {
+        bracketStore.showNotification('League Night Suite requires an active Venue League License.')
+        history.replaceState(null, '', window.location.pathname + window.location.search)
       }
-    })
+    }
+    tryOpenLeagueFromHash()
+    window.addEventListener('hashchange', tryOpenLeagueFromHash)
 
     // Auto-pair TV screen if URL contains pair code parameter (from TV QR code scan)
     const urlParams = new URLSearchParams(window.location.search)

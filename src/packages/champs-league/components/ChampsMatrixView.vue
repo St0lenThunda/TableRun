@@ -414,7 +414,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
     <!-- Printable Scorecard Branding Footer -->
     <div class="print-brand-tag">
-      TableRun - A StolenThunda Product
+      TableRun • ASTP - Another Stolen Thunda Product
     </div>
 
     <!-- Modals: Changing of the Guard, Round Lineup Adjuster, and New Sheet -->

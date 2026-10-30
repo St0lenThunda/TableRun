@@ -26,6 +26,8 @@ import {
   parseClaimParam,
   hashStickKey,
   getStickPresence,
+  isChampsSanctuaryVenue,
+  evaluateVenueLeagueEntitlement,
 } from '../licenseGuard';
 
 const KEY = 'unit-test-stick-key-0123456789';
@@ -197,3 +199,72 @@ describe('getStickPresence', () => {
     expect(getStickPresence(NOW - 3_600_000, NOW)).toBe('OFFLINE');
   });
 });
+
+describe('Venue League Entitlement & Champ\'s North Sanctuary Exemption', () => {
+  it('recognizes Champ\'s North sanctuary slugs and venue ID', () => {
+    expect(isChampsSanctuaryVenue('champs-billiards')).toBe(true);
+    expect(isChampsSanctuaryVenue('CHAMPS-NORTH')).toBe(true);
+    expect(isChampsSanctuaryVenue({ id: 'venue-champs-billiards', slug: 'custom' })).toBe(true);
+    expect(isChampsSanctuaryVenue('southside-billiards')).toBe(false);
+  });
+
+  it('permanently exempts Champ\'s North regardless of leagueEnabled or billing state', () => {
+    expect(
+      evaluateVenueLeagueEntitlement({
+        activeVenue: {
+          id: 'venue-champs-billiards',
+          slug: 'champs-billiards',
+          leagueEnabled: false,
+          subscriptionStatus: 'PAST_DUE',
+        },
+      })
+    ).toBe(true);
+  });
+
+  it('denies League access to non-paying venues and grants it when leagueEnabled is true and active', () => {
+    const tourneyOnlyVenue = {
+      id: 'venue-southside',
+      slug: 'southside-billiards',
+      leagueEnabled: false,
+      subscriptionStatus: 'ACTIVE',
+    };
+    expect(evaluateVenueLeagueEntitlement({ activeVenue: tourneyOnlyVenue })).toBe(false);
+
+    const paidLeagueVenue = {
+      ...tourneyOnlyVenue,
+      leagueEnabled: true,
+    };
+    expect(evaluateVenueLeagueEntitlement({ activeVenue: paidLeagueVenue })).toBe(true);
+
+    // Past due suspends league access for non-sanctuary venues
+    expect(
+      evaluateVenueLeagueEntitlement({
+        activeVenue: { ...paidLeagueVenue, subscriptionStatus: 'PAST_DUE' },
+      })
+    ).toBe(false);
+  });
+
+  it('evaluates explicit channelSlug overrides against known venues and Champ\'s North', () => {
+    const champs = { id: 'venue-champs-billiards', slug: 'champs-billiards', leagueEnabled: true };
+    const southside = { id: 'venue-southside', slug: 'southside-billiards', leagueEnabled: false };
+
+    // Random public tournament channel is denied even if activeVenue in local memory is Champ's
+    expect(
+      evaluateVenueLeagueEntitlement({
+        activeVenue: champs,
+        allVenues: [champs, southside],
+        channelSlug: 'eight-ball-42',
+      })
+    ).toBe(false);
+
+    // Champ's North channel slug is always allowed
+    expect(
+      evaluateVenueLeagueEntitlement({
+        activeVenue: southside,
+        allVenues: [champs, southside],
+        channelSlug: 'champs-billiards',
+      })
+    ).toBe(true);
+  });
+});
+

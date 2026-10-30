@@ -394,3 +394,84 @@ export function parseClaimParam(search: string): string | null {
   const claim = new URLSearchParams(search).get('claim');
   return claim && STICK_ID_PATTERN.test(claim) ? claim : null;
 }
+
+/**
+ * Permanent vanity slugs reserved for Champ's Billiards (Champ's North Flagship Sanctuary).
+ * Champ's North receives perpetual complimentary access to the League Night Suite.
+ */
+export const CHAMPS_SANCTUARY_SLUGS = ['champs-billiards', 'champs-north'] as const;
+
+/** Canonical venue ID for Champ's Billiards (Champ's North). */
+export const CHAMPS_SANCTUARY_VENUE_ID = 'venue-champs-billiards';
+
+/** Minimal venue shape needed by the pure League entitlement engine. */
+export interface LeagueEntitlementVenueInput {
+  id?: string;
+  slug?: string;
+  leagueEnabled?: boolean;
+  subscriptionStatus?: string;
+}
+
+/**
+ * Checks whether a venue record or channel slug belongs to the Champ's North
+ * Sanctuary Exemption (`champs-billiards` / `champs-north`).
+ *
+ * @param input - Venue object or slug string
+ * @returns True if permanently exempt from League billing gates
+ */
+export function isChampsSanctuaryVenue(
+  input: LeagueEntitlementVenueInput | string | null | undefined
+): boolean {
+  if (!input) return false;
+  if (typeof input === 'string') {
+    const clean = input.trim().toLowerCase();
+    return (CHAMPS_SANCTUARY_SLUGS as readonly string[]).includes(clean);
+  }
+  if (input.id === CHAMPS_SANCTUARY_VENUE_ID) return true;
+  const slug = input.slug?.trim().toLowerCase() ?? '';
+  return (CHAMPS_SANCTUARY_SLUGS as readonly string[]).includes(slug);
+}
+
+/**
+ * Pure gatekeeper determining whether the current session is entitled to launch
+ * the commercial League Night Suite (`#league`).
+ *
+ * Rules:
+ * 1. Operator sessions (`isOwnerAuthenticated === true`) are always entitled.
+ * 2. Champ's North (`champs-billiards` / `champs-north`) is permanently exempt and always entitled.
+ * 3. Paying venues must have `leagueEnabled === true` AND an active standing
+ *    (`ACTIVE`, `TRIAL`, or `LIFETIME`).
+ * 4. If an explicit `channelSlug` is present that does not match Champ's North or an
+ *    enabled venue, League access is denied (`false`).
+ */
+export function evaluateVenueLeagueEntitlement(params: {
+  activeVenue?: LeagueEntitlementVenueInput | null;
+  allVenues?: LeagueEntitlementVenueInput[];
+  channelSlug?: string | null;
+  isOwnerAuthenticated?: boolean;
+}): boolean {
+  const { activeVenue, allVenues = [], channelSlug, isOwnerAuthenticated } = params;
+
+  if (isOwnerAuthenticated) return true;
+
+  const validStatuses = new Set(['ACTIVE', 'TRIAL', 'LIFETIME']);
+
+  const isVenueEntitled = (v: LeagueEntitlementVenueInput | null | undefined): boolean => {
+    if (!v) return false;
+    if (isChampsSanctuaryVenue(v)) return true;
+    const status = v.subscriptionStatus || 'ACTIVE';
+    return v.leagueEnabled === true && validStatuses.has(status);
+  };
+
+  if (channelSlug && channelSlug.trim().length > 0) {
+    const cleanSlug = channelSlug.trim().toLowerCase();
+    if (isChampsSanctuaryVenue(cleanSlug)) return true;
+    const matchedVenue =
+      allVenues.find((v) => v.slug?.trim().toLowerCase() === cleanSlug) ||
+      (activeVenue?.slug?.trim().toLowerCase() === cleanSlug ? activeVenue : null);
+    return isVenueEntitled(matchedVenue);
+  }
+
+  return isVenueEntitled(activeVenue);
+}
+

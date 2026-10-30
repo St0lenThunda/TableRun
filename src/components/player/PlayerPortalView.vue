@@ -7,9 +7,10 @@
  */
 
 import { ref, computed } from 'vue'
-import { Tv, Clock, Trophy, CheckCircle2 } from 'lucide-vue-next'
+import { Tv, Clock, Trophy, CheckCircle2, Zap } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useTableStore } from '../../stores/tableStore'
+import { useDisplayStore } from '../../stores/displayStore'
 import PlayerHeader from './PlayerHeader.vue'
 import PlayerFinderCard from './PlayerFinderCard.vue'
 import PlayerSponsorBanner from './PlayerSponsorBanner.vue'
@@ -21,6 +22,14 @@ import type { BilliardTable } from '../../db'
 
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
+const displayStore = useDisplayStore()
+
+function openLandingOverview() {
+  if (typeof window !== 'undefined') {
+    window.location.hash = ''
+  }
+  displayStore.toggleLandingMode(true)
+}
 
 const activeTab = ref<'tables' | 'schedule' | 'bracket'>('tables')
 
@@ -166,6 +175,19 @@ function findMatch(matchId: string | null): Match | undefined {
         <PlayerBracketView />
       </section>
       </template>
+
+      <!-- Product-Led Growth (PLG) & ASTP Provenance Strip -->
+      <div class="player-plg-strip">
+        <button
+          type="button"
+          class="player-plg-pill"
+          title="Explore TableRun — Run your own tournament or bar league"
+          @click="openLandingOverview"
+        >
+          <Zap :size="12" class="plg-bolt" aria-hidden="true" />
+          <span>Powered by <strong>TableRun</strong> • ASTP — Run Your Own Bracket →</span>
+        </button>
+      </div>
     </div>
 
     <!-- Commercial Ads & Player Highlights Marquee Docked at Bottom of Screen -->
@@ -392,5 +414,43 @@ function findMatch(matchId: string | null): Match | undefined {
   color: #64748b;
   font-size: 0.82rem;
   text-align: center;
+}
+
+.player-plg-strip {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.player-plg-pill {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.player-plg-pill strong {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+.player-plg-pill:hover {
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #ffffff;
+}
+
+.plg-bolt {
+  color: #fbbf24;
+  flex-shrink: 0;
 }
 </style>

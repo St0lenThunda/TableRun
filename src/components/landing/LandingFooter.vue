@@ -2,10 +2,10 @@
 /**
  * @file LandingFooter.vue
  * @description Sleek glassmorphic footer for the landing page with
- * branding, offline PWA readiness status, and open-source license information.
+ * branding, offline PWA readiness status, and ASTP ("Another Stolen Thunda Product") badge.
  */
 
-import { CheckCircle2 } from 'lucide-vue-next'
+import { CheckCircle2, Zap } from 'lucide-vue-next'
 </script>
 
 <template>
@@ -17,17 +17,26 @@ import { CheckCircle2 } from 'lucide-vue-next'
           <span class="footer-brand">TableRun</span>
         </div>
         <p class="footer-tagline">
-          Professional Billiards & Competitive Sports Tournament Operating System.
+          Professional Billiards &amp; Competitive Sports Tournament Operating System.
         </p>
       </div>
 
       <div class="footer-right">
-        <div class="footer-pill">
-          <CheckCircle2 :size="13" class="text-emerald" />
-          <span>100% Client-Side & Offline Ready (IndexedDB)</span>
+        <div class="footer-badges-row">
+          <div class="astp-badge" title="ASTP — Another Stolen Thunda Product">
+            <Zap :size="12" class="astp-bolt" aria-hidden="true" />
+            <span class="astp-code">ASTP</span>
+            <span class="astp-divider" aria-hidden="true">•</span>
+            <span class="astp-label">Another Stolen Thunda Product</span>
+          </div>
+
+          <div class="footer-pill">
+            <CheckCircle2 :size="13" class="text-emerald" />
+            <span>100% Client-Side &amp; Offline Ready (IndexedDB)</span>
+          </div>
         </div>
         <span class="footer-copyright">
-          MIT License • Designed for Pool Halls & Tournament Directors
+          Designed for Pool Halls, League Operators &amp; Tournament Directors
         </span>
       </div>
     </div>
@@ -92,7 +101,53 @@ import { CheckCircle2 } from 'lucide-vue-next'
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: 8px;
+}
+
+.footer-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.astp-badge {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 10px rgba(6, 182, 212, 0.18);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.astp-bolt {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+  flex-shrink: 0;
+}
+
+.astp-code {
+  font-family: var(--mono);
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+}
+
+.astp-divider {
+  color: rgba(148, 163, 184, 0.55);
+  font-weight: 700;
+}
+
+.astp-label {
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: 0.2px;
 }
 
 .footer-pill {

@@ -38,6 +38,7 @@ Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the s
 - [[ADR-013 Plug-and-Play LeagueRuleKit Architecture & White-Label Commercial Kits]] — Strategy pattern for commercial venue kits and custom rules.
 - [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]] — Multi-venue CRM, streaming stick inventory, and offline revenue accounting.
 - [[ADR-015 Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning]] — Batch minting, 35-day dead-man's lease, deterministic offline HMAC codes, and QR tap-to-claim.
+- [[ADR-016 Progressive Disclosure Landing Page, Hero Playground & Venue League Entitlement Gate]] — 4-mode interactive hero playground, native `<details>` progressive disclosure, resumable bracket state guard, and venue League Suite entitlement with Champ's North sanctuary exemption.
 
 ---
 

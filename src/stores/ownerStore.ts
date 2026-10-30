@@ -22,7 +22,12 @@ import {
 } from '../db';
 import { logger } from '../utils/logger';
 import { randomUrlSafe } from '../services/syncChannel';
-import { nextStickSerials, renewLease } from '../engine/license/licenseGuard';
+import {
+  nextStickSerials,
+  renewLease,
+  isChampsSanctuaryVenue,
+  evaluateVenueLeagueEntitlement,
+} from '../engine/license/licenseGuard';
 import type { StickControl, StickFeed, StickOverscan, StickReport } from '../types/stick';
 
 /** Most sticks one "Batch Mint" click may create (a trunk-load; keeps label sheets printable). */
@@ -110,6 +115,25 @@ export const useOwnerStore = defineStore('owner', () => {
       venues.value[0] ||
       null
     );
+  });
+
+  /**
+   * Determines whether the current session is entitled to access the commercial
+   * League Night Suite (`#league`).
+   * - Champ's North (`champs-billiards` / `champs-north`) is permanently exempt.
+   * - Other venues require `leagueEnabled: true` and an active subscription.
+   */
+  const isLeagueEntitled = computed<boolean>(() => {
+    let channelSlug: string | null = null;
+    if (typeof window !== 'undefined') {
+      channelSlug = new URLSearchParams(window.location.search).get('channel');
+    }
+    return evaluateVenueLeagueEntitlement({
+      activeVenue: activeVenue.value,
+      allVenues: venues.value,
+      channelSlug,
+      isOwnerAuthenticated: isOwnerAuthenticated.value,
+    });
   });
 
   /**
@@ -334,6 +358,10 @@ export const useOwnerStore = defineStore('owner', () => {
       monthlyFee: data.monthlyFee ?? 42,
       monthlySaaSDueDay: data.monthlySaaSDueDay ?? 1,
       subscriptionStatus: data.subscriptionStatus || 'ACTIVE',
+      leagueEnabled:
+        isChampsSanctuaryVenue({ id: data.id, slug: data.slug })
+          ? true
+          : (data.leagueEnabled ?? false),
       tdAdminFeeDefault: data.tdAdminFeeDefault ?? 5,
       adRevSharePercent: data.adRevSharePercent ?? 50,
       isPrimary: data.isPrimary ?? false,
@@ -841,6 +869,7 @@ export const useOwnerStore = defineStore('owner', () => {
     venues,
     activeVenueId,
     activeVenue,
+    isLeagueEntitled,
     setActiveVenue,
     createVenue,
     updateVenue,

@@ -258,7 +258,7 @@ function handleCloseModal(): void {
 
         <!-- Printout Brand Baseline -->
         <div class="print-branding-bar">
-          <span>TableRun - A StolenThunda Product</span>
+          <span>TableRun • ASTP - Another Stolen Thunda Product</span>
           <span>Official League Tournament System</span>
         </div>
       </div>

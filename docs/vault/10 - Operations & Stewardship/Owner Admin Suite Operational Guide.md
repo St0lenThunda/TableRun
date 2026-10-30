@@ -3,7 +3,7 @@
 > **Audience**: Internal TableRun Operators, Field Technicians, and Master Administrators (Strictly Internal — Never Included in Customer Sales, Cost, or Advertising Collateral)  
 > **Location**: TableRun Back-Office Suite (`#owner` / `#admin`)  
 > **Master Security**: 4-digit PIN barrier (default `9999`)  
-> **Architectural References**: [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]], [[ADR-015 Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning]]
+> **Architectural References**: [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]], [[ADR-015 Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning]], [[ADR-016 Progressive Disclosure Landing Page, Hero Playground & Venue League Entitlement Gate]]
 
 ---
 
@@ -113,9 +113,15 @@ In `#owner` → **Venues & CRM** (`OwnerVenuesTab.vue`), operators manage:
 - Facility name, street address, and primary contact details (GM/Owner name, phone, email).
 - Venue Wi-Fi SSID and password (with 1-click clipboard copy).
 - Physical table inventory (`VenueTableItem[]`: table number, name, size `7ft`/`8ft`/`9ft`/`10ft`, model, availability toggle).
-- License tier, subscription status, and permanent broadcast vanity slug.
+- License tier, subscription status, and permanent broadcast vanity slug (`OwnerVenueLicenseCard.vue`).
+- Per-venue **League Night Suite (`#league`)** entitlement toggle (`leagueEnabled`) with permanent **Champ's North Sanctuary Exemption** (`isChampsSanctuaryVenue`).
 
-### Instant Broadcast Channel Synchronization
+### 4.1. Per-Venue League Suite Entitlement & Champ's North Sanctuary (`OwnerVenueLicenseCard.vue`)
+- **Champ's North Sanctuary Exemption**: The founding home venue (**Champ's Billiards**, `venue-champs-billiards` / `champs-billiards` / `champs-north`) is permanently entitled to the League Night Suite regardless of toggle state, displaying a **`★ Champ's North Sanctuary Exempt`** badge in `#owner`.
+- **Commercial Venue Gatekeeper**: All newly created commercial venues default to `leagueEnabled: false` (`Tournament Only`). Operators can grant or revoke League Night Suite (`#league`) access with 1 click in `OwnerVenueLicenseCard.vue` (`✓ League Enabled` vs `• Tournament Only`) and save via **`Save Changes`**.
+- **Landing & Route Enforcement (`ownerStore.isLeagueEntitled`)**: When a visitor's active channel/venue is unentitled, all interactive `League Night` / `League Suite` launch buttons on the Landing Page are hidden (while passive marketing/educational previews remain visible), and direct navigation to `#league` is blocked.
+
+### 4.2. Instant Broadcast Channel Synchronization
 When an operator edits a venue's **Broadcast Slug** and clicks **`Save Changes`** in `OwnerVenuesTab.vue`:
 1. The slug is normalized (`cleanSlug`) and persisted to Dexie via `ownerStore.updateVenue()`.
 2. `setOwnChannelId(cleanSlug)` updates localStorage (`tablerun_channel_id`) and dispatches `tablerun:channel-changed`.

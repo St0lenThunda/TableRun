@@ -1,5 +1,7 @@
 # TableRun 🎱
 
+![ASTP — Another Stolen Thunda Product](https://img.shields.io/badge/ASTP-Another%20Stolen%20Thunda%20Product-06b6d4?style=for-the-badge&labelColor=090d16)
+
 > **Offline-first tournament, bracket, and venue table manager.**
 > Designed for pool leagues and venues, with zero logins, instant Bar TV signage, and seamless expansion to any tournament sport.
 

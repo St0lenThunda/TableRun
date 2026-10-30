@@ -1,10 +1,29 @@
 # 📌 Pinned Context
 
-> Last pinned: 2026-10-30T08:43:00-04:00 (v0.13.0)  
-> Session: Implemented Self-Aware Media Sticks, Dead-Man's 35-Day Cryptographic Lease, Deterministic Offline Kill/Unlock Codes, Batch Minting with Printable Box Stickers, and Ladder-Friendly QR Tap-to-Claim Provisioning (Approaches 1 + 2 + 3/4 + 5). Wired manual venue vanity slug persistence directly to `reconnectSyncChannel`. Documented in ADR-015. All 44 test suites (332 unit tests) passing; 0 TypeScript errors.
+> Brand: ⚡ **ASTP - Another Stolen Thunda Product**  
+> Last pinned: 2026-10-30T13:24:00-04:00 (v0.14.0)  
+> Session: Shipped `v0.14.0` — Progressive Disclosure Landing Page, 5-Mode Hero Interactive Sandbox (including Bar Owner ROI Calculator), State-Aware Sticky Scroll Compaction, Competitive Comparison Matrix, Anti-Subscription Pricing & FAQ Drawers, Venue League Entitlement Gate (`ADR-016` with Champ's North Sanctuary), and global `ASTP - Another Stolen Thunda Product` badge. All 46 test suites (348 unit tests) passing; 0 TypeScript errors.
 
 ## What Was Done
-- **Self-Aware Media Stick Fleet & Offline License Guard (ADR-015)**:
+- **Global `ASTP - Another Stolen Thunda Product` Brand Badge (`LandingFooter.vue`, `ChampsLeagueModal.vue`, `ChampsMatrixView.vue`, `README.md`, `.agent/rules/astp-branding.md`)**:
+  - Added the glowing `⚡ ASTP • Another Stolen Thunda Product` pill badge to `LandingFooter.vue` and updated the League scorecard print footers and `README.md` shield badge.
+  - Enforced the ASTP badge globally across all `/Users/thunda/Desktop/Development/` projects via `.agent/rules/astp-branding.md`, `/pin`, and `/genesis`.
+- **State-Aware Sticky Docks with Smooth Scroll Compaction (`useStickyStuckObserver.ts`, `LandingPlaygroundWidget.vue`, `landingPlayground.css`, `LandingFeatureGrid.vue`, `landingFeatureGrid.css`)**:
+  - Created `useStickyStuckObserver.ts` to detect when sticky docks become pinned at the top of `.landing-page-container` and toggle `.is-stuck` alongside native CSS `@container scroll-state(stuck: top)`.
+  - Both `INTERACTIVE SANDBOX` and `PICK YOUR DOMAIN` smoothly collapse their top prompt/description drawers (`grid-template-rows: 1fr -> 0fr`, `opacity: 1 -> 0`) and morph into sleek `border-radius: 999px` floating pill capsules (`transform: scale(0.96)`) on scroll.
+- **Competitive Comparison Matrix & Tactile Pill Switcher Upgrade (`LandingComparisonMatrix.vue`, `landingFeatures.ts`)**:
+  - Added 8-row head-to-head comparison matrix (**TableRun** vs **Challonge**, **DigitalPool**, and **Paper Wall Charts**) and upgraded all segmented pill switchers across the app with recessed dark tracks and raised tactile pills.
+- **Venue League Entitlement Gate, Champ's North Sanctuary & Resumable Bracket State (`ADR-016`, `licenseGuard.ts`, `ownerStore.ts`, `bracketStore.ts`, `OwnerVenueLicenseCard.vue`, `LandingHero.vue`, `LandingPageView.vue`, `App.vue`)**:
+  - **League Suite Entitlement Engine (`evaluateVenueLeagueEntitlement`, `isChampsSanctuaryVenue`)**: Added pure entitlement evaluation in `src/engine/license/licenseGuard.ts`. Permanently exempts **Champ's North** (`venue-champs-billiards`, `champs-billiards`, `champs-north`) while requiring explicit `leagueEnabled: true` and active license status (`ACTIVE` / `TRIAL`) for all other commercial venues.
+  - **Owner Admin League Toggle (`OwnerVenueLicenseCard.vue`, `OwnerVenuesTab.vue`)**: Extracted `OwnerVenueLicenseCard.vue` (183 lines, reducing `OwnerVenuesTab.vue` to 413 lines) with a 1-click `✓ League Enabled` / `• Tournament Only` toggle and a `★ Champ's North Sanctuary Exempt` badge.
+  - **Landing & `#league` Route Gate (`ownerStore.isLeagueEntitled`)**: Gated interactive `League Night` / `League Suite` launch buttons in `LandingPageView.vue`, `LandingHero.vue`, `LandingCtaBanner.vue`, `LandingFeatureCard.vue`, and the `#league` hash handler in `App.vue` behind `ownerStore.isLeagueEntitled`, while preserving passive League marketing copy and interactive playground previews.
+  - **Navigation State & Resumable Bracket Guard (`bracketStore.hasResumableTournament`)**: Removed the duplicate `.active-tourney-banner` and `Resume Live Bracket` button from `LandingHero.vue`, keeping only the single sticky header `Live Bracket` pill in `LandingPageView.vue` bound to `bracketStore.hasResumableTournament` (which ignores completed brackets and untouched 0-match demo seeds).
+- **Progressive Disclosure Landing Page Upgrade & Interactive Playground (`landingFeatures.ts`, `landingPlayground.ts`, `LandingPlaygroundWidget.vue`, `LandingFeatureGrid.vue`, `LandingFeatureCard.vue`, `LandingSpecsAccordion.vue`, `LandingPageView.vue`)**:
+  - **Approach 1 (Persona / Domain Category Pill Tabs)**: Added 5 category filter pills (`Tournaments & Pace`, `League Night Suite`, `Payouts & Calcutta`, `TVs & Phone Pager`, and `All Capabilities (12)`) with `>= 44×44px` hit targets so visitors see a focused 3-card view by default without visual overload.
+  - **Approach 3 (In-Place Expandable Cards via Native `<details>`)**: Trimmed surface card text to a concise 1-sentence hook and added mutually exclusive `<details name="landing-feature-card">` disclosures (`Reveal 4 Technical Specs`) revealing capability bullets, a rulebook callout, and direct modal quick actions (`LandingFeatureCard.vue`).
+  - **Approach 4 (Collapsible "Under the Hood" Full System Spec Matrix)**: Added `LandingSpecsAccordion.vue` collapsed behind a single `<details>` bar (`Full System Specifications & Rulebook Matrix (7 Modules)`), containing 7 mutually exclusive `<details name="landing-spec-module">` drawers covering all customer-facing modules while keeping `#owner` strictly isolated.
+  - **Approach 5 (Interactive "Try the Widget" Micro-Playground Switcher)**: Removed `LandingHeroPreviewCard.vue` and the "Try Live Demo" buttons, replacing them with `LandingPlaygroundWidget.vue` and pure engine `src/engine/playground/landingPlayground.ts` featuring 4 interactive mini-simulations (`Live Table & Auto-Assign`, `Purse & Chop Calculator`, `Player Haptic Pager`, and `League Night Matrix`).
+- **Self-Aware Media Stick Fleet & Offline License Guard (`v0.13.0`, ADR-015)**:
   - **Approach 1 (Batch Mint & Box Stickers)**: 1-click batch minting (`OwnerStickBatchModal.vue`, `batchMintSticks()`) assigning sequential `TR-STICK-###` tags and 128-bit secret keys. Interactive printable QR sheet (`OwnerStickLabelSheet.vue`) embedding `?stick=...&k=...#display`. Flashing a stick takes 15 seconds: scanning the label auto-registers it into stock as `✓ Flashed & Ready`.
   - **Approach 2 (Autonomous Stick Runtime & Telemetry HUD)**: Lightweight 30s check-in heartbeat (`/api/sync/stick-checkin`) reporting viewport resolution, build version, boot counter, and venue slug. On-screen TV HUD (`StickHud.vue`) summoned via `I` / `INFO` remote key or 64×48px top-left touch hotspot. Fleet status cards display live `🟢 ONLINE` (< 90s), `🟡 Seen recently` (< 15m), and `🔴 OFFLINE` indicators.
   - **Approach 3 (Over-The-Air Cloud Kill Switch)**: Instant remote suspension via `/api/sync/stick-control`. Toggling `Suspend Stick` in `OwnerStickSecurityModal.vue` transmits `suspended: true`, locking delinquent units upon next check-in.
@@ -40,12 +59,20 @@
 - **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 - **Decision 11 (League Display Pairing & Cross-Device State Sync)**: Automatic QR code loopback (`?pair=...#league`), direct top-bar "Pair TV" action button in `#league`, and real-time `champsSheet` payload replication over `BroadcastChannel` and SSE locked into sync architecture.
 - **Decision 12 (Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning)**: Batch minting with box-label QR sheets, 30s telemetry heartbeat HUD, over-the-air cloud suspend, 35-day offline dead-man's lease with deterministic HMAC-SHA256 service codes, and ladder-friendly QR tap-to-claim locked into ADR-015.
+- **Decision 13 (Progressive Disclosure Landing Page, Resumable Bracket State & Venue League Entitlement with Champ's North Sanctuary)**: 4-mode interactive hero playground, native `<details>` progressive disclosure, single sticky-header `hasResumableTournament` guard, and `isLeagueEntitled` gatekeeper (with Champ's North permanently exempted) locked into ADR-016.
 
 ## Known Issues
-- None. (Zero open regressions; all 44 test suites / 332 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
+- None. (Zero open regressions; all 46 test suites / 345 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
 
 ## Hot Files
-- [src/engine/license/licenseGuard.ts](file:///Users/thunda/Desktop/Development/TableRun/src/engine/license/licenseGuard.ts) - Pure offline cryptographic lease & code engine
+- [src/components/landing/LandingPlaygroundWidget.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/landing/LandingPlaygroundWidget.vue) - 4-mode interactive hero micro-playground switcher
+- [src/engine/playground/landingPlayground.ts](file:///Users/thunda/Desktop/Development/TableRun/src/engine/playground/landingPlayground.ts) - Pure TypeScript playground engine (auto-assign, purse/chop, league matrix)
+- [src/data/landingFeatures.ts](file:///Users/thunda/Desktop/Development/TableRun/src/data/landingFeatures.ts) - Progressive-disclosure feature & spec matrix registry
+- [src/components/landing/LandingFeatureGrid.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/landing/LandingFeatureGrid.vue) - Domain category tabs & feature grid container
+- [src/components/landing/LandingFeatureCard.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/landing/LandingFeatureCard.vue) - Compact feature card with `<details>` progressive disclosure
+- [src/components/landing/LandingSpecsAccordion.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/landing/LandingSpecsAccordion.vue) - Collapsible 7-module technical specification drawer
+- [src/components/owner/OwnerVenueLicenseCard.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/owner/OwnerVenueLicenseCard.vue) - Venue license tier, vanity slug, and League Night Suite entitlement toggle
+- [src/engine/license/licenseGuard.ts](file:///Users/thunda/Desktop/Development/TableRun/src/engine/license/licenseGuard.ts) - Pure offline cryptographic lease, code & venue league entitlement engine
 - [server/stickCore.ts](file:///Users/thunda/Desktop/Development/TableRun/server/stickCore.ts) - Stick checkin, fleet poll & control relay core
 - [src/composables/useStickRuntime.ts](file:///Users/thunda/Desktop/Development/TableRun/src/composables/useStickRuntime.ts) - Self-aware stick reactive singleton & telemetry
 - [src/components/owner/OwnerHardwareTab.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/owner/OwnerHardwareTab.vue) - Hardware fleet & warehouse stock manager

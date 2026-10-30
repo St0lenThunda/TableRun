@@ -9,34 +9,30 @@
  * to LandingHero, LandingFeatureGrid, LandingWorkflowSection, LandingCtaBanner, and LandingFooter.
  */
 
-import { computed } from 'vue'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useSetupStore } from '../../stores/setupStore'
+import { useOwnerStore } from '../../stores/ownerStore'
 import { useChampsLeagueStore } from '../../packages/champs-league'
 import LandingHero from './LandingHero.vue'
 import LandingFeatureGrid from './LandingFeatureGrid.vue'
 import LandingWorkflowSection from './LandingWorkflowSection.vue'
+import LandingComparisonMatrix from './LandingComparisonMatrix.vue'
+import LandingPricingSection from './LandingPricingSection.vue'
+import LandingSpecsAccordion from './LandingSpecsAccordion.vue'
+import LandingFaqAccordion from './LandingFaqAccordion.vue'
 import LandingCtaBanner from './LandingCtaBanner.vue'
 import LandingFooter from './LandingFooter.vue'
-import { Sparkles, Play, Trophy } from 'lucide-vue-next'
+import { Sparkles, Trophy } from 'lucide-vue-next'
 
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
+const ownerStore = useOwnerStore()
 const champsLeagueStore = useChampsLeagueStore()
-
-const hasActiveTournament = computed(() => {
-  return !!bracketStore.activeTournament && bracketStore.matches.length > 0
-})
 
 function handleCreateTournament() {
   setupStore.openModal()
-}
-
-async function handleLaunchDemo() {
-  await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 8, '8-BALL', 3)
-  displayStore.toggleLandingMode(false)
 }
 
 function handleResumeBracket() {
@@ -44,9 +40,11 @@ function handleResumeBracket() {
 }
 
 /**
- * Launches the official Champ's 8-Ball League Suite directly from root.
+ * Launches the official Champ's 8-Ball League Suite directly from root
+ * when the current venue session is entitled.
  */
 function handleOpenLeague() {
+  if (!ownerStore.isLeagueEntitled) return
   if (typeof window !== 'undefined') {
     window.location.hash = '#league'
   }
@@ -82,18 +80,23 @@ function scrollToTop() {
         <div class="brand-group" title="Toggle Navigation Menu" @click="handleBrandClick">
           <div class="ball-icon"><span>8</span></div>
           <span class="brand-name">TableRun</span>
-          <span class="brand-badge">v0.30</span>
+          <span class="brand-badge">v0.14</span>
         </div>
 
         <!-- Section Navigation -->
         <nav class="nav-links">
           <button type="button" class="nav-link" @click="scrollToSection('features')">Features</button>
           <button type="button" class="nav-link" @click="scrollToSection('workflow')">How It Works</button>
+          <button type="button" class="nav-link" @click="scrollToSection('compare')">Compare</button>
+          <button type="button" class="nav-link" @click="scrollToSection('pricing')">Pricing</button>
+          <button type="button" class="nav-link" @click="scrollToSection('specs')">Specs</button>
+          <button type="button" class="nav-link" @click="scrollToSection('faq')">FAQ</button>
         </nav>
 
         <!-- Right Header Actions -->
         <div class="header-actions">
           <button
+            v-if="ownerStore.isLeagueEntitled"
             type="button"
             class="btn-nav league"
             title="Launch Champ's 8-Ball League Suite"
@@ -104,22 +107,13 @@ function scrollToTop() {
           </button>
 
           <button
-            v-if="hasActiveTournament"
+            v-if="bracketStore.hasResumableTournament"
             type="button"
             class="btn-nav resume"
             @click="handleResumeBracket"
           >
             <span class="pulse-dot"></span>
             <span>Live Bracket</span>
-          </button>
-
-          <button
-            type="button"
-            class="btn-nav demo"
-            @click="handleLaunchDemo"
-          >
-            <Play :size="13" />
-            <span>Try Demo</span>
           </button>
 
           <button
@@ -145,11 +139,24 @@ function scrollToTop() {
     <!-- Main Content Flow -->
     <main class="landing-main">
       <LandingHero />
-      <LandingFeatureGrid />
-      <LandingWorkflowSection />
-      <LandingCtaBanner
+      <LandingFeatureGrid
         @create-tournament="handleCreateTournament"
-        @launch-demo="handleLaunchDemo"
+        @open-league="handleOpenLeague"
+      />
+      <LandingWorkflowSection />
+      <LandingComparisonMatrix />
+      <LandingPricingSection
+        :is-league-entitled="ownerStore.isLeagueEntitled"
+        @create-tournament="handleCreateTournament"
+        @open-league="handleOpenLeague"
+        @scroll-to-compare="scrollToSection('compare')"
+      />
+      <LandingSpecsAccordion />
+      <LandingFaqAccordion />
+      <LandingCtaBanner
+        :is-league-entitled="ownerStore.isLeagueEntitled"
+        @create-tournament="handleCreateTournament"
+        @open-league="handleOpenLeague"
       />
     </main>
 

@@ -5,11 +5,15 @@
  * Encourages tournament directors to launch a tournament or try an instant demo.
  */
 
-import { Sparkles, Play } from 'lucide-vue-next'
+import { Sparkles, Trophy } from 'lucide-vue-next'
+
+defineProps<{
+  isLeagueEntitled?: boolean
+}>()
 
 defineEmits<{
   (e: 'createTournament'): void
-  (e: 'launchDemo'): void
+  (e: 'openLeague'): void
 }>()
 </script>
 
@@ -17,10 +21,10 @@ defineEmits<{
   <section class="bottom-cta-section">
     <div class="bottom-cta-card">
       <div class="cta-glow"></div>
-      <h2 class="bottom-cta-title">Ready to Elevate Your Next Tournament?</h2>
+      <h2 class="bottom-cta-title">Ready to Elevate Your Next Tournament or League?</h2>
       <p class="bottom-cta-desc">
-        No registration fees, no software installations, and 100% offline-ready.
-        Set up your bracket in 60 seconds and let TableRun manage the room.
+        Free forever up to 16 players, zero mid-tournament lockouts, and 100% offline-ready.
+        Set up your bracket or 14-week league season in 60 seconds and let TableRun manage the room.
       </p>
 
       <div class="bottom-cta-buttons">
@@ -34,12 +38,13 @@ defineEmits<{
         </button>
 
         <button
+          v-if="isLeagueEntitled"
           type="button"
           class="btn-cta-lg secondary"
-          @click="$emit('launchDemo')"
+          @click="$emit('openLeague')"
         >
-          <Play :size="15" />
-          <span>Launch Live 8-Player Demo</span>
+          <Trophy :size="15" />
+          <span>Open League Night Suite</span>
         </button>
       </div>
     </div>

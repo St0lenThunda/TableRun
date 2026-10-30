@@ -57,6 +57,7 @@ export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   monthlyFee: 42,
   monthlySaaSDueDay: 1,
   subscriptionStatus: 'ACTIVE',
+  leagueEnabled: true,
   tdAdminFeeDefault: 5,
   adRevSharePercent: 50,
   isPrimary: true,

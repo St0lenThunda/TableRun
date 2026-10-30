@@ -586,16 +586,20 @@
 }
 
 .roster-filter-pills.mini {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .roster-filter-pill.mini {
-  padding: 3px 8px;
-  font-size: 10.5px;
-  min-height: 28px;
-  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  min-height: 44px;
+  border-radius: 8px;
 }
 
 .pool-candidates-list {

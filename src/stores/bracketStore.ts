@@ -113,6 +113,23 @@ export const useBracketStore = defineStore('bracket', () => {
   );
 
   /**
+   * Determines whether there is a genuinely active, resumable tournament in progress.
+   * Excludes completed tournaments and untouched 0-match auto-seeded demo brackets
+   * so the Landing Page never nags visitors about a stale or finished bracket.
+   */
+  const hasResumableTournament = computed<boolean>(() => {
+    const t = activeTournament.value;
+    if (!t || matches.value.length === 0) return false;
+    if (t.status === 'COMPLETED' || !!champion.value) return false;
+    const isUntouchedDemo =
+      (t.id.startsWith('demo-') || t.name === 'TableRun Open Championship') &&
+      completedMatchesCount.value === 0 &&
+      inProgressMatches.value.length === 0;
+    if (isUntouchedDemo) return false;
+    return true;
+  });
+
+  /**
    * Whether this browser / device is the verified creator of the active tournament.
    * Only the creator holds reset permissions and primary admin capabilities.
    */
@@ -479,6 +496,7 @@ export const useBracketStore = defineStore('bracket', () => {
     progressPercent,
     champion,
     runnerUp,
+    hasResumableTournament,
     isCurrentDeviceCreator,
     canEditMatches,
 
