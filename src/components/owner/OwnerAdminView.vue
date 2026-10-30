@@ -14,6 +14,7 @@ import OwnerVenuesTab from './OwnerVenuesTab.vue';
 import OwnerHardwareTab from './OwnerHardwareTab.vue';
 import OwnerFinancialsTab from './OwnerFinancialsTab.vue';
 import OwnerSecurityTab from './OwnerSecurityTab.vue';
+import OwnerStickClaimModal from './OwnerStickClaimModal.vue';
 import { Building2, Tv, DollarSign, Shield, Lock, ArrowLeft } from 'lucide-vue-next';
 import './ownerAdmin.css';
 
@@ -114,7 +115,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'HARDWARE' }"
           @click="ownerStore.activeOwnerTab = 'HARDWARE'"
         >
-          <Tv :size="16" /> 📺 Hardware Fleet ({{ ownerStore.activeVenueHardware.length }})
+          <Tv :size="16" /> 📺 Hardware &amp; Stock ({{ ownerStore.activeVenueHardware.length }} Deployed • {{ ownerStore.inStockHardware.length }} Stock)
         </button>
 
         <button
@@ -143,6 +144,9 @@ function handleVenueChange(event: Event): void {
         <OwnerFinancialsTab v-else-if="ownerStore.activeOwnerTab === 'BILLING'" />
         <OwnerSecurityTab v-else-if="ownerStore.activeOwnerTab === 'SECURITY'" />
       </main>
+
+      <!-- Tap-to-claim sheet: opens after PIN unlock when a stick QR was scanned -->
+      <OwnerStickClaimModal v-if="ownerStore.pendingClaimStickId" />
     </template>
   </div>
 </template>

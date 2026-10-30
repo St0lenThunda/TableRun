@@ -19,7 +19,7 @@ const metrics = computed(() => ownerStore.financialMetrics);
 const showAddModal = ref(false);
 const draftType = ref<OwnerFinancialCategory>('SAAS_SUBSCRIPTION');
 const draftDesc = ref('');
-const draftAmount = ref<number>(49);
+const draftAmount = ref<number>(42);
 const draftTender = ref<OwnerPaymentMethod>('CASH');
 const draftStatus = ref<OwnerTransactionStatus>('PAID');
 const draftRef = ref('');
@@ -217,8 +217,8 @@ async function removeRecord(id: string): Promise<void> {
         <div class="owner-form-group" style="width: 100%;">
           <label class="owner-label">Category</label>
           <select v-model="draftType" class="owner-input">
-            <option value="SAAS_SUBSCRIPTION">SaaS Subscription Fee ($49-$99)</option>
-            <option value="HARDWARE_KIT_SALE">Turnkey Hardware Kit / TV Stick</option>
+            <option value="SAAS_SUBSCRIPTION">SaaS Subscription Fee ($42-$68)</option>
+            <option value="HARDWARE_KIT_SALE">Turnkey Hardware Kit ($385) / TV Stick</option>
             <option value="TD_ADMIN_FEE">Tournament Director Admin Pot Cut</option>
             <option value="LEAGUE_ADMIN_FEE">Champ's League Secretary Fee</option>
             <option value="AD_SPONSOR_SPLIT">Local TV Sponsor Ad Split</option>

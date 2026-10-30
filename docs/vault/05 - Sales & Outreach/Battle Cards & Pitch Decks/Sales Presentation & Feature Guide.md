@@ -137,24 +137,25 @@ Venues can host sanctioned events with the visual polish of televised tournament
 
 ## Packaging & Commercial Tiers
 
-### Tier 1: Community Free Edition
+### Tier 1: Community Free Edition (`$0`)
 *Free forever for local grassroots clubs and casual organizers.*
-- Up to 32 players per tournament
+- Up to 16 players per tournament (up to 4 tables)
 - Single & Double Elimination formats
-- Local IndexedDB offline storage
-- Full drag-and-drop bracket UI
+- Local IndexedDB offline storage & drag-and-drop bracket UI
 - 100% Ad-Free, zero user accounts
 
-### Tier 2: Venue Pro Commercial License
-*The all-in-one tournament command center for pool halls, commercial venues, and league directors.*
-- **Unlimited Tournament Size** (64, 128, 256+ players)
-- **Bar TV Signage Kiosk Mode (`#display`)** with live table tickers
-- **Mobile QR Placard Engine (`#player`)** with local network real-time sync
-- **BCA/WPA Shot Clock Referee Tool (`#clock`)** with audio synthesizers
-- **FargoRate & APA Handicap Calculation Matrices**
-- **Creator PIN Governance & Role-Based Device Security**
-- **Offline Cryptographic License Key** (No monthly subscriptions, no cloud DRM)
-- **Dedicated Priority Support & Venue Onboarding**
+### Tier 2: Independent TD & Weekend Event Passes (`$18 / event` or `$24 / mo`)
+*Built for traveling tournament directors and regional weekend opens.*
+- **Up to 128+ Players** with continuous auto-assign across unlimited tables
+- **Fullscreen 4K/1080p Bar TV Signage (`#display`)** & Mobile Player Portal (`#player`)
+- **Tournament Payout Ledger** with `$1`/`$5`/`$10` bill rounding & late-night chop calculator
+- **Calcutta Auction Block** with 50% player buy-back splits & **WPA/BCA Audio Shot Clock**
+
+### Tier 3: Commercial Venue & Turnkey Hardware Kits (`$42 / mo`, `$185 / yr`, or `$385` Turnkey Kit)
+*The all-in-one tournament & league command center for pool halls and sports bars.*
+- **Commercial Room (`$42/mo` or `$185/yr`)**: Unlimited field sizes, up to 8 tables, permanent venue vanity slug, and local Bar TV sponsor rotation.
+- **Tournament Pro (`$68/mo` or `$580/yr`)**: Full 8–24 table billiard centers running multi-division leagues and weekly Calcuttas.
+- **Turnkey Venue Hardware Kit (`$385` one-time)**: Includes 1x pre-configured 4K streaming stick, 10x laminated tabletop QR placards, perpetual offline venue license token, and white-glove setup (additional pre-configured TV sticks at `$58/stick`).
 
 ---
 

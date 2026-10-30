@@ -14,6 +14,11 @@ import {
   parseBearer,
   type CoreResponse,
 } from './server/syncCore.ts'
+import {
+  handleStickCheckin,
+  handleStickControl,
+  handleStickStatus,
+} from './server/stickCore.ts'
 
 /**
  * Discovers the host machine's primary local IPv4 address on the Wi-Fi/Ethernet subnet.
@@ -162,6 +167,25 @@ function tableRunSyncPlugin(): Plugin {
           await handlePairClaim(storage, { rawBody: await readBody(req) })
         )
       }
+
+      // 7. Self-aware media stick relay (heartbeat, fleet poll, remote control)
+      if (url.pathname === '/api/sync/stick-checkin' && req.method === 'POST') {
+        return send(res, await handleStickCheckin(storage, { rawBody: await readBody(req) }))
+      }
+
+      if (url.pathname === '/api/sync/stick-status' && req.method === 'GET') {
+        return send(res, await handleStickStatus(storage, { ids: url.searchParams.get('ids') }))
+      }
+
+      if (url.pathname === '/api/sync/stick-control' && req.method === 'POST') {
+        return send(
+          res,
+          await handleStickControl(storage, {
+            bearer: parseBearer(req.headers.authorization),
+            rawBody: await readBody(req),
+          })
+        )
+      }
     } catch {
       return send(res, { status: 500, body: { error: 'Sync relay error' } })
     }
@@ -184,6 +208,7 @@ function tableRunSyncPlugin(): Plugin {
 export default defineConfig({
   define: {
     __DEV_LAN_IP__: JSON.stringify(devLanIp),
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev'),
   },
   plugins: [
     vue(),

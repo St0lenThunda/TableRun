@@ -34,20 +34,39 @@ import TvDiagnosticModal from './components/display/TvDiagnosticModal.vue'
 import MobileDirectorFloorView from './components/bracket/MobileDirectorFloorView.vue'
 import ScoreModal from './components/bracket/ScoreModal.vue'
 import OwnerAdminView from './components/owner/OwnerAdminView.vue'
+import StickGuardOverlay from './components/display/StickGuardOverlay.vue'
 import { Check, X } from 'lucide-vue-next'
 import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
 import { useTvPairing } from './composables/useTvPairing'
+import { initStickRuntime } from './composables/useStickRuntime'
+import { useOwnerStore } from './stores/ownerStore'
+import { parseClaimParam } from './engine/license/licenseGuard'
 
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
 const champsLeagueStore = useChampsLeagueStore()
+const ownerStore = useOwnerStore()
 
 onMounted(async () => {
   displayStore.initDisplayRoute()
   initSyncService()
+  // Self-aware stick boot: inert on phones/laptops, active only on provisioned media sticks
+  initStickRuntime()
   await tableStore.initTables()
+
+  // Tap-to-claim: a scanned stick QR opens `?claim=TR-STICK-005#owner`. Remember the stick so
+  // the Owner Admin shell can open the claim sheet right after the Master PIN is entered.
+  if (typeof window !== 'undefined') {
+    const claimId = parseClaimParam(window.location.search)
+    if (claimId) {
+      ownerStore.requestStickClaim(claimId)
+      const url = new URL(window.location.href)
+      url.searchParams.delete('claim')
+      history.replaceState(null, '', url.pathname + (url.search || '') + url.hash)
+    }
+  }
 
   // Auto-open Champ's League modal if URL contains #league
   if (typeof window !== 'undefined') {
@@ -150,6 +169,7 @@ onMounted(async () => {
     <ChampsLeagueModal />
     <MobileNavDrawer />
     <TvPairingModal />
+    <StickGuardOverlay />
     <TvDiagnosticModal
       :is-open="displayStore.isDiagnosticsOpen"
       @close="displayStore.closeDiagnostics"

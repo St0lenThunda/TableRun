@@ -37,6 +37,7 @@ Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the s
 - [[ADR-012 TV Viewport Resolution Detection, Broadcast Safe Zones & Adaptive Kiosk Header Scaling]] — 720p/1080p/4K tier detection and overscan insets.
 - [[ADR-013 Plug-and-Play LeagueRuleKit Architecture & White-Label Commercial Kits]] — Strategy pattern for commercial venue kits and custom rules.
 - [[ADR-014 Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)]] — Multi-venue CRM, streaming stick inventory, and offline revenue accounting.
+- [[ADR-015 Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning]] — Batch minting, 35-day dead-man's lease, deterministic offline HMAC codes, and QR tap-to-claim.
 
 ---
 
@@ -99,4 +100,5 @@ Welcome to the **TableRun Obsidian Knowledge Vault**. This vault documents the s
 ---
 
 ## 10 — Operations & Stewardship
+- [[Owner Admin Suite Operational Guide]] — Internal operator guide for multi-venue CRM, warehouse stock, batch minting, self-aware sticks, 35-day leases, offline kill codes, and tap-to-claim provisioning.
 - [[Release Management & Workflow Standards]] — Pre-flight verification, sub-second testing, `/ship`, and `/explain` protocols.

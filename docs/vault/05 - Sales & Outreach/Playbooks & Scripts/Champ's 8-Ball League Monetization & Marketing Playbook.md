@@ -82,8 +82,8 @@ Instead of trying to sell a monthly SaaS software license, package TableRun into
 
 ```
 [ Tier 1: Zero-Friction Hook ]  ──▶ The Free Thursday Co-Pilot (1 Night Proof-of-Concept)
-[ Tier 2: The Turnkey Hardware ] ──▶ The $499 "Bar Modernization Kit" (88% Margin)
-[ Tier 3: Cash Flow Partnership ] ──▶ $50/Week "League Admin as a Service" + 50/50 Ad Splits
+[ Tier 2: The Turnkey Hardware ] ──▶ The $385 "Bar Modernization Kit" (85% Margin)
+[ Tier 3: Cash Flow Partnership ] ──▶ $45/Week "League Admin as a Service" + Ad Splits
 ```
 
 ### Model 1: The "Free Thursday Co-Pilot" (The Sales Wedge)
@@ -91,24 +91,24 @@ Instead of trying to sell a monthly SaaS software license, package TableRun into
 - **Execution**: Show up on Thursday with your laptop and an HDMI cable. Plug into an unused TV. Enter the scores in TableRun as the paper sheets come in.
 - **The Aha Moment**: At 11:15 PM, while the secretary is just starting to add up round points, hand her the TableRun printable summary with full standings, dues paid, and *Shooter of the Week* honors already calculated.
 
-### Model 2: The $499 Turnkey Venue Kit
-Pool hall owners are accustomed to writing checks for tangible venue assets rather than intangible software licenses.
+### Model 2: The $385 Turnkey Venue Kit
+Pool hall owners are accustomed to writing checks for tangible venue assets rather than intangible software licenses. Pricing at **$385** ($58 hardware BOM + $142 on-site setup + $185 1-year Venue License) reads like an itemized commercial invoice rather than a `$499` retail pitch.
 - **What’s Included**:
-  - 1x Pre-configured Amazon Fire TV Stick ($35 cost) set to auto-boot into `#display` full-screen broadcast mode.
-  - 10x Laminated Tabletop QR Stands ($15 cost) for Tables 1–4 and bar booths.
+  - 1x Pre-configured Walmart onn. 4K / Fire TV Stick ($20–$35 cost) set to auto-boot into `#display` full-screen broadcast mode.
+  - 10x Laminated Tabletop QR Stands + 100 Pulpboard Coasters ($33 cost) for Tables 1–4 and bar booths.
   - 1x Permanent Venue Offline License Card ($5 cost).
   - 60-Minute White-Glove Installation & Staff Onboarding.
 - **Financials**:
-  - Hardware & Print Cost: ~$55
-  - Sale Price: **$499**
-  - **Net Profit: ~$444 Cash**
+  - Hardware & Print Cost: ~$58
+  - Sale Price: **$385**
+  - **Net Profit: ~$327 Cash**
 
 ### Model 3: "League Admin as a Service" (TDaaS) + Ad Revenue Share
-- Charge the venue or league **$50 per week** to manage the digital scoring, TV kiosk, and season records ($700 for a 14-week season).
-- Sell 4 local sponsorships on the Bar TV ticker at $100/mo ($400/mo total).
+- Charge the venue or league **$45 per week** to manage the digital scoring, TV kiosk, and season records ($630 for a 14-week season).
+- Sell 4 local sponsorships on the Bar TV ticker at $65/mo ($260/mo total).
 - **Split the ad revenue 50/50 with the bar owner**:
-  - The bar owner gets **$200/month in free profit** for doing nothing.
-  - You take home **$200/month in ad profit + $200/month in league fees = $400/month recurring**.
+  - The bar owner gets **$130/month in free profit** for doing nothing.
+  - You take home **$130/month in ad profit + $180/month in league fees = $310/month recurring**.
 
 ---
 
@@ -129,4 +129,4 @@ Pool hall owners are accustomed to writing checks for tangible venue assets rath
 2. **Step 2**: Introduce yourself to the wife/secretary at the desk as a regular shooter who loves the league.
 3. **Step 3**: Offer to mirror their paper sheets on TableRun for free during Week 9.
 4. **Step 4**: Deliver the instant standings, dues ledger, and awards certificates at the end of the night.
-5. **Step 5**: Present the Bar Modernization Kit ($499) and Local Sponsorship Package to the bar owner.
+5. **Step 5**: Present the Bar Modernization Kit ($385) and Local Sponsorship Package to the bar owner.

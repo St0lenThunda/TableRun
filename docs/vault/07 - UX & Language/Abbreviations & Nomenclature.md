@@ -63,6 +63,20 @@ Every match card and table assignment indicator displays a unique, compact code 
 | :--- | :--- | :--- |
 | **`#display`** | **Bar TV Signage Kiosk** | Overhead venue display mode featuring large typography, dark glassmorphic styling, and active table tickers. |
 | **`#player`** | **Mobile Player Portal** | Read-only lightweight web application for players scanning venue QR codes to view match times, scores, and table assignments without edit permissions. |
+| **`#league`** | **Champ's League Suite** | Dual-captain 8-ball league scorecard matrix, lineup builder, and all-cash division dues ledger. |
 | **`#clock`** | **Shot Clock Tool** | Dedicated referee tool providing 30s/60s shot clocks, 30s extension triggers, and audio alerts. |
+| **`#owner` / `#admin`** | **Owner Admin Suite** | Internal Master PIN-guarded operator console for multi-venue CRM, warehouse stick stock, self-aware hardware fleet, and offline financial accounting. |
 | **`[ QR ]`** | **QR Share Modal** | Generates instant Wi-Fi/LAN or URL QR codes for players to open `#player` mode on their smartphones. |
 | **`PWA`** | **Progressive Web App** | Browser technology allowing TableRun to be installed to desktop and mobile home screens for 100% offline usage. |
+
+---
+
+## 6. Internal Operator & Self-Aware Hardware Codes (`#owner`)
+
+| Code / Token | Full Name | Context & Usage |
+| :--- | :--- | :--- |
+| **`TR-STICK-{###}`** | **Media Stick Asset Tag** | Sequential hardware identifier minted for streaming sticks in inventory (e.g., `TR-STICK-005`). |
+| **`IN_STOCK` / `DEPLOYED`** | **Hardware Stock Status** | Tracks whether a media stick is unassigned in warehouse/trunk stock or installed on a venue TV. |
+| **`KILL` / `UNLOCK` / `RENEW`** | **Offline Service Codes** | Deterministic 6-digit monthly HMAC-SHA256 codes typed on a TV remote to lock, unlock, or extend a stick's 35-day lease 100% offline. |
+| **`?stick=...&k=...`** | **Box Label Provisioning URL** | One-time QR link on a stick's box sticker that teaches the stick its identity and secret key on first boot. |
+| **`?claim=TR-STICK-{###}`** | **Tap-to-Claim URL** | QR code shown on an unassigned stick's TV screen; scanning it opens `#owner` to beam the venue assignment over the air. |

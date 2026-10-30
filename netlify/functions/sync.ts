@@ -28,6 +28,11 @@ import {
   type CoreResponse,
   type SyncStorage,
 } from '../../server/syncCore.ts';
+import {
+  handleStickCheckin,
+  handleStickControl,
+  handleStickStatus,
+} from '../../server/stickCore.ts';
 
 /**
  * Fallback used when Netlify Blobs is unavailable (e.g. `netlify dev` without a linked site).
@@ -132,6 +137,24 @@ export default async function handler(req: Request, _context: Context): Promise<
     return toResponse(await handlePairClaim(storage, { rawBody: await req.text() }));
   }
 
+  // Self-aware media stick relay (heartbeat, owner fleet poll, remote control)
+  if (url.pathname.endsWith('/stick-checkin') && req.method === 'POST') {
+    return toResponse(await handleStickCheckin(storage, { rawBody: await req.text() }));
+  }
+
+  if (url.pathname.endsWith('/stick-status') && req.method === 'GET') {
+    return toResponse(await handleStickStatus(storage, { ids: url.searchParams.get('ids') }));
+  }
+
+  if (url.pathname.endsWith('/stick-control') && req.method === 'POST') {
+    return toResponse(
+      await handleStickControl(storage, {
+        bearer: parseBearer(req.headers.get('authorization')),
+        rawBody: await req.text(),
+      })
+    );
+  }
+
   if (url.pathname.endsWith('/stream')) {
     return Response.json(
       { error: 'SSE streaming is not supported on serverless functions. Use /api/sync/state delta polling.' },
@@ -150,6 +173,9 @@ export const config: Config = {
     '/api/sync/pair-request',
     '/api/sync/pair-status',
     '/api/sync/pair-claim',
+    '/api/sync/stick-checkin',
+    '/api/sync/stick-status',
+    '/api/sync/stick-control',
     '/api/sync/stream',
   ],
 };

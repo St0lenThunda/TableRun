@@ -1,14 +1,27 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 8 — Champ's League Governance, Dual-Captain Control & Player Layout  
-**Current Version**: `v0.11.0`  
-**Last Updated**: 2026-10-29  
+**Current Phase**: Phase 9 — Owner Admin Suite, Self-Aware Media Stick Fleet & Offline License Guard  
+**Current Version**: `v0.13.0`  
+**Last Updated**: 2026-10-30  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Approach 3: Unified Captain Roster Management Hub (`ChampsTeamPickerModal.vue`, `ChampsTeamGrid.vue`, `ChampsLineupBuilder.vue`, `ChampsMidMatchSubModal.vue`, `ChampsPromoteSubModal.vue`, `ChampsLineupManager.vue`, `champsLineupEngine.ts`)**:
+1. ✅ **Self-Aware Media Stick Fleet, 35-Day Dead-Man's Lease, Offline Kill/Unlock Codes & QR Tap-to-Claim Provisioning (`ADR-015`, `licenseGuard.ts`, `stickCore.ts`, `useStickRuntime.ts`)**:
+   - **Approach 1 (Batch Minting & Printable Box Stickers)**: 1-tap batch minting (`OwnerStickBatchModal.vue`, `batchMintSticks()`) generating sequential `TR-STICK-###` asset tags and 128-bit cryptographic secrets (`stickKey`), paired with a print-ready QR box sticker sheet (`OwnerStickLabelSheet.vue`). Scanning a box label once auto-enrolls the stick and flips its warehouse status from `• Factory Sealed Box` to `✓ Flashed & Ready`.
+   - **Approach 2 (Autonomous Stick Runtime & Telemetry HUD)**: Provisioned sticks persist their identity in `localStorage`, track boot counts, and transmit 30s heartbeats (`/api/sync/stick-checkin`) reporting viewport resolution, app version, and active venue channel. Pressing `I` / `INFO` on the TV remote (or tapping the top-left 64×48px hotspot) opens `StickHud.vue`; `#owner` cards render live `🟢 ONLINE` (< 90s), `🟡 Seen recently` (< 15m), or `🔴 OFFLINE` presence dots (`OwnerStickStatusStrip.vue`).
+   - **Approach 3 & 4 (Remote Cloud Kill Switch, 35-Day Dead-Man's Lease & Offline HMAC-SHA256 Codes)**: Over-the-air `Suspend Stick` toggle (`OwnerStickSecurityModal.vue`, `/api/sync/stick-control`) locks delinquent sticks on next check-in (`StickLockScreen.vue`). Monthly sticks hold a 35-day local lease that auto-renews while online and in good standing, locking autonomously if Wi-Fi is unplugged to evade billing. Pure `licenseGuard.ts` engine derives monthly rotating 6-digit HMAC-SHA256 codes (`KILL`, `UNLOCK`, `RENEW`) verified 100% offline via `StickCodeEntry.vue` with previous-month rollover tolerance.
+   - **Approach 5 (Ladder-Friendly QR Tap-to-Claim)**: Unassigned sticks boot into `StickClaimScreen.vue` displaying a claim QR (`?claim=TR-STICK-###`). Scanning with an operator's phone opens `#owner` straight to `OwnerStickClaimModal.vue` to select venue, screen name, feed, and overscan preset and beam the configuration over the air without touching the TV remote.
+   - **Manual Venue Vanity Slug ↔ Live Broadcast Sync (`OwnerVenuesTab.vue`)**: Saving a venue profile immediately calls `reconnectSyncChannel(cleanSlug)` so live broadcast channels and QR placards update in real time.
+   - **Warehouse Stock Inventory, Admin Scroll Fix & Cost-Anchored Pricing**: Added unassigned warehouse/trunk stock tracking (`IN_STOCK` vs `DEPLOYED`), fixed full-viewport touch/desktop scrolling in `.owner-admin-container`, and aligned commercial pricing to non-9 cost-anchored rates (`$18`, `$24`, `$42`, `$68`, `$185`, `$385`, `$58`, `$65`, `$115`, `$840`).
+   - All 44 test files (332 unit tests) passing; 0 TypeScript errors.
+
+2. ✅ **Mobile League Team Picker Touch Ergonomics & League Night TV Display Pairing (`ChampsTeamPickerModal.vue`, `ChampsLeagueModal.vue`, `TvPairingScreen.vue`, `BarTvDisplay.vue`, `syncService.ts`)**:
+   - Wrapped `ChampsTeamPickerModal.vue` in `<Teleport to="body">` with `100dvh` mobile height and momentum touch scrolling.
+   - Added 1-tap `Pair TV` action in `#league`, league-aware QR rendezvous (`?pair=XXXXXX#league`), zero-typing camera scan auto-pairing in `App.vue`, `P` remote shortcut in `BarTvDisplay.vue`, and real-time `champsSheet` cross-device sync.
+
+3. ✅ **Approach 3: Unified Captain Roster Management Hub (`ChampsTeamPickerModal.vue`, `ChampsTeamGrid.vue`, `ChampsLineupBuilder.vue`, `ChampsMidMatchSubModal.vue`, `ChampsPromoteSubModal.vue`, `ChampsLineupManager.vue`, `champsLineupEngine.ts`)**:
    - **Clean Slate 7-Team Picker (`ChampsTeamGrid.vue`)**: Replaced example-geared score sheet cards with a neutral 7-team grid showing each team's number, scheduled matchup tonight (e.g. `vs Opponent • Table #`), and live captain status (`Claimed` vs `Unclaimed`). Selecting any team auto-populates the official fixture and roster pool.
    - **Side-by-Side Lineup Builder ("Who's Playing Tonight?", `ChampsLineupBuilder.vue`)**: Dedicated two-column view (Left: Available Shooters with All/Members/Subs filtering; Right: Tonight's 3 Starters) featuring drag-and-drop, 1-tap touch slot swap, live total handicap tally, and 1-click access to mid-match sub and promote sub modals.
    - **Mid-Match Substitution Wizard (`ChampsMidMatchSubModal.vue`, `champsLineupEngine.ts`)**: Solves the real-world pool hall scenario where a substitute (e.g. Bud) plays Rounds 1 & 2, then the starter (e.g. Logan) arrives for Round 3. Prior completed rounds are permanently preserved with Bud's scores and original handicap bonuses via `homeLineupSnapshot` and `awayLineupSnapshot`; subsequent rounds ($\ge 3$) update to Logan with recalculated round handicap points. Captain audit trail automatically logged.
@@ -253,3 +266,8 @@
 - **ADR-008: TV Screen Rendezvous Reconnection & Real-Time Display Telemetry**: Two-sided rendezvous channel reconnection, singleton pairing state, and live cyberpunk telemetry modal.
 - **ADR-009: Permanent Venue Vanity Slugs, Physical Print Collateral & Resilient Player Pairing**: Embedding channel slug parameters into physical print collateral, TD vanity slug control at tournament instantiation, and resilient player-side pairing fallbacks for orphaned brackets.
 - **ADR-010: Dual-Lane Simultaneous Double Elimination Visualization with Ambient Focus Glow**: 4-pill floating sub-bracket dock, stacked simultaneous dual canvas, ambient focus glow with high-contrast WCAG legibility, and resilient direct `#bracket` mobile routing.
+- **ADR-011: Dual-Captain Match Governance, First-to-Login Captaincy & Real-Time Player Layout**: Mutual captaincy, Changing of the Guard protocol, and dedicated mobile `#player` live match view.
+- **ADR-012: TV Viewport Resolution Detection, Broadcast Safe Zones & Adaptive Kiosk Header Scaling**: 720p/1080p/4K tier detection and SMPTE RP 2046 Title Safe overscan insets.
+- **ADR-013: Plug-and-Play LeagueRuleKit Architecture & White-Label Commercial Kits**: Strategy pattern for multi-venue commercial rule kits (3v3, 5v5, Scotch Doubles).
+- **ADR-014: Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite)**: Master PIN-guarded `#owner` suite, isolated Dexie v2 tables, and zero-spectator-leakage guarantee.
+- **ADR-015: Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning**: Batch stick minting with box-label QR sheets, 30s telemetry heartbeat HUD, remote cloud suspend, 35-day offline dead-man's lease with deterministic HMAC-SHA256 service codes, and QR tap-to-claim provisioning.

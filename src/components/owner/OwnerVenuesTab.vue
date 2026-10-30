@@ -8,8 +8,10 @@
 
 import { ref, computed } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
-import type { VenueTableItem } from '../../types/owner';
-import { Building2, Wifi, Copy, Plus, Trash2, CheckCircle2 } from 'lucide-vue-next';
+import { setOwnChannelId } from '../../services/syncChannel';
+import { reconnectSyncChannel } from '../../services/syncService';
+import type { VenueTableItem, CommercialLicenseTier, VenueSubscriptionStatus } from '../../types/owner';
+import { Building2, Wifi, Copy, Plus, Trash2, CheckCircle2, Tv, DollarSign, Shield } from 'lucide-vue-next';
 
 const ownerStore = useOwnerStore();
 
@@ -28,6 +30,11 @@ const draftContactPhone = ref('');
 const draftContactEmail = ref('');
 const draftWifiSsid = ref('');
 const draftWifiPassword = ref('');
+const draftLicenseTier = ref<CommercialLicenseTier>('COMMERCIAL_ROOM');
+const draftSubscriptionStatus = ref<VenueSubscriptionStatus>('ACTIVE');
+const draftMonthlyFee = ref<number>(42);
+const draftTdFee = ref<number>(5);
+const draftAdSplit = ref<number>(50);
 const draftNotes = ref('');
 
 // Draft for new venue creation
@@ -44,23 +51,36 @@ function startEditing(): void {
   draftContactEmail.value = activeVenue.value.contactEmail || '';
   draftWifiSsid.value = activeVenue.value.wifiSsid || '';
   draftWifiPassword.value = activeVenue.value.wifiPassword || '';
+  draftLicenseTier.value = activeVenue.value.licenseTier || 'COMMERCIAL_ROOM';
+  draftSubscriptionStatus.value = activeVenue.value.subscriptionStatus || 'ACTIVE';
+  draftMonthlyFee.value = activeVenue.value.monthlyFee ?? 42;
+  draftTdFee.value = activeVenue.value.tdAdminFeeDefault ?? 5;
+  draftAdSplit.value = activeVenue.value.adRevSharePercent ?? 50;
   draftNotes.value = activeVenue.value.notes || '';
   isEditing.value = true;
 }
 
 async function saveEditing(): Promise<void> {
   if (!activeVenue.value) return;
+  const cleanSlug = draftSlug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || activeVenue.value.slug;
   await ownerStore.updateVenue(activeVenue.value.id, {
     name: draftName.value.trim() || activeVenue.value.name,
-    slug: draftSlug.value.trim().toLowerCase() || activeVenue.value.slug,
+    slug: cleanSlug,
     address: draftAddress.value.trim(),
     contactName: draftContactName.value.trim(),
     contactPhone: draftContactPhone.value.trim(),
     contactEmail: draftContactEmail.value.trim(),
     wifiSsid: draftWifiSsid.value.trim(),
     wifiPassword: draftWifiPassword.value.trim(),
+    licenseTier: draftLicenseTier.value,
+    subscriptionStatus: draftSubscriptionStatus.value,
+    monthlyFee: Number(draftMonthlyFee.value) || 0,
+    tdAdminFeeDefault: Number(draftTdFee.value) || 0,
+    adRevSharePercent: Number(draftAdSplit.value) || 0,
     notes: draftNotes.value.trim(),
   });
+  await setOwnChannelId(cleanSlug);
+  await reconnectSyncChannel(cleanSlug);
   isEditing.value = false;
 }
 
@@ -213,6 +233,37 @@ async function handleCreateVenue(): Promise<void> {
           <label class="owner-label">Venue Wi-Fi Password</label>
           <input v-model="draftWifiPassword" class="owner-input" placeholder="e.g. secretpassword" />
         </div>
+        <div class="owner-form-group">
+          <label class="owner-label">Commercial License Tier</label>
+          <select v-model="draftLicenseTier" class="owner-input">
+            <option value="COMMUNITY">COMMUNITY (Free up to 4 tables)</option>
+            <option value="COMMERCIAL_ROOM">COMMERCIAL_ROOM ($42/mo Pro)</option>
+            <option value="TOURNAMENT_PRO">TOURNAMENT_PRO ($68/mo Full Hall)</option>
+            <option value="ENTERPRISE_MULTI">ENTERPRISE_MULTI ($115/mo Fleet)</option>
+          </select>
+        </div>
+        <div class="owner-form-group">
+          <label class="owner-label">Subscription Status</label>
+          <select v-model="draftSubscriptionStatus" class="owner-input">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="TRIAL">TRIAL</option>
+            <option value="DUE">DUE</option>
+            <option value="PAST_DUE">PAST_DUE</option>
+            <option value="LIFETIME">LIFETIME</option>
+          </select>
+        </div>
+        <div class="owner-form-group">
+          <label class="owner-label">Monthly SaaS Fee ($)</label>
+          <input v-model.number="draftMonthlyFee" type="number" class="owner-input" />
+        </div>
+        <div class="owner-form-group">
+          <label class="owner-label">Default TD Admin Fee ($)</label>
+          <input v-model.number="draftTdFee" type="number" class="owner-input" />
+        </div>
+        <div class="owner-form-group">
+          <label class="owner-label">Local Ad Revenue Split (%)</label>
+          <input v-model.number="draftAdSplit" type="number" class="owner-input" />
+        </div>
       </div>
       <div class="owner-form-group" style="margin-top: 10px;">
         <label class="owner-label">Operational Notes</label>
@@ -319,6 +370,84 @@ async function handleCreateVenue(): Promise<void> {
             </button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Commercial License & Revenue Terms -->
+    <div class="owner-card">
+      <div class="owner-card-header">
+        <h3 class="owner-card-title">
+          <DollarSign :size="18" /> Commercial License &amp; Revenue Terms
+        </h3>
+        <span
+          class="owner-badge"
+          :class="activeVenue?.subscriptionStatus === 'ACTIVE' || activeVenue?.subscriptionStatus === 'LIFETIME' ? 'owner-badge-emerald' : 'owner-badge-amber'"
+        >
+          {{ activeVenue?.subscriptionStatus || 'ACTIVE' }}
+        </span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">License Tier</div>
+          <div style="font-size: 14px; font-weight: 700; margin-top: 4px; color: #f8fafc;">{{ activeVenue?.licenseTier || 'COMMERCIAL_ROOM' }}</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">License Key</div>
+          <div style="font-size: 13px; font-family: monospace; font-weight: 600; margin-top: 4px; color: #60a5fa;">{{ activeVenue?.licenseKey || 'TR-UNASSIGNED' }}</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">Monthly SaaS Rate</div>
+          <div style="font-size: 14px; font-weight: 700; margin-top: 4px; color: #34d399;">${{ activeVenue?.monthlyFee ?? 42 }}/mo</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">Default TD Fee / Ad Split</div>
+          <div style="font-size: 14px; font-weight: 700; margin-top: 4px; color: #fbbf24;">${{ activeVenue?.tdAdminFeeDefault ?? 5 }} TD • {{ activeVenue?.adRevSharePercent ?? 50 }}% Ad Share</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick-Jump Console Modules -->
+    <div class="owner-card">
+      <div class="owner-card-header">
+        <h3 class="owner-card-title">Back-Office Console Modules</h3>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="justify-content: flex-start; padding: 14px 16px; height: auto; text-align: left;"
+          @click="ownerStore.activeOwnerTab = 'HARDWARE'"
+        >
+          <Tv :size="20" color="#60a5fa" />
+          <div>
+            <div style="font-size: 14px; font-weight: 800; color: #f8fafc;">Hardware &amp; Stock ({{ ownerStore.activeVenueHardware.length }} Deployed • {{ ownerStore.inStockHardware.length }} Stock)</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">Warehouse stick inventory &amp; venue TV dongles</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="justify-content: flex-start; padding: 14px 16px; height: auto; text-align: left;"
+          @click="ownerStore.activeOwnerTab = 'BILLING'"
+        >
+          <DollarSign :size="20" color="#34d399" />
+          <div>
+            <div style="font-size: 14px; font-weight: 800; color: #f8fafc;">Commercial &amp; Billing</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">SaaS ledger, TD fees &amp; ad revenue</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="justify-content: flex-start; padding: 14px 16px; height: auto; text-align: left;"
+          @click="ownerStore.activeOwnerTab = 'SECURITY'"
+        >
+          <Shield :size="20" color="#fbbf24" />
+          <div>
+            <div style="font-size: 14px; font-weight: 800; color: #f8fafc;">Security &amp; Backup</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">Operator PIN &amp; JSON snapshot export</div>
+          </div>
+        </button>
       </div>
     </div>
 

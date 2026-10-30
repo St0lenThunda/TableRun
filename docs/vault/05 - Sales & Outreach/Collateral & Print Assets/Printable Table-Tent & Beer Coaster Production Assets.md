@@ -96,8 +96,8 @@ Billiard lounges are challenging optical environments: low ceiling lighting, neo
 5. Insert into standard 4"x6" clear acrylic vertical sign holders (available on Amazon in 12-packs for ~$18).
 
 ### 5.2. Professional Commercial Run (For Turnkey Venue Kits)
-For operators packaging physical hardware kits ($499 retail):
+For operators packaging physical hardware kits ($385 retail):
 - **Vendor**: UPrinting, GotPrint, or PrintPlace.
 - **Specs**: 4"x6" Table Tents (Double-sided full color on 14pt Gloss Coated Cardstock with UV lamination for water/alcohol resistance).
 - **Pulpboard Coasters**: 4" Square or Round 60pt Coaster Board (500 units ~$95, unit cost ~$0.19).
-- **Markup**: Bundle 10 laminated acrylic stands + 100 pulpboard coasters in the Turnkey Kit for $499 upfront.
+- **Markup**: Bundle 10 laminated acrylic stands + 100 pulpboard coasters in the Turnkey Kit for $385 upfront.

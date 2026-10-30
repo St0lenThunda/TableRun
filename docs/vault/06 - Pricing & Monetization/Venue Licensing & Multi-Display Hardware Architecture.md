@@ -14,7 +14,7 @@ In the cue-sports and tavern entertainment industry, traditional cloud software 
 
 TableRun resolves these operational constraints through two architectural pillars:
 - **Zero-Cloud Cryptographic Capability Tokens**: The commercial license is validated entirely client-side using asymmetric public-key cryptography (WebCrypto API), ensuring deterministic operation even if the venue's router is physically unplugged.
-- **Unmetered Multi-Display Broadcasts**: The software license covers **unlimited displays and unlimited spectator smartphones per venue**. Pre-configured HDMI streaming dongles are provided as a physical convenience in the Turnkey Venue Kit ($499) and sold as one-time hardware add-ons ($50–$75/stick), completely free of recurring per-screen software surcharges.
+- **Unmetered Multi-Display Broadcasts**: The software license covers **unlimited displays and unlimited spectator smartphones per venue**. Pre-configured HDMI streaming dongles are provided as a physical convenience in the Turnkey Venue Kit ($385) and sold as one-time hardware add-ons ($58/stick), completely free of recurring per-screen software surcharges.
 
 ---
 
@@ -32,7 +32,7 @@ sequenceDiagram
     participant TV2 as Bar TV 2 (Smart TV Browser / Matrix)
     actor Player as Player Mobile (#player)
 
-    Owner->>Admin: Purchases Commercial License / Turnkey Kit ($499)
+    Owner->>Admin: Purchases Commercial License ($185/yr) or Turnkey Kit ($385)
     Admin-->>Owner: Issues Cryptographic License Token + 4-Digit Director PIN
     Owner->>Station: Inputs License Token into TableRun Setup Console
     Station->>Crypto: Verifies signature with embedded Ed25519 Public Key
@@ -123,15 +123,15 @@ While the software allows unlimited displays, physical hardware is monetized pro
 +------------------------------+--------------+-------------+---------------------------------------------+
 | Offering                     | Retail Price | Unit Cost   | Inclusions & Architecture                   |
 +------------------------------+--------------+-------------+---------------------------------------------+
-| Turnkey Venue Kit (Base)     | $499 Upfront | ~$59.00     | • 1x Pre-Configured Streaming TV Dongle     |
+| Turnkey Venue Kit (Base)     | $385 Upfront | ~$58.00     | • 1x Pre-Configured Streaming TV Dongle     |
 |                              |              |             | • 10x Laminated Tabletop QR Placards        |
 |                              |              |             | • Commercial Venue License Credentials Card |
 |                              |              |             | • 60-Minute White-Glove On-Site Setup       |
-|                              |              |             | Net Profit: ~$440 (88% margin)              |
+|                              |              |             | Net Profit: ~$327 (85% margin)              |
 +------------------------------+--------------+-------------+---------------------------------------------+
-| Additional TV Dongle Add-On  | $65 / stick  | ~$32.00     | Pre-configured Amazon Fire TV / Google TV   |
+| Additional TV Dongle Add-On  | $58 / stick  | ~$20.00     | Pre-configured Walmart onn. 4K / Fire TV    |
 |                              |              |             | stick bookmarked to venue's #display URL.   |
-|                              |              |             | Net Profit: ~$33 / unit (50% margin)        |
+|                              |              |             | Net Profit: ~$38 / unit (65% margin)        |
 +------------------------------+--------------+-------------+---------------------------------------------+
 | Venue Smart TV Browser       | $0 (Included)| $0.00       | Venue opens native browser on Samsung, LG,  |
 |                              |              |             | or Sony TV and enters bookmarked #display.  |
@@ -182,7 +182,7 @@ To deliver an out-of-the-box appliance feel, media sticks provided in the Turnke
 +-------------------------------+-------------------------------+--------------------+-----------------------+
 | 3. Cryptographic Token +      | 100% offline uptime; zero     | Requires manual key| LOW                   |
 |    Commodity Streaming Sticks | hardware manufacturing cost;  | renewal if offline;| (Maximum resilience,  |
-|    (ACTIVE TABLERUN DESIGN)   | 88% margin on $499 kit;       | relies on consumer |  88% hardware margin, |
+|    (ACTIVE TABLERUN DESIGN)   | 85% margin on $385 kit;       | relies on consumer |  85% hardware margin, |
 |                               | unmetered displays for venues | TV browsers (Silk) |  zero sales friction) |
 +-------------------------------+-------------------------------+--------------------+-----------------------+
 ```
@@ -190,5 +190,5 @@ To deliver an out-of-the-box appliance feel, media sticks provided in the Turnke
 ### Why the Active Model Won:
 The **Cryptographic Capability Token + Commodity Streaming Stick** model represents the sweet spot for commercial sports venues:
 1. **Removes the Primary Sales Objection**: Bar owners immediately refuse software that charges them extra every time they add a television. Promising **"one license covers every TV in the building"** closes deals rapidly.
-2. **High Upfront Cash Flow**: Selling the physical Turnkey Kit for $499 puts **$440 net cash** in the operator's pocket immediately, funding business operations without waiting 18 months for $19/mo subscriptions to accumulate.
+2. **High Upfront Cash Flow**: Selling the physical Turnkey Kit for $385 puts **$327 net cash** in the operator's pocket immediately, funding business operations without waiting 18 months for $18–$24 subscriptions to accumulate.
 3. **Bulletproof Reliability**: In high-pressure pool tournaments, reliability is the product. Offline cryptographic verification guarantees that TableRun will never fail during a match.

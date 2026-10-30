@@ -117,7 +117,32 @@
 
 ---
 
-## 8. Technical Architecture & System Requirements
+## 8. Owner Admin Suite & Self-Aware Hardware Fleet (`#owner` / `#admin`)
+*Strictly internal operator governance — isolated from spectator feeds and customer sales tiers.*
+
+### Multi-Venue CRM & Vanity Broadcast Slugs
+- **Master PIN Barrier (`OwnerPinModal.vue`)**: 4-digit PIN security challenge (default `9999`, rotatable) with session isolation (`sessionStorage`).
+- **Facility Profiles (`OwnerVenuesTab.vue`)**: Stores venue contact details, Wi-Fi SSID/password with 1-click copy, physical table fleet inventory (`7ft`/`8ft`/`9ft`/`10ft` availability), and license status.
+- **Live Vanity Slug Sync**: Saving a venue's broadcast slug immediately calls `reconnectSyncChannel()`, updating `setOwnChannelId`, browser query params (`?channel=<slug>`), and live SSE/BroadcastChannel listeners.
+
+### Warehouse Stock & Self-Aware Media Sticks
+- **Warehouse vs. Deployed Inventory (`OwnerHardwareTab.vue`)**: Separates unassigned stock (`IN_STOCK`: `• Factory Sealed Box` or `✓ Flashed & Ready`) from active venue units (`DEPLOYED`), with 1-click deploy and stock recall.
+- **1-Tap Batch Minting & Printable Box Stickers (`OwnerStickBatchModal.vue`, `OwnerStickLabelSheet.vue`)**: Mints 1–20 sticks in a single action with sequential `TR-STICK-###` tags, 128-bit cryptographic keys, and print-ready QR box labels (`?stick=...&k=...#display`).
+- **Autonomous Stick Runtime & HUD (`useStickRuntime.ts`, `StickHud.vue`)**: Provisioned sticks auto-register into stock on first boot, send 30s heartbeats (`/api/sync/stick-checkin`) reporting viewport resolution, app version, and boot count, and expose an on-screen HUD via the remote `I` / `INFO` key or top-left touch hotspot.
+- **Ladder-Friendly QR Tap-to-Claim (`StickClaimScreen.vue`, `OwnerStickClaimModal.vue`)**: Unassigned sticks display a claim QR (`?claim=TR-STICK-###`); scanning with a phone opens `#owner` to assign the venue, screen name, feed, and overscan preset over the air without touching the TV remote.
+
+### Non-Payment Enforcement & Offline License Guard (`licenseGuard.ts`)
+- **Over-The-Air Cloud Kill Switch (`OwnerStickSecurityModal.vue`)**: Remote `Suspend Stick` toggle locks delinquent sticks on their next check-in (`StickLockScreen.vue`).
+- **35-Day Dead-Man's Lease**: Monthly venue sticks hold a 35-day local lease that auto-renews while online and in good standing; if Wi-Fi is unplugged to evade billing, the stick locks itself offline when the lease expires.
+- **Deterministic 6-Digit Offline Service Codes (`StickCodeEntry.vue`)**: Monthly rotating HMAC-SHA256 codes (`KILL`, `UNLOCK`, `RENEW`) verified 100% offline on the stick with previous-month rollover tolerance.
+
+### Internal Financial Ledger & Portable Backups
+- **Offline Ledger (`OwnerFinancialsTab.vue`)**: Tracks operator transactions across Cash, Cash Envelope, Check, Stripe, Venmo, and Zelle.
+- **1-Click JSON Backup & Restore (`OwnerSecurityTab.vue`)**: Full export/import of venues, hardware (including `stickKey` secrets), and ledger entries (`Dexie.js` v2).
+
+---
+
+## 9. Technical Architecture & System Requirements
 
 - **Client Framework**: Vue 3 (`<script setup lang="ts">`) + Vite.
 - **State Architecture**: Pinia modular stores adhering to strict Single Source of Truth (SSOT).

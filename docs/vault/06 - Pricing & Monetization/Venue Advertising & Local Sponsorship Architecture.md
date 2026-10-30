@@ -137,20 +137,20 @@ Local cue sports attract a dedicated demographic of players with substantial dis
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │  PACKAGE 1: Monthly Bar TV Carousel Slot                               │
-│  - Price: $75 / month per sponsor                                      │
+│  - Price: $65 / month per sponsor                                      │
 │  - Inventory: 4 non-competing slots per venue                          │
 │  - Exposure: Rotates every 2 minutes across 4K Bar TV and Mobile PWA   │
-│  - Total Gross: $300 / month per venue                                 │
+│  - Total Gross: $260 / month per venue                                 │
 ├────────────────────────────────────────────────────────────────────────┤
 │  PACKAGE 2: Title Event Sponsorship                                    │
-│  - Price: $150 per tournament                                          │
-│  - Breakdown: $100 added directly to prize purse + $50 retained        │
+│  - Price: $135 per tournament                                          │
+│  - Breakdown: $90 added directly to prize purse + $45 retained         │
 │  - Exposure: Permanent header branding on Bar TV + Payout Envelopes    │
 ├────────────────────────────────────────────────────────────────────────┤
 │  PACKAGE 3: Tabletop QR Placard Sponsor                                │
-│  - Price: $25 / month per table                                        │
+│  - Price: $38 / month per table                                        │
 │  - Exposure: Permanent logo printed directly on acrylic table tents    │
-│  - Total Gross (8 tables): $200 / month                                │
+│  - Total Gross (6 tables): $228 / month                                │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -158,12 +158,12 @@ Local cue sports attract a dedicated demographic of players with substantial dis
 To gain permission to run sponsor ads on a pool room's TV, TableRun operators use a **50/50 Revenue Split** or **Software Barter Agreement**:
 
 ```
-Total Sponsor Income (4 slots @ $75/mo):        $300 / month
-Venue Cut (50% passive revenue to bar owner):  -$150 / month
-TableRun Operator Net Profit:                   $150 / month (per venue)
+Total Sponsor Income (4 slots @ $65/mo):        $260 / month
+Venue Cut (50% passive revenue to bar owner):  -$130 / month
+TableRun Operator Net Profit:                   $130 / month (per venue)
 ```
 
-**Alternative Barter**: Offer the venue owner **100% free use of TableRun Commercial Pro** in exchange for the exclusive right to sell and manage the sponsor slots on their Bar TV displays. The owner gets free software and higher bar tabs; you pocket $300/month recurring cash.
+**Alternative Barter**: Offer the venue owner **100% free use of TableRun Commercial Pro** in exchange for the exclusive right to sell and manage the sponsor slots on their Bar TV displays. The owner gets free software and higher bar tabs; you pocket $260/month recurring cash.
 
 ---
 

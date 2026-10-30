@@ -1,9 +1,9 @@
 # ADR-014: Multi-Venue CRM, Hardware Fleet Management & Offline Commercial Ledger (Owner Admin Suite) 🏢
 
 > **Status**: Accepted  
-> **Date**: 2026-10-29  
+> **Date**: 2026-10-29 (Updated 2026-10-30)  
 > **Author**: St0lenThunda / TableRun Engineering  
-> **Context**: Commercial deployment of TableRun across multi-venue bar networks, turnkey hardware kit packaging, and offline B2B operations.
+> **Context**: Internal back-office operator tooling across multi-venue bar networks, hardware fleet inventory, and offline accounting (strictly internal — excluded from customer sales, cost, and advertising collateral).
 
 ---
 
@@ -12,7 +12,7 @@
 TableRun began as an offline-first tournament bracket director and has evolved to include live Bar TV displays, mobile player scoreboards, and 14-week cue sports league management. However, scaling TableRun into a viable commercial enterprise introduces multi-venue operational challenges:
 1. **Multi-Venue Facility Fragmentations**: Operating weekly tournaments across 4 to 8 different sports bars and pool halls requires tracking distinct facility profiles, contact managers, Wi-Fi credentials, table specifications, and permanent vanity broadcast slugs.
 2. **Streaming Hardware Dongle Management**: Operators deploy budget streaming sticks (Walmart onn. Google TV 4K, Amazon Fire TV) running TV Bro or Silk browsers. Operators need a centralized inventory tracking assigned screens, pairing PINs, kiosk lockdown status, and default broadcast feeds.
-3. **Commercial Financial Accounting**: Operators collect monthly software fees ($49–$99/mo), sell $499 Turnkey Hardware Kits, deduct weekly $3–$5 TD administrative cuts from entry pots, and share 50/50 TV sponsor ad revenues. An offline commercial ledger is needed that tracks cash, cash envelopes, checks, and digital settlements without cloud accounting software.
+3. **Commercial Financial Accounting**: Operators collect monthly software fees ($42–$68/mo), sell $385 Turnkey Hardware Kits, deduct weekly $3–$5 TD administrative cuts from entry pots, and share 50/50 or 75/25 TV sponsor ad revenues. An offline commercial ledger is needed that tracks cash, cash envelopes, checks, and digital settlements without cloud accounting software.
 4. **Data Sovereignty & Zero Spectator Leakage**: Because players and spectators connect their personal smartphones to the tournament stream via `#player`, commercial contracts, facility Wi-Fi passwords, and revenue ledgers must **never leak** to public clients or sync channels.
 
 ---

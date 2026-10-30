@@ -7,9 +7,9 @@
 
 ## 1. The Core Economic Reality
 
-In the billiards and bar league industry, **traditional software SaaS subscriptions ($15–$29/month) are the slowest, least effective way to earn income**:
+In the billiards and bar league industry, **traditional software SaaS subscriptions ($16–$28/month) are the slowest, least effective way to earn income**:
 1. Bar managers and pool hall owners do not browse SaaS directories or respond to cold LinkedIn/software emails.
-2. Even if you sell a subscription, $15 to $29 per month does not solve immediate financial needs.
+2. Even if you sell a subscription, $16 to $28 per month does not solve immediate financial needs.
 3. Payment processors and chargebacks create friction and delays.
 
 **However, the physical pool tournament scene is cash-rich every single week:**
@@ -26,9 +26,9 @@ By offering immediate solutions to these headaches, **you can walk out of a venu
 
 ```
 [ Tier 1: Fastest Cash ]  ---> TDaaS (Tournament Director as a Service)  [$200 - $450 / event] (2-5 Days)
-[ Tier 2: High Margin  ]  ---> Turnkey Hardware Venue Kit               [$499 Upfront]          (1-2 Weeks)
-[ Tier 3: Passive Cash ]  ---> Bar TV Overhead Display Sponsorships      [$150 - $400 / mo]     (2-3 Weeks)
-[ Tier 4: Scalable     ]  ---> Self-Serve Event Passes & Software DRM   [$19 - $149 / event]   (Ongoing)
+[ Tier 2: High Margin  ]  ---> Turnkey Hardware Venue Kit               [$385 Upfront]          (1-2 Weeks)
+[ Tier 3: Passive Cash ]  ---> Bar TV Overhead Display Sponsorships      [$130 - $390 / mo]     (2-3 Weeks)
+[ Tier 4: Scalable     ]  ---> Self-Serve Event Passes & Software DRM   [$18 - $185 / event]   (Ongoing)
 ```
 
 ---
@@ -64,33 +64,33 @@ Walk into the pool hall during an active tournament or 2 hours before sign-ups:
 ---
 
 ### Tier 2: The Turnkey Hardware "Venue Kit"
-* **Immediate Cash**: **$499 upfront per venue**
-* **Profit Margin**: **~88%** ($440 net profit after $59 hardware costs)
+* **Immediate Cash**: **$385 upfront per venue**
+* **Profit Margin**: **~85%** ($327 net profit after $58 hardware costs)
 * **Time to First Dollar**: **1 to 2 weeks**
 
-Pool hall owners are accustomed to writing checks for physical items (table felts, cues, TV mounts, neon signs) rather than intangible software licenses. 
+Pool hall owners are accustomed to writing checks for physical items (table felts, cues, TV mounts, neon signs) rather than intangible software licenses. Charging an exact, calculated **$385** ($58 hardware BOM + $142 installation + $185 annual license) reads like an honest contractor invoice rather than a `$499` retail markup.
 
 #### What Goes Inside the "Venue Kit"
-1. **Pre-Configured Bar TV Media Stick ($35)**:
-   - Amazon Fire TV Stick, Google TV, or cheap HDMI PC stick.
+1. **Pre-Configured Bar TV Media Stick ($20–$35)**:
+   - Walmart onn. Google TV 4K ($20) or Amazon Fire TV Stick.
    - Pre-installed with TableRun PWA configured to launch immediately into `#display` full-screen broadcast signage mode upon power-up.
-2. **10x Laminated Tabletop QR Stands ($15)**:
-   - Durable acrylic or laminated table tents printed from TableRun’s built-in QR generator: *"Scan to find your next match & table call."*
+2. **10x Laminated Tabletop QR Stands + Coasters ($33)**:
+   - Durable acrylic or laminated table tents ($18) + 100 pulpboard coasters ($15) printed from TableRun’s built-in QR generator: *"Scan to find your next match & table call."*
 3. **TableRun Commercial Venue License Card ($5)**:
    - Custom printed card with their permanent offline Director PIN and venue credentials.
 4. **60-Minute White-Glove Setup**:
    - You plug the stick into their TV, mount the QR stands, and train the manager for 20 minutes.
 
 #### Packaging & Pricing
-- **Hardware & Print Cost**: ~$55 – $60
-- **Retail Price**: **$499**
-- **Net Cash to You**: **$440+** per venue sold.
-- **Selling just 2 kits per month generates ~$900 cash**.
+- **Hardware & Print Cost**: ~$58
+- **Retail Price**: **$385**
+- **Net Cash to You**: **$327** per venue sold.
+- **Selling just 2 kits per month generates ~$654 net cash**.
 
 ---
 
 ### Tier 3: Bar TV Overhead Display Sponsorships
-* **Immediate Cash**: **$150 – $400/month recurring**
+* **Immediate Cash**: **$130 – $390/month recurring**
 * **Time to First Dollar**: **2 to 3 weeks**
 
 During a 5-hour tournament, 40 to 100 captive players and spectators look at the overhead Bar TV every few minutes to see their queue position. This attention has high commercial value to local businesses.
@@ -103,14 +103,14 @@ During a 5-hour tournament, 40 to 100 captive players and spectators look at the
    - Local automotive repair, bail bonds, or dispensaries.
    - Regional billiards tours or equipment retail shops.
 3. **Pricing & Full Architecture**:
-   - Sell **4 sponsor slots at $75/month each** = **$300/month cash**.
-   - Offer the venue owner a 20% to 50% rev-share or free software in exchange for keeping the displays on.
+   - Sell **4 sponsor slots at $65/month each** = **$260/month cash** (or up to 6 slots = **$390/month**).
+   - Offer the venue owner a 25% to 50% rev-share or free software in exchange for keeping the displays on.
    - For complete technical specs, display surfaces, and sales pitch scripts, see: 👉 **[[Venue Advertising & Local Sponsorship Architecture]]**.
 
 ---
 
 ### Tier 4: Self-Serve Digital Licensing
-* **Immediate Cash**: **$19 – $29 per event / $149 per year**
+* **Immediate Cash**: **$18 per event / $24 per month / $185 per year**
 * **Audience**: Remote tournament directors, regional leagues, and traveling operators outside your local driving area.
 
 #### Product Tiering Architecture
@@ -118,12 +118,14 @@ During a 5-hour tournament, 40 to 100 captive players and spectators look at the
   - Up to 16 players.
   - Standard Single/Double Elimination brackets.
   - 100% offline, zero ads, no credit card required.
-- **Event Pass ($19 per tournament)**:
-  - Unlocks 16+ players (up to 128+).
+- **Event Pass ($18 per tournament)**:
+  - Unlocks 16+ players (up to 128+, ~$1.12/player on a 16-player field—matching CompuSport's $1.10/player benchmark).
   - Unlocks Bar TV Signage Mode (`#display`).
   - Unlocks Calcutta Auctioneer Block & Payout Ledger.
   - Unlocks Shot Clock Referee Tool.
-- **Commercial Annual Venue License ($149/year or $299 lifetime)**:
+- **Independent TD Pass ($24/month)**:
+  - Calibrated directly against DigitalPool Promoter ($20/mo) and Scoreholio Pro ($20/mo), adding offline resilience, Calcutta math, and multi-TV broadcast.
+- **Commercial Venue License ($42/month, $185/year, or $320 lifetime)**:
   - Unlimited tournaments, priority support, multi-table auto-allocation, and custom venue branding.
 
 ---
@@ -138,7 +140,7 @@ Follow this step-by-step checklist to generate cash within 7 days:
 [Day 3: Booking]     --> Secure agreement to direct this weekend's tournament.
 [Day 4: Promotion]   --> Have the venue announce digital Bar TV & mobile brackets.
 [Day 5: Event Night] --> Direct the tournament with TableRun; pocket $250-$450 cash.
-[Day 6: Up-sell]     --> Pitch the owner on the permanent $499 Turnkey Venue Kit.
+[Day 6: Up-sell]     --> Pitch the owner on the permanent $385 Turnkey Venue Kit.
 [Day 7: Replicate]   --> Secure recurring weekly director slot or move to venue #2.
 ```
 
@@ -173,10 +175,10 @@ Follow this step-by-step checklist to generate cash within 7 days:
 
 ### Day 6: The Turnkey Kit Pitch
 - While the venue owner is smiling because the tournament finished before midnight and bar sales were high, strike while the iron is hot:
-  > *"Tonight went smooth—players loved seeing their names on the TV. I can leave this exact setup here permanently for your staff to run every week. For $499, I'll provide the dedicated TV stick, permanent tabletop stands, and the full commercial software license with lifetime updates. What do you think?"*
+  > *"Tonight went smooth—players loved seeing their names on the TV. I can leave this exact setup here permanently for your staff to run every week. For $385, I'll provide the dedicated 4K TV stick, permanent tabletop stands, and the full commercial software license. What do you think?"*
 
 ### Day 7: Lock In the Recurring Cash
-- Either collect the **$499 hardware sale check**, OR establish a standing agreement as their official weekly tournament director: **$150 cash every week = $600/month from a single venue**.
+- Either collect the **$385 hardware sale check**, OR establish a standing agreement as their official weekly tournament director: **$150 cash every week = $600/month from a single venue**.
 
 ---
 
@@ -185,8 +187,8 @@ Follow this step-by-step checklist to generate cash within 7 days:
 | Scenario | Activity | Monthly Income |
 | :--- | :--- | :---: |
 | **Survival Mode (Week 1–2)** | Direct 2 weekly tournaments yourself ($250/event) | **$2,000 / month** |
-| **Growth Mode (Month 1–2)** | Direct 1 flagship weekly tournament ($300) + Sell 2 Turnkey Kits ($499 ea) | **$2,198 / month** |
-| **Scale Mode (Month 3+)** | 4 venue display ad sponsorships ($300/mo) + 4 Turnkey Kits sold + 2 Event Passes/wk | **$3,352 / month** |
+| **Growth Mode (Month 1–2)** | Direct 1 flagship weekly tournament ($300) + Sell 2 Turnkey Kits ($385 ea) | **$1,970 / month** |
+| **Scale Mode (Month 3+)** | 4 venue display ad sponsorships ($260/mo) + 4 Turnkey Kits sold + 2 Event Passes/wk | **$2,724 / month** |
 
 ---
 

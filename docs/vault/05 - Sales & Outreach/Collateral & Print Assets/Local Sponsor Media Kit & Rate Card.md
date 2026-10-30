@@ -38,10 +38,11 @@ TableRun puts your brand in front of a **100% captive local demographic** who sp
 
 | Sponsorship Package | Investment | Inclusions | Availability |
 |:---|:---:|:---|:---:|
-| **👑 Title Event Sponsor** | **$150 / event** | • Exclusive Top-Tier Logo on all 4K Bar TV screens<br>• Fullscreen Broadcast Interstitial Card every 60s<br>• Header Banner on all Player Mobile Portals<br>• Tournament Director verbal callouts during Finals | **1 per event** |
-| **⭐ Monthly Division Sponsor** | **$250 / month** | • Permanent rotation on Bar TV Signage across **all weekly events** (4–5 tournaments/month)<br>• Mobile Player Portal ad placement<br>• Guaranteed 800+ viewer impressions per tournament | **Max 4 per venue** |
-| **🎱 Table Anchor Sponsor** | **$75 / month** | • Dedicated table assignment branding (e.g., *"Table 1 brought to you by [Your Business]"*)<br>• Rotating ticker mention on Bar TVs | **1 per table** |
-| **🍕 Bracket Special Sponsor** | **$50 / event** | • Digital coupon / promo code on mobile player portal (e.g. *"$5 off large pizza after the match"*) | **Unlimited** |
+| **👑 Title Event Sponsor** | **$135 / event** | • Exclusive Top-Tier Logo on all 4K Bar TV screens<br>• Fullscreen Broadcast Interstitial Card every 60s<br>• Header Banner on all Player Mobile Portals<br>• Tournament Director verbal callouts during Finals | **1 per event** |
+| **⭐ Monthly Division Sponsor** | **$220 / month** | • Permanent rotation on Bar TV Signage across **all weekly events** (4–5 tournaments/month)<br>• Mobile Player Portal ad placement<br>• Guaranteed 800+ viewer impressions per tournament | **Max 4 per venue** |
+| **📺 Local Business TV Slot** | **$65 / month** | • Rotating Bar TV Carousel Card + Mobile Player Portal Banner across all league & tournament nights | **Up to 10 per venue** |
+| **🎱 Table Anchor Sponsor** | **$38 / month** | • Dedicated table assignment branding (e.g., *"Table 1 brought to you by [Your Business]"*)<br>• Rotating ticker mention on Bar TVs | **1 per table** |
+| **🍕 Bracket Special Sponsor** | **$45 / event** | • Digital coupon / promo code on mobile player portal (e.g. *"$5 off large pizza after the match"*) | **Unlimited** |
 
 ---
 

@@ -88,13 +88,13 @@ Every tournament director on earth shares one universal hatred: **finishing at 1
 
 ### Script 4: Selling TableRun TO the TD (The "Empowerment / Tool Sale" Angle)
 * **The Profile**: An ambitious, independent TD who travels between multiple VFWs, American Legions, and tavern bars. They consider directing their personal business.
-* **The Goal**: Sell them an Event Pass ($19) or Annual Commercial License ($149) so they can elevate their own business.
+* **The Goal**: Sell them an Event Pass ($18), Independent TD Pass ($24/mo), or Annual Commercial License ($185/yr) so they can elevate their own business.
 
 > *"Hey [Name], your bracket management is smooth, but paper charts and dry-erase boards make players crowd your desk all night asking when they shoot.  
 > 
 > I built TableRun specifically for independent directors like you. You plug this HDMI stick into any bar TV, flip on Auto-Assign, and the software handles table queues, bill rounding, and Calcutta ledgers automatically.  
 > 
-> When venue owners see this setup, you look like a national pro tour director. You can charge bars an extra $50 a night just for providing the digital TV kiosk. You can grab an Event Pass for $19 or license it for the whole year for $149. Let me let you run tonight's bracket on it for free and see how much faster you get home."*
+> When venue owners see this setup, you look like a national pro tour director. You can charge bars an extra $50 a night just for providing the digital TV kiosk. You can grab a weekend Event Pass for $18, run monthly for $24, or license it for the whole year for $185. Let me let you run tonight's bracket on it for free and see how much faster you get home."*
 
 ---
 
@@ -157,8 +157,9 @@ MODEL B: The Sponsor Revenue Partnership (Multi-Table Pool Halls)
 - Result:                  TD receives a passive monthly dividend for endorsing TableRun.
 
 MODEL C: Direct Software Licensing (Independent Traveling TDs)
-- Single Event Pass:       $19 paid by TD per major weekend open
-- Annual Commercial Pro:   $149 / year paid by TD
+- Single Event Pass:       $18 paid by TD per major weekend open (~$1.12/player)
+- Independent TD Monthly:  $24 / month paid by TD
+- Annual Commercial Pro:   $185 / year paid by TD
 - Result:                  TD operates autonomously; Operator earns recurring software margin.
 
 MODEL D: The Small-Field Neighborhood Barter (6–10 Players / Dive Bars)

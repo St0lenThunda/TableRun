@@ -10,9 +10,9 @@
  */
 export type CommercialLicenseTier =
   | 'COMMUNITY'         // Free tier: up to 4 tables, basic brackets
-  | 'COMMERCIAL_ROOM'   // $49/mo or $499 turnkey kit: up to 16 tables, TV signage, ads
-  | 'TOURNAMENT_PRO'    // $99/mo: up to 32 tables, shot clock, Calcutta block
-  | 'ENTERPRISE_MULTI'; // Custom: unlimited tables, multi-division, multi-venue
+  | 'COMMERCIAL_ROOM'   // $42/mo or $385 turnkey kit: up to 16 tables, TV signage, ads
+  | 'TOURNAMENT_PRO'    // $68/mo: up to 32 tables, shot clock, Calcutta block
+  | 'ENTERPRISE_MULTI'; // $115/mo: unlimited tables, multi-division, multi-venue
 
 /**
  * Commercial subscription invoice and account payment status.
@@ -112,19 +112,36 @@ export type KioskBrowserType =
   | 'OTHER';
 
 /**
- * Hardware device record tracking physical TV monitors and streaming sticks.
+ * Inventory lifecycle state for a physical media stick.
+ */
+export type HardwareStockStatus =
+  | 'IN_STOCK'      // Unassigned in warehouse / trunk inventory
+  | 'DEPLOYED'      // Installed and active at a venue
+  | 'MAINTENANCE';  // Pulled for troubleshooting or RMA
+
+/**
+ * Hardware device record tracking physical TV monitors and streaming sticks,
+ * both unassigned in warehouse stock and deployed at venues.
  */
 export interface HardwareDevice {
   /** Unique device identifier (e.g. "dev-onn-4k-01") */
   id: string;
-  /** Associated venue identifier */
+  /** Associated venue identifier, or "IN_STOCK" when unassigned in inventory */
   venueId: string;
-  /** Friendly device nickname (e.g. "Main Bar TV Stick #1") */
+  /** Friendly device nickname (e.g. "Main Bar TV Stick #1" or "onn. 4K Stock Unit #3") */
   name: string;
   /** Physical hardware category */
   deviceType: HardwareDeviceType;
-  /** Physical screen location description in the bar */
+  /** Physical screen location in the bar, or storage location when in stock */
   assignedScreen: string;
+  /** Inventory lifecycle status (defaults to DEPLOYED if assigned to a venue, or IN_STOCK) */
+  status?: HardwareStockStatus;
+  /** Whether the stick has been unboxed and pre-flashed with Kiosk Browser & TableRun PWA */
+  preconfigured?: boolean;
+  /** Hardware acquisition unit cost in USD (e.g. 20 for Walmart onn. 4K) */
+  unitCost?: number;
+  /** Serial number or asset tag sticker (e.g. "TR-STICK-003") */
+  serialNumber?: string;
   /** Network MAC address for DHCP reservation */
   macAddress?: string;
   /** Local LAN IP address (e.g. "192.168.1.145") */
@@ -139,18 +156,35 @@ export interface HardwareDevice {
   overscanMode: 'AUTO' | 'NONE' | 'MINIMAL' | 'SAFE';
   /** Hardware or installation notes */
   notes?: string;
-  /** Timestamp when device was provisioned */
+  /** Timestamp when device was acquired or provisioned */
   deployedAt: number;
   /** Timestamp of most recent telemetry check-in */
   lastSeenAt?: number;
+  /**
+   * Per-stick secret minted when the stick is added to inventory. Printed (inside a QR) on
+   * the box label and used to derive offline kill / unlock / renewal codes. Owner-device only.
+   */
+  stickKey?: string;
+  /** Owner's remote suspend flag (non-payment kill switch). Pushed to the relay. */
+  suspended?: boolean;
+  /** Whether online check-ins keep the 35-day lease renewed (turn off for non-payers). */
+  autoRenew?: boolean;
+  /** Epoch ms the stick's local lease ends; null/undefined = no expiry (lifetime kit). */
+  leaseExpiresAt?: number | null;
+  /** Viewport the stick last reported (e.g. "3840x2160"). */
+  reportedResolution?: string;
+  /** App version the stick last reported. */
+  reportedAppVersion?: string;
+  /** Boot counter the stick last reported. */
+  reportedBootCount?: number;
 }
 
 /**
  * Category of commercial transaction in the offline financial ledger.
  */
 export type OwnerFinancialCategory =
-  | 'SAAS_SUBSCRIPTION'   // Monthly recurring venue software fee ($49-$99)
-  | 'HARDWARE_KIT_SALE'   // Upfront Turnkey Kit or TV Stick sale ($65-$499)
+  | 'SAAS_SUBSCRIPTION'   // Monthly recurring venue software fee ($42-$115)
+  | 'HARDWARE_KIT_SALE'   // Upfront Turnkey Kit or TV Stick sale ($58-$385)
   | 'TD_ADMIN_FEE'        // Weekly tournament director administrative fee cut
   | 'LEAGUE_ADMIN_FEE'    // Weekly Champ's League secretarial / admin fee ($50)
   | 'AD_SPONSOR_SPLIT'    // 50% revenue share from local Bar TV sponsors

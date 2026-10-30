@@ -1,0 +1,250 @@
+/**
+ * Self-aware stick overlays (lock screen, claim screen, HUD, code keypad).
+ * All classes are prefixed `stick-` to stay globally unique. Designed for overhead TVs:
+ * large type, high contrast, and >= 44px touch targets for the on-screen keypad.
+ */
+
+.stick-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 4vw, 48px);
+  background: radial-gradient(circle at 50% 30%, #1b2338 0%, #090d16 70%);
+  color: #f8fafc;
+  overflow-y: auto;
+}
+
+.stick-fullscreen.is-locked {
+  background: radial-gradient(circle at 50% 30%, #3a1219 0%, #090d16 70%);
+}
+
+.stick-card {
+  width: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.stick-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fcd34d;
+}
+
+.stick-badge.is-danger {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.7);
+  color: #fca5a5;
+}
+
+.stick-title {
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.stick-sub {
+  font-size: clamp(15px, 2vw, 22px);
+  color: #e2e8f0;
+  margin: 0;
+  max-width: 560px;
+}
+
+.stick-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(22px, 3.5vw, 36px);
+  font-weight: 800;
+  color: #60a5fa;
+  letter-spacing: 0.06em;
+}
+
+.stick-qr {
+  width: clamp(180px, 28vw, 280px);
+  height: clamp(180px, 28vw, 280px);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 8px;
+}
+
+.stick-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.6);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stick-btn:hover,
+.stick-btn:focus-visible {
+  border-color: #fbbf24;
+  outline: none;
+}
+
+/* ---- Code entry ---------------------------------------------------------------------- */
+.stick-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.stick-code-boxes {
+  display: flex;
+  gap: 8px;
+}
+
+.stick-code-box {
+  width: 44px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 28px;
+  font-weight: 800;
+  border-radius: 8px;
+  border: 2px solid rgba(148, 163, 184, 0.55);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+}
+
+.stick-code-box.is-filled {
+  border-color: #fbbf24;
+  color: #fcd34d;
+}
+
+.stick-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 8px;
+}
+
+.stick-key {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stick-key:active,
+.stick-key:focus-visible {
+  border-color: #fbbf24;
+  outline: none;
+}
+
+.stick-key.is-go {
+  background: #f59e0b;
+  color: #0a0d14;
+  border-color: #f59e0b;
+}
+
+.stick-key:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stick-code-message {
+  min-height: 22px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stick-code-message.is-ok {
+  color: #6ee7b7;
+}
+
+.stick-code-message.is-error {
+  color: #fca5a5;
+}
+
+/* ---- HUD ----------------------------------------------------------------------------- */
+.stick-hud-hotspot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 48px;
+  z-index: 950;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.stick-hud {
+  position: fixed;
+  top: 56px;
+  left: 16px;
+  z-index: 960;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(10, 13, 20, 0.96);
+  border: 1px solid rgba(96, 165, 250, 0.6);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  color: #f8fafc;
+}
+
+.stick-hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stick-hud-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.stick-hud-rows dt {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.stick-hud-rows dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+  word-break: break-word;
+}
+
+.stick-ok {
+  color: #6ee7b7;
+}
+
+.stick-warn {
+  color: #fcd34d;
+}
+
+.stick-danger {
+  color: #fca5a5;
+}
+

@@ -53,7 +53,7 @@ TableRun is not marketed with a generic "one-size-fits-all" SaaS pitch. In the c
 | Model | Pricing | Billing Cadence | Best For |
 |:---|:---:|:---:|:---|
 | **Turnkey TDaaS (No Upfront Cost)** | **$0 upfront + 100% Bar Tab Retention** | Per Event | Bars wanting a turnkey weekly tournament run by an operator. |
-| **Venue License (SaaS)** | **$39 / month** (or $349 / year) | Recurring Card | Venues running their own in-house weekly brackets. |
+| **Venue License (SaaS)** | **$42 / month** (or $185 / year) | Recurring Card | Venues running their own in-house weekly brackets (up to 8 tables). |
 | **Sponsorship Split Tier** | **50% of local ad revenue** | Monthly Remittance | Venues co-monetizing Bar TVs with local business ads. |
 
 ### 2.4 Word-for-Word Pitch Script
@@ -87,9 +87,9 @@ TableRun is not marketed with a generic "one-size-fits-all" SaaS pitch. In the c
 ### 3.3 Pricing Structures
 | Model | Pricing | Billing Cadence | Best For |
 |:---|:---:|:---:|:---|
-| **Commercial Room License** | **$79 / month** (or $790 / year) | Recurring Card | 8–24 table dedicated pool halls running weekly brackets & Calcuttas. |
-| **High-Roller Weekend Pass** | **$25 / weekend event** | Per Tournament | Regional weekend open tournaments and state qualifiers. |
-| **Enterprise Multi-Venue** | **$149 / month** | Annual Agreement | Operators with multiple rooms or franchise billiard centers. |
+| **Commercial Room License** | **$68 / month** (or $580 / year) | Recurring Card | 8–24 table dedicated pool halls running weekly brackets & Calcuttas. |
+| **Weekend Event Pass** | **$18 / weekend event** | Per Tournament | Regional weekend open tournaments and state qualifiers (~$1.12/player). |
+| **Enterprise Multi-Venue** | **$115 / month** | Annual Agreement | Operators with multiple rooms or franchise billiard centers. |
 
 ### 3.4 Word-for-Word Pitch Script
 > *"Hey [Manager Name], running a 32-player double elimination bracket on a Saturday night is pure stress: searching for players who are outside smoking, doing Calcutta auction math on scrap paper, and trying to get matches wrapped up before staff overtime kicks in.*  
@@ -122,8 +122,8 @@ TableRun is not marketed with a generic "one-size-fits-all" SaaS pitch. In the c
 ### 4.3 Pricing Structures
 | Model | Pricing | Billing Cadence | Best For |
 |:---|:---:|:---:|:---|
-| **League Operator Pack** | **$15 / team / season** | Per Season (12–16 wks) | League secretaries running 6–20 division teams. |
-| **Independent TD Pro Pass** | **$29 / month** | Recurring Card | Traveling directors running tournaments at multiple venues. |
+| **League Operator Pack** | **$14 / team / season** ($3.50/player) | Per Season (12–16 wks) | League secretaries running 6–20 division teams. |
+| **Independent TD Pro Pass** | **$24 / month** | Recurring Card | Traveling directors running tournaments at multiple venues. |
 | **Per-Event Organizer Cut** | **$5–$10 taken from tournament admin fee** | Per Event | Cash-based tournament directors funded directly from entry fees. |
 
 ### 4.4 Word-for-Word Pitch Script
@@ -149,9 +149,10 @@ TableRun is not marketed with a generic "one-size-fits-all" SaaS pitch. In the c
 ### 5.3 Pricing Structures
 | Sponsorship Tier | Price | Placement & Frequency | Best For |
 |:---|:---:|:---|:---|
-| **Title Tournament Sponsor** | **$150 / event** | Persistent Header Logo + 4K TV Interstitial Card every 60s + Mobile Banner | Anchor sponsor (e.g. Local Brewery, Auto Body) |
-| **Monthly Season Sponsor** | **$250 / month** | Rotating Bar TV Signage Banner across all weekly tournament nights (4–5 events) | Local contractors, barbershops, bail bonds |
-| **Per-Table Digital Placard** | **$50 / month** | Assigned to specific table display (e.g., "Table 1 sponsored by X") | Local pizza shops, delivery services |
+| **Title Tournament Sponsor** | **$135 / event** | Persistent Header Logo + 4K TV Interstitial Card every 60s + Mobile Banner | Anchor sponsor (e.g. Local Brewery, Auto Body) |
+| **Monthly Season Sponsor** | **$220 / month** | Rotating Bar TV Signage Banner across all weekly tournament nights (4–5 events) | Local contractors, barbershops, bail bonds |
+| **Local Business TV Slot** | **$65 / month** | Rotating Bar TV Carousel + Mobile Player Portal Banner | Cue repair, pizza joints, local trades |
+| **Per-Table Digital Placard** | **$38 / month** | Assigned to specific table display (e.g., "Table 1 sponsored by X") | Local pizza shops, delivery services |
 
 ### 5.4 Word-for-Word Pitch Script
 > *"Hey [Business Owner], where are you currently advertising to reach local guys in the [Neighborhood] area?*  

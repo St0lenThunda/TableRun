@@ -71,11 +71,11 @@ In cue sports and local taprooms, trust and respect are built on authentic human
 ### Pillar 3: Local Community Ad Revenue (75% / 25% Split)
 - **The Mechanics**:
   - 10 digital sponsorship rotation cards on the Overhead TV (`#display`) and on shooters' mobile match screens (`#player`).
-  - Pricing: **\$50.00 to \$75.00 / month** per local business slot.
+  - Pricing: **\$45.00 to \$65.00 / month** per local business slot (calculated at ~\$2.15/day for 4 weekly broadcast nights—deliberately avoiding retail `.99` pricing so it reads like a real trade rate).
   - Revenue Split: **75% to Founder / 25% to Champ's**.
-- **Financial Projections (10 Slots @ \$75/mo = \$750/mo Gross)**:
-  - **Founder Share (75%)**: **\$562.50 / month cash**.
-  - **Champ's Share (25%)**: **\$187.50 / month pure profit** (no operational overhead).
+- **Financial Projections (10 Slots @ \$65/mo = \$650/mo Gross)**:
+  - **Founder Share (75%)**: **\$487.50 / month cash**.
+  - **Champ's Share (25%)**: **\$162.50 / month pure profit** (no operational overhead).
 - **The Target Advertisers**:
   - Pool cue repair / cue case makers
   - Local auto body & mechanic shops (often owned by league players)
@@ -85,8 +85,8 @@ In cue sports and local taprooms, trust and respect are built on authentic human
 
 ### Pillar 4: Pilot Fast-Cash (Tonight / Next Week)
 - **The Action**: Approach 2 league regulars who own small businesses.
-- **The Offer**: *"Founding Season Sponsor"* spot for **\$100 cash upfront** for the remainder of the season.
-- **Outcome**: Immediate **\$100–\$200 cash in hand** within 48 hours.
+- **The Offer**: *"Founding Season Sponsor"* spot for **\$85 cash upfront** for the remainder of the season (\$14/week pro-rated across the remaining 6 weeks).
+- **Outcome**: Immediate **\$85–\$170 cash in hand** within 48 hours.
 
 ---
 
@@ -130,7 +130,7 @@ To eliminate fear of technology failure or disruption:
 
 5. LOCAL BUSINESS SPONSORSHIP REVENUE:
    - Technologist manages the digital billboard rotation on Venue displays.
-   - Maximum 10 sponsor slots ($50–$75/month each).
+   - Maximum 10 sponsor slots ($45–$65/month each, or $85/season).
    - Gross revenue split:
      * 75% to Technologist (Platform maintenance, server costs, software upkeep).
      * 25% to Venue (Facility broadcast rights, paid monthly).

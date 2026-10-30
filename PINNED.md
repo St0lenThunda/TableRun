@@ -1,28 +1,23 @@
 # 📌 Pinned Context
 
-> Last pinned: 2026-10-29T17:15:00-04:00  
-> Session: Fixed mobile team picker scrolling in Champ's League modal; implemented complete TV Pairing capabilities for League Night displays (`ChampsLeagueModal.vue`, `TvPairingScreen.vue`, `BarTvDisplay.vue`, `App.vue`, `syncService.ts`, `champsLeagueStore.ts`). Pinned manual setting of the venue slug. All 41 test suites (281 tests) passing; 0 TypeScript errors.
+> Last pinned: 2026-10-30T08:43:00-04:00 (v0.13.0)  
+> Session: Implemented Self-Aware Media Sticks, Dead-Man's 35-Day Cryptographic Lease, Deterministic Offline Kill/Unlock Codes, Batch Minting with Printable Box Stickers, and Ladder-Friendly QR Tap-to-Claim Provisioning (Approaches 1 + 2 + 3/4 + 5). Wired manual venue vanity slug persistence directly to `reconnectSyncChannel`. Documented in ADR-015. All 44 test suites (332 unit tests) passing; 0 TypeScript errors.
 
 ## What Was Done
-- **Mobile League Team Picker Touch Ergonomics & Scroll Fix (`ChampsTeamPickerModal.vue`, `champsCaptains.css`, `champsLeagueModal.css`)**:
-  - **Global Teleport Overlay**: Wrapped `ChampsTeamPickerModal.vue` in `<Teleport to="body">`, resolving stacking context issues where ancestor `backdrop-filter: blur(12px)` and clipping overflow trapped the modal inside `.champs-modal-dialog`.
-  - **Full-Height Responsive Mobile Styling**: Styled `.guard-modal-backdrop` and `.team-picker-modal-card` with full `100dvh` mobile height, safe-area top/bottom insets (`env(safe-area-inset-*)`), and pinned `.guard-modal-header` with dedicated 44 × 44px dismiss button.
-  - **Momentum Touch Scrolling**: Configured `.team-picker-body`, `.player-selection-body`, and `.lineup-builder-body` with `flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain`, ensuring all 7 teams scroll smoothly on smartphones without dual-scrollbar trapping.
-- **TV Display Pairing Capabilities for League Night (`ChampsLeagueModal.vue`, `TvPairingScreen.vue`, `BarTvDisplay.vue`, `App.vue`, `syncService.ts`, `champsLeagueStore.ts`)**:
-  - **Direct "Pair TV" Action Button (`ChampsLeagueModal.vue`)**: Added a 1-tap green TV pairing button directly to the top action bar of the Champ's League modal, opening `TvPairingModal.vue` without requiring directors to exit `#league`.
-  - **League-Aware QR Code & Display Rendezvous (`TvPairingScreen.vue`)**: TV pairing screen detects when `effectiveTvFeed === 'LEAGUE'` and automatically generates QR code links pointing directly to `?pair=XXXXXX#league` with specialized league signage badges and instructions.
-  - **Zero-Typing Camera QR Scan Auto-Pairing (`App.vue`)**: Scanned QR codes containing `pair=` automatically claim the pairing code via `claimPairCode()`, display a success toast, and link the TV screen immediately with zero manual code typing.
-  - **TV Remote Shortcut (`BarTvDisplay.vue`)**: Added `P` key shortcut on TV remotes/keyboards to toggle the pairing rendezvous screen on/off in either Tournament or League mode, preserving `?feed=league` across reloads.
-  - **Real-Time Cross-Device League Sync (`syncService.ts`, `champsLeagueStore.ts`)**: Integrated `champsSheet` into `SyncPayload`, subscribed `champsLeagueStore.$subscribe` to `syncService`, and added `syncRemoteSheet()` to mirror live league scores, table racks, and round points on paired overhead Bar TVs in sub-100ms.
+- **Self-Aware Media Stick Fleet & Offline License Guard (ADR-015)**:
+  - **Approach 1 (Batch Mint & Box Stickers)**: 1-click batch minting (`OwnerStickBatchModal.vue`, `batchMintSticks()`) assigning sequential `TR-STICK-###` tags and 128-bit secret keys. Interactive printable QR sheet (`OwnerStickLabelSheet.vue`) embedding `?stick=...&k=...#display`. Flashing a stick takes 15 seconds: scanning the label auto-registers it into stock as `✓ Flashed & Ready`.
+  - **Approach 2 (Autonomous Stick Runtime & Telemetry HUD)**: Lightweight 30s check-in heartbeat (`/api/sync/stick-checkin`) reporting viewport resolution, build version, boot counter, and venue slug. On-screen TV HUD (`StickHud.vue`) summoned via `I` / `INFO` remote key or 64×48px top-left touch hotspot. Fleet status cards display live `🟢 ONLINE` (< 90s), `🟡 Seen recently` (< 15m), and `🔴 OFFLINE` indicators.
+  - **Approach 3 (Over-The-Air Cloud Kill Switch)**: Instant remote suspension via `/api/sync/stick-control`. Toggling `Suspend Stick` in `OwnerStickSecurityModal.vue` transmits `suspended: true`, locking delinquent units upon next check-in.
+  - **Approach 4 (35-Day Dead-Man's Lease & Deterministic Offline Codes)**: Unplugging Wi-Fi cannot evade billing: local leases expire in 35 days without auto-renewal check-ins (`licenseGuard.ts`, `StickLockScreen.vue`). Pure HMAC-SHA256 engine derives deterministic 6-digit monthly service codes (`KILL`, `UNLOCK`, `RENEW`) verified 100% offline via `StickCodeEntry.vue` with month-rollover grace.
+  - **Approach 5 (Ladder-Friendly QR Tap-to-Claim)**: Unassigned sticks boot into a high-contrast setup screen (`StickClaimScreen.vue`) displaying a claim QR code. Installers on ladders scan the TV with a mobile phone running `#owner`, opening `OwnerStickClaimModal.vue` to select venue and screen label, instantly beaming the configuration without touching a TV remote.
+- **Manual Venue Vanity Slug ↔ Live Broadcast Sync (`OwnerVenuesTab.vue`, `syncService.ts`)**:
+  - Connected the vanity slug field in `OwnerVenuesTab.vue` directly to `reconnectSyncChannel(cleanSlug)`, immediately updating `setOwnChannelId`, URL query params, and live SSE/BroadcastChannel listeners upon saving venue edits.
 - **Prior Features**:
-  - Unified Captain Roster Management Hub, Clean Slate 7-Team Picker, Side-by-Side Lineup Builder ("Who's Playing Tonight?"), and Mid-Match Sub Wizard.
-  - 2-Table Overhead Bar TV Carousel & 7s auto-rotation (`useTvTableCarousel.ts`, `TvCarouselPagination.vue`).
-  - TableRun Owner Admin Suite (`#owner` / `#admin`) with Venue CRM, Hardware Device Fleet, and Commercial Financials.
+  - Owner Admin Suite (`#owner` / `#admin`) with Venue CRM, Warehouse/Trunk stock inventory, and Commercial Financials (ADR-014).
+  - TV Display Pairing rendezvous and real-time cross-device sync for Champ's League Night (ADR-008, ADR-011).
+  - Mobile League Team Picker touch ergonomics, 100dvh viewport height, and momentum scrolling.
 
 ## What's Next
-- [ ] [P1] **Manual Setting of the Venue Slug**:
-  - Allow venue owners and tournament directors to manually input, customize, and persist their custom permanent venue vanity channel slug (e.g. `champs-sanctuary`, `tonys-billiards`) in settings/director controls with validation against `CHANNEL_ID_PATTERN` instead of relying solely on randomized cue-sports word slugs (`chalk-break-run-42`).
-  - Wire custom slug persistence into `syncChannel.ts`, `ownerStore.ts`, and `QrShareModal.vue` so printed table tents and spectator links permanently reflect the venue brand.
 - [ ] [P1] **Multi-Division League Support (Step 2 — Pinned)**:
   - Parameterize 14-week schedule engine for variable team counts (4, 6, 8, 10, 12 teams) with automatic BYE calculations.
   - Multi-table division scheduling across simultaneous matches (e.g. Division 1 on Tables 1–3, Division 2 on Tables 4–6).
@@ -44,16 +39,16 @@
 - **Decision 9 (Declarative LeagueRuleKit Strategy Pattern)**: Multi-venue commercial white-label packaging and custom rule kits locked into ADR-013.
 - **Decision 10 (Owner Admin Multi-Venue Suite & Data Sovereignty)**: Master PIN-guarded back-office suite (`#owner`), Dexie v2 isolated tables (`venues`, `hardwareDevices`, `ownerFinancials`), and zero-spectator-leakage guarantee locked into ADR-014.
 - **Decision 11 (League Display Pairing & Cross-Device State Sync)**: Automatic QR code loopback (`?pair=...#league`), direct top-bar "Pair TV" action button in `#league`, and real-time `champsSheet` payload replication over `BroadcastChannel` and SSE locked into sync architecture.
+- **Decision 12 (Self-Aware Media Sticks, Dead-Man's Lease & Tap-to-Claim Provisioning)**: Batch minting with box-label QR sheets, 30s telemetry heartbeat HUD, over-the-air cloud suspend, 35-day offline dead-man's lease with deterministic HMAC-SHA256 service codes, and ladder-friendly QR tap-to-claim locked into ADR-015.
 
 ## Known Issues
-- None. (Zero open regressions; all 41 test suites / 281 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
+- None. (Zero open regressions; all 44 test suites / 332 unit tests pass; `npx tsc --noEmit` passes with 0 errors).
 
 ## Hot Files
-- [src/services/syncChannel.ts](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncChannel.ts) - Channel slug generation, persistence & identity
-- [src/services/syncService.ts](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncService.ts) - Real-time sync engine & league sheet replication
-- [src/stores/ownerStore.ts](file:///Users/thunda/Desktop/Development/TableRun/src/stores/ownerStore.ts) - Venue profile & permanent vanity slug store
-- [src/components/common/QrShareModal.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/common/QrShareModal.vue) - QR share modal with channel slug placard
-- [src/packages/champs-league/components/ChampsLeagueModal.vue](file:///Users/thunda/Desktop/Development/TableRun/src/packages/champs-league/components/ChampsLeagueModal.vue) - League night master modal & Pair TV action
-- [src/components/display/TvPairingScreen.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/TvPairingScreen.vue) - League-aware TV pairing rendezvous screen
-- [src/components/display/BarTvDisplay.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/BarTvDisplay.vue) - Overhead Bar TV kiosk & remote shortcut handler
-- [src/packages/champs-league/components/ChampsTeamPickerModal.vue](file:///Users/thunda/Desktop/Development/TableRun/src/packages/champs-league/components/ChampsTeamPickerModal.vue) - Mobile-friendly team picker overlay
+- [src/engine/license/licenseGuard.ts](file:///Users/thunda/Desktop/Development/TableRun/src/engine/license/licenseGuard.ts) - Pure offline cryptographic lease & code engine
+- [server/stickCore.ts](file:///Users/thunda/Desktop/Development/TableRun/server/stickCore.ts) - Stick checkin, fleet poll & control relay core
+- [src/composables/useStickRuntime.ts](file:///Users/thunda/Desktop/Development/TableRun/src/composables/useStickRuntime.ts) - Self-aware stick reactive singleton & telemetry
+- [src/components/owner/OwnerHardwareTab.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/owner/OwnerHardwareTab.vue) - Hardware fleet & warehouse stock manager
+- [src/components/owner/OwnerStickSecurityModal.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/owner/OwnerStickSecurityModal.vue) - Remote suspend & offline codes
+- [src/components/display/StickClaimScreen.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/StickClaimScreen.vue) - Unassigned stick QR tap-to-claim screen
+- [src/components/display/StickLockScreen.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/display/StickLockScreen.vue) - Suspended / expired fullscreen lockout
