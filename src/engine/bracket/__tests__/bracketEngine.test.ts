@@ -17,7 +17,13 @@ import {
 } from '../seeding';
 import { generateSingleEliminationBracket } from '../singleElimination';
 import { generateDoubleEliminationBracket } from '../doubleElimination';
-import { recordMatchScore, updateMatchLiveScore } from '../progression';
+import {
+  recordMatchScore,
+  updateMatchLiveScore,
+  swapRound1Participants,
+  substituteTournamentPlayer,
+  updatePlayerRosterDetails,
+} from '../progression';
 import { DEFAULT_DEMO_PLAYERS, DEFAULT_30_DEMO_PLAYERS } from '../demoPlayers';
 
 /** Helper to generate mock players */
@@ -371,5 +377,168 @@ describe('30-Player Default Tournament Scenario', () => {
     expect(readyMatches.length).toBe(14);
     expect(readyMatches[0].player1.raceTo).toBe(3);
     expect(readyMatches[0].player2.raceTo).toBe(3);
+  });
+});
+
+describe('ADR-018: Pre-Match Manual Placement & Roster Management', () => {
+  it('swaps two active competitors between two Round 1 matches', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+
+    const r1Matches = matches.filter((m) => m.round === 1);
+    const match1 = r1Matches[0];
+    const match2 = r1Matches[1];
+
+    const initialM1P1 = match1.player1.player!;
+    const initialM2P2 = match2.player2.player!;
+
+    const result = swapRound1Participants(matches, match1.id, 1, match2.id, 2);
+
+    expect(result.success).toBe(true);
+    expect(match1.player1.player?.id).toBe(initialM2P2.id);
+    expect(match2.player2.player?.id).toBe(initialM1P1.id);
+    expect(match1.status).toBe('READY');
+    expect(match2.status).toBe('READY');
+  });
+
+  it('swaps an active player with a BYE slot and recalculates downstream Round 2 advancement', () => {
+    // 7 players in an 8-slot bracket yields 1 BYE in Round 1
+    const players = createMockPlayers(7);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+
+    const r1Matches = matches.filter((m) => m.round === 1);
+    // Find the match that has a BYE
+    const byeMatch = r1Matches.find((m) => m.player1.isBye || m.player2.isBye)!;
+    const byeSlot: 1 | 2 = byeMatch.player1.isBye ? 1 : 2;
+    const initialAdvancingPlayer = (byeSlot === 1 ? byeMatch.player2.player : byeMatch.player1.player)!;
+
+    // Target Round 2 match should have this advancing player
+    const r2TargetMatch = matches.find((m) => m.id === byeMatch.nextMatchId)!;
+    const initialAdvancingSlot = byeMatch.nextMatchSlot === 1 ? r2TargetMatch.player1.player : r2TargetMatch.player2.player;
+    expect(initialAdvancingSlot?.id).toBe(initialAdvancingPlayer.id);
+
+    // Pick a non-bye match
+    const fullMatch = r1Matches.find((m) => !m.player1.isBye && !m.player2.isBye)!;
+    const fullMatchPlayer1 = fullMatch.player1.player!;
+
+    // Swap the BYE slot with fullMatch Player 1
+    const swapResult = swapRound1Participants(matches, byeMatch.id, byeSlot, fullMatch.id, 1);
+    expect(swapResult.success).toBe(true);
+
+    // fullMatch now has the BYE, so its other player should advance!
+    expect(fullMatch.player1.isBye).toBe(true);
+    expect(fullMatch.status).toBe('BYE');
+    expect(fullMatch.winnerId).toBe(fullMatch.player2.player!.id);
+
+    // byeMatch now has two real players and must be READY (no longer a BYE)
+    expect(byeMatch.player1.isBye).toBe(false);
+    expect(byeMatch.player2.isBye).toBe(false);
+    expect(byeMatch.status).toBe('READY');
+  });
+
+  it('rejects swapping a slot with itself', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+    const m1 = matches.find((m) => m.round === 1)!;
+
+    const result = swapRound1Participants(matches, m1.id, 1, m1.id, 1);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('Cannot swap a slot with itself');
+  });
+
+  it('rejects swapping if either match is already completed or in progress', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+    const m1 = matches.find((m) => m.round === 1 && m.matchNumber === 1)!;
+    const m2 = matches.find((m) => m.round === 1 && m.matchNumber === 2)!;
+
+    m1.status = 'IN_PROGRESS';
+    m1.player1.score = 2;
+
+    const result = swapRound1Participants(matches, m1.id, 1, m2.id, 1);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('already commenced');
+  });
+
+  it('rejects swapping on non-Round 1 matches', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+    const mRound2 = matches.find((m) => m.round === 2)!;
+    const mRound1 = matches.find((m) => m.round === 1)!;
+
+    const result = swapRound1Participants(matches, mRound2.id, 1, mRound1.id, 1);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('strictly limited to Round 1 matches');
+  });
+
+  it('substitutes an unplayed player with a new walk-in competitor', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+
+    const oldPlayer = players[0];
+    const subResult = substituteTournamentPlayer(players, matches, oldPlayer.id, {
+      name: 'Walk-In Challenger',
+      fargoRate: 640,
+    });
+
+    expect(subResult.success).toBe(true);
+    expect(players[0].name).toBe('Walk-In Challenger');
+    expect(players[0].fargoRate).toBe(640);
+
+    // Verify unplayed match slot was updated
+    const m1 = matches.find((m) => m.round === 1 && m.matchNumber === 1)!;
+    expect(m1.player1.player?.name).toBe('Walk-In Challenger');
+    expect(m1.player1.player?.id).toBe(players[0].id);
+  });
+
+  it('rejects substituting a player who has already played', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+
+    const m1 = matches.find((m) => m.round === 1 && m.matchNumber === 1)!;
+    m1.status = 'COMPLETED';
+    m1.player1.score = 3;
+    m1.player2.score = 1;
+    m1.winnerId = m1.player1.player!.id;
+
+    const subResult = substituteTournamentPlayer(players, matches, m1.player1.player!.id, {
+      name: 'Too Late Substitute',
+    });
+
+    expect(subResult.success).toBe(false);
+    expect(subResult.error).toContain('already commenced or completed matches');
+  });
+
+  it('updates player roster details and synchronizes all bracket matches', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+
+    const targetPlayer = players[1];
+    const updateResult = updatePlayerRosterDetails(players, matches, targetPlayer.id, {
+      name: 'Corrected Name',
+      nickname: 'The Ghost',
+      fargoRate: 725,
+    });
+
+    expect(updateResult.success).toBe(true);
+    expect(targetPlayer.name).toBe('Corrected Name');
+    expect(targetPlayer.nickname).toBe('The Ghost');
+    expect(targetPlayer.fargoRate).toBe(725);
+
+    // Verify match slot sync
+    const match = matches.find(
+      (m) => m.player1.player?.id === targetPlayer.id || m.player2.player?.id === targetPlayer.id
+    )!;
+    const participant = match.player1.player?.id === targetPlayer.id ? match.player1.player : match.player2.player;
+    expect(participant?.name).toBe('Corrected Name');
+    expect(participant?.nickname).toBe('The Ghost');
   });
 });

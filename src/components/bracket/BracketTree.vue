@@ -424,6 +424,18 @@ function scrollToRound(index: number) {
 .banner-slide-enter-active, .banner-slide-leave-active { transition: all 0.3s ease; }
 .banner-slide-enter-from, .banner-slide-leave-to { opacity: 0; transform: translateY(-10px); }
 
+/* Tablet Viewport Calibration (800px - 1080px): Balanced 3-Round View */
+@media (min-width: 769px) and (max-width: 1080px) {
+  .bracket-canvas {
+    gap: 24px;
+    padding: 16px 20px 48px;
+  }
+  .finals-arena {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+}
+
 @media (max-width: 768px), (max-height: 500px) {
   .bracket-canvas {
     gap: 20px;

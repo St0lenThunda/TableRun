@@ -31,6 +31,7 @@ import {
   AlertCircle,
   DollarSign,
   Zap,
+  Sliders,
 } from 'lucide-vue-next';
 import { playBreakShotCrack } from '../../utils/audioSynthesizer';
 import { logger } from '../../utils/logger';
@@ -206,9 +207,10 @@ function markAllPlayersPaid() {
 /**
  * Finalizes wizard setup, updates stores, and generates the tournament bracket.
  * Enforces the strict rule that tournaments cannot start until all dues are paid.
- * Triggers the 350ms acoustic cue-ball break shot crack and radial shockwave animation.
+ *
+ * @param reviewFirst - If true, auto-seeds the bracket and transitions immediately into the Pre-Flight Draw Review sheet.
  */
-async function handleLaunchTournament() {
+async function handleLaunchTournament(reviewFirst = false) {
   if (playerList.value.length < 2) {
     errorMessage.value = 'At least 2 players are required to generate a tournament bracket.';
     currentStep.value = 2;
@@ -224,10 +226,11 @@ async function handleLaunchTournament() {
 
   try {
     isLaunching.value = true;
-    playBreakShotCrack();
-
-    // Brief 350ms pause to let the break crack reverberate and shockwave expand
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    if (!reviewFirst) {
+      playBreakShotCrack();
+      // Brief 350ms pause to let the break crack reverberate and shockwave expand
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
 
     tableStore.setAutoAssign(tourneyAutoAssign.value);
     if (tourneyTrackFinancials.value) {
@@ -249,6 +252,10 @@ async function handleLaunchTournament() {
     errorMessage.value = null;
     displayStore.toggleLandingMode(false);
     emit('close');
+
+    if (reviewFirst) {
+      bracketStore.openPreFlightReview();
+    }
   } catch (err) {
     logger.error('[TournamentSetupModal] Failed to launch tournament', err);
     errorMessage.value = err instanceof Error ? err.message : 'Failed to launch tournament.';
@@ -372,18 +379,13 @@ async function handleLaunchTournament() {
           </div>
 
           <!-- Error Alert Banner -->
-          <div v-if="errorMessage" class="error-banner">
-            {{ errorMessage }}
-          </div>
+          <div v-if="errorMessage" class="error-banner">{{ errorMessage }}</div>
 
           <!-- Unpaid Dues Blocking Banner (Displayed in Step 3 or when dues pending) -->
           <div v-if="tourneyTrackFinancials && !allDuesPaid && currentStep === 3" class="dues-warning-banner">
             <div class="dues-warning-left">
               <AlertCircle :size="16" />
-              <span>
-                <strong>Tournament Cannot Start:</strong>
-                {{ unpaidCount }} player(s) have not paid their entry fee (${{ unpaidTotalDue }} owed).
-              </span>
+              <span><strong>Tournament Cannot Start:</strong> {{ unpaidCount }} player(s) unpaid (${{ unpaidTotalDue }} owed).</span>
             </div>
             <button type="button" class="btn-quick-collect" @click="markAllPlayersPaid">
               <DollarSign :size="13" />
@@ -414,9 +416,7 @@ async function handleLaunchTournament() {
 
             <div class="footer-buttons">
               <!-- Back / Cancel Button -->
-              <button v-if="currentStep === 1" type="button" class="btn btn-secondary" @click="emit('close')">
-                Cancel
-              </button>
+              <button v-if="currentStep === 1" type="button" class="btn btn-secondary" @click="emit('close')">Cancel</button>
               <button v-else type="button" class="btn btn-secondary" @click="prevStep">
                 <ArrowLeft :size="15" />
                 <span>{{ currentStep === 2 ? 'Back to Rules' : 'Back to Roster' }}</span>
@@ -439,35 +439,51 @@ async function handleLaunchTournament() {
                 <ArrowRight :size="15" />
               </button>
 
-              <!-- Step 3: Seed & Launch Tournament (Strictly blocked if dues unpaid) -->
-              <button
-                v-else-if="currentStep === 3"
-                type="button"
-                :class="['btn btn-launch', { 'btn-ignited': isLaunching }]"
-                :disabled="playerList.length < 2 || (tourneyTrackFinancials && !allDuesPaid) || isLaunching"
-                :title="
-                  tourneyTrackFinancials && !allDuesPaid
-                    ? `Cannot start tournament until all ${unpaidCount} unpaid player dues are collected.`
-                    : 'Seed bracket and start tournament'
-                "
-                @click="handleLaunchTournament"
-              >
-                <Zap v-if="isLaunching" :size="16" />
-                <component
-                  :is="tourneyTrackFinancials && !allDuesPaid ? Lock : CheckCircle"
-                  v-else
-                  :size="16"
-                />
-                <span>
-                  {{
-                    isLaunching
-                      ? '⚡ Breaking Rack...'
-                      : tourneyTrackFinancials && !allDuesPaid
-                        ? `Cannot Start (${unpaidCount} Dues Unpaid)`
-                        : 'Seed & Launch Tournament'
-                  }}
-                </span>
-              </button>
+              <!-- Step 3: Seed & Review or Quick Launch (Strictly blocked if dues unpaid) -->
+              <div v-else-if="currentStep === 3" class="step-3-launch-actions">
+                <button
+                  type="button"
+                  class="btn btn-review-seed"
+                  :disabled="playerList.length < 2 || (tourneyTrackFinancials && !allDuesPaid) || isLaunching"
+                  :title="
+                    tourneyTrackFinancials && !allDuesPaid
+                      ? `Cannot start tournament until all ${unpaidCount} unpaid player dues are collected.`
+                      : 'Auto-seed bracket and open interactive mobile draw review'
+                  "
+                  @click="handleLaunchTournament(true)"
+                >
+                  <Sliders :size="15" />
+                  <span>Auto-Seed & Review</span>
+                </button>
+
+                <button
+                  type="button"
+                  :class="['btn btn-launch', { 'btn-ignited': isLaunching }]"
+                  :disabled="playerList.length < 2 || (tourneyTrackFinancials && !allDuesPaid) || isLaunching"
+                  :title="
+                    tourneyTrackFinancials && !allDuesPaid
+                      ? `Cannot start tournament until all ${unpaidCount} unpaid player dues are collected.`
+                      : 'Quick launch bracket directly'
+                  "
+                  @click="handleLaunchTournament(false)"
+                >
+                  <Zap v-if="isLaunching" :size="16" />
+                  <component
+                    :is="tourneyTrackFinancials && !allDuesPaid ? Lock : CheckCircle"
+                    v-else
+                    :size="16"
+                  />
+                  <span>
+                    {{
+                      isLaunching
+                        ? '⚡ Breaking Rack...'
+                        : tourneyTrackFinancials && !allDuesPaid
+                          ? `Cannot Start (${unpaidCount} Dues Unpaid)`
+                          : 'Quick Launch'
+                    }}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

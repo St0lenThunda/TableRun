@@ -245,9 +245,10 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
   const purpose = await verifyStickCode(id.stickKey, entered, Date.now());
   if (!purpose) return { ok: false, purpose: null, message: 'Code not recognised. Check the digits and try again.' };
 
-  licenseState.value = applyCodePurpose(licenseState.value, purpose, Date.now());
+  const actionTime = Date.now();
+  licenseState.value = applyCodePurpose(licenseState.value, purpose, actionTime);
   writeJson(LICENSE_KEY, licenseState.value);
-  now.value = Date.now();
+  now.value = actionTime;
 
   const messages: Record<StickCodePurpose, string> = {
     KILL: 'Stick locked.',

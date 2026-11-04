@@ -42,6 +42,8 @@ export interface ShowcaseSlide {
   sponsorData?: VenueSponsor;
   /** Display duration in milliseconds (default: 9000ms) */
   durationMs: number;
+  /** Whether this slide should render the live TableRun tournament QR connect matrix */
+  showTournamentQr?: boolean;
 }
 
 const DEFAULT_SLIDE_DURATION_MS = 6500;
@@ -218,14 +220,15 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       list.push({
         id: 'shoutout-player-portal',
         type: 'SHOUTOUT',
-        badge: 'VENUE ANNOUNCEMENT',
-        badgeColor: 'purple',
-        title: 'Track Live Matches on Your Phone',
-        subtitle: 'Scan any table-tent or beer coaster QR code',
-        description: 'Follow live rack scores, table call alerts, and on-deck queues without leaving your seat.',
-        tag: '📱 App-Free',
+        badge: '⚡ OFFICIAL PLATFORM · TABLERUN',
+        badgeColor: 'cyan',
+        title: "Connect Your Phone to Tonight's Tournament",
+        subtitle: 'Scan the live QR code on screen · Powered by TableRun',
+        description: 'Follow live bracket scores, table calls, and on-deck queues in real time from your seat without downloading any app.',
+        tag: '📱 100% App-Free PWA',
         iconName: 'Megaphone',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
+        showTournamentQr: true,
       });
     }
 

@@ -338,5 +338,74 @@ describe('Bracket Store — Creator Security & Permissions', () => {
 
     vi.useRealTimers();
   });
+
+  it('manages slot swapping workflow and persists changes', async () => {
+    const store = useBracketStore();
+    await store.initDemoTournament('SINGLE_ELIMINATION', 4);
+
+    const m1 = store.matches.find((m) => m.round === 1 && m.matchNumber === 1)!;
+    const m2 = store.matches.find((m) => m.round === 1 && m.matchNumber === 2)!;
+    const m1p1Name = m1.player1.player!.name;
+    const m2p2Name = m2.player2.player!.name;
+
+    // 1. Initiate swap
+    store.initiateSlotSwap(m1.id, 1, m1p1Name);
+    expect(store.pendingSlotSwap).toEqual({
+      matchId: m1.id,
+      slot: 1,
+      playerName: m1p1Name,
+    });
+
+    // 2. Cancel swap
+    store.cancelSlotSwap();
+    expect(store.pendingSlotSwap).toBeNull();
+
+    // 3. Initiate and execute swap
+    store.initiateSlotSwap(m1.id, 1, m1p1Name);
+    const swapRes = await store.executeSlotSwap(m2.id, 2);
+    expect(swapRes.success).toBe(true);
+    expect(store.pendingSlotSwap).toBeNull();
+
+    // Verify participants swapped
+    expect(m1.player1.player?.name).toBe(m2p2Name);
+    expect(m2.player2.player?.name).toBe(m1p1Name);
+  });
+
+  it('substitutes unplayed player and updates details in store', async () => {
+    const store = useBracketStore();
+    await store.initDemoTournament('SINGLE_ELIMINATION', 4);
+
+    const targetPlayer = store.players[0];
+    const subRes = await store.substitutePlayer(targetPlayer.id, {
+      name: 'Walk-In Pro',
+      nickname: 'Lightning',
+      fargoRate: 700,
+    });
+
+    expect(subRes.success).toBe(true);
+    expect(store.players[0].name).toBe('Walk-In Pro');
+    expect(store.players[0].nickname).toBe('Lightning');
+    expect(store.players[0].fargoRate).toBe(700);
+
+    // Update player details
+    const updateRes = await store.updatePlayerDetails(store.players[0].id, {
+      name: 'Walk-In Champion',
+      fargoRate: 710,
+    });
+    expect(updateRes.success).toBe(true);
+    expect(store.players[0].name).toBe('Walk-In Champion');
+    expect(store.players[0].fargoRate).toBe(710);
+  });
+
+  it('manages pre-flight draw review sheet visibility', () => {
+    const store = useBracketStore();
+    expect(store.isPreFlightReviewOpen).toBe(false);
+
+    store.openPreFlightReview();
+    expect(store.isPreFlightReviewOpen).toBe(true);
+
+    store.closePreFlightReview();
+    expect(store.isPreFlightReviewOpen).toBe(false);
+  });
 });
 

@@ -7,6 +7,7 @@
 
 import type { Match } from '../../types/bracket';
 import { Users, Hourglass } from 'lucide-vue-next';
+import TvTournamentQrDock from './TvTournamentQrDock.vue';
 
 defineProps<{
   queuedMatches: Match[];
@@ -47,6 +48,9 @@ defineProps<{
       <Users :size="13" />
       <span>All ready matches are currently assigned to tables!</span>
     </div>
+
+    <!-- Permanent TableRun Promotional Connect Portal -->
+    <TvTournamentQrDock variant="default" />
   </div>
 </template>
 

@@ -33,6 +33,7 @@ import TvPairingModal from './components/common/TvPairingModal.vue'
 import TvDiagnosticModal from './components/display/TvDiagnosticModal.vue'
 import MobileDirectorFloorView from './components/bracket/MobileDirectorFloorView.vue'
 import ScoreModal from './components/bracket/ScoreModal.vue'
+import PreFlightDrawModal from './components/bracket/PreFlightDrawModal.vue'
 import OwnerAdminView from './components/owner/OwnerAdminView.vue'
 import StickGuardOverlay from './components/display/StickGuardOverlay.vue'
 import { Check, X } from 'lucide-vue-next'
@@ -181,6 +182,10 @@ onMounted(async () => {
       :is-open="tableStore.isPromptOpen"
       :table-id="tableStore.promptTableId"
       @close="tableStore.closePrompt"
+    />
+    <PreFlightDrawModal
+      :is-open="bracketStore.isPreFlightReviewOpen"
+      @close="bracketStore.closePreFlightReview"
     />
 
     <!-- Global Floating Toast Notification Bar -->

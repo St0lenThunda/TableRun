@@ -5,7 +5,7 @@
  * advancing victors, routing losers in double elimination, and executing Grand Finals Reset logic.
  */
 
-import type { Match, Tournament } from '../../types/bracket';
+import type { Match, Tournament, Player } from '../../types/bracket';
 import { logger } from '../../utils/logger';
 
 /**
@@ -225,5 +225,377 @@ export function updateMatchLiveScore(
 
   logger.info(`[Progression] Live score updated for Match ${match.code}: ${score1} - ${score2}`);
   return match;
+}
+
+/**
+ * Result returned after swapping Round 1 competitor slots.
+ */
+export interface SwapSlotsResult {
+  /** Whether the swap completed successfully */
+  success: boolean;
+  /** Human-readable error explanation if rejected */
+  error?: string;
+  /** All matches mutated by the swap (including Round 1 matches and updated BYE downstream matches) */
+  updatedMatches: Match[];
+}
+
+/**
+ * Result returned after player substitutions or roster updates.
+ */
+export interface RosterUpdateResult {
+  /** Whether the roster mutation completed successfully */
+  success: boolean;
+  /** Human-readable error explanation if rejected */
+  error?: string;
+  /** Updated tournament player list */
+  updatedPlayers: Player[];
+  /** All matches where the player's profile or reference was mutated */
+  updatedMatches: Match[];
+}
+
+/**
+ * Recalculates match status and BYE advancements for a Round 1 match after slot modification.
+ *
+ * Cue Sports Rules:
+ * - If both slots are empty/BYE, match is marked 'BYE' with no advancing player.
+ * - If one slot is a player and one is a BYE, match is marked 'BYE', the active player is marked
+ *   winner (`isWinner = true`), and their profile is forwarded into their Round 2 `nextMatchId`.
+ *   In Double Elimination, the loser slot in Losers Round 1 is flagged as BYE.
+ * - If both slots are active players, match is marked 'READY'. Any prior BYE forwarding into Round 2
+ *   is cleanly removed so downstream slots revert to 'PENDING'.
+ *
+ * @param match - Round 1 match to re-evaluate
+ * @param allMatches - Complete bracket matches array
+ * @param affectedMatches - Set accumulating all modified match entities
+ */
+function recalculateRound1Match(
+  match: Match,
+  allMatches: Match[],
+  affectedMatches: Set<Match>
+): void {
+  affectedMatches.add(match);
+
+  const hasBye1 = match.player1.isBye || !match.player1.player;
+  const hasBye2 = match.player2.isBye || !match.player2.player;
+
+  const nextMatch = match.nextMatchId ? allMatches.find((m) => m.id === match.nextMatchId) : null;
+  const loserMatch = match.loserMatchId ? allMatches.find((m) => m.id === match.loserMatchId) : null;
+
+  if (hasBye1 && hasBye2) {
+    match.status = 'BYE';
+    match.winnerId = null;
+    match.loserId = null;
+    match.player1.isWinner = false;
+    match.player2.isWinner = false;
+
+    if (nextMatch && match.nextMatchSlot) {
+      if (match.nextMatchSlot === 1) nextMatch.player1.player = null;
+      else nextMatch.player2.player = null;
+      nextMatch.status = 'PENDING';
+      affectedMatches.add(nextMatch);
+    }
+  } else if (hasBye2 && match.player1.player) {
+    // Player 1 advances via BYE to next round
+    match.status = 'BYE';
+    match.winnerId = match.player1.player.id;
+    match.loserId = null;
+    match.player1.isWinner = true;
+    match.player2.isWinner = false;
+
+    if (nextMatch && match.nextMatchSlot) {
+      if (match.nextMatchSlot === 1) nextMatch.player1.player = match.player1.player;
+      else nextMatch.player2.player = match.player1.player;
+
+      if (nextMatch.player1.player && nextMatch.player2.player) {
+        nextMatch.status = 'READY';
+      } else {
+        nextMatch.status = 'PENDING';
+      }
+      affectedMatches.add(nextMatch);
+    }
+
+    if (loserMatch && match.loserMatchSlot) {
+      if (match.loserMatchSlot === 1) loserMatch.player1.isBye = true;
+      else loserMatch.player2.isBye = true;
+      affectedMatches.add(loserMatch);
+    }
+  } else if (hasBye1 && match.player2.player) {
+    // Player 2 advances via BYE to next round
+    match.status = 'BYE';
+    match.winnerId = match.player2.player.id;
+    match.loserId = null;
+    match.player1.isWinner = false;
+    match.player2.isWinner = true;
+
+    if (nextMatch && match.nextMatchSlot) {
+      if (match.nextMatchSlot === 1) nextMatch.player1.player = match.player2.player;
+      else nextMatch.player2.player = match.player2.player;
+
+      if (nextMatch.player1.player && nextMatch.player2.player) {
+        nextMatch.status = 'READY';
+      } else {
+        nextMatch.status = 'PENDING';
+      }
+      affectedMatches.add(nextMatch);
+    }
+
+    if (loserMatch && match.loserMatchSlot) {
+      if (match.loserMatchSlot === 1) loserMatch.player1.isBye = true;
+      else loserMatch.player2.isBye = true;
+      affectedMatches.add(loserMatch);
+    }
+  } else {
+    // Both slots populated by active competitors
+    match.status = 'READY';
+    match.winnerId = null;
+    match.loserId = null;
+    match.player1.isWinner = false;
+    match.player2.isWinner = false;
+
+    // Reset nextMatch slot if this match previously held a BYE winner
+    if (nextMatch && match.nextMatchSlot) {
+      if (match.nextMatchSlot === 1) {
+        nextMatch.player1.player = null;
+      } else {
+        nextMatch.player2.player = null;
+      }
+      nextMatch.status = 'PENDING';
+      affectedMatches.add(nextMatch);
+    }
+
+    // Reset loserMatch slot if this match was previously a BYE
+    if (loserMatch && match.loserMatchSlot) {
+      if (match.loserMatchSlot === 1) loserMatch.player1.isBye = false;
+      else loserMatch.player2.isBye = false;
+      affectedMatches.add(loserMatch);
+    }
+  }
+}
+
+/**
+ * Swaps two competitor slots in Round 1 before play commences.
+ * Allows tournament directors to mirror physical wall brackets, resolve chip draw assignments,
+ * or fix accidental pairings without restarting the tournament.
+ *
+ * Constraints & Invariants:
+ * - Restricted strictly to Round 1 in the WINNERS bracket (`round === 1 && bracketType === 'WINNERS'`).
+ * - Matches must be unplayed (`status !== 'IN_PROGRESS' && status !== 'COMPLETED'`).
+ * - Both slots must have zero rack score (`score === 0`).
+ * - If a swap involves a BYE, downstream advancement is recalculated dynamically.
+ *
+ * @param allMatches - Mutable array of tournament bracket matches
+ * @param matchIdA - ID of the first match
+ * @param slotA - First match participant slot (1 or 2)
+ * @param matchIdB - ID of the second match
+ * @param slotB - Second match participant slot (1 or 2)
+ * @returns Result object with success flag and array of updated matches
+ */
+export function swapRound1Participants(
+  allMatches: Match[],
+  matchIdA: string,
+  slotA: 1 | 2,
+  matchIdB: string,
+  slotB: 1 | 2
+): SwapSlotsResult {
+  if (matchIdA === matchIdB && slotA === slotB) {
+    return { success: false, error: 'Cannot swap a slot with itself.', updatedMatches: [] };
+  }
+
+  const matchA = allMatches.find((m) => m.id === matchIdA);
+  const matchB = allMatches.find((m) => m.id === matchIdB);
+
+  if (!matchA || !matchB) {
+    return { success: false, error: 'One or both target matches could not be found.', updatedMatches: [] };
+  }
+
+  if (matchA.round !== 1 || matchB.round !== 1 || matchA.bracketType !== 'WINNERS' || matchB.bracketType !== 'WINNERS') {
+    return { success: false, error: 'Manual participant placement is strictly limited to Round 1 matches.', updatedMatches: [] };
+  }
+
+  if (
+    matchA.status === 'COMPLETED' ||
+    matchA.status === 'IN_PROGRESS' ||
+    matchB.status === 'COMPLETED' ||
+    matchB.status === 'IN_PROGRESS' ||
+    matchA.player1.score > 0 ||
+    matchA.player2.score > 0 ||
+    matchB.player1.score > 0 ||
+    matchB.player2.score > 0
+  ) {
+    return {
+      success: false,
+      error: 'Cannot swap slots: matches have already commenced or been recorded.',
+      updatedMatches: [],
+    };
+  }
+
+  const partA = slotA === 1 ? matchA.player1 : matchA.player2;
+  const partB = slotB === 1 ? matchB.player1 : matchB.player2;
+
+  // Swap participant references
+  const tempPlayer = partA.player;
+  const tempIsBye = partA.isBye;
+
+  partA.player = partB.player;
+  partA.isBye = partB.isBye;
+
+  partB.player = tempPlayer;
+  partB.isBye = tempIsBye;
+
+  const affectedMatches = new Set<Match>();
+  recalculateRound1Match(matchA, allMatches, affectedMatches);
+  recalculateRound1Match(matchB, allMatches, affectedMatches);
+
+  logger.info(
+    `[Progression] Swapped Round 1 slots: [${matchA.code} Slot ${slotA}] <-> [${matchB.code} Slot ${slotB}]. ${affectedMatches.size} matches updated.`
+  );
+
+  return {
+    success: true,
+    updatedMatches: Array.from(affectedMatches),
+  };
+}
+
+/**
+ * Substitutes an unplayed tournament player with a new competitor (walk-in substitution).
+ * Replaces the player identity across the tournament roster and all pending match slots.
+ *
+ * @param players - Mutable array of tournament players
+ * @param allMatches - Mutable array of all tournament matches
+ * @param oldPlayerId - ID of player being substituted out
+ * @param newDetails - Name and rating details of incoming substitute
+ * @returns RosterUpdateResult with updated players and affected matches
+ */
+export function substituteTournamentPlayer(
+  players: Player[],
+  allMatches: Match[],
+  oldPlayerId: string,
+  newDetails: { name: string; nickname?: string; fargoRate?: number; skillLevel?: number }
+): RosterUpdateResult {
+  const playerIndex = players.findIndex((p) => p.id === oldPlayerId);
+  if (playerIndex === -1) {
+    return { success: false, error: 'Player not found in tournament roster.', updatedPlayers: [], updatedMatches: [] };
+  }
+
+  const oldPlayer = players[playerIndex];
+
+  // Invariant: cannot substitute player who has already played or is playing
+  const hasStarted = allMatches.some(
+    (m) =>
+      (m.status === 'COMPLETED' || m.status === 'IN_PROGRESS' || m.player1.score > 0 || m.player2.score > 0) &&
+      (m.player1.player?.id === oldPlayerId || m.player2.player?.id === oldPlayerId)
+  );
+
+  if (hasStarted) {
+    return {
+      success: false,
+      error: `Cannot substitute ${oldPlayer.name}: player has already commenced or completed matches.`,
+      updatedPlayers: [],
+      updatedMatches: [],
+    };
+  }
+
+  // Create new player identity retaining seed and payment records
+  const newPlayer: Player = {
+    ...oldPlayer,
+    id: `player-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    name: newDetails.name.trim(),
+    nickname: newDetails.nickname?.trim() || undefined,
+    fargoRate: newDetails.fargoRate !== undefined ? newDetails.fargoRate : oldPlayer.fargoRate,
+    skillLevel: newDetails.skillLevel !== undefined ? newDetails.skillLevel : oldPlayer.skillLevel,
+  };
+
+  players[playerIndex] = newPlayer;
+
+  const updatedMatches: Match[] = [];
+  for (const match of allMatches) {
+    let modified = false;
+    if (match.player1.player?.id === oldPlayerId) {
+      match.player1.player = newPlayer;
+      modified = true;
+    }
+    if (match.player2.player?.id === oldPlayerId) {
+      match.player2.player = newPlayer;
+      modified = true;
+    }
+    if (match.winnerId === oldPlayerId) {
+      match.winnerId = newPlayer.id;
+      modified = true;
+    }
+    if (match.loserId === oldPlayerId) {
+      match.loserId = newPlayer.id;
+      modified = true;
+    }
+    if (modified) {
+      updatedMatches.push(match);
+    }
+  }
+
+  logger.info(`[Progression] Substituted player ${oldPlayer.name} with ${newPlayer.name}.`);
+
+  return {
+    success: true,
+    updatedPlayers: [...players],
+    updatedMatches,
+  };
+}
+
+/**
+ * Updates an enrolled player's profile information (name spelling, nickname, FargoRate, skill level)
+ * and synchronizes changes across all tournament match slots.
+ *
+ * @param players - Mutable array of tournament players
+ * @param allMatches - Mutable array of tournament matches
+ * @param playerId - ID of the player to update
+ * @param updates - Partial profile fields to update
+ * @returns RosterUpdateResult with updated players and affected matches
+ */
+export function updatePlayerRosterDetails(
+  players: Player[],
+  allMatches: Match[],
+  playerId: string,
+  updates: { name?: string; nickname?: string; fargoRate?: number; skillLevel?: number }
+): RosterUpdateResult {
+  const player = players.find((p) => p.id === playerId);
+  if (!player) {
+    return { success: false, error: 'Player not found in tournament roster.', updatedPlayers: [], updatedMatches: [] };
+  }
+
+  if (updates.name !== undefined && updates.name.trim().length > 0) {
+    player.name = updates.name.trim();
+  }
+  if (updates.nickname !== undefined) {
+    player.nickname = updates.nickname.trim() || undefined;
+  }
+  if (updates.fargoRate !== undefined) {
+    player.fargoRate = updates.fargoRate;
+  }
+  if (updates.skillLevel !== undefined) {
+    player.skillLevel = updates.skillLevel;
+  }
+
+  const updatedMatches: Match[] = [];
+  for (const match of allMatches) {
+    let modified = false;
+    if (match.player1.player?.id === playerId) {
+      match.player1.player = { ...player };
+      modified = true;
+    }
+    if (match.player2.player?.id === playerId) {
+      match.player2.player = { ...player };
+      modified = true;
+    }
+    if (modified) {
+      updatedMatches.push(match);
+    }
+  }
+
+  logger.info(`[Progression] Updated roster profile for ${player.name}.`);
+
+  return {
+    success: true,
+    updatedPlayers: [...players],
+    updatedMatches,
+  };
 }
 

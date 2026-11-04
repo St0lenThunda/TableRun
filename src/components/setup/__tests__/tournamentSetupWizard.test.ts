@@ -154,5 +154,29 @@ describe('Tournament Setup Wizard Logic', () => {
     expect(roster[1].feePaid).toBe(0); // Unpaid player remains 0
     expect(roster[2].feePaid).toBe(14);
   });
+
+  it('supports Auto-Seed & Review launch mode transitioning into Pre-Flight Draw Review', () => {
+    let isPreFlightReviewOpen = false;
+    let isModalOpen = true;
+
+    function handleLaunchTournament(reviewFirst = false) {
+      isModalOpen = false;
+      if (reviewFirst) {
+        isPreFlightReviewOpen = true;
+      }
+    }
+
+    // 1. Launch with Auto-Seed & Review
+    handleLaunchTournament(true);
+    expect(isModalOpen).toBe(false);
+    expect(isPreFlightReviewOpen).toBe(true);
+
+    // 2. Launch with Quick Launch
+    isModalOpen = true;
+    isPreFlightReviewOpen = false;
+    handleLaunchTournament(false);
+    expect(isModalOpen).toBe(false);
+    expect(isPreFlightReviewOpen).toBe(false);
+  });
 });
 

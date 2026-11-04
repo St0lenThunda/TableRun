@@ -11,6 +11,7 @@ import { useChampsLeagueStore } from '../../packages/champs-league/stores/champs
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
+import TvTournamentQrDock from './TvTournamentQrDock.vue';
 import type { LeagueRound } from '../../packages/champs-league/types';
 import {
   Shield,
@@ -233,13 +234,13 @@ function getShooterInfo(team: 'home' | 'away', playerIndex: number) {
       </div>
     </main>
 
-    <!-- 3. NEXT ROUND ON-DECK STRIP -->
-    <div v-if="nextRound" class="next-round-strip">
-      <div class="next-round-label">
+    <!-- 3. NEXT ROUND ON-DECK STRIP & PERMANENT QR CONNECT DOCK -->
+    <div class="next-round-strip">
+      <div v-if="nextRound" class="next-round-label">
         <ArrowRight :size="15" class="text-amber-400" />
         <span>Next Up: Round {{ nextRound.roundNumber }}</span>
       </div>
-      <div class="next-matchups-list">
+      <div v-if="nextRound" class="next-matchups-list">
         <div
           v-for="(matchup, mIdx) in nextRound.matchups"
           :key="matchup.id"
@@ -251,6 +252,13 @@ function getShooterInfo(team: 'home' | 'away', playerIndex: number) {
           <span class="text-xs text-slate-500">({{ getTableLabel(mIdx) }})</span>
         </div>
       </div>
+      <div v-else class="next-round-label">
+        <Sparkles :size="15" class="text-emerald-400" />
+        <span>All 4 Rounds Concluded • Live Match Finalizing</span>
+      </div>
+
+      <!-- Permanent TableRun QR Connect Portal -->
+      <TvTournamentQrDock variant="compact" title="Connect to League Night" />
     </div>
 
     <!-- 4. BOTTOM 3D COMMERCIAL ADS OR LEAGUE HONORS MARQUEE -->

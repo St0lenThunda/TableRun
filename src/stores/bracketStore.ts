@@ -20,6 +20,9 @@ import {
   generateTournamentBracket,
   recordMatchScore,
   updateMatchLiveScore,
+  swapRound1Participants,
+  substituteTournamentPlayer,
+  updatePlayerRosterDetails,
   shufflePlayers,
   DEFAULT_DEMO_PLAYERS,
   groupWinnersRounds,
@@ -46,6 +49,9 @@ export const useBracketStore = defineStore('bracket', () => {
   const matches = ref<Match[]>([]);
   const selectedMatch = ref<Match | null>(null);
   const isScoreModalOpen = ref(false);
+  const isRosterModalOpen = ref(false);
+  const isPreFlightReviewOpen = ref(false);
+  const pendingSlotSwap = ref<{ matchId: string; slot: 1 | 2; playerName: string } | null>(null);
   const activeBracketTab = ref<BracketTab>('WINNERS');
   const notificationMessage = ref<string | null>(null);
   const deviceCreatorToken = ref<string | null>(null);
@@ -472,6 +478,115 @@ export const useBracketStore = defineStore('bracket', () => {
     }
   }
 
+  /** Initiates a manual slot swap for Round 1 competitor placement */
+  function initiateSlotSwap(matchId: string, slot: 1 | 2, playerName: string): void {
+    pendingSlotSwap.value = { matchId, slot, playerName };
+    showNotification(`Selected ${playerName || 'BYE'}. Tap another Round 1 competitor to swap positions.`);
+  }
+
+  /** Cancels an in-flight slot swap */
+  function cancelSlotSwap(): void {
+    pendingSlotSwap.value = null;
+    showNotification('Slot swap cancelled.', 2500);
+  }
+
+  /**
+   * Completes a slot swap between the pending competitor slot and the target slot.
+   */
+  async function executeSlotSwap(targetMatchId: string, targetSlot: 1 | 2): Promise<{ success: boolean; error?: string }> {
+    if (!pendingSlotSwap.value) {
+      return { success: false, error: 'No pending slot swap active.' };
+    }
+
+    const { matchId: sourceMatchId, slot: sourceSlot, playerName: sourceName } = pendingSlotSwap.value;
+    const result = swapRound1Participants(matches.value, sourceMatchId, sourceSlot, targetMatchId, targetSlot);
+
+    if (!result.success) {
+      showNotification(result.error || 'Failed to swap competitor slots.');
+      pendingSlotSwap.value = null;
+      return result;
+    }
+
+    try {
+      await db.matches.bulkPut(result.updatedMatches);
+      logger.info(`Persisted ${result.updatedMatches.length} swapped matches to Dexie.`);
+    } catch (err) {
+      logger.error('Failed to persist swapped matches to Dexie', err);
+    }
+
+    showNotification(`Swapped ${sourceName || 'Slot'} with target competitor.`);
+    pendingSlotSwap.value = null;
+    return { success: true };
+  }
+
+  /**
+   * Substitutes an unplayed tournament player with a new competitor (walk-in).
+   */
+  async function substitutePlayer(
+    oldPlayerId: string,
+    newDetails: { name: string; nickname?: string; fargoRate?: number; skillLevel?: number }
+  ): Promise<{ success: boolean; error?: string }> {
+    const result = substituteTournamentPlayer(players.value, matches.value, oldPlayerId, newDetails);
+    if (!result.success) {
+      showNotification(result.error || 'Failed to substitute player.');
+      return result;
+    }
+
+    players.value = result.updatedPlayers;
+    try {
+      await db.players.bulkPut(result.updatedPlayers);
+      await db.matches.bulkPut(result.updatedMatches);
+      logger.info(`Substituted player ${oldPlayerId} and persisted to Dexie.`);
+    } catch (err) {
+      logger.error('Failed to persist substituted player to Dexie', err);
+    }
+
+    showNotification(`Player substituted with ${newDetails.name}.`);
+    return { success: true };
+  }
+
+  /**
+   * Updates an enrolled player's profile info (name, nickname, FargoRate) across roster and matches.
+   */
+  async function updatePlayerDetails(
+    playerId: string,
+    updates: { name?: string; nickname?: string; fargoRate?: number; skillLevel?: number }
+  ): Promise<{ success: boolean; error?: string }> {
+    const result = updatePlayerRosterDetails(players.value, matches.value, playerId, updates);
+    if (!result.success) {
+      showNotification(result.error || 'Failed to update player details.');
+      return result;
+    }
+
+    players.value = result.updatedPlayers;
+    try {
+      await db.players.bulkPut(result.updatedPlayers);
+      await db.matches.bulkPut(result.updatedMatches);
+      logger.info(`Updated player ${playerId} details in Dexie.`);
+    } catch (err) {
+      logger.error('Failed to persist updated player details to Dexie', err);
+    }
+
+    showNotification(`Roster details updated for ${updates.name || 'player'}.`);
+    return { success: true };
+  }
+
+  function openRosterModal(): void {
+    isRosterModalOpen.value = true;
+  }
+
+  function closeRosterModal(): void {
+    isRosterModalOpen.value = false;
+  }
+
+  function openPreFlightReview(): void {
+    isPreFlightReviewOpen.value = true;
+  }
+
+  function closePreFlightReview(): void {
+    isPreFlightReviewOpen.value = false;
+  }
+
   return {
     // State
     activeTournament,
@@ -479,6 +594,9 @@ export const useBracketStore = defineStore('bracket', () => {
     matches,
     selectedMatch,
     isScoreModalOpen,
+    isRosterModalOpen,
+    isPreFlightReviewOpen,
+    pendingSlotSwap,
     activeBracketTab,
     notificationMessage,
     clearNotification,
@@ -504,6 +622,15 @@ export const useBracketStore = defineStore('bracket', () => {
     initDemoTournament,
     createNewTournament,
     shuffleTournamentDraw,
+    initiateSlotSwap,
+    cancelSlotSwap,
+    executeSlotSwap,
+    substitutePlayer,
+    updatePlayerDetails,
+    openRosterModal,
+    closeRosterModal,
+    openPreFlightReview,
+    closePreFlightReview,
     openScoreModal,
     closeScoreModal,
     updateLiveScore,

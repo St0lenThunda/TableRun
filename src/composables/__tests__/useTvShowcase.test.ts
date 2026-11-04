@@ -148,5 +148,15 @@ describe('useTvShowcase Composable', () => {
     expect(sponsorSlide?.sponsorData).toBeDefined();
     expect(sponsorSlide?.targetUrl).toBeTruthy();
   });
+
+  it('includes TableRun official tournament QR connect slide on TV context', () => {
+    const { slides } = useTvShowcase({ context: 'TV' });
+
+    const qrSlide = slides.value.find((s) => s.id === 'shoutout-player-portal');
+    expect(qrSlide).toBeDefined();
+    expect(qrSlide?.showTournamentQr).toBe(true);
+    expect(qrSlide?.badge).toContain('TABLERUN');
+    expect(qrSlide?.title).toContain("Tonight's Tournament");
+  });
 });
 

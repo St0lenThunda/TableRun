@@ -26,7 +26,7 @@ import {
   Download, Wifi, WifiOff, CheckCircle2, QrCode, HelpCircle,
   Users, Zap, Sparkles, Plus, Timer, Dices, DollarSign,
   Gavel, FileSpreadsheet, Printer, FileText, Activity,
-  ChevronDown, ChevronRight, X,
+  ChevronDown, ChevronRight, X, Sliders,
 } from 'lucide-vue-next'
 
 const emit = defineEmits<{
@@ -61,6 +61,11 @@ function openShotClock() {
 
 function triggerShuffle() {
   bracketStore.shuffleTournamentDraw()
+  isOpen.value = false
+}
+
+function openPreFlightReview() {
+  bracketStore.openPreFlightReview()
   isOpen.value = false
 }
 
@@ -216,6 +221,17 @@ onUnmounted(() => {
       <button type="button" class="dropdown-item" title="Open Match Shot Clock Referee [Space, R, B, E]" @click="openShotClock">
         <Timer :size="13" class="text-cyan" />
         <span>Match Shot Clock...</span>
+      </button>
+
+      <button
+        v-if="bracketStore.completedMatchesCount === 0 && bracketStore.matches.length > 0"
+        type="button"
+        class="dropdown-item"
+        title="Review Round 1 Draw, swap competitor slots, and edit roster"
+        @click="openPreFlightReview"
+      >
+        <Sliders :size="13" class="text-cyan" />
+        <span>Review & Swap Draw...</span>
       </button>
 
       <button
