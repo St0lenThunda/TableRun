@@ -6,10 +6,12 @@
  * hardware display specs, and local Dexie cache health.
  */
 
-import { watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { useTvDiagnostics } from '../../composables/useTvDiagnostics';
 import { useTvViewport } from '../../composables/useTvViewport';
 import { useDisplayStore } from '../../stores/displayStore';
+import { purgeAllDevData } from '../../utils/devPurge';
+import ConfirmModal from '../common/ConfirmModal.vue';
 import {
   Activity,
   RefreshCw,
@@ -21,6 +23,7 @@ import {
   Monitor,
   X,
   Radio,
+  Trash2,
 } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -52,6 +55,14 @@ const {
 
 const displayStore = useDisplayStore();
 const { telemetry, resolutionTier } = useTvViewport();
+
+const isPurgeModalOpen = ref(false);
+const isPurging = ref(false);
+
+async function handlePurgeData(): Promise<void> {
+  isPurging.value = true;
+  await purgeAllDevData({ reload: true });
+}
 
 // Update telemetry when modal opens
 watch(
@@ -320,6 +331,16 @@ onUnmounted(() => {
           <div class="card-title-row">
             <div class="card-icon"><HardDrive :size="16" /></div>
             <h3 class="card-title">Local-First Storage Health (IndexedDB)</h3>
+            <button
+              type="button"
+              class="btn-icon-purge"
+              title="Wipe IndexedDB and reset local development state"
+              :disabled="isPurging"
+              @click="isPurgeModalOpen = true"
+            >
+              <Trash2 :size="13" />
+              <span>Purge Dev Data</span>
+            </button>
           </div>
           <div class="cache-pills">
             <div class="cache-pill">
@@ -365,6 +386,18 @@ onUnmounted(() => {
         </div>
       </footer>
     </div>
+
+    <!-- Confirmation Modal for Dev Data Purge -->
+    <ConfirmModal
+      :is-open="isPurgeModalOpen"
+      title="Purge All Dev Data & Reset?"
+      message="This will permanently wipe all local tournaments, league scoresheets, rosters, TV pairings, and cached data from this browser (IndexedDB + LocalStorage). This action cannot be undone."
+      confirm-text="Wipe & Reset"
+      cancel-text="Cancel"
+      :is-destructive="true"
+      @confirm="handlePurgeData"
+      @cancel="isPurgeModalOpen = false"
+    />
   </div>
 </template>
 

@@ -156,5 +156,24 @@ Option 3 was chosen because it aligns directly with TableRun's core philosophy: 
 | **Complete Internet Loss (Offline PWA)** | `fetch('/api/sync/publish')` fails gracefully without throwing unhandled exceptions. All tournament operations continue running seamlessly against local IndexedDB (`Dexie.js`). | [`syncService.ts:L302-L305`](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncService.ts#L302-L305) |
 | **Viewer Page Reload** | Viewers persist received snapshots to their own local Dexie database. Upon browser refresh, the UI boots instantly from local cache while a background delta poll checks for newer scores. | [`syncService.ts:L211-L224`](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncService.ts#L211-L224) |
 | **Multi-Venue Channel Collisions** | Each director owns a random 128-bit base64url channel ID ([`syncChannel.ts`](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncChannel.ts#L29)). State is partitioned under `ch/<id>/snapshot`, completely preventing cross-venue data bleed. | [`syncCore.ts:L96`](file:///Users/thunda/Desktop/Development/TableRun/server/syncCore.ts#L96) |
+| **Multi-Table Fixture Sync Collisions** | In Champ's League with 3 simultaneous table matchups (ADR-020), payloads carry `fixtureId` and `tableNumber`. Inbound updates update only that fixture's active sheet, preventing cross-table score overwrites. | [`champsLeagueStore.ts`](file:///Users/thunda/Desktop/Development/TableRun/src/packages/champs-league/stores/champsLeagueStore.ts) |
 | **PIN Brute-Force Protection** | The server checks claims using timing-safe string comparisons (`timingSafeEqual`) against a salted SHA-256 hash. If 5 incorrect guesses occur, the channel is locked for 15 minutes. | [`syncCore.ts:L78-L81, L134-L140`](file:///Users/thunda/Desktop/Development/TableRun/server/syncCore.ts#L78-L81) |
 | **Rapid Score Entry Storms** | Local store subscriptions are debounced with a 60ms timer (`triggerDebouncedBroadcast`), coalescing rapid rack score adjustments into a single cohesive network dispatch. | [`syncService.ts:L153-L159`](file:///Users/thunda/Desktop/Development/TableRun/src/services/syncService.ts#L153-L159) |
+
+---
+
+## 6. Developer Testing & Zero-Trace Purge Protocol (ADR-021)
+
+To safely test cross-device synchronization locally without leaving dirty records or polluting future tests:
+
+1. **Multi-Window Side-by-Side Simulation**:
+   - Window 1 (Captain / Director): `http://localhost:5173/?channel=dev-test-1#league`
+   - Window 2 (Overhead 4K Signage): `http://localhost:5173/?channel=dev-test-1&feed=league#display`
+   - Updates propagate via sub-millisecond `BroadcastChannel('tablerun_sync_dev-test-1')`.
+2. **Zero-Trace Incognito Isolation**:
+   - Testing inside a private/incognito window ensures all IndexedDB databases and localStorage keys are automatically deleted when the window closes.
+3. **In-App "Purge Dev Data" Action**:
+   - Available in the TV Diagnostics modal (`TvDiagnosticModal.vue`) under Local Storage Health and the Owner Security tab (`OwnerSecurityTab.vue`).
+   - Executes [`purgeAllDevData()`](file:///Users/thunda/Desktop/Development/TableRun/src/utils/devPurge.ts) with custom glassmorphic confirmation, wiping all 8 Dexie.js tables, localStorage, and sessionStorage.
+   - Also callable directly via browser console: `window.__tablerun_purge()`.
+

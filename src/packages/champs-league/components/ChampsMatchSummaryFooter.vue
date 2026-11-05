@@ -124,3 +124,4 @@ function handleSign(team: 'home' | 'away'): void {
     <span>Round {{ (props.selectedMobileRound as number) + 1 }} of 4 in progress · Final captain signatures are certified after all 4 rounds finish.</span>
   </div>
 </template>
+

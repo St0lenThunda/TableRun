@@ -8,8 +8,10 @@
 
 import { ref } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
-import { ShieldAlert, Download, Upload, Key, CheckCircle2 } from 'lucide-vue-next';
+import { ShieldAlert, Download, Upload, Key, CheckCircle2, Trash2 } from 'lucide-vue-next';
 import { triggerHapticFeedback } from '../../utils/hapticFeedback';
+import { purgeAllDevData } from '../../utils/devPurge';
+import ConfirmModal from '../common/ConfirmModal.vue';
 
 const ownerStore = useOwnerStore();
 
@@ -21,6 +23,15 @@ const pinStatusColor = ref('#34d399');
 
 const importStatusMsg = ref('');
 const fileInputRef = ref<HTMLInputElement | null>(null);
+
+const isPurgeModalOpen = ref(false);
+const isPurging = ref(false);
+
+async function handlePurgeAllData(): Promise<void> {
+  isPurging.value = true;
+  triggerHapticFeedback('warning');
+  await purgeAllDevData({ reload: true });
+}
 
 function handleChangePin(): void {
   pinStatusMsg.value = '';
@@ -204,12 +215,44 @@ async function handleFileSelected(event: Event): Promise<void> {
     </div>
 
     <!-- Data Privacy Invariant Banner -->
-    <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 16px; display: flex; gap: 12px; align-items: flex-start;">
+    <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px;">
       <ShieldAlert :size="20" color="#3b82f6" style="flex-shrink: 0; margin-top: 2px;" />
       <div style="font-size: 12px; color: #94a3b8; line-height: 1.5;">
         <strong style="color: #cbd5e1;">Zero Spectator Leakage Guarantee:</strong> All venue commercial records, hardware MAC addresses, Wi-Fi keys, and financial revenue transactions reside in isolated local database tables. They are severed before tournament state is synchronized over spectator channels.
       </div>
     </div>
+
+    <!-- Factory Reset & Dev Data Purge Card -->
+    <div class="owner-card" style="border-color: rgba(239, 68, 68, 0.3);">
+      <div class="owner-card-header">
+        <h3 class="owner-card-title" style="color: #f87171;"><Trash2 :size="18" /> Factory Reset &amp; Dev Data Purge</h3>
+      </div>
+
+      <p style="font-size: 13px; color: #cbd5e1; max-width: 600px; line-height: 1.5; margin: 0 0 16px 0;">
+        Wipe all local tournaments, league match sheets, device session bindings, and paired TV channels from this device (IndexedDB + LocalStorage). Returns TableRun to factory zero-state.
+      </p>
+
+      <button
+        type="button"
+        class="owner-btn owner-btn-danger"
+        :disabled="isPurging"
+        @click="isPurgeModalOpen = true"
+      >
+        <Trash2 :size="16" /> {{ isPurging ? 'Purging Data...' : 'Purge All Dev Data & Reset' }}
+      </button>
+    </div>
+
+    <!-- Confirmation Modal for Dev Data Purge -->
+    <ConfirmModal
+      :is-open="isPurgeModalOpen"
+      title="Purge All Dev Data & Reset?"
+      message="This will permanently wipe all local tournaments, league scoresheets, rosters, TV pairings, and cached data from this browser (IndexedDB + LocalStorage). This action cannot be undone."
+      confirm-text="Wipe & Reset"
+      cancel-text="Cancel"
+      :is-destructive="true"
+      @confirm="handlePurgeAllData"
+      @cancel="isPurgeModalOpen = false"
+    />
   </div>
 </template>
 
