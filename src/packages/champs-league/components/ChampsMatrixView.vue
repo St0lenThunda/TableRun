@@ -11,8 +11,6 @@ import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import {
-  PenTool,
-  CheckCircle,
   PlusCircle,
   Sliders,
   ArrowRightLeft,
@@ -22,6 +20,7 @@ import {
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
 import ChampsViewModeBanner from './ChampsViewModeBanner.vue';
 import ChampsScoreCell from './ChampsScoreCell.vue';
+import ChampsMatchSummaryFooter from './ChampsMatchSummaryFooter.vue';
 import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
 import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue';
 import ChampsNewSheetModal from './ChampsNewSheetModal.vue';
@@ -56,6 +55,17 @@ const isEffectiveReadOnly = computed(() => {
   return false;
 });
 
+/**
+ * Captain signatures are ONLY certified at the end of the match once all 4 rounds (12 racks) are scored.
+ */
+const isMatchFinished = computed(() => {
+  return (
+    sheet.value.status === 'completed' ||
+    sheet.value.status === 'signed' ||
+    sheet.value.rounds.every((r) => r.matchups.every((m) => m.homeScore !== null && m.awayScore !== null))
+  );
+});
+
 // Modal control states
 const isGuardModalOpen = ref<boolean>(false);
 const isRoundAdjustOpen = ref<boolean>(false);
@@ -69,26 +79,12 @@ const subTargetTeam = ref<'home' | 'away'>('home');
 function handleTableChange(event: Event): void {
   const target = event.target as HTMLSelectElement;
   const num = Number(target.value);
-  if (num && !isNaN(num)) {
-    store.setSheetTableNumber(num);
-  }
+  if (num && !isNaN(num)) store.setSheetTableNumber(num);
 }
 
-function openRoundAdjust(roundNumber: number): void {
-  adjustingRoundNumber.value = roundNumber;
-  isRoundAdjustOpen.value = true;
-}
-
-function openMidMatchSub(roundNumber: number, team: 'home' | 'away'): void {
-  adjustingRoundNumber.value = roundNumber;
-  subTargetTeam.value = team;
-  isMidMatchSubOpen.value = true;
-}
-
-function openPromoteSub(team: 'home' | 'away'): void {
-  subTargetTeam.value = team;
-  isPromoteSubOpen.value = true;
-}
+function openRoundAdjust(roundNumber: number): void { adjustingRoundNumber.value = roundNumber; isRoundAdjustOpen.value = true; }
+function openMidMatchSub(roundNumber: number, team: 'home' | 'away'): void { adjustingRoundNumber.value = roundNumber; subTargetTeam.value = team; isMidMatchSubOpen.value = true; }
+function openPromoteSub(team: 'home' | 'away'): void { subTargetTeam.value = team; isPromoteSubOpen.value = true; }
 
 const selectedMobileRound = ref<number | 'ALL'>(0);
 
@@ -432,46 +428,14 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       </div>
     </div>
 
-    <!-- Match Summary & Dual Captain Signatures Footer -->
-    <div class="match-summary-footer">
-      <div class="summary-half home-summary">
-        <div class="totals-grid">
-          <div class="total-row"><span class="label">Total Match Points:</span><span class="total-val">{{ sheet.totalMatchPoints.home }}</span></div>
-          <div class="total-row"><span class="label">Total Round Wins:</span><span class="total-val">{{ sheet.totalRoundWins.home }}</span></div>
-        </div>
-
-        <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'home')">
-          <div class="sig-label">Home Captain Signature</div>
-          <div v-if="sheet.homeCaptainSignature" class="signed-display">
-            <CheckCircle class="w-4 h-4 text-emerald-400" />
-            <span>{{ sheet.homeCaptainSignature.startsWith('data:') ? 'Signature Verified' : sheet.homeCaptainSignature }}</span>
-          </div>
-          <div v-else class="unsigned-cta">
-            <PenTool class="w-4 h-4" />
-            <span>{{ isEffectiveReadOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="summary-half away-summary">
-        <div class="totals-grid">
-          <div class="total-row"><span class="label">Total Match Points:</span><span class="total-val">{{ sheet.totalMatchPoints.away }}</span></div>
-          <div class="total-row"><span class="label">Total Round Wins:</span><span class="total-val">{{ sheet.totalRoundWins.away }}</span></div>
-        </div>
-
-        <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'away')">
-          <div class="sig-label">Away Captain Signature</div>
-          <div v-if="sheet.awayCaptainSignature" class="signed-display">
-            <CheckCircle class="w-4 h-4 text-emerald-400" />
-            <span>{{ sheet.awayCaptainSignature.startsWith('data:') ? 'Signature Verified' : sheet.awayCaptainSignature }}</span>
-          </div>
-          <div v-else class="unsigned-cta">
-            <PenTool class="w-4 h-4" />
-            <span>{{ isEffectiveReadOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Official Match Summary & Dual Captain Signatures Footer (Certified at End of Match) -->
+    <ChampsMatchSummaryFooter
+      :sheet="sheet"
+      :is-effective-read-only="isEffectiveReadOnly"
+      :is-match-finished="isMatchFinished"
+      :selected-mobile-round="selectedMobileRound"
+      @open-signature="(team) => emit('openSignature', team)"
+    />
 
     <!-- Printable Scorecard Branding Footer -->
     <div class="print-brand-tag">

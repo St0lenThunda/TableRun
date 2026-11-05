@@ -198,7 +198,7 @@ function handleReturnToMyTable(): void {
     <div class="banner-scoring-hint-ribbon">
       <Zap :size="13" class="text-amber-400" />
       <span v-if="viewState === 'captain'">
-        <strong>Where to Edit Scores:</strong> Tap any rack row below with the dashed <strong>[+ Score]</strong> box or pencil icon <strong>[✎ Edit]</strong> to open the touch keypad.
+        <strong>Poolside Scoring:</strong> Tap any rack row below with the dashed <strong>[+ Score]</strong> box or pencil <strong>[✎ Edit]</strong> to enter points. Official captain signatures unlock at the end of the match after Round 4.
       </span>
       <span v-else>
         <strong>Live Scorecard:</strong> Real-time match scores sync automatically from poolside devices. Scoring is locked to Table {{ currentTable }}'s active team captains.
@@ -206,3 +206,4 @@ function handleReturnToMyTable(): void {
     </div>
   </div>
 </template>
+

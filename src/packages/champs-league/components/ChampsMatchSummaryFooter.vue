@@ -1,0 +1,126 @@
+<script setup lang="ts">
+/**
+ * @file ChampsMatchSummaryFooter.vue
+ * @description Official Match Summary & Dual-Captain End-of-Match Certification Footer.
+ *
+ * Implements the core domain rule:
+ * Captain signing ONLY happens at the END of the match (after all 4 rounds / 12 racks are scored),
+ * NEVER after individual rounds.
+ *
+ * Responsibilities:
+ * 1. Displays final aggregate match points and round wins for Home & Away.
+ * 2. Locks captain signatures while match is in progress (Rounds 1-3).
+ * 3. Unlocks interactive digital signature pad when totalScoredRacks === 12.
+ * 4. Displays verified signature proof upon final certification.
+ * 5. On mobile carousel view, only surfaces on Round 4 or when viewing 'ALL' rounds.
+ */
+
+import { computed } from 'vue';
+import type { ChampMatchSheet } from '../types';
+import { PenTool, CheckCircle, Lock, Clock } from 'lucide-vue-next';
+import './champsMatrix.css';
+
+interface Props {
+  sheet: ChampMatchSheet;
+  isEffectiveReadOnly: boolean;
+  isMatchFinished: boolean;
+  selectedMobileRound: number | 'ALL';
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'openSignature', team: 'home' | 'away'): void;
+}>();
+
+const shouldShowSummary = computed(() => {
+  if (props.selectedMobileRound === 'ALL') return true;
+  return props.selectedMobileRound === 3 || props.isMatchFinished;
+});
+
+function handleSign(team: 'home' | 'away'): void {
+  if (props.isEffectiveReadOnly || !props.isMatchFinished) return;
+  emit('openSignature', team);
+}
+</script>
+
+<template>
+  <!-- Match Summary & Dual Captain Signatures Footer (Certified at End of Match) -->
+  <div v-if="shouldShowSummary" class="match-summary-footer">
+    <!-- Home Team Summary & Signature -->
+    <div class="summary-half home-summary">
+      <div class="totals-grid">
+        <div class="total-row">
+          <span class="label">Total Match Points:</span>
+          <span class="total-val">{{ props.sheet.totalMatchPoints.home }}</span>
+        </div>
+        <div class="total-row">
+          <span class="label">Total Round Wins:</span>
+          <span class="total-val">{{ props.sheet.totalRoundWins.home }}</span>
+        </div>
+      </div>
+
+      <div
+        class="signature-box"
+        :class="{ 'read-only': props.isEffectiveReadOnly || !props.isMatchFinished }"
+        :title="!props.isMatchFinished ? 'Signatures are only certified at the end of the match after Round 4' : 'Click to sign final scoresheet'"
+        @click="handleSign('home')"
+      >
+        <div class="sig-label">Home Captain Final Certification</div>
+        <div v-if="props.sheet.homeCaptainSignature" class="signed-display">
+          <CheckCircle class="w-4 h-4 text-emerald-400" />
+          <span>{{ props.sheet.homeCaptainSignature.startsWith('data:') ? 'Final Signature Verified' : props.sheet.homeCaptainSignature }}</span>
+        </div>
+        <div v-else-if="!props.isMatchFinished" class="sig-locked-pill">
+          <Lock :size="12" />
+          <span>End of Match Only (Rounds 1-4 Complete)</span>
+        </div>
+        <div v-else class="unsigned-cta">
+          <PenTool class="w-4 h-4 text-cyan-400" />
+          <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Away Team Summary & Signature -->
+    <div class="summary-half away-summary">
+      <div class="totals-grid">
+        <div class="total-row">
+          <span class="label">Total Match Points:</span>
+          <span class="total-val">{{ props.sheet.totalMatchPoints.away }}</span>
+        </div>
+        <div class="total-row">
+          <span class="label">Total Round Wins:</span>
+          <span class="total-val">{{ props.sheet.totalRoundWins.away }}</span>
+        </div>
+      </div>
+
+      <div
+        class="signature-box"
+        :class="{ 'read-only': props.isEffectiveReadOnly || !props.isMatchFinished }"
+        :title="!props.isMatchFinished ? 'Signatures are only certified at the end of the match after Round 4' : 'Click to sign final scoresheet'"
+        @click="handleSign('away')"
+      >
+        <div class="sig-label">Away Captain Final Certification</div>
+        <div v-if="props.sheet.awayCaptainSignature" class="signed-display">
+          <CheckCircle class="w-4 h-4 text-emerald-400" />
+          <span>{{ props.sheet.awayCaptainSignature.startsWith('data:') ? 'Final Signature Verified' : props.sheet.awayCaptainSignature }}</span>
+        </div>
+        <div v-else-if="!props.isMatchFinished" class="sig-locked-pill">
+          <Lock :size="12" />
+          <span>End of Match Only (Rounds 1-4 Complete)</span>
+        </div>
+        <div v-else class="unsigned-cta">
+          <PenTool class="w-4 h-4 text-cyan-400" />
+          <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Navigation Hint for Rounds 1-3 on Mobile (<768px) -->
+  <div v-else class="round-nav-footer-hint">
+    <Clock :size="13" />
+    <span>Round {{ (props.selectedMobileRound as number) + 1 }} of 4 in progress · Final captain signatures are certified after all 4 rounds finish.</span>
+  </div>
+</template>

@@ -15,15 +15,10 @@ import {
   CheckCircle2,
   Clock,
   Check,
-  PenTool,
   X,
   Zap,
 } from 'lucide-vue-next';
 import './champsLineup.css';
-
-const emit = defineEmits<{
-  (e: 'openSignature', team: 'home' | 'away'): void;
-}>();
 
 const store = useChampsLeagueStore();
 const proposal = computed(() => store.pendingLineupProposal);
@@ -65,15 +60,6 @@ function handleQuickApprove(role: 'home' | 'away'): void {
  */
 function handleQuickApproveBoth(): void {
   store.approveBothLineups();
-}
-
-/**
- * Opens signature pad so captain can draw a digital pen signature for approval.
- *
- * @param role - 'home' or 'away'
- */
-function handleSignWithPen(role: 'home' | 'away'): void {
-  emit('openSignature', role);
 }
 
 /**
@@ -122,7 +108,7 @@ function handleCancel(): void {
           </span>
           <span v-else class="cap-pending-badge">
             <Clock :size="13" />
-            <span>Awaiting Sign-Off</span>
+            <span>Awaiting Approval</span>
           </span>
         </div>
 
@@ -133,21 +119,12 @@ function handleCancel(): void {
             @click="handleQuickApprove('home')"
           >
             <Check :size="16" />
-            <span>Approve as Home Captain</span>
-          </button>
-          <button
-            type="button"
-            class="btn-sign-captain"
-            title="Sign with digital pen"
-            aria-label="Sign with digital pen"
-            @click="handleSignWithPen('home')"
-          >
-            <PenTool :size="16" />
+            <span>Approve Lineup</span>
           </button>
         </div>
         <div v-else class="cap-approved-details">
           <span class="text-xs text-slate-300">
-            Signed by {{ proposal.homeApproval.captainName }}
+            Approved by {{ proposal.homeApproval.captainName }}
           </span>
         </div>
       </div>
@@ -165,7 +142,7 @@ function handleCancel(): void {
           </span>
           <span v-else class="cap-pending-badge">
             <Clock :size="13" />
-            <span>Awaiting Sign-Off</span>
+            <span>Awaiting Approval</span>
           </span>
         </div>
 
@@ -176,21 +153,12 @@ function handleCancel(): void {
             @click="handleQuickApprove('away')"
           >
             <Check :size="16" />
-            <span>Approve as Away Captain</span>
-          </button>
-          <button
-            type="button"
-            class="btn-sign-captain"
-            title="Sign with digital pen"
-            aria-label="Sign with digital pen"
-            @click="handleSignWithPen('away')"
-          >
-            <PenTool :size="16" />
+            <span>Approve Lineup</span>
           </button>
         </div>
         <div v-else class="cap-approved-details">
           <span class="text-xs text-slate-300">
-            Signed by {{ proposal.awayApproval.captainName }}
+            Approved by {{ proposal.awayApproval.captainName }}
           </span>
         </div>
       </div>

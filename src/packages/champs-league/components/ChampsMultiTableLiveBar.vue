@@ -28,11 +28,13 @@ const STORAGE_KEY_COLLAPSED = 'tablerun_champs_live_tables_collapsed';
 const isCollapsed = ref<boolean>(loadPersistedCollapsed());
 
 function loadPersistedCollapsed(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (typeof window === 'undefined' || !window.localStorage) return true;
   try {
-    return window.localStorage.getItem(STORAGE_KEY_COLLAPSED) === 'true';
+    const val = window.localStorage.getItem(STORAGE_KEY_COLLAPSED);
+    if (val === null) return true; // Default to collapsed so match scoresheet takes center stage
+    return val === 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -120,87 +122,125 @@ function returnToMyTable(): void {
 </script>
 
 <template>
-  <div class="multi-table-live-bar" role="region" aria-label="Room Multi-Table Live Matches">
-    <!-- Bar Header: Active Week & Simultaneous Tables Indicator -->
-    <div class="multi-table-header">
-      <div class="header-left">
+  <div
+    class="multi-table-live-bar"
+    :class="{ 'is-collapsed': isCollapsed }"
+    role="region"
+    aria-label="Room Multi-Table Live Matches"
+  >
+    <!-- 1. ULTRA-COMPACT MINIMIZED STRIP (<32px height) -->
+    <div v-if="isCollapsed" class="live-bar-minimized-strip">
+      <div class="minimized-lead">
         <span class="live-pulse-dot" />
-        <span class="bar-title">VENUE LIVE TABLES · WEEK {{ targetWeek?.weekNumber }}</span>
-        <span v-if="!isViewingOwnTable && myCaptainFixtureId" class="guest-pill">
-          Spectator Mode (Table {{ store.activeSheet.tableNumber || '?' }})
-        </span>
-
-        <!-- Compact Live Ticker Pills when collapsed -->
-        <div v-if="isCollapsed" class="header-ticker">
-          <button
-            v-for="fixture in activeFixtures"
-            :key="fixture.id"
-            type="button"
-            class="ticker-chip"
-            :class="{
-              'is-active-view': store.activeSheet.fixtureId === fixture.id,
-              'is-my-captain-table': myCaptainFixtureId === fixture.id,
-            }"
-            :title="`Switch to Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
-            @click.stop="handleTableClick(fixture.id)"
-          >
-            <span class="ticker-table">T{{ fixture.tableNumber }}</span>
-            <span class="ticker-score">
-              {{ getFixtureScore(fixture.id).home }}-{{ getFixtureScore(fixture.id).away }}
-            </span>
-          </button>
-          <span v-if="byeFixture" class="ticker-chip bye-ticker" :title="`BYE: ${byeFixture.homeTeamName}`">
-            BYE: #{{ byeFixture.homeTeamNumber }}
-          </span>
-        </div>
+        <span class="minimized-label">Tables:</span>
       </div>
-      <div class="header-right">
-        <!-- Venue Tables Capacity Adjuster (3, 4, 5 tables) -->
-        <div class="tables-capacity-dock" title="Set number of venue tables in use tonight (most times 3, up to 5)">
-          <span class="capacity-label">Tables:</span>
-          <div class="capacity-pill-group" role="radiogroup" aria-label="Venue Table Count">
-            <button
-              v-for="count in [3, 4, 5]"
-              :key="count"
-              type="button"
-              role="radio"
-              :aria-checked="venueTableCount === count"
-              class="capacity-pill-btn"
-              :class="{ active: venueTableCount === count }"
-              :title="`Set ${count} tables for tonight's league matches`"
-              @click.stop="store.setVenueTableCount(count)"
-            >
-              {{ count }}
-            </button>
-          </div>
-        </div>
 
+      <div class="minimized-ticker">
+        <button
+          v-for="fixture in activeFixtures"
+          :key="fixture.id"
+          type="button"
+          class="mini-ticker-chip"
+          :class="{
+            'is-active-view': store.activeSheet.fixtureId === fixture.id,
+            'is-my-captain-table': myCaptainFixtureId === fixture.id,
+          }"
+          :title="`Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+          @click.stop="handleTableClick(fixture.id)"
+        >
+          <span class="mini-chip-t">T{{ fixture.tableNumber }}</span>
+          <span class="mini-chip-score">
+            {{ getFixtureScore(fixture.id).home }}-{{ getFixtureScore(fixture.id).away }}
+          </span>
+        </button>
+
+        <span v-if="byeFixture" class="mini-bye-chip" :title="`BYE: ${byeFixture.homeTeamName}`">
+          BYE #{{ byeFixture.homeTeamNumber }}
+        </span>
+      </div>
+
+      <div class="minimized-actions">
         <button
           v-if="!isViewingOwnTable && myCaptainFixtureId"
           type="button"
-          class="btn-return-my-table"
+          class="mini-btn-return"
+          :title="`Return to my table (Table ${myCaptainTableNumber})`"
           @click="returnToMyTable"
         >
-          <ArrowLeft :size="12" />
-          <span>Back to My Table {{ myCaptainTableNumber }}</span>
+          <ArrowLeft :size="11" />
+          <span>T{{ myCaptainTableNumber }}</span>
         </button>
 
         <button
           type="button"
-          class="btn-toggle-collapse"
-          :title="isCollapsed ? 'Expand venue live tables' : 'Hide venue live tables to save space'"
-          :aria-expanded="!isCollapsed"
+          class="mini-btn-expand"
+          title="Expand full venue live tables"
+          aria-expanded="false"
           @click="toggleCollapse"
         >
-          <component :is="isCollapsed ? ChevronDown : ChevronUp" :size="14" />
-          <span>{{ isCollapsed ? 'Tables' : 'Hide' }}</span>
+          <ChevronDown :size="13" />
+          <span>Tables ▾</span>
         </button>
       </div>
     </div>
 
-    <!-- Tables Strip: 3 Active Tables + BYE (Animated Collapse) -->
-    <Transition name="live-bar-collapse">
-      <div v-if="!isCollapsed" class="tables-strip">
+    <!-- 2. EXPANDED FULL VIEW -->
+    <template v-else>
+      <div class="multi-table-header">
+        <div class="header-left">
+          <span class="live-pulse-dot" />
+          <span class="bar-title">VENUE LIVE TABLES · WEEK {{ targetWeek?.weekNumber }}</span>
+          <span v-if="!isViewingOwnTable && myCaptainFixtureId" class="guest-pill">
+            Spectator Mode (Table {{ store.activeSheet.tableNumber || '?' }})
+          </span>
+        </div>
+
+        <div class="header-right">
+          <!-- Venue Tables Capacity Adjuster (3, 4, 5 tables) -->
+          <div class="tables-capacity-dock" title="Set number of venue tables in use tonight (most times 3, up to 5)">
+            <span class="capacity-label">Tables:</span>
+            <div class="capacity-pill-group" role="radiogroup" aria-label="Venue Table Count">
+              <button
+                v-for="count in [3, 4, 5]"
+                :key="count"
+                type="button"
+                role="radio"
+                :aria-checked="venueTableCount === count"
+                class="capacity-pill-btn"
+                :class="{ active: venueTableCount === count }"
+                :title="`Set ${count} tables for tonight's league matches`"
+                @click.stop="store.setVenueTableCount(count)"
+              >
+                {{ count }}
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-if="!isViewingOwnTable && myCaptainFixtureId"
+            type="button"
+            class="btn-return-my-table"
+            @click="returnToMyTable"
+          >
+            <ArrowLeft :size="12" />
+            <span>Back to My Table {{ myCaptainTableNumber }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-toggle-collapse"
+            title="Minimize venue live tables to save space"
+            :aria-expanded="true"
+            @click="toggleCollapse"
+          >
+            <ChevronUp :size="14" />
+            <span>Minimize</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tables Strip: 3-5 Active Tables + BYE -->
+      <div class="tables-strip">
         <button
           v-for="fixture in activeFixtures"
           :key="fixture.id"
@@ -238,7 +278,7 @@ function returnToMyTable(): void {
           </div>
         </div>
       </div>
-    </Transition>
+    </template>
   </div>
 </template>
 
