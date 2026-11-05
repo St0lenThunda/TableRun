@@ -186,7 +186,7 @@ function toggleViewScoresheet(): void {
         </button>
       </div>
 
-      <ChampsMatrixView :read-only="true" @open-team-picker="emit('openTeamPicker')" />
+      <ChampsMatrixView :read-only="true" @open-team-picker="emit('open-team-picker')" />
     </div>
 
     <!-- VIEW 2: #player Live Match State Card View -->

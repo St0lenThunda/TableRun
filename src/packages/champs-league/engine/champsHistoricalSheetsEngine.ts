@@ -7,7 +7,7 @@
  * and captain attestations weeks after match night.
  */
 
-import type { ChampMatchSheet, LeagueRackMatchup, LeagueRound } from '../types';
+import type { ChampMatchSheet, LeagueRackMatchup } from '../types';
 import { autoPopulateMatchSheet, findTeamRoster } from './champsRosterPopulationEngine';
 import { recalculateMatchSheet } from './champsLeagueEngine';
 import { getChampsSeasonSchedule } from './champsScheduleEngine';
@@ -63,13 +63,13 @@ export function buildHistoricalMatchSheet(
     team: 'home',
     name: homeCapName,
     claimedAt: `${date}T19:00:00.000Z`,
-    token: `cap-${fixtureId}-home`,
+    isConnected: true,
   };
   sheet.awayCaptain = {
     team: 'away',
     name: awayCapName,
     claimedAt: `${date}T19:05:00.000Z`,
-    token: `cap-${fixtureId}-away`,
+    isConnected: true,
   };
 
   // Populate realistic rack scores across all 4 rounds

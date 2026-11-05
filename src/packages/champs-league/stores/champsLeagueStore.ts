@@ -23,10 +23,8 @@ import type {
   ChampMatchSheet,
   LeaguePlayer,
   RackAchievements,
-  LineupChangeProposal,
   LeagueRackMatchup,
   LineupAuditLogEntry,
-  LeagueSeasonStats,
 } from '../types';
 
 export const useChampsLeagueStore = defineStore('champsLeague', () => {

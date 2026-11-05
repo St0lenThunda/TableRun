@@ -9,7 +9,7 @@
 import { ref, computed } from 'vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import type { Player } from '../../types/bracket';
-import { Users, X, Edit3, UserCheck, Search, Check, AlertCircle } from 'lucide-vue-next';
+import { Users, X, Edit3, UserCheck, Check, AlertCircle } from 'lucide-vue-next';
 
 defineProps<{
   isOpen: boolean;

@@ -64,22 +64,6 @@ const displayedPlayers = computed<SelectableRosterPlayer[]>(() => {
   return rosterPool.value.allSelectable;
 });
 
-// Currently selected candidate
-const currentSelectedCandidate = computed<SelectableRosterPlayer | null>(() => {
-  if (!props.selectedPlayerName) return null;
-  return (
-    rosterPool.value.allSelectable.find(
-      (p) => p.name.toLowerCase() === props.selectedPlayerName.toLowerCase(),
-    ) || {
-      id: props.selectedPlayerId || `custom-${props.selectedPlayerName.toLowerCase()}`,
-      name: props.selectedPlayerName,
-      handicap: 7,
-      isSub: true,
-      roleLabel: 'Guest',
-    }
-  );
-});
-
 // Checks whether a candidate is currently placed in tonight's 3-player lineup
 function getPlayerLineupSlot(playerName: string): number | null {
   const norm = playerName.toLowerCase().trim();

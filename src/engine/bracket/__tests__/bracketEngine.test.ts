@@ -421,7 +421,6 @@ describe('ADR-018: Pre-Match Manual Placement & Roster Management', () => {
 
     // Pick a non-bye match
     const fullMatch = r1Matches.find((m) => !m.player1.isBye && !m.player2.isBye)!;
-    const fullMatchPlayer1 = fullMatch.player1.player!;
 
     // Swap the BYE slot with fullMatch Player 1
     const swapResult = swapRound1Participants(matches, byeMatch.id, byeSlot, fullMatch.id, 1);

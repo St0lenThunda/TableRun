@@ -261,7 +261,7 @@ function handleDismiss(): void {
           <span class="assignment-label">Assigned As:</span>
           <strong class="assignment-name">{{ sessionPlayerName }}</strong>
           <span class="assignment-badge" :class="sessionTeam">
-            {{ isCaptain ? 'Captain' : 'Player' }} • {{ sessionTeam.toUpperCase() }}
+            {{ isCaptain ? 'Captain' : 'Player' }} • {{ sessionTeam?.toUpperCase() }}
           </span>
         </div>
         <button

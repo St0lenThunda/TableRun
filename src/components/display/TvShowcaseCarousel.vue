@@ -6,7 +6,7 @@
  * from an ethereal blur, with holographic scanning beams, interleaved league honors, and generous bottom padding.
  */
 
-import { ref, onMounted, watch } from 'vue';
+import { onMounted, watch } from 'vue';
 import {
   Pause,
   Play,

@@ -10,7 +10,7 @@
 import { ref, computed } from 'vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
-import type { Match, Player } from '../../types/bracket';
+import type { Match } from '../../types/bracket';
 import {
   Sliders,
   X,

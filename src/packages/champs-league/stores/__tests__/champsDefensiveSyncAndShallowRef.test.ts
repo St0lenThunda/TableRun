@@ -193,13 +193,13 @@ describe('Milestone 1 — Defensive Remote Sync & Composable Unit Tests', () => 
       // Mutate and trigger via shallow ref reassignment
       historicalStore.seasonStats = {
         ...historicalStore.seasonStats,
-        leagueName: "Updated Champ's Season 2026",
+        leagueTitle: "Updated Champ's Season 2026",
       };
 
       await nextTick();
 
       expect(triggered).toBe(true);
-      expect(historicalStore.seasonStats.leagueName).toBe("Updated Champ's Season 2026");
+      expect(historicalStore.seasonStats.leagueTitle).toBe("Updated Champ's Season 2026");
     });
   });
 
@@ -313,7 +313,7 @@ describe('Milestone 1 — Defensive Remote Sync & Composable Unit Tests', () => 
       await store.switchActiveFixture('W10-T1');
 
       store.updateRackScore(0, 0, 8, 8);
-      store.flushPersistImmediately(false);
+      store.flushPersistImmediately();
       store.activeSheet.updatedAt = 20000;
       store.activeSheet.revision = 2;
 

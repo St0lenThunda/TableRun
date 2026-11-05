@@ -13,7 +13,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { computed, watch, nextTick } from 'vue';
+import { watch, nextTick } from 'vue';
 
 import { useChampsLeagueStore } from '../champsLeagueStore';
 import {
@@ -30,7 +30,6 @@ import {
 import type {
   ChampMatchSheet,
   LeagueTeam,
-  LeaguePlayer,
   LineupAuditLogEntry,
 } from '../../types';
 
@@ -164,11 +163,11 @@ describe('Empirical Challenge: Milestone 1 Store Decomposition', () => {
       const testAuditEntry: LineupAuditLogEntry = {
         id: 'audit-emp-001',
         timestamp: new Date().toISOString(),
-        roundNumber: 2,
-        actionType: 'MID_MATCH_SUB',
-        description: 'Empirical challenge audit entry',
-        homeLineup: modified.homeTeam.players,
-        awayLineup: modified.awayTeam.players,
+        timestampLabel: '7:15 PM',
+        targetTeam: 'home',
+        summary: 'Empirical challenge audit entry',
+        homeCaptainName: 'Captain Home',
+        awayCaptainName: 'Captain Away',
       };
       modified.lineupAuditLog = [testAuditEntry];
 
@@ -178,7 +177,7 @@ describe('Empirical Challenge: Milestone 1 Store Decomposition', () => {
       expect(facade.lineupAuditLog.length).toBe(1);
       expect(facade.lineupAuditLog[0].id).toBe('audit-emp-001');
       expect(scoresheet.lineupAuditLog.length).toBe(1);
-      expect(scoresheet.lineupAuditLog[0].description).toBe('Empirical challenge audit entry');
+      expect(scoresheet.lineupAuditLog[0].summary).toBe('Empirical challenge audit entry');
     });
 
     it('triggers downstream Vue watchers and computed effects on direct assignment', async () => {
@@ -268,7 +267,7 @@ describe('Empirical Challenge: Milestone 1 Store Decomposition', () => {
         ...createMockSheet(),
         rounds: [] as any[],
         lineupAuditLog: undefined as any,
-      };
+      } as unknown as ChampMatchSheet;
 
       expect(() => {
         facade.activeSheet = strippedSheet;
@@ -642,6 +641,9 @@ describe('Empirical Challenge: Milestone 1 Store Decomposition', () => {
       incomingRemote.homeTeam.name = 'Remote Syncing Team';
 
       fixture.syncRemoteSheet(incomingRemote);
+
+      // Historical view remains on the archived sheet
+      expect(scoresheet.activeSheet.id).toBe(historicalSheetId);
 
       // But incoming remote sheet IS registered in fixtureStore liveSheets
       expect(fixture.liveSheets['remote-table-update-01']).toBeDefined();

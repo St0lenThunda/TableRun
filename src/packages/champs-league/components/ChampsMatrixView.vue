@@ -189,7 +189,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
     <!-- Prominent Lineup Reorder Dual-Captain Approval Banner -->
     <ChampsLineupApprovalModal
-      @open-signature="(team) => emit('openSignature', team)"
+      @open-signature="(team: 'home' | 'away') => emit('openSignature', team)"
     />
 
     <!-- Expandable Team Lineups & Starters Manager Drawer -->
