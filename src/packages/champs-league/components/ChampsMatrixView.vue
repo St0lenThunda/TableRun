@@ -30,15 +30,7 @@ import ChampsLineupManager from './ChampsLineupManager.vue';
 import './champsMatrix.css';
 import './champsCaptains.css';
 
-const props = withDefaults(
-  defineProps<{
-    readOnly?: boolean;
-  }>(),
-  {
-    readOnly: false,
-  },
-);
-
+const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false });
 const emit = defineEmits<{
   (e: 'openSignature', team: 'home' | 'away'): void;
   (e: 'openTeamPicker'): void;
@@ -46,6 +38,7 @@ const emit = defineEmits<{
 
 const store = useChampsLeagueStore();
 const sheet = computed(() => store.activeSheet);
+const venueTableCount = computed(() => store.venueTableCount);
 
 /**
  * Historical review or spectator lock:
@@ -62,6 +55,14 @@ const isPromoteSubOpen = ref<boolean>(false);
 const isLineupManagerOpen = ref<boolean>(false);
 const adjustingRoundNumber = ref<number>(1);
 const subTargetTeam = ref<'home' | 'away'>('home');
+
+function handleTableChange(event: Event): void {
+  const target = event.target as HTMLSelectElement;
+  const num = Number(target.value);
+  if (num && !isNaN(num)) {
+    store.setSheetTableNumber(num);
+  }
+}
 
 function openRoundAdjust(roundNumber: number): void {
   adjustingRoundNumber.value = roundNumber;
@@ -117,14 +118,30 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
     <!-- Paper-Style Top Header Banner -->
     <div class="sheet-header">
-      <div class="date-field">
-        <label>Date:</label>
-        <input
-          v-model="sheet.date"
-          type="date"
-          class="date-input"
-          :disabled="isEffectiveReadOnly"
-        />
+      <div class="header-inputs-cluster">
+        <div class="date-field">
+          <label>Date:</label>
+          <input
+            v-model="sheet.date"
+            type="date"
+            class="date-input"
+            :disabled="isEffectiveReadOnly"
+          />
+        </div>
+        <div class="table-field">
+          <label>Table:</label>
+          <select
+            :value="sheet.tableNumber || 1"
+            class="table-select-input"
+            :disabled="isEffectiveReadOnly"
+            title="Adjust table assignment for this match"
+            @change="handleTableChange"
+          >
+            <option v-for="t in venueTableCount" :key="t" :value="t">
+              Table {{ t }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <div class="title-block">
@@ -471,17 +488,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     <ChampsChangingOfTheGuardModal :is-open="isGuardModalOpen" @close="isGuardModalOpen = false" />
     <ChampsRoundLineupAdjusterModal :is-open="isRoundAdjustOpen" :round-number="adjustingRoundNumber" @close="isRoundAdjustOpen = false" />
     <ChampsNewSheetModal :is-open="isNewSheetOpen" @close="isNewSheetOpen = false" />
-    <ChampsMidMatchSubModal
-      :is-open="isMidMatchSubOpen"
-      :team-side="subTargetTeam"
-      :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
-      @close="isMidMatchSubOpen = false"
-    />
-    <ChampsPromoteSubModal
-      :is-open="isPromoteSubOpen"
-      :team-side="subTargetTeam"
-      :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name"
-      @close="isPromoteSubOpen = false"
-    />
+    <ChampsMidMatchSubModal :is-open="isMidMatchSubOpen" :team-side="subTargetTeam" :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name" @close="isMidMatchSubOpen = false" />
+    <ChampsPromoteSubModal :is-open="isPromoteSubOpen" :team-side="subTargetTeam" :team-name="subTargetTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name" @close="isPromoteSubOpen = false" />
   </div>
 </template>

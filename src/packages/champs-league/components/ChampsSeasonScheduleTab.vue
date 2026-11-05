@@ -18,7 +18,8 @@
  * - champsScheduleTab.css (Extracted stylesheet for design tokens & layout)
  */
 
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   getChampsSeasonSchedule,
   rebalanceScheduleTables,
@@ -56,8 +57,17 @@ const emit = defineEmits<{
 }>();
 
 // Schedule SSOT state (reactive)
-const scheduleData = ref(getChampsSeasonSchedule(4));
-const venueTableCount = ref<number>(4);
+const store = useChampsLeagueStore();
+const venueTableCount = computed(() => store.venueTableCount);
+const scheduleData = ref(getChampsSeasonSchedule(store.venueTableCount));
+
+// Synchronize with store updates
+watch(
+  () => store.venueTableCount,
+  (newCount) => {
+    rebalanceScheduleTables(scheduleData.value, newCount);
+  },
+);
 
 // Today's real local date (YYYY-MM-DD)
 const todayIso = formatLocalIsoDate();
@@ -84,7 +94,7 @@ const customSeasonStartDate = ref<string>('2026-09-03');
  * Handle venue table count change (e.g. 3, 4, or 5 tables).
  */
 function handleTableCapacityChange(count: number): void {
-  venueTableCount.value = count;
+  store.setVenueTableCount(count);
   rebalanceScheduleTables(scheduleData.value, count);
 }
 

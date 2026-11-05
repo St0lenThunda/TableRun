@@ -120,4 +120,25 @@ describe('champsLeagueStore', () => {
     expect(store.liveSheets['W10-T3'].rounds[0].matchups[0].homeScore).toBe(10);
     expect(store.liveSheets['W10-T3'].rounds[0].matchups[0].awayScore).toBe(8);
   });
+
+  it('defaults venueTableCount to 3 tables and allows adjusting up to 5', () => {
+    const store = useChampsLeagueStore();
+    expect(store.venueTableCount).toBe(3);
+
+    store.setVenueTableCount(5);
+    expect(store.venueTableCount).toBe(5);
+
+    store.setVenueTableCount(4);
+    expect(store.venueTableCount).toBe(4);
+  });
+
+  it('reassigns active sheet table number and updates fixture identifier cleanly', () => {
+    const store = useChampsLeagueStore();
+    store.activeSheet.weekNumber = 10;
+    store.setSheetTableNumber(5);
+
+    expect(store.activeSheet.tableNumber).toBe(5);
+    expect(store.activeSheet.fixtureId).toBe('W10-T5');
+    expect(store.liveSheets['W10-T5']).toBeDefined();
+  });
 });

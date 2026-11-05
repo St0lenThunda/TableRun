@@ -17,6 +17,7 @@ import { ArrowLeft, Coffee, ChevronDown, ChevronUp } from 'lucide-vue-next';
 import './champsMultiTable.css';
 
 const store = useChampsLeagueStore();
+const venueTableCount = computed(() => store.venueTableCount);
 const {
   isViewingOwnTable,
   myCaptainFixtureId,
@@ -49,7 +50,7 @@ function toggleCollapse(): void {
  * Uses active sheet's week if available, otherwise resolves through the calendar engine.
  */
 const targetWeek = computed(() => {
-  const schedule = getChampsSeasonSchedule();
+  const schedule = getChampsSeasonSchedule(store.venueTableCount);
   if (store.activeSheet.weekNumber) {
     const found = schedule.weeks.find((w) => w.weekNumber === store.activeSheet.weekNumber);
     if (found) return found;
@@ -154,6 +155,26 @@ function returnToMyTable(): void {
         </div>
       </div>
       <div class="header-right">
+        <!-- Venue Tables Capacity Adjuster (3, 4, 5 tables) -->
+        <div class="tables-capacity-dock" title="Set number of venue tables in use tonight (most times 3, up to 5)">
+          <span class="capacity-label">Tables:</span>
+          <div class="capacity-pill-group" role="radiogroup" aria-label="Venue Table Count">
+            <button
+              v-for="count in [3, 4, 5]"
+              :key="count"
+              type="button"
+              role="radio"
+              :aria-checked="venueTableCount === count"
+              class="capacity-pill-btn"
+              :class="{ active: venueTableCount === count }"
+              :title="`Set ${count} tables for tonight's league matches`"
+              @click.stop="store.setVenueTableCount(count)"
+            >
+              {{ count }}
+            </button>
+          </div>
+        </div>
+
         <button
           v-if="!isViewingOwnTable && myCaptainFixtureId"
           type="button"

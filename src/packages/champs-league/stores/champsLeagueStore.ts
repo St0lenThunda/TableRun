@@ -36,11 +36,32 @@ import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsLeague');
 const STORAGE_KEY = 'tablerun_champ_league_active_sheet';
+const STORAGE_KEY_TABLE_COUNT = 'tablerun_champs_venue_table_count';
+
+/**
+ * Loads persisted venue table count or defaults to 3 tables.
+ * "Most times it's 3, but it has been up to 5".
+ */
+function loadPersistedTableCount(): number {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY_TABLE_COUNT);
+      if (raw) {
+        const parsed = parseInt(raw, 10);
+        if (parsed >= 3 && parsed <= 8) return parsed;
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return 3;
+}
 
 export const useChampsLeagueStore = defineStore('champsLeague', () => {
   const isOpen = ref<boolean>(false);
   const viewMode = ref<'matrix' | 'drawer'>('matrix');
   const activeViewTab = ref<'scorecard' | 'standings' | 'shooters' | 'awards'>('scorecard');
+  const venueTableCount = ref<number>(loadPersistedTableCount());
 
   // Currently selected rack for mobile quick-score entry (null if drawer is closed)
   const activeRackSelection = ref<{ roundIndex: number; rackIndex: number } | null>(null);
@@ -714,7 +735,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     }
 
     // 6. Look up in schedule and auto-populate
-    const schedule = getChampsSeasonSchedule();
+    const schedule = getChampsSeasonSchedule(venueTableCount.value);
     for (const week of schedule.weeks) {
       for (const fix of week.fixtures) {
         if (fix.id === fixtureId && !fix.isBye) {
@@ -784,10 +805,56 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     }
   }
 
+  /**
+   * Sets the venue table capacity (default 3, adjustable up to 5 or more).
+   * Persists to localStorage and re-evaluates active table clamping.
+   *
+   * @param count - Available venue tables (e.g. 3, 4, 5)
+   */
+  function setVenueTableCount(count: number): void {
+    const validCount = Math.max(3, Math.min(8, Math.round(count)));
+    venueTableCount.value = validCount;
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY_TABLE_COUNT, String(validCount));
+      } catch {}
+    }
+
+    // If active sheet tableNumber exceeds the new capacity, clamp it
+    if (activeSheet.value.tableNumber && activeSheet.value.tableNumber > validCount) {
+      activeSheet.value.tableNumber = validCount;
+      persistSheet();
+    }
+    logger.info(`[ChampsLeague] Venue table capacity updated to ${validCount} tables.`);
+  }
+
+  /**
+   * Reassigns the active match sheet to a specific table (e.g. Table 1 to 5).
+   *
+   * @param tableNum - Destination table number (1 to venueTableCount)
+   */
+  function setSheetTableNumber(tableNum: number | null): void {
+    activeSheet.value.tableNumber = tableNum;
+    const oldKey = activeSheet.value.fixtureId || activeSheet.value.id;
+    if (activeSheet.value.weekNumber && tableNum) {
+      activeSheet.value.fixtureId = `W${activeSheet.value.weekNumber}-T${tableNum}`;
+    }
+    const newKey = activeSheet.value.fixtureId || activeSheet.value.id;
+    if (oldKey && oldKey !== newKey && liveSheets.value[oldKey]) {
+      delete liveSheets.value[oldKey];
+    }
+    liveSheets.value[newKey] = activeSheet.value;
+    persistSheet();
+    logger.info(`[ChampsLeague] Active match table reassigned to Table ${tableNum || 'TBD'}.`);
+  }
+
   return {
     isOpen,
     viewMode,
     activeViewTab,
+    venueTableCount,
+    setVenueTableCount,
+    setSheetTableNumber,
     activeSheet,
     liveSheets,
     seasonStats,

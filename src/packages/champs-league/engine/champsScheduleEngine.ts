@@ -303,10 +303,10 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
 /**
  * Returns a deep copy of the complete 14-week season schedule.
  *
- * @param {number} [tableCount=4] - Venue available tables (e.g. 3, 4, 5)
+ * @param {number} [tableCount=3] - Venue available tables (e.g. 3, 4, 5)
  * @returns {LeagueSeasonSchedule} Schedule entity
  */
-export function getChampsSeasonSchedule(tableCount: number = 4): LeagueSeasonSchedule {
+export function getChampsSeasonSchedule(tableCount: number = 3): LeagueSeasonSchedule {
   const weeksClone = JSON.parse(JSON.stringify(RAW_SEASON_WEEKS)) as LeagueScheduleWeek[];
 
   if (tableCount === 3) {

@@ -34,11 +34,13 @@ const emit = defineEmits<{
 }>();
 
 const store = useChampsLeagueStore();
+const venueTableCount = computed(() => store.venueTableCount);
 const leagueRosters = getLeagueTeamRosters();
 
 const selectedHomeTeam = ref<number>(6); // Default: Da Pooligans
 const selectedAwayTeam = ref<number>(7); // Default: Alpha Cues
 const matchDate = ref<string>(new Date().toISOString().split('T')[0]);
+const selectedTable = ref<number>(1);
 
 // Pools of all members and subs
 const homePool = computed(() => getTeamRosterSelectionPool(selectedHomeTeam.value));
@@ -120,6 +122,9 @@ function handleCreate(): void {
     matchDate.value,
     homeRosterPlayers.value,
     awayRosterPlayers.value,
+    undefined,
+    undefined,
+    selectedTable.value,
   );
   emit('close');
 }
@@ -142,12 +147,23 @@ function handleCreate(): void {
         Select the scheduled match teams. All official player rosters, skill handicaps, and round handicap differential points will populate automatically.
       </p>
 
-      <!-- Match Date Picker -->
-      <div class="form-field-group">
-        <label>Match Date</label>
-        <div class="date-row">
-          <Calendar :size="16" class="text-cyan-400" />
-          <input v-model="matchDate" type="date" class="custom-name-input date-input" />
+      <!-- Match Date & Venue Table Selector -->
+      <div class="date-table-duo-row">
+        <div class="form-field-group">
+          <label>Match Date</label>
+          <div class="date-row">
+            <Calendar :size="16" class="text-cyan-400" />
+            <input v-model="matchDate" type="date" class="custom-name-input date-input" />
+          </div>
+        </div>
+
+        <div class="form-field-group table-picker-group">
+          <label>Venue Table</label>
+          <select v-model.number="selectedTable" class="custom-name-input table-picker-select">
+            <option v-for="t in venueTableCount" :key="t" :value="t">
+              Table {{ t }}
+            </option>
+          </select>
         </div>
       </div>
 
