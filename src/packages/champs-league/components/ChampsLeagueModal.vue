@@ -31,6 +31,7 @@ import {
   Users,
   Smartphone,
   Tv,
+  LogOut,
 } from 'lucide-vue-next';
 
 const store = useChampsLeagueStore();
@@ -43,6 +44,7 @@ const {
   isTeamPickerOpen,
   openTeamPicker,
   closeTeamPicker,
+  clearSession,
 } = useChampsSession();
 
 const mainMode = ref<'scorecard' | 'schedule' | 'season' | 'dues'>('scorecard');
@@ -75,6 +77,10 @@ async function handleSelectFixture(fixture: LeagueScheduleFixture, date: string)
     store.startNewScoresheet(fixture.homeTeamName, fixture.awayTeamName, date);
   }
   mainMode.value = 'scorecard';
+}
+
+function handleUnassignDevice(): void {
+  clearSession(true);
 }
 
 function handleCloseModal(): void {
@@ -118,6 +124,17 @@ function handleCloseModal(): void {
             >
               <Users :size="14" class="text-sky-400" />
               <span>{{ hasSession ? (isCaptain ? '🛡️ Captain' : '👤 Player') : 'Pick Team' }}</span>
+            </button>
+
+            <!-- Unassign Device / Sign Out Button -->
+            <button
+              v-if="hasSession"
+              class="action-btn unassign-device-btn"
+              title="Sign out and unassign this device to start fresh"
+              @click="handleUnassignDevice"
+            >
+              <LogOut :size="14" class="text-rose-400" />
+              <span>Sign Out</span>
             </button>
 
             <!-- Captain Preview Toggle -->

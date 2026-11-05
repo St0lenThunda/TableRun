@@ -231,13 +231,27 @@ export function useChampsSession() {
   }
 
   /**
-   * Clears the current device session, allowing re-selection of team or player profile.
+   * Clears the current device session and unassigns the device.
+   * If releaseCaptain is true and this device was captain, frees up the captain slot on the match sheet.
+   * Immediately opens the team picker so the device can start clean as a new device.
+   *
+   * @param releaseCaptain - Whether to also release this captain's claim on the active match sheet
    */
-  function clearSession(): void {
+  function clearSession(releaseCaptain: boolean = true): void {
+    if (releaseCaptain && currentSession.value?.role === 'CAPTAIN') {
+      const team = currentSession.value.team;
+      if (team === 'home' && store.activeSheet.homeCaptain?.name === currentSession.value.playerName) {
+        store.activeSheet.homeCaptain = null;
+      } else if (team === 'away' && store.activeSheet.awayCaptain?.name === currentSession.value.playerName) {
+        store.activeSheet.awayCaptain = null;
+      }
+      store.persistSheet();
+    }
+
     currentSession.value = null;
     persistSession(null);
     isTeamPickerOpen.value = true;
-    logger.info('Device champs session cleared');
+    logger.info('Device champs session cleared and unassigned');
   }
 
   function openTeamPicker(): void {

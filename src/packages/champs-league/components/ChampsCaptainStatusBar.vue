@@ -15,6 +15,7 @@
 import { ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsCaptains } from '../composables/useChampsCaptains';
+import { useChampsSession } from '../composables/useChampsSession';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -22,6 +23,7 @@ import {
   RefreshCw,
   X,
   Check,
+  LogOut,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -46,6 +48,7 @@ const {
   areCaptainsConnected,
   claim,
 } = useChampsCaptains();
+const { hasSession, clearSession } = useChampsSession();
 
 // Claiming modal / dropdown state
 const claimingTeam = ref<'home' | 'away' | null>(null);
@@ -144,6 +147,18 @@ function cancelClaim(): void {
       >
         <RefreshCw :size="13" />
         <span>Switch Profile</span>
+      </button>
+
+      <!-- Unassign / Sign Out Trigger -->
+      <button
+        v-if="hasSession"
+        type="button"
+        class="btn-unassign-guard"
+        title="Sign out and unassign this device so you can start clean as a new device"
+        @click="clearSession(true)"
+      >
+        <LogOut :size="13" class="text-rose-400" />
+        <span>Unassign Device</span>
       </button>
     </div>
 

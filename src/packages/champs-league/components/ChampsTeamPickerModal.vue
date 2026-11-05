@@ -33,6 +33,7 @@ import {
   ArrowLeft,
   User,
   Check,
+  LogOut,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -47,6 +48,10 @@ const emit = defineEmits<{
 const store = useChampsLeagueStore();
 const {
   hasSession,
+  sessionPlayerName,
+  sessionTeam,
+  isCaptain,
+  clearSession,
   isTeamCaptainEstablished,
   getTeamCaptainName,
   selectLeagueTeamAndPopulate,
@@ -70,22 +75,10 @@ const isPromoteSubOpen = ref<boolean>(false);
 const activeHomeTeam = computed(() => store.activeSheet.homeTeam);
 const activeAwayTeam = computed(() => store.activeSheet.awayTeam);
 
-const selectedTeamName = computed(() => {
-  if (!selectedTeam.value) return '';
-  return selectedTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name;
-});
-
-const builderTargetTeamName = computed(() => {
-  return builderTargetTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name;
-});
-
-const homeTotalHandicap = computed(() => {
-  return activeHomeTeam.value.players.reduce((sum, p) => sum + p.handicap, 0);
-});
-
-const awayTotalHandicap = computed(() => {
-  return activeAwayTeam.value.players.reduce((sum, p) => sum + p.handicap, 0);
-});
+const selectedTeamName = computed(() => !selectedTeam.value ? '' : selectedTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name);
+const builderTargetTeamName = computed(() => builderTargetTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name);
+const homeTotalHandicap = computed(() => activeHomeTeam.value.players.reduce((sum, p) => sum + p.handicap, 0));
+const awayTotalHandicap = computed(() => activeAwayTeam.value.players.reduce((sum, p) => sum + p.handicap, 0));
 
 const handicapDifferentialText = computed(() => {
   const diff = Math.abs(homeTotalHandicap.value - awayTotalHandicap.value);
@@ -96,21 +89,22 @@ const handicapDifferentialText = computed(() => {
   return `${activeAwayTeam.value.name} receives +${diff} pts / round`;
 });
 
-const isCaptainEstablishedForSelectedTeam = computed(() => {
-  if (!selectedTeam.value) return false;
-  return isTeamCaptainEstablished(selectedTeam.value);
+const isCaptainEstablishedForSelectedTeam = computed(() => Boolean(selectedTeam.value && isTeamCaptainEstablished(selectedTeam.value)));
+const establishedCaptainName = computed(() => selectedTeam.value ? getTeamCaptainName(selectedTeam.value) : null);
+const activeLineup = computed(() => !selectedTeam.value || selectedTeam.value === 'home' ? store.activeSheet.homeTeam.players : store.activeSheet.awayTeam.players);
+
+const modalTitle = computed(() => {
+  if (!selectedTeam.value) return 'League Night • Select Your Team';
+  if (isBuildingLineup.value) return "Who's Playing Tonight? • Lineup Setup";
+  return !isCaptainEstablishedForSelectedTeam.value ? 'Captain Responsibility Warning' : 'Join Match as Player';
 });
 
-const establishedCaptainName = computed(() => {
-  if (!selectedTeam.value) return null;
-  return getTeamCaptainName(selectedTeam.value);
-});
-
-const activeLineup = computed(() => {
-  if (!selectedTeam.value) return store.activeSheet.homeTeam.players;
-  return selectedTeam.value === 'home'
-    ? store.activeSheet.homeTeam.players
-    : store.activeSheet.awayTeam.players;
+const modalSubtitle = computed(() => {
+  if (!selectedTeam.value) return 'Select your team tonight to join match or lead as captain';
+  if (isBuildingLineup.value) return `Arrange ${selectedTeamName.value}'s 3 starters from official roster & subs`;
+  return !isCaptainEstablishedForSelectedTeam.value
+    ? 'You are 1 of the first two to connect for this match'
+    : `Captain ${establishedCaptainName.value} is active for this team`;
 });
 
 /**
@@ -229,6 +223,11 @@ function resetSelection(): void {
   builderTargetTeam.value = 'home';
 }
 
+function handleUnassignAndReset(): void {
+  clearSession(true);
+  resetSelection();
+}
+
 /**
  * Dismisses the team picker modal.
  * If the user has no active session, closes the league suite as well so they are never trapped.
@@ -263,28 +262,8 @@ function handleDismiss(): void {
               <ShieldCheck v-else :size="20" />
             </div>
             <div>
-              <h3 class="guard-modal-title">
-                {{
-                  !selectedTeam
-                    ? "League Night • Select Your Team"
-                    : isBuildingLineup
-                    ? "Who's Playing Tonight? • Lineup Setup"
-                    : !isCaptainEstablishedForSelectedTeam
-                    ? "Captain Responsibility Warning"
-                    : "Join Match as Player"
-                }}
-              </h3>
-              <p class="guard-modal-subtitle">
-                {{
-                  !selectedTeam
-                    ? "Select your team tonight to join match or lead as captain"
-                    : isBuildingLineup
-                    ? `Arrange ${selectedTeamName}'s 3 starters from official roster & subs`
-                    : !isCaptainEstablishedForSelectedTeam
-                    ? "You are 1 of the first two to connect for this match"
-                    : `Captain ${establishedCaptainName} is active for this team`
-                }}
-              </p>
+              <h3 class="guard-modal-title">{{ modalTitle }}</h3>
+              <p class="guard-modal-subtitle">{{ modalSubtitle }}</p>
             </div>
           </div>
 
@@ -297,6 +276,26 @@ function handleDismiss(): void {
             <X :size="20" />
           </button>
         </div>
+
+      <!-- Current Device Assignment Banner with Unassign Button -->
+      <div v-if="hasSession" class="device-assignment-status-banner">
+        <div class="assignment-meta">
+          <span class="assignment-label">Assigned As:</span>
+          <strong class="assignment-name">{{ sessionPlayerName }}</strong>
+          <span class="assignment-badge" :class="sessionTeam">
+            {{ isCaptain ? 'Captain' : 'Player' }} • {{ sessionTeam.toUpperCase() }}
+          </span>
+        </div>
+        <button
+          type="button"
+          class="btn-unassign-device-action"
+          title="Unassign this device so you can start clean as a new device"
+          @click="handleUnassignAndReset"
+        >
+          <LogOut :size="13" />
+          <span>Unassign Device</span>
+        </button>
+      </div>
 
       <!-- STEP 1: Clean Slate All Teams Grid (Unbiased by Example Matches) -->
       <div v-if="!selectedTeam" class="team-picker-body">
