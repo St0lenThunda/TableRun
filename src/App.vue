@@ -93,8 +93,11 @@ onMounted(async () => {
       }
     }
     if (pairCode) {
+      const isLeagueQr =
+        window.location.hash.startsWith('#league') ||
+        window.location.search.toLowerCase().includes('feed=league')
       const { claimPairCode } = useTvPairing()
-      claimPairCode(pairCode).then((success) => {
+      claimPairCode(pairCode, undefined, isLeagueQr ? 'LEAGUE' : undefined).then((success) => {
         if (success) {
           bracketStore.notificationMessage = `Connected & paired TV Screen (${pairCode}) successfully!`
           const cleanHash = window.location.hash.split('?')[0]

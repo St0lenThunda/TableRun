@@ -328,6 +328,7 @@ export const PAIR_CODE_EXPIRES_MS = 10 * 60 * 1000;
 export interface PairSession {
   code: string;
   channel: string | null;
+  feed?: 'TOURNAMENT' | 'LEAGUE';
   status: 'PENDING' | 'PAIRED' | 'EXPIRED';
   createdAt: string;
   expiresAt: number;
@@ -399,6 +400,7 @@ export async function handlePairStatus(
     body: {
       status: session.status,
       channel: session.channel,
+      ...(session.feed ? { feed: session.feed } : {}),
     },
   };
 }
@@ -407,13 +409,13 @@ export async function handlePairStatus(
  * POST /api/sync/pair-claim — Director phone submits 6-digit TV code to pair the TV.
  *
  * @param storage - Backend storage adapter
- * @param params.rawBody - JSON string with { code, channel }
+ * @param params.rawBody - JSON string with { code, channel, feed? }
  */
 export async function handlePairClaim(
   storage: SyncStorage,
   params: { rawBody: string }
 ): Promise<CoreResponse> {
-  let parsed: { code?: string; channel?: string };
+  let parsed: { code?: string; channel?: string; feed?: string };
   try {
     parsed = JSON.parse(params.rawBody);
   } catch {
@@ -422,6 +424,9 @@ export async function handlePairClaim(
 
   const code = parsed.code?.trim().replace(/[-\s]/g, '');
   const channel = parsed.channel?.trim();
+  const rawFeed = parsed.feed?.trim().toUpperCase();
+  const feed: 'TOURNAMENT' | 'LEAGUE' | undefined =
+    rawFeed === 'LEAGUE' ? 'LEAGUE' : rawFeed === 'TOURNAMENT' ? 'TOURNAMENT' : undefined;
 
   if (!code || !/^\d{6}$/.test(code)) {
     return { status: 400, body: { error: 'Pairing code must be 6 digits' } };
@@ -442,6 +447,9 @@ export async function handlePairClaim(
   }
 
   session.channel = channel;
+  if (feed) {
+    session.feed = feed;
+  }
   session.status = 'PAIRED';
   await storage.set(pairKey(code), session);
 
@@ -450,6 +458,7 @@ export async function handlePairClaim(
     body: {
       ok: true,
       channel,
+      ...(session.feed ? { feed: session.feed } : {}),
     },
   };
 }

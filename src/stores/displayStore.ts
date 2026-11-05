@@ -392,9 +392,13 @@ export const useDisplayStore = defineStore('display', () => {
    */
   function initDisplayRoute(): void {
     if (typeof window !== 'undefined') {
-      // Check query parameter for feed override: ?feed=league or ?feed=tournament
+      // Check query parameter for feed override: ?feed=league or ?feed=tournament (in search or hash)
       const urlParams = new URLSearchParams(window.location.search)
-      const feedOverride = urlParams.get('feed')?.toLowerCase()
+      let feedOverride = urlParams.get('feed')?.toLowerCase()
+      if (!feedOverride && window.location.hash.includes('?')) {
+        const hashParams = new URLSearchParams(window.location.hash.split('?')[1])
+        feedOverride = hashParams.get('feed')?.toLowerCase()
+      }
       if (feedOverride === 'league') {
         tvDisplayFeed.value = 'LEAGUE'
       } else if (feedOverride === 'tournament' || feedOverride === 'tourney') {
@@ -402,17 +406,27 @@ export const useDisplayStore = defineStore('display', () => {
       }
 
       function syncFromHash(rawHash: string): void {
-        isTvMode.value = rawHash === '#display'
-        isPlayerMode.value = rawHash === '#player'
-        isOwnerMode.value = rawHash === '#owner' || rawHash === '#admin'
+        if (rawHash.includes('?')) {
+          const hashParams = new URLSearchParams(rawHash.split('?')[1])
+          const hashFeed = hashParams.get('feed')?.toLowerCase()
+          if (hashFeed === 'league') {
+            tvDisplayFeed.value = 'LEAGUE'
+          } else if (hashFeed === 'tournament' || hashFeed === 'tourney') {
+            tvDisplayFeed.value = 'TOURNAMENT'
+          }
+        }
+        const baseHash = rawHash.split('?')[0]
+        isTvMode.value = baseHash === '#display'
+        isPlayerMode.value = baseHash === '#player'
+        isOwnerMode.value = baseHash === '#owner' || baseHash === '#admin'
 
-        if (rawHash === '#bracket' || rawHash === '#league') {
+        if (baseHash === '#bracket' || baseHash === '#league') {
           isLandingMode.value = false
-          if (rawHash === '#bracket') setMobileDirectorMode('BRACKET')
-        } else if (rawHash === '#floor') {
+          if (baseHash === '#bracket') setMobileDirectorMode('BRACKET')
+        } else if (baseHash === '#floor') {
           isLandingMode.value = false
           setMobileDirectorMode('FLOOR')
-        } else if (rawHash === '#display' || rawHash === '#player' || rawHash === '#owner' || rawHash === '#admin') {
+        } else if (baseHash === '#display' || baseHash === '#player' || baseHash === '#owner' || baseHash === '#admin') {
           isLandingMode.value = false
         } else {
           isLandingMode.value = true

@@ -156,6 +156,10 @@ export interface ChampMatchSheet {
   pendingRoundLineupProposal?: RoundLineupProposal | null;
   /** Audit log of approved lineup modifications for match integrity */
   lineupAuditLog?: LineupAuditLogEntry[];
+  /** Timestamp when sheet was last mutated (epoch ms, ISO string, or Date) */
+  updatedAt?: number | string | Date;
+  /** Monotonically increasing revision counter for defensive synchronization */
+  revision?: number;
 }
 
 /**

@@ -22,7 +22,8 @@ import { useChampsSession } from '../composables/useChampsSession';
 import type { SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
 import ChampsTeamGrid from './ChampsTeamGrid.vue';
 import ChampsRosterMemberPicker from './ChampsRosterMemberPicker.vue';
-import ChampsLineupBuilder from './ChampsLineupBuilder.vue';
+import ChampsCaptainAcceptanceCard from './ChampsCaptainAcceptanceCard.vue';
+import ChampsLineupSetupStep from './ChampsLineupSetupStep.vue';
 import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
 import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
 import {
@@ -31,9 +32,7 @@ import {
   Users,
   X,
   ArrowLeft,
-  User,
   UserCheck,
-  Check,
   LogOut,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
@@ -67,7 +66,6 @@ const selectedPlayerId = ref<string | null>(null);
 const customPlayerInput = ref<string>('');
 const isCustomPlayer = ref<boolean>(false);
 const isBuildingLineup = ref<boolean>(false);
-const builderTargetTeam = ref<'home' | 'away'>('home');
 
 // Sub-modals for mid-match adjustments and dues promotion
 const isMidMatchSubOpen = ref<boolean>(false);
@@ -77,18 +75,6 @@ const activeHomeTeam = computed(() => store.activeSheet.homeTeam);
 const activeAwayTeam = computed(() => store.activeSheet.awayTeam);
 
 const selectedTeamName = computed(() => !selectedTeam.value ? '' : selectedTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name);
-const builderTargetTeamName = computed(() => builderTargetTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name);
-const homeTotalHandicap = computed(() => activeHomeTeam.value.players.reduce((sum, p) => sum + p.handicap, 0));
-const awayTotalHandicap = computed(() => activeAwayTeam.value.players.reduce((sum, p) => sum + p.handicap, 0));
-
-const handicapDifferentialText = computed(() => {
-  const diff = Math.abs(homeTotalHandicap.value - awayTotalHandicap.value);
-  if (diff === 0) return 'Even Matchup (0 bonus)';
-  if (homeTotalHandicap.value < awayTotalHandicap.value) {
-    return `${activeHomeTeam.value.name} receives +${diff} pts / round`;
-  }
-  return `${activeAwayTeam.value.name} receives +${diff} pts / round`;
-});
 
 const isCaptainEstablishedForSelectedTeam = computed(() => Boolean(selectedTeam.value && isTeamCaptainEstablished(selectedTeam.value)));
 const establishedCaptainName = computed(() => selectedTeam.value ? getTeamCaptainName(selectedTeam.value) : null);
@@ -155,7 +141,6 @@ function handleAcceptCaptain(): void {
     : selectedPlayerName.value;
   if (!name) return;
 
-  builderTargetTeam.value = selectedTeam.value || 'home';
   isBuildingLineup.value = true;
 }
 
@@ -200,7 +185,6 @@ function resetSelection(): void {
   isCustomPlayer.value = false;
   customPlayerInput.value = '';
   isBuildingLineup.value = false;
-  builderTargetTeam.value = 'home';
 }
 
 function handleUnassignAndReset(): void {
@@ -297,66 +281,16 @@ function handleDismiss(): void {
       </div>
 
       <!-- STEP 3: Side-by-Side Lineup Builder ("Who's Playing Tonight?") -->
-      <div v-else-if="isBuildingLineup" class="lineup-builder-body">
-        <div class="builder-nav-strip">
-          <button type="button" class="btn-back-link" @click="isBuildingLineup = false">
-            <ArrowLeft :size="13" />
-            <span>Back to Player Picker</span>
-          </button>
-
-          <!-- Dual-Team Pre-Match Switcher Pills -->
-          <div class="builder-team-switcher-pills" role="tablist" aria-label="Select team to configure lineup">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="builderTargetTeam === 'home'"
-              class="builder-team-pill home"
-              :class="{ active: builderTargetTeam === 'home' }"
-              @click="builderTargetTeam = 'home'"
-            >
-              <span class="pill-side-tag">HOME</span>
-              <span class="pill-name">{{ activeHomeTeam.name }}</span>
-              <span class="pill-hdcp">Total: {{ homeTotalHandicap }}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="builderTargetTeam === 'away'"
-              class="builder-team-pill away"
-              :class="{ active: builderTargetTeam === 'away' }"
-              @click="builderTargetTeam = 'away'"
-            >
-              <span class="pill-side-tag">AWAY</span>
-              <span class="pill-name">{{ activeAwayTeam.name }}</span>
-              <span class="pill-hdcp">Total: {{ awayTotalHandicap }}</span>
-            </button>
-          </div>
-        </div>
-
-        <ChampsLineupBuilder
-          :team-side="builderTargetTeam"
-          :team-name="builderTargetTeamName"
-          @open-mid-match-sub="isMidMatchSubOpen = true"
-          @open-promote-sub="isPromoteSubOpen = true"
-        />
-
-        <!-- Bottom Action Bar to Lock Lineup and Start Match -->
-        <div class="lineup-lock-footer">
-          <div class="lineup-diff-summary" title="Per-round handicap differential bonus points">
-            <span class="summary-label">Handicap Bonus:</span>
-            <span class="summary-val">{{ handicapDifferentialText }}</span>
-          </div>
-
-          <button
-            type="button"
-            class="btn-lock-lineup-start"
-            @click="handleFinalizeCaptainAndStartMatch"
-          >
-            <Check :size="18" />
-            <span>Lock In Lineups &amp; Start Match</span>
-          </button>
-        </div>
-      </div>
+      <ChampsLineupSetupStep
+        v-else-if="isBuildingLineup"
+        :home-team="activeHomeTeam"
+        :away-team="activeAwayTeam"
+        :initial-team-side="selectedTeam || 'home'"
+        @back="isBuildingLineup = false"
+        @finalize="handleFinalizeCaptainAndStartMatch"
+        @open-mid-match-sub="isMidMatchSubOpen = true"
+        @open-promote-sub="isPromoteSubOpen = true"
+      />
 
       <!-- STEP 2: Player Identity & Captain Warning Screen -->
       <div v-else class="player-selection-body">
@@ -387,71 +321,18 @@ function handleDismiss(): void {
           <span>Device Operator: <strong>{{ selectedPlayerName }}</strong></span>
         </div>
 
-        <!-- SCENARIO A: First to Login — Captain Responsibility Warning -->
-        <div
-          v-if="!isCaptainEstablishedForSelectedTeam"
-          class="captain-warning-card"
-        >
-          <div class="warning-title-row">
-            <ShieldAlert :size="18" class="text-amber-400" />
-            <h4 class="warning-title">Captain Scoring Responsibility</h4>
-          </div>
-          <p class="warning-copy">
-            As the <strong>first player</strong> to connect for {{ selectedTeamName }}, you have official responsibility as <strong>Team Captain</strong>:
-          </p>
-          <ul class="warning-list">
-            <li>Setting tonight's 3-player lineup and handicaps</li>
-            <li>Submitting and scoring live racks for your team</li>
-            <li>Authorizing Changing of the Guard if you leave early</li>
-            <li>Signing the official match scorecard at the end of the night</li>
-          </ul>
-
-          <div class="captain-actions-row">
-            <button
-              type="button"
-              class="btn-accept-captain"
-              :disabled="!selectedPlayerName && (!isCustomPlayer || !customPlayerInput.trim())"
-              @click="handleAcceptCaptain"
-            >
-              <ShieldCheck :size="16" />
-              <span>I Accept Captain Responsibility</span>
-            </button>
-
-            <button
-              type="button"
-              class="btn-pass-captain"
-              :disabled="!selectedPlayerName && (!isCustomPlayer || !customPlayerInput.trim())"
-              @click="handleJoinAsPlayer"
-            >
-              <User :size="15" />
-              <span>I am just a Player (Pass Captaincy)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SCENARIO B: Captain Already Established — Join as Teammate / Player -->
-        <div v-else class="player-join-card">
-          <div class="join-info-header">
-            <ShieldCheck :size="18" class="text-emerald-400" />
-            <h4 class="join-title">Captain Active: {{ establishedCaptainName }}</h4>
-          </div>
-          <p class="join-copy">
-            <strong>{{ establishedCaptainName }}</strong> has already claimed Captain responsibility for this team and is managing the official scoresheet.
-          </p>
-          <p class="join-copy-sub">
-            You will connect in <strong>Player Mode</strong> to track live match scores, see active table matchups, and view the full scoresheet in real time.
-          </p>
-
-          <button
-            type="button"
-            class="btn-confirm-player"
-            :disabled="!selectedPlayerName && (!isCustomPlayer || !customPlayerInput.trim())"
-            @click="handleJoinAsPlayer"
-          >
-            <Check :size="16" />
-            <span>Connect as Team Player</span>
-          </button>
-        </div>
+        <!-- Extracted Captain Responsibility & Player Join Card -->
+        <ChampsCaptainAcceptanceCard
+          :team-name="selectedTeamName"
+          :team-side="selectedTeam"
+          :is-captain-established="isCaptainEstablishedForSelectedTeam"
+          :established-captain-name="establishedCaptainName"
+          :selected-player-name="selectedPlayerName"
+          :is-custom-player="isCustomPlayer"
+          :custom-player-input="customPlayerInput"
+          @accept-captain="handleAcceptCaptain"
+          @join-as-player="handleJoinAsPlayer"
+        />
       </div>
     </div>
 

@@ -1,14 +1,22 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 10 — Progressive Disclosure Conversion Portal, 5-Mode Interactive Sandbox & Venue League Entitlement Gate  
-**Current Version**: `v0.14.0`  
-**Last Updated**: 2026-10-30  
+**Current Phase**: Phase 11 — Champ's League Suite Store/Component Modularization, Defensive Sync & League TV Pairing  
+**Current Version**: `v0.17.0`  
+**Last Updated**: 2026-11-05  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Progressive Disclosure Landing Page, 4-Mode Hero Playground, Resumable Bracket State Guard & Venue League Entitlement Gate (`ADR-016`, `landingPlayground.ts`, `LandingPlaygroundWidget.vue`, `LandingFeatureGrid.vue`, `LandingFeatureCard.vue`, `LandingSpecsAccordion.vue`, `licenseGuard.ts`, `OwnerVenueLicenseCard.vue`)**:
+1. ✅ **Champ's League Suite Modularization, Defensive Remote Sync, Poolside Touch Ergonomics & League TV Pairing Fix (`champsLeagueStore.ts`, `champsScoresheetStore.ts`, `champsFixtureStore.ts`, `champsHistoricalStore.ts`, `useChampsMultiTable.ts`, `useChampsLineupProposals.ts`, `champsSyncEngine.ts`, `BarTvDisplay.vue`, `useTvPairing.ts`, `syncCore.ts`)**:
+   - **Store & Composable Decomposition**: Refactored `champsLeagueStore.ts` from 894 lines down to a 259-line backward-compatible facade backed by `champsScoresheetStore.ts` (334 lines), `champsFixtureStore.ts` (76 lines), `champsHistoricalStore.ts` (212 lines), `useChampsLineupProposals.ts` (225 lines), and `useChampsMultiTable.ts` (335 lines).
+   - **Defensive Remote Sync & Memory Optimization**: Added monotonic `revision` and `updatedAt` timestamp conflict checking (`champsSyncEngine.ts`) inside `syncRemoteSheet()` so stale remote updates never clobber uncommitted local score edits. Replaced `JSON.parse(JSON.stringify)` cloning with `structuredClone(toRaw(...))` and converted `seasonStats` to `shallowRef`.
+   - **Component Sub-Panel Extraction (< 500 Lines)**: Extracted `ChampsCaptainAcceptanceCard.vue`, `ChampsLineupSetupStep.vue`, `ChampsGuardHandoverForm.vue`, `ChampsMatrixRoundCard.vue`, and `ChampsMatrixTeamsStrip.vue`, bringing `ChampsTeamPickerModal.vue` (357 lines), `ChampsChangingOfTheGuardModal.vue` (325 lines), and `ChampsMatrixView.vue` (238 lines) well under the 500-line ceiling.
+   - **Poolside Touch Ergonomics ($\ge 44 \times 44\text{px}$)**: Updated `.key-btn`, `.win-btn`, `.badge-chip`, `.done-btn`, and `.close-btn` across `champsQuickScoreDrawer.css` and `champsLeagueModal.css` to meet $\ge 44 \times 44\text{px}$ hit target standards with active tactile scaling.
+   - **League TV Display Pairing Fix**: Fixed the League Display pairing hang by propagating `feed: 'LEAGUE'` through `/api/sync/pair-claim` and `/api/sync/pair-status`, recognizing `champsStore.activeSheet` via `hasActiveBroadcastContent` in `BarTvDisplay.vue`, and correcting the fallback reload URL query syntax (`?channel=...&feed=league#display`).
+   - All 55 test files (537 unit & E2E tests) passing in `1.22s`; 0 TypeScript errors.
+
+2. ✅ **Progressive Disclosure Landing Page, 4-Mode Hero Playground, Resumable Bracket State Guard & Venue League Entitlement Gate (`ADR-016`, `landingPlayground.ts`, `LandingPlaygroundWidget.vue`, `LandingFeatureGrid.vue`, `LandingFeatureCard.vue`, `LandingSpecsAccordion.vue`, `licenseGuard.ts`, `OwnerVenueLicenseCard.vue`)**:
    - **Option 5 (4-Mode Interactive Hero Playground)**: Replaced static `LandingHeroPreviewCard.vue` and removed all `"Try Live Demo"` buttons in favor of `LandingPlaygroundWidget.vue` backed by pure engine `src/engine/playground/landingPlayground.ts` (`Live Table & Auto-Assign`, `Purse & Chop Calculator`, `Player Haptic Pager`, and `League Night Matrix`).
    - **Approaches 1, 3 & 4 (Domain Category Tabs, `<details>` Progressive Disclosure Cards & Collapsible 7-Module Spec Drawer)**: Added 5 category filter pills (`Tournaments & Pace`, `League Night Suite`, `Payouts & Calcutta`, `TVs & Phone Pager`, `All (12)`), compact cards (`LandingFeatureCard.vue`) with mutually exclusive `<details name="landing-feature-card">` technical spec drawers, and a collapsed-by-default 7-module specification accordion (`LandingSpecsAccordion.vue`).
    - **Navigation State Cleanup (`bracketStore.hasResumableTournament`)**: Removed duplicate `.active-tourney-banner` and `Resume Live Bracket` CTA from `LandingHero.vue`, consolidating to the single sticky header `Live Bracket` pill in `LandingPageView.vue` bound to `hasResumableTournament` (which ignores completed tournaments and untouched 0-match demo seeds).

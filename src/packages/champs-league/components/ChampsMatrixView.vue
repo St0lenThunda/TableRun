@@ -12,14 +12,13 @@ import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import {
   PlusCircle,
-  Sliders,
-  ArrowRightLeft,
   UserCheck,
   Users,
 } from 'lucide-vue-next';
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
 import ChampsViewModeBanner from './ChampsViewModeBanner.vue';
-import ChampsScoreCell from './ChampsScoreCell.vue';
+import ChampsMatrixTeamsStrip from './ChampsMatrixTeamsStrip.vue';
+import ChampsMatrixRoundCard from './ChampsMatrixRoundCard.vue';
 import ChampsMatchSummaryFooter from './ChampsMatchSummaryFooter.vue';
 import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
 import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue';
@@ -96,11 +95,6 @@ const displayedRounds = computed(() => {
   const target = sheet.value.rounds[idx];
   return target ? [{ round: target, rIdx: idx }] : [];
 });
-
-function getPlayer(team: 'home' | 'away', index: number) {
-  const target = team === 'home' ? sheet.value.homeTeam : sheet.value.awayTeam;
-  return target.players[index] || { name: 'Player', handicap: 5 };
-}
 
 function handleRackClick(roundIndex: number, rackIndex: number) {
   if (isEffectiveReadOnly.value) return;
@@ -204,54 +198,17 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     </div>
 
     <!-- Team Rosters & Total Handicap Summary Strip -->
-    <div class="teams-strip">
-      <div class="team-meta home">
-        <input
-          v-model="sheet.homeTeam.name"
-          class="team-name-input"
-          placeholder="Home Team Name"
-          :disabled="isEffectiveReadOnly"
-        />
-        <div class="handicap-total-box">
-          <span class="label">Team Total Handicap:</span>
-          <span class="value">{{ sheet.homeTotalHandicap }}</span>
-        </div>
-      </div>
-
-      <div class="vs-divider">
-        <span>VS</span>
-        <button
-          v-if="!isEffectiveReadOnly"
-          type="button"
-          class="btn-lineup-toggle"
-          :class="{ active: isLineupManagerOpen }"
-          title="Toggle Team Lineup Manager"
-          @click="isLineupManagerOpen = !isLineupManagerOpen"
-        >
-          <Users :size="12" />
-          <span>{{ isLineupManagerOpen ? 'Close Lineups' : 'Lineups' }}</span>
-        </button>
-        <div v-if="sheet.rounds[0].awayHandicapPoints > 0" class="hdcp-diff-callout away">
-          Away receives +{{ sheet.rounds[0].awayHandicapPoints }} / round
-        </div>
-        <div v-else-if="sheet.rounds[0].homeHandicapPoints > 0" class="hdcp-diff-callout home">
-          Home receives +{{ sheet.rounds[0].homeHandicapPoints }} / round
-        </div>
-      </div>
-
-      <div class="team-meta away">
-        <input
-          v-model="sheet.awayTeam.name"
-          class="team-name-input"
-          placeholder="Away Team Name"
-          :disabled="isEffectiveReadOnly"
-        />
-        <div class="handicap-total-box">
-          <span class="label">Team Total Handicap:</span>
-          <span class="value">{{ sheet.awayTotalHandicap }}</span>
-        </div>
-      </div>
-    </div>
+    <ChampsMatrixTeamsStrip
+      :home-team="sheet.homeTeam"
+      :away-team="sheet.awayTeam"
+      :home-total-handicap="sheet.homeTotalHandicap"
+      :away-total-handicap="sheet.awayTotalHandicap"
+      :home-handicap-points="sheet.rounds[0]?.homeHandicapPoints || 0"
+      :away-handicap-points="sheet.rounds[0]?.awayHandicapPoints || 0"
+      :read-only="isEffectiveReadOnly"
+      :is-lineup-manager-open="isLineupManagerOpen"
+      @toggle-lineups="isLineupManagerOpen = !isLineupManagerOpen"
+    />
 
     <!-- Mobile Round Switcher Bar (<768px Viewport) -->
     <div class="mobile-round-bar" role="tablist" aria-label="Select Round to View">
@@ -285,147 +242,19 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
     <!-- 4 Round Grid Blocks -->
     <div class="rounds-stack">
-      <div
+      <ChampsMatrixRoundCard
         v-for="{ round, rIdx } in displayedRounds"
         :key="`round-${round.roundNumber}`"
-        class="round-block"
-      >
-        <!-- Round Action & Break Indicator Header Bar -->
-        <div class="round-block-bar">
-          <div class="round-num-title">
-            <span class="round-label">Round {{ round.roundNumber }}</span>
-            <span class="break-notice">
-              {{ round.homeBreaks ? `${sheet.homeTeam.name} Breaks` : `${sheet.awayTeam.name} Breaks` }}
-            </span>
-          </div>
-          <div class="round-actions-group">
-            <button
-              v-if="!isEffectiveReadOnly"
-              type="button"
-              class="btn-round-adjust-lineup"
-              :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
-              @click="openRoundAdjust(round.roundNumber)"
-            >
-              <Sliders :size="13" />
-              <span>Pairings</span>
-            </button>
-            <button
-              v-if="!isEffectiveReadOnly"
-              type="button"
-              class="btn-round-adjust-lineup btn-sub-action"
-              :title="`Mid-match player substitution starting Round ${round.roundNumber} forward (e.g. late arrival or emergency)`"
-              @click="openMidMatchSub(round.roundNumber, 'home')"
-            >
-              <ArrowRightLeft :size="13" />
-              <span>Sub Player</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Home Half Table -->
-        <div class="round-half home-half">
-          <div class="half-header">
-            <span class="role-tag">{{ round.homeBreaks ? 'Break | Lineup' : 'Rack | Match' }}</span>
-            <span class="col-hdcp">Handicap</span>
-            <span class="col-pts">Points</span>
-            <span class="col-badges">10-0 · ERO · 8OB</span>
-          </div>
-
-          <div
-            v-for="(matchup, mIdx) in round.matchups"
-            :key="`home-${rIdx}-${mIdx}`"
-            class="matchup-row"
-            :class="{ active: store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx }"
-            @click="handleRackClick(rIdx, mIdx)"
-          >
-            <div class="player-col">
-              <span class="player-name">{{ getPlayer('home', matchup.homePlayerIndex).name }}</span>
-            </div>
-            <div class="hdcp-col">
-              {{ getPlayer('home', matchup.homePlayerIndex).handicap }}
-            </div>
-            <div class="score-col">
-              <ChampsScoreCell
-                :score="matchup.homeScore"
-                team="home"
-                :read-only="isEffectiveReadOnly"
-                :is-active="store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx"
-                @click="handleRackClick(rIdx, mIdx)"
-              />
-            </div>
-            <div class="badges-col">
-              <span v-if="matchup.homeBadges.isTenZero" class="mini-badge ten">10-0</span>
-              <span v-if="matchup.homeBadges.isERO" class="mini-badge ero">ERO</span>
-              <span v-if="matchup.homeBadges.isEightBallBreak" class="mini-badge eight">8OB</span>
-            </div>
-          </div>
-
-          <!-- Round Footer -->
-          <div class="round-footer home-footer">
-            <div class="hdcp-bonus" v-if="round.homeHandicapPoints > 0">
-              +{{ round.homeHandicapPoints }} Handicap
-            </div>
-            <div class="round-points-tally">
-              <span class="tally-label">Round {{ round.roundNumber }} Points:</span>
-              <span class="tally-score" :class="{ winner: round.winner === 'home' }">
-                {{ round.homeTotalRoundPoints }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Away Half Table -->
-        <div class="round-half away-half">
-          <div class="half-header">
-            <span class="role-tag">{{ !round.homeBreaks ? 'Break | Lineup' : 'Rack | Match' }}</span>
-            <span class="col-hdcp">Handicap</span>
-            <span class="col-pts">Points</span>
-            <span class="col-badges">10-0 · ERO · 8OB</span>
-          </div>
-
-          <div
-            v-for="(matchup, mIdx) in round.matchups"
-            :key="`away-${rIdx}-${mIdx}`"
-            class="matchup-row"
-            :class="{ active: store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx }"
-            @click="handleRackClick(rIdx, mIdx)"
-          >
-            <div class="player-col">
-              <span class="player-name">{{ getPlayer('away', matchup.awayPlayerIndex).name }}</span>
-            </div>
-            <div class="hdcp-col">
-              {{ getPlayer('away', matchup.awayPlayerIndex).handicap }}
-            </div>
-            <div class="score-col">
-              <ChampsScoreCell
-                :score="matchup.awayScore"
-                team="away"
-                :read-only="isEffectiveReadOnly"
-                :is-active="store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx"
-                @click="handleRackClick(rIdx, mIdx)"
-              />
-            </div>
-            <div class="badges-col">
-              <span v-if="matchup.awayBadges.isTenZero" class="mini-badge ten">10-0</span>
-              <span v-if="matchup.awayBadges.isERO" class="mini-badge ero">ERO</span>
-              <span v-if="matchup.awayBadges.isEightBallBreak" class="mini-badge eight">8OB</span>
-            </div>
-          </div>
-
-          <!-- Round Footer -->
-          <div class="round-footer away-footer">
-            <div class="hdcp-bonus" v-if="round.awayHandicapPoints > 0">
-              +{{ round.awayHandicapPoints }} Handicap
-            </div>
-            <div class="round-points-tally">
-              <span class="tally-label">Round {{ round.roundNumber }} Points:</span>
-              <span class="tally-score" :class="{ winner: round.winner === 'away' }">
-                {{ round.awayTotalRoundPoints }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+        :round="round"
+        :round-index="rIdx"
+        :home-team="sheet.homeTeam"
+        :away-team="sheet.awayTeam"
+        :read-only="isEffectiveReadOnly"
+        :active-rack-selection="store.activeRackSelection"
+        @select-rack="handleRackClick"
+        @adjust-lineup="openRoundAdjust"
+        @sub-player="(rNum, side) => openMidMatchSub(rNum, side)"
+      />
     </div>
 
     <!-- Official Match Summary & Dual Captain Signatures Footer (Certified at End of Match) -->

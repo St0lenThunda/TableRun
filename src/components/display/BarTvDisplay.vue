@@ -10,6 +10,7 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useChampsLeagueStore } from '../../packages/champs-league';
 import { useTvViewport } from '../../composables/useTvViewport';
 import TvTableCard from './TvTableCard.vue';
 import TvOnDeckQueue from './TvOnDeckQueue.vue';
@@ -39,6 +40,7 @@ const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
+const champsStore = useChampsLeagueStore();
 const { isCompactTv, is4kTv } = useTvViewport();
 const carousel = useTvTableCarousel(computed(() => tableStore.tables));
 
@@ -114,6 +116,17 @@ const championName = computed(() => {
 });
 
 /**
+ * Evaluates whether the currently selected broadcast feed has active match content loaded.
+ * In LEAGUE mode, checks `champsStore.activeSheet`; in TOURNAMENT mode, checks `bracketStore.activeTournament`.
+ */
+const hasActiveBroadcastContent = computed<boolean>(() => {
+  if (displayStore.effectiveTvFeed === 'LEAGUE') {
+    return !!champsStore.activeSheet;
+  }
+  return !!bracketStore.activeTournament;
+});
+
+/**
  * Handles pairing completion from TvPairingScreen.
  * Seamlessly transitions from the rendezvous pairing screen into the live 4K Bar TV scoreboard.
  *
@@ -121,10 +134,10 @@ const championName = computed(() => {
  * kiosk URL `tablerun.netlify.app/#display`. When the tournament director claims the TV's code on mobile,
  * this function:
  * 1. Confirms the pair visually for 800ms.
- * 2. If the active tournament is already in memory, immediately drops the pairing overlay.
- * 3. If the tournament state is still in-flight over Netlify serverless Blobs, retries state fetches.
+ * 2. If the active tournament or league sheet is already in memory, immediately drops the pairing overlay.
+ * 3. If state is still in-flight over Netlify serverless Blobs, retries state fetches.
  * 4. As a guaranteed hard fallback for low-power Android WebViews, executes a clean location reload
- *    with `?channel=...#display` so the cold-boot lifecycle re-hydrates IndexedDB cleanly.
+ *    with `?channel=...&feed=league#display` so the cold-boot lifecycle re-hydrates IndexedDB cleanly.
  *
  * @param channel - The paired cue-sports channel slug
  */
@@ -132,8 +145,13 @@ async function handleScreenPaired(channel: string): Promise<void> {
   // Give the viewer a brief visual moment (800ms) to see the green success confirmation
   await new Promise((resolve) => setTimeout(resolve, 800));
 
-  // Fast path: If the tournament snapshot was already applied to memory, reveal scoreboard instantly
-  if (bracketStore.activeTournament) {
+  // Auto-switch feed to LEAGUE if no tournament is running and a league sheet is active
+  if (!bracketStore.activeTournament && champsStore.activeSheet && displayStore.tvDisplayFeed === 'AUTO') {
+    displayStore.setTvDisplayFeed('LEAGUE');
+  }
+
+  // Fast path: If the tournament or league snapshot is already in memory, reveal scoreboard instantly
+  if (hasActiveBroadcastContent.value) {
     isPairingViewOpen.value = false;
     return;
   }
@@ -142,7 +160,10 @@ async function handleScreenPaired(channel: string): Promise<void> {
   // to allow the director's device to finish publishing its snapshot to Netlify Blobs
   for (let attempt = 1; attempt <= 3; attempt++) {
     const restored = await fetchRemoteTournamentState();
-    if (restored || bracketStore.activeTournament) {
+    if (!bracketStore.activeTournament && champsStore.activeSheet && displayStore.tvDisplayFeed === 'AUTO') {
+      displayStore.setTvDisplayFeed('LEAGUE');
+    }
+    if (restored || hasActiveBroadcastContent.value) {
       isPairingViewOpen.value = false;
       return;
     }
@@ -151,12 +172,11 @@ async function handleScreenPaired(channel: string): Promise<void> {
 
   // Deterministic fallback for low-power TV sticks / TV Bro browser:
   // Force a clean document reload with the new channel query parameter so App.vue
-  // runs its cold-boot lifecycle. In TV Bro, if history.replaceState already set the URL,
-  // assigning location.href to the same string is a no-op; location.reload() guarantees execution.
+  // runs its cold-boot lifecycle.
   if (typeof window !== 'undefined') {
     const isLeague = displayStore.effectiveTvFeed === 'LEAGUE';
-    const targetHash = isLeague ? '#display?feed=league' : '#display';
-    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}${targetHash}`;
+    const feedQuery = isLeague ? '&feed=league' : '';
+    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}${feedQuery}#display`;
     if (window.location.href !== targetUrl) {
       window.location.replace(targetUrl);
     } else {
@@ -295,7 +315,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
 
     <!-- TV Pairing Screen (When not paired or user opens pairing) -->
     <TvPairingScreen
-      v-if="!bracketStore.activeTournament && displayStore.effectiveTvFeed !== 'LEAGUE' || isPairingViewOpen"
+      v-if="!hasActiveBroadcastContent || isPairingViewOpen"
       @paired="handleScreenPaired"
     />
 

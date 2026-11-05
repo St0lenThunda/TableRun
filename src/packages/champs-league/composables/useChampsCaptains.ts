@@ -139,6 +139,7 @@ export function useChampsCaptains() {
     isGuardPending,
     guardAuditLog,
     claim,
+    isEstablished: (team: 'home' | 'away') => (team === 'home' ? Boolean(homeCaptain.value) : Boolean(awayCaptain.value)),
     proposeGuardChange,
     approveGuardChange,
     rejectGuardChange,

@@ -94,11 +94,12 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
   padding: 0.35rem 0.65rem;
-  min-height: 36px;
+  min-height: 44px;
   border-radius: 8px;
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
   transition: all 0.15s ease;
 }
 
@@ -135,14 +136,15 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #94a3b8;
   cursor: pointer;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  min-height: 38px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
   transition: all 0.15s ease;
 }
 
@@ -186,6 +188,7 @@
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  touch-action: manipulation;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
@@ -276,15 +279,19 @@
 
   .action-btn.btn-text-hide {
     padding: 0.4rem;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     justify-content: center;
+    touch-action: manipulation;
   }
 
   .mode-btn {
     padding: 0.4rem 0.75rem;
-    min-height: 42px;
+    min-height: 44px;
     font-size: 0.75rem;
+    touch-action: manipulation;
   }
 
   .matrix-pane {

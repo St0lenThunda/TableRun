@@ -8,16 +8,15 @@
  * BOTH current captains must explicitly approve the handover before control transfers.
  */
 
-import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsCaptains } from '../composables/useChampsCaptains';
+import ChampsGuardHandoverForm from './ChampsGuardHandoverForm.vue';
 import {
   ShieldAlert,
   CheckCircle2,
   RefreshCw,
   X,
   Check,
-  User,
   History,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
@@ -40,27 +39,15 @@ const {
   rejectGuardChange,
 } = useChampsCaptains();
 
-// Proposal form state
-const targetTeam = ref<'home' | 'away'>('home');
-const newCaptainName = ref<string>('');
-const guardReason = ref<string>('Has to go home early');
-
-const activeRoster = computed(() =>
-  targetTeam.value === 'home' ? store.activeSheet.homeTeam.players : store.activeSheet.awayTeam.players
-);
-
 /**
  * Submits the proposal to initiate dual-captain approval.
  */
-function handlePropose(): void {
-  if (newCaptainName.value.trim()) {
-    proposeGuardChange(
-      targetTeam.value,
-      newCaptainName.value.trim(),
-      guardReason.value.trim(),
-    );
-    newCaptainName.value = '';
-  }
+function handlePropose(payload: { targetTeam: 'home' | 'away'; newCaptainName: string; reason: string }): void {
+  proposeGuardChange(
+    payload.targetTeam,
+    payload.newCaptainName,
+    payload.reason,
+  );
 }
 
 /**
@@ -171,76 +158,14 @@ function handleReject(): void {
       </div>
 
       <!-- Propose New Replacement Form (When no proposal is pending) -->
-      <div v-else class="guard-form-section">
-        <p class="section-subtext">
-          If a captain must leave early, designate a replacement. Both current captains will be required to approve the handover before control transfers.
-        </p>
-
-        <div class="form-field-group">
-          <label>Which Captain is Being Replaced?</label>
-          <div class="team-toggle-row">
-            <button
-              type="button"
-              class="team-toggle-btn"
-              :class="{ active: targetTeam === 'home' }"
-              @click="targetTeam = 'home'"
-            >
-              Home ({{ store.activeSheet.homeTeam.name }})
-            </button>
-            <button
-              type="button"
-              class="team-toggle-btn"
-              :class="{ active: targetTeam === 'away' }"
-              @click="targetTeam = 'away'"
-            >
-              Away ({{ store.activeSheet.awayTeam.name }})
-            </button>
-          </div>
-        </div>
-
-        <div class="form-field-group">
-          <label>Select Incoming Replacement Captain:</label>
-          <div class="roster-quick-pick">
-            <button
-              v-for="p in activeRoster"
-              :key="p.id"
-              type="button"
-              class="pick-player-btn"
-              :class="{ active: newCaptainName === p.name }"
-              @click="newCaptainName = p.name"
-            >
-              <User :size="13" />
-              <span>{{ p.name }} ({{ p.handicap }})</span>
-            </button>
-          </div>
-          <input
-            v-model="newCaptainName"
-            class="custom-name-input"
-            placeholder="Or enter replacement name..."
-          />
-        </div>
-
-        <div class="form-field-group">
-          <label>Reason for Replacement:</label>
-          <input
-            v-model="guardReason"
-            class="custom-name-input"
-            placeholder="e.g. Has to go home early, work emergency"
-          />
-        </div>
-
-        <div class="guard-modal-actions">
-          <button
-            type="button"
-            class="btn-submit-guard"
-            :disabled="!newCaptainName.trim()"
-            @click="handlePropose"
-          >
-            <RefreshCw :size="14" />
-            <span>Request Dual Captain Approval</span>
-          </button>
-        </div>
-      </div>
+      <ChampsGuardHandoverForm
+        v-else
+        :home-team-name="store.activeSheet.homeTeam.name"
+        :away-team-name="store.activeSheet.awayTeam.name"
+        :home-players="store.activeSheet.homeTeam.players"
+        :away-players="store.activeSheet.awayTeam.players"
+        @propose="handlePropose"
+      />
 
       <!-- Audit Trail of Previous Handover Decisions -->
       <div v-if="guardAuditLog.length > 0" class="guard-audit-section">
@@ -358,78 +283,6 @@ function handleReject(): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.section-subtext {
-  font-size: 13px;
-  color: #94a3b8;
-  margin-bottom: 16px;
-  line-height: 1.5;
-}
-
-.form-field-group {
-  margin-bottom: 16px;
-}
-
-.form-field-group label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: #94a3b8;
-  margin-bottom: 8px;
-}
-
-.team-toggle-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.team-toggle-btn {
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 44px;
-  transition: all 0.15s ease;
-}
-
-.team-toggle-btn.active {
-  background: rgba(234, 179, 8, 0.18);
-  border-color: #eab308;
-  color: #fef08a;
-}
-
-.guard-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
-}
-
-.btn-submit-guard {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: 8px;
-  background: #eab308;
-  border: none;
-  color: #422006;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 44px;
-  transition: all 0.2s ease;
-}
-
-.btn-submit-guard:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .guard-audit-section {

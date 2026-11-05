@@ -5,12 +5,16 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
+import { nextTick } from 'vue';
 import { useBracketStore } from '../bracketStore';
 import { useTableStore } from '../tableStore';
 
+const realSetTimeout = globalThis.setTimeout.bind(globalThis);
+
 /** Lets the table watcher and its async auto-assign settle (Vue flush + microtasks). */
 async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
+  await new Promise((resolve) => realSetTimeout(resolve, 0));
 }
 
 describe('Table Allocation Store', () => {

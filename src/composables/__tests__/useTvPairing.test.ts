@@ -64,4 +64,28 @@ describe('useTvPairing Composable', () => {
     closePairModal();
     expect(isPairModalOpen.value).toBe(false);
   });
+
+  it('includes feed=LEAGUE when pairing is initiated from League mode', async () => {
+    const { openPairModal, claimPairCode, closePairModal } = useTvPairing();
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, channel: 'league-channel-01', feed: 'LEAGUE' }),
+    } as unknown as Response);
+    global.fetch = mockFetch;
+
+    openPairModal('LEAGUE');
+    const result = await claimPairCode('654-321', 'league-channel-01');
+    expect(result).toBe(true);
+
+    // First call is pair-claim
+    const claimCall = mockFetch.mock.calls.find((call) => String(call[0]).includes('pair-claim'));
+    expect(claimCall).toBeDefined();
+    const parsedBody = JSON.parse(claimCall![1].body as string);
+    expect(parsedBody.code).toBe('654321');
+    expect(parsedBody.channel).toBe('league-channel-01');
+    expect(parsedBody.feed).toBe('LEAGUE');
+
+    closePairModal();
+  });
 });

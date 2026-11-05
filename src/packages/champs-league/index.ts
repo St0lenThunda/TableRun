@@ -20,6 +20,9 @@ export * from './engine/champsRosterPopulationEngine';
 export * from './composables/useChampsCaptains';
 export * from './composables/useChampsRoundLineups';
 export * from './composables/useChampsSession';
+export * from './stores/champsScoresheetStore';
+export * from './stores/champsHistoricalStore';
+export * from './stores/champsFixtureStore';
 export * from './stores/champsLeagueStore';
 export * from './stores/champsDuesStore';
 

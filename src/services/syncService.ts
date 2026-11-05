@@ -15,6 +15,7 @@ import { db, type BilliardTable } from '../db';
 import { logger } from '../utils/logger';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
+import { useDisplayStore } from '../stores/displayStore';
 import { useChampsLeagueStore } from '../packages/champs-league';
 import type { ChampMatchSheet } from '../packages/champs-league/types';
 import type { Tournament, Match, Player } from '../types/bracket';
@@ -190,6 +191,16 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
         const champsStore = useChampsLeagueStore();
         if (typeof champsStore.syncRemoteSheet === 'function') {
           champsStore.syncRemoteSheet(payload.data.champsSheet);
+        }
+        if (!tournament) {
+          try {
+            const displayStore = useDisplayStore();
+            if (displayStore.tvDisplayFeed === 'AUTO') {
+              displayStore.setTvDisplayFeed('LEAGUE');
+            }
+          } catch {
+            // Ignore if displayStore is unavailable
+          }
         }
       }
       if (payload.data.liveChampsSheets && Array.isArray(payload.data.liveChampsSheets)) {

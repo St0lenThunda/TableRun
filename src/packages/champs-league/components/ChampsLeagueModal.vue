@@ -110,7 +110,7 @@ function handleCloseModal(): void {
             <button
               class="action-btn tv-pair-btn"
               title="Pair an Overhead Bar TV Screen to this League Match"
-              @click="openPairModal"
+              @click="openPairModal('LEAGUE')"
             >
               <Tv :size="14" class="text-emerald-400" />
               <span>Pair TV</span>
