@@ -112,7 +112,7 @@ function handleAddGuestSub(): void {
     <!-- Header with Filter Pills -->
     <div class="roster-picker-header">
       <div class="picker-label-group">
-        <label class="section-label">Who is holding this tablet?</label>
+        <label class="section-label">Who's holding this device?</label>
         <span class="section-sub-hint">
           Select your name to claim Captaincy or Player view for {{ teamName }}
         </span>

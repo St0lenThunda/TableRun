@@ -392,7 +392,7 @@ function handleDismiss(): void {
         <!-- Identity Confirmation Indicator -->
         <div v-if="selectedPlayerName" class="chosen-identity-pill">
           <UserCheck :size="15" class="text-cyan-400" />
-          <span>Tablet Operator: <strong>{{ selectedPlayerName }}</strong></span>
+          <span>Device Operator: <strong>{{ selectedPlayerName }}</strong></span>
         </div>
 
         <!-- SCENARIO A: First to Login — Captain Responsibility Warning -->
