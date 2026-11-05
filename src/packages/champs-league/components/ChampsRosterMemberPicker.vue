@@ -43,9 +43,9 @@ const emit = defineEmits<{
   (e: 'create-guest-sub', name: string, handicap: number): void;
 }>();
 
-// Filter categories
-type FilterCategory = 'all' | 'members' | 'subs';
-const activeFilter = ref<FilterCategory>('all');
+// Filter categories: default to official team members first
+type FilterCategory = 'members' | 'all' | 'subs';
+const activeFilter = ref<FilterCategory>('members');
 
 // Guest sub inline form
 const isAddingGuestSub = ref<boolean>(false);
@@ -112,22 +112,14 @@ function handleAddGuestSub(): void {
     <!-- Header with Filter Pills -->
     <div class="roster-picker-header">
       <div class="picker-label-group">
-        <label class="section-label">Select Shooter Identity:</label>
+        <label class="section-label">Who is holding this tablet?</label>
         <span class="section-sub-hint">
-          All regular members and recognized substitutes for {{ teamName }}
+          Select your name to claim Captaincy or Player view for {{ teamName }}
         </span>
       </div>
 
-      <!-- Category Filter Tabs -->
+      <!-- Category Filter Tabs: Members first, then All and Subs -->
       <div class="roster-filter-pills" role="tablist">
-        <button
-          type="button"
-          class="roster-filter-pill"
-          :class="{ active: activeFilter === 'all' }"
-          @click="activeFilter = 'all'"
-        >
-          <span>All ({{ rosterPool.allSelectable.length }})</span>
-        </button>
         <button
           type="button"
           class="roster-filter-pill"
@@ -136,6 +128,14 @@ function handleAddGuestSub(): void {
         >
           <Users :size="12" />
           <span>Members ({{ rosterPool.members.length }})</span>
+        </button>
+        <button
+          type="button"
+          class="roster-filter-pill"
+          :class="{ active: activeFilter === 'all' }"
+          @click="activeFilter = 'all'"
+        >
+          <span>All ({{ rosterPool.allSelectable.length }})</span>
         </button>
         <button
           type="button"
