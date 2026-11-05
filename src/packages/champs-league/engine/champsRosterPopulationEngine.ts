@@ -174,12 +174,13 @@ export function getDivisionSubPool(): SelectableRosterPlayer[] {
     { id: 'sub-bill', name: 'Bill', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Newby' },
     { id: 'sub-patti', name: 'Patti', handicap: 8, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 50.0, teamAffiliation: 'Newby' },
     { id: 'sub-martin', name: 'Martin', handicap: 5, isSub: true, roleLabel: 'Sub', gamesPlayed: 8, winPercentage: 12.5, teamAffiliation: 'Giant Legends' },
-    { id: 'sub-toma', name: 'Toma', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Giant Legends' },
-    { id: 'sub-seth', name: 'Seth', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 6, winPercentage: 33.33, teamAffiliation: 'TBD' },
-    { id: 'sub-sara', name: 'Sara', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 12, winPercentage: 25.0, teamAffiliation: 'TBD' },
+    { id: 'sub-toma', name: 'Toma', handicap: 8, isSub: true, roleLabel: 'Sub', gamesPlayed: 8, winPercentage: 37.5, teamAffiliation: 'Giant Legends' },
+    { id: 'sub-seth', name: 'Seth', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 7, winPercentage: 28.57, teamAffiliation: 'TBD' },
+    { id: 'sub-sara', name: 'Sara', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 16, winPercentage: 18.75, teamAffiliation: 'TBD' },
     { id: 'sub-rainey', name: 'Rainey', handicap: 6, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 25.0, teamAffiliation: 'Da Pooligans' },
     { id: 'sub-medina', name: 'Medina', handicap: 9, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 75.0, teamAffiliation: 'Da Pooligans' },
-    { id: 'sub-logan', name: 'Logan', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 12, winPercentage: 50.0, teamAffiliation: 'Alpha Cues' },
+    { id: 'sub-paul-dp', name: 'Paul', handicap: 9, isSub: true, roleLabel: 'Sub', gamesPlayed: 4, winPercentage: 75.0, teamAffiliation: 'Da Pooligans' },
+    { id: 'sub-logan', name: 'Logan', handicap: 7, isSub: true, roleLabel: 'Sub', gamesPlayed: 16, winPercentage: 43.75, teamAffiliation: 'Alpha Cues' },
     { id: 'sub-bud', name: 'Bud', handicap: 8, isSub: true, roleLabel: 'Sub', gamesPlayed: 6, winPercentage: 50.0, teamAffiliation: 'Alpha Cues' },
   ];
 }
@@ -317,6 +318,9 @@ export function autoPopulateMatchSheet(
   date?: string,
   customHomePlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
   customAwayPlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+  fixtureId?: string,
+  weekNumber?: number,
+  tableNumber?: number | null,
 ): ChampMatchSheet {
   const homeRoster = findTeamRoster(homeQuery);
   const awayRoster = findTeamRoster(awayQuery);
@@ -344,6 +348,41 @@ export function autoPopulateMatchSheet(
       };
 
   const sheet = createDefaultChampMatchSheet(homeTeam, awayTeam, date);
+
+  // If fixtureId / weekNumber / tableNumber not passed, look up season schedule
+  let resolvedFixtureId = fixtureId;
+  let resolvedWeekNumber = weekNumber;
+  let resolvedTableNumber = tableNumber;
+
+  if (!resolvedFixtureId) {
+    const schedule = getChampsSeasonSchedule();
+    const hNorm = homeTeam.name.trim().toLowerCase();
+    const aNorm = awayTeam.name.trim().toLowerCase();
+
+    for (const week of schedule.weeks) {
+      if (date && week.date !== date) continue;
+      for (const fixture of week.fixtures) {
+        if (fixture.isBye) continue;
+        if (
+          (fixture.homeTeamName.trim().toLowerCase() === hNorm && fixture.awayTeamName.trim().toLowerCase() === aNorm) ||
+          (fixture.homeTeamName.trim().toLowerCase() === aNorm && fixture.awayTeamName.trim().toLowerCase() === hNorm)
+        ) {
+          resolvedFixtureId = fixture.id;
+          resolvedWeekNumber = week.weekNumber;
+          resolvedTableNumber = fixture.tableNumber;
+          break;
+        }
+      }
+      if (resolvedFixtureId) break;
+    }
+  }
+
+  if (resolvedFixtureId) {
+    sheet.id = `sheet-${resolvedFixtureId}`;
+    sheet.fixtureId = resolvedFixtureId;
+    sheet.weekNumber = resolvedWeekNumber;
+    sheet.tableNumber = resolvedTableNumber ?? 1;
+  }
 
   // Both captains start disconnected/unclaimed for the new scoresheet
   sheet.homeCaptain = null;

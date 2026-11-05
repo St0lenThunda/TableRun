@@ -9,6 +9,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Tournament, Match, Player } from '../types/bracket';
 import type { VenueProfile, HardwareDevice, OwnerFinancialRecord } from '../types/owner';
+import type { ChampMatchSheet } from '../packages/champs-league/types';
 import { logger } from '../utils/logger';
 
 /**
@@ -155,6 +156,7 @@ export class TableRunDB extends Dexie {
   venues!: Table<VenueProfile, string>;
   hardwareDevices!: Table<HardwareDevice, string>;
   ownerFinancials!: Table<OwnerFinancialRecord, string>;
+  leagueMatchSheets!: Table<ChampMatchSheet, string>;
 
   constructor() {
     super('TableRunDB');
@@ -178,6 +180,17 @@ export class TableRunDB extends Dexie {
       venues: 'id, slug, isPrimary, createdAt',
       hardwareDevices: 'id, venueId, deviceType, assignedScreen, lastSeenAt',
       ownerFinancials: 'id, venueId, entryType, date, status',
+    });
+
+    this.version(3).stores({
+      tournaments: 'id, format, status, createdAt',
+      players: 'id, name, seed, fargoRate',
+      matches: 'id, tournamentId, bracketType, round, status, tableId',
+      billiardTables: 'id, tableNumber, status, currentMatchId',
+      venues: 'id, slug, isPrimary, createdAt',
+      hardwareDevices: 'id, venueId, deviceType, assignedScreen, lastSeenAt',
+      ownerFinancials: 'id, venueId, entryType, date, status',
+      leagueMatchSheets: 'id, fixtureId, weekNumber, date, status',
     });
   }
 }

@@ -22,6 +22,8 @@ const SESSION_STORAGE_KEY = 'tablerun_champs_device_session';
 export type ChampsDeviceRole = 'CAPTAIN' | 'PLAYER';
 
 export interface ChampsDeviceSession {
+  fixtureId?: string | null;
+  tableNumber?: number | null;
   team: 'home' | 'away';
   playerName: string;
   playerId?: string | null;
@@ -70,10 +72,33 @@ export function useChampsSession() {
 
   const session = computed(() => currentSession.value);
   const hasSession = computed(() => currentSession.value !== null);
-  const isCaptain = computed(() => currentSession.value?.role === 'CAPTAIN');
   const isPlayer = computed(() => currentSession.value?.role === 'PLAYER');
   const sessionTeam = computed(() => currentSession.value?.team || null);
   const sessionPlayerName = computed(() => currentSession.value?.playerName || '');
+  const isCaptainOfAnyFixture = computed(() => currentSession.value?.role === 'CAPTAIN');
+  const myCaptainFixtureId = computed(() => currentSession.value?.fixtureId || null);
+  const myCaptainTableNumber = computed(() => currentSession.value?.tableNumber || null);
+
+  /**
+   * Evaluates if this device is authorized as CAPTAIN for the current active match sheet.
+   * If the captain is on Table 1 and switches to Table 2 (e.g. spectator or score checking),
+   * isCaptain evaluates to false for Table 2 to prevent accidental cross-table score edits.
+   */
+  const isCaptain = computed(() => {
+    if (currentSession.value?.role !== 'CAPTAIN') return false;
+    if (!currentSession.value?.fixtureId || !store.activeSheet?.fixtureId) {
+      return true;
+    }
+    return currentSession.value.fixtureId === store.activeSheet.fixtureId;
+  });
+
+  /**
+   * Returns true if the device is currently viewing the table fixture they are assigned to.
+   */
+  const isViewingOwnTable = computed(() => {
+    if (!currentSession.value?.fixtureId || !store.activeSheet?.fixtureId) return true;
+    return currentSession.value.fixtureId === store.activeSheet.fixtureId;
+  });
 
   /**
    * Checks whether a specific team already has an established captain in the active match sheet.
@@ -132,18 +157,26 @@ export function useChampsSession() {
 
   /**
    * Claims Team Captaincy after accepting the responsibility warning.
-   * Sets device role to CAPTAIN, updates the match sheet captain identity, and persists session.
+   * Sets device role to CAPTAIN, binds fixtureId & tableNumber, updates the match sheet captain identity, and persists session.
    *
    * @param team - 'home' or 'away'
    * @param playerName - Display name of the captain
    * @param playerId - Optional player ID from team roster
+   * @param fixtureId - Optional fixture ID (defaults to active sheet fixtureId)
+   * @param tableNumber - Optional table number (defaults to active sheet tableNumber)
    */
   function claimCaptainSession(
     team: 'home' | 'away',
     playerName: string,
     playerId?: string | null,
+    fixtureId?: string | null,
+    tableNumber?: number | null,
   ): void {
+    const resolvedFixture = fixtureId || store.activeSheet.fixtureId || null;
+    const resolvedTable = tableNumber ?? store.activeSheet.tableNumber ?? null;
     const newSession: ChampsDeviceSession = {
+      fixtureId: resolvedFixture,
+      tableNumber: resolvedTable,
       team,
       playerName,
       playerId,
@@ -158,7 +191,7 @@ export function useChampsSession() {
     captainClaim(team, playerName, playerId);
     isTeamPickerOpen.value = false;
 
-    logger.info(`Device claimed CAPTAIN responsibility for ${team}: ${playerName}`);
+    logger.info(`Device claimed CAPTAIN responsibility for ${team} on ${resolvedFixture || 'active table'}: ${playerName}`);
   }
 
   /**
@@ -168,13 +201,21 @@ export function useChampsSession() {
    * @param team - 'home' or 'away'
    * @param playerName - Display name of the player
    * @param playerId - Optional player ID from team roster
+   * @param fixtureId - Optional fixture ID (defaults to active sheet fixtureId)
+   * @param tableNumber - Optional table number (defaults to active sheet tableNumber)
    */
   function joinAsPlayerSession(
     team: 'home' | 'away',
     playerName: string,
     playerId?: string | null,
+    fixtureId?: string | null,
+    tableNumber?: number | null,
   ): void {
+    const resolvedFixture = fixtureId || store.activeSheet.fixtureId || null;
+    const resolvedTable = tableNumber ?? store.activeSheet.tableNumber ?? null;
     const newSession: ChampsDeviceSession = {
+      fixtureId: resolvedFixture,
+      tableNumber: resolvedTable,
       team,
       playerName,
       playerId,
@@ -186,7 +227,7 @@ export function useChampsSession() {
     persistSession(newSession);
     isTeamPickerOpen.value = false;
 
-    logger.info(`Device joined as PLAYER for ${team}: ${playerName}`);
+    logger.info(`Device joined as PLAYER for ${team} on ${resolvedFixture || 'active table'}: ${playerName}`);
   }
 
   /**
@@ -214,6 +255,10 @@ export function useChampsSession() {
     isPlayer,
     sessionTeam,
     sessionPlayerName,
+    isCaptainOfAnyFixture,
+    myCaptainFixtureId,
+    myCaptainTableNumber,
+    isViewingOwnTable,
     isTeamPickerOpen,
     isTeamCaptainEstablished,
     getTeamCaptainName,

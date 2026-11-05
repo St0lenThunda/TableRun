@@ -61,6 +61,7 @@ const selectedPlayerId = ref<string | null>(null);
 const customPlayerInput = ref<string>('');
 const isCustomPlayer = ref<boolean>(false);
 const isBuildingLineup = ref<boolean>(false);
+const builderTargetTeam = ref<'home' | 'away'>('home');
 
 // Sub-modals for mid-match adjustments and dues promotion
 const isMidMatchSubOpen = ref<boolean>(false);
@@ -72,6 +73,27 @@ const activeAwayTeam = computed(() => store.activeSheet.awayTeam);
 const selectedTeamName = computed(() => {
   if (!selectedTeam.value) return '';
   return selectedTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name;
+});
+
+const builderTargetTeamName = computed(() => {
+  return builderTargetTeam.value === 'home' ? activeHomeTeam.value.name : activeAwayTeam.value.name;
+});
+
+const homeTotalHandicap = computed(() => {
+  return activeHomeTeam.value.players.reduce((sum, p) => sum + p.handicap, 0);
+});
+
+const awayTotalHandicap = computed(() => {
+  return activeAwayTeam.value.players.reduce((sum, p) => sum + p.handicap, 0);
+});
+
+const handicapDifferentialText = computed(() => {
+  const diff = Math.abs(homeTotalHandicap.value - awayTotalHandicap.value);
+  if (diff === 0) return 'Even Matchup (0 bonus)';
+  if (homeTotalHandicap.value < awayTotalHandicap.value) {
+    return `${activeHomeTeam.value.name} receives +${diff} pts / round`;
+  }
+  return `${activeAwayTeam.value.name} receives +${diff} pts / round`;
 });
 
 const isCaptainEstablishedForSelectedTeam = computed(() => {
@@ -163,6 +185,7 @@ function handleAcceptCaptain(): void {
     : selectedPlayerName.value;
   if (!name) return;
 
+  builderTargetTeam.value = selectedTeam.value || 'home';
   isBuildingLineup.value = true;
 }
 
@@ -203,6 +226,7 @@ function resetSelection(): void {
   isCustomPlayer.value = false;
   customPlayerInput.value = '';
   isBuildingLineup.value = false;
+  builderTargetTeam.value = 'home';
 }
 
 /**
@@ -281,27 +305,62 @@ function handleDismiss(): void {
 
       <!-- STEP 3: Side-by-Side Lineup Builder ("Who's Playing Tonight?") -->
       <div v-else-if="isBuildingLineup" class="lineup-builder-body">
-        <button type="button" class="btn-back-link" @click="isBuildingLineup = false">
-          <ArrowLeft :size="13" />
-          <span>Back to Player Picker</span>
-        </button>
+        <div class="builder-nav-strip">
+          <button type="button" class="btn-back-link" @click="isBuildingLineup = false">
+            <ArrowLeft :size="13" />
+            <span>Back to Player Picker</span>
+          </button>
+
+          <!-- Dual-Team Pre-Match Switcher Pills -->
+          <div class="builder-team-switcher-pills" role="tablist" aria-label="Select team to configure lineup">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="builderTargetTeam === 'home'"
+              class="builder-team-pill home"
+              :class="{ active: builderTargetTeam === 'home' }"
+              @click="builderTargetTeam = 'home'"
+            >
+              <span class="pill-side-tag">HOME</span>
+              <span class="pill-name">{{ activeHomeTeam.name }}</span>
+              <span class="pill-hdcp">Total: {{ homeTotalHandicap }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="builderTargetTeam === 'away'"
+              class="builder-team-pill away"
+              :class="{ active: builderTargetTeam === 'away' }"
+              @click="builderTargetTeam = 'away'"
+            >
+              <span class="pill-side-tag">AWAY</span>
+              <span class="pill-name">{{ activeAwayTeam.name }}</span>
+              <span class="pill-hdcp">Total: {{ awayTotalHandicap }}</span>
+            </button>
+          </div>
+        </div>
 
         <ChampsLineupBuilder
-          :team-side="selectedTeam"
-          :team-name="selectedTeamName"
+          :team-side="builderTargetTeam"
+          :team-name="builderTargetTeamName"
           @open-mid-match-sub="isMidMatchSubOpen = true"
           @open-promote-sub="isPromoteSubOpen = true"
         />
 
         <!-- Bottom Action Bar to Lock Lineup and Start Match -->
         <div class="lineup-lock-footer">
+          <div class="lineup-diff-summary" title="Per-round handicap differential bonus points">
+            <span class="summary-label">Handicap Bonus:</span>
+            <span class="summary-val">{{ handicapDifferentialText }}</span>
+          </div>
+
           <button
             type="button"
             class="btn-lock-lineup-start"
             @click="handleFinalizeCaptainAndStartMatch"
           >
             <Check :size="18" />
-            <span>Lock In Lineup &amp; Start Match</span>
+            <span>Lock In Lineups &amp; Start Match</span>
           </button>
         </div>
       </div>

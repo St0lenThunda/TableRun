@@ -97,4 +97,30 @@ describe('champsLeagueStore - Lineup Reordering & Dual Captain Approval', () => 
     expect(store.pendingLineupProposal).toBeNull();
     expect(store.activeSheet.homeTeam.players[0].name).toBe(originalSlot1);
   });
+
+  it('allows single-device mutual approval via approveBothLineups', () => {
+    const store = useChampsLeagueStore();
+    store.resetSheet();
+
+    const originalSlot1 = store.activeSheet.homeTeam.players[0].name;
+    const originalSlot2 = store.activeSheet.homeTeam.players[1].name;
+
+    const reorderedHome: [LeaguePlayer, LeaguePlayer, LeaguePlayer] = [
+      store.activeSheet.homeTeam.players[1],
+      store.activeSheet.homeTeam.players[0],
+      store.activeSheet.homeTeam.players[2],
+    ];
+
+    store.proposeLineupReorder('home', reorderedHome, 'Poolside Table TD');
+    expect(store.pendingLineupProposal).not.toBeNull();
+
+    // Mutual sign-off on shared device
+    const finalized = store.approveBothLineups('Shared Captains Signoff');
+    expect(finalized).toBe(true);
+
+    // Proposal is finalized and applied to active sheet
+    expect(store.pendingLineupProposal).toBeNull();
+    expect(store.activeSheet.homeTeam.players[0].name).toBe(originalSlot2);
+    expect(store.activeSheet.homeTeam.players[1].name).toBe(originalSlot1);
+  });
 });

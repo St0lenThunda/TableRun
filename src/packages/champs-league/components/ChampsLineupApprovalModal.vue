@@ -17,6 +17,7 @@ import {
   Check,
   PenTool,
   X,
+  Zap,
 } from 'lucide-vue-next';
 import './champsLineup.css';
 
@@ -56,6 +57,14 @@ const proposedSummaryText = computed(() => {
  */
 function handleQuickApprove(role: 'home' | 'away'): void {
   store.approveLineup(role);
+}
+
+/**
+ * Approves the lineup proposal for both teams simultaneously.
+ * Highly convenient when both team captains are collaborating on a single shared device poolside.
+ */
+function handleQuickApproveBoth(): void {
+  store.approveBothLineups();
 }
 
 /**
@@ -187,8 +196,19 @@ function handleCancel(): void {
       </div>
     </div>
 
-    <!-- Bottom Actions: Cancel / Revert -->
+    <!-- Bottom Actions: Cancel / Revert & Single-Device Mutual Approval -->
     <div class="banner-footer-actions">
+      <button
+        v-if="!isAllApproved"
+        type="button"
+        class="btn-approve-both"
+        title="Approve for both teams on this shared device"
+        @click="handleQuickApproveBoth"
+      >
+        <Zap :size="15" />
+        <span>⚡ Quick Approve Both (Shared Device)</span>
+      </button>
+
       <button
         type="button"
         class="btn-cancel-reorder"

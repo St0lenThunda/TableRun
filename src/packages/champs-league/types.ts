@@ -105,6 +105,12 @@ export interface LeagueRound {
 export interface ChampMatchSheet {
   /** Unique match identifier */
   id: string;
+  /** Associated schedule fixture identifier (e.g. "W10-T1") */
+  fixtureId?: string;
+  /** Schedule week number (1..14) */
+  weekNumber?: number;
+  /** Assigned billiard table number (1..4) or null */
+  tableNumber?: number | null;
   /** League banner title (default: "Champ's 8-Ball Pool League") */
   leagueTitle: string;
   /** Match date string (YYYY-MM-DD) */

@@ -1,0 +1,165 @@
+<script setup lang="ts">
+/**
+ * @file ChampsMultiTableLiveBar.vue
+ * @description Multi-Table Live Leaderboard Bar for simultaneous league night play.
+ *
+ * Implements ADR-020 by surfacing live scores across all 3 active tables in the venue
+ * along with the BYE team, allowing captains, tournament directors, and spectators to
+ * seamlessly toggle between simultaneous fixtures without cross-table sync collisions.
+ */
+
+import { computed } from 'vue';
+import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import { useChampsSession } from '../composables/useChampsSession';
+import { getChampsSeasonSchedule } from '../engine/champsScheduleEngine';
+import { computeScheduleCalendarStatus } from '../engine/champsScheduleCalendarEngine';
+import { ArrowLeft, Coffee } from 'lucide-vue-next';
+import './champsMultiTable.css';
+
+const store = useChampsLeagueStore();
+const {
+  isViewingOwnTable,
+  myCaptainFixtureId,
+  myCaptainTableNumber,
+} = useChampsSession();
+
+/**
+ * Resolves the relevant week entity for tonight:
+ * Uses active sheet's week if available, otherwise resolves through the calendar engine.
+ */
+const targetWeek = computed(() => {
+  const schedule = getChampsSeasonSchedule();
+  if (store.activeSheet.weekNumber) {
+    const found = schedule.weeks.find((w) => w.weekNumber === store.activeSheet.weekNumber);
+    if (found) return found;
+  }
+  const calendarStatus = computeScheduleCalendarStatus(schedule.weeks);
+  return calendarStatus.activeWeek || schedule.weeks[0];
+});
+
+/**
+ * Active table fixtures playing concurrently on tables (excludes BYE).
+ */
+const activeFixtures = computed(() => {
+  if (!targetWeek.value) return [];
+  return targetWeek.value.fixtures.filter((f) => !f.isBye && f.tableNumber);
+});
+
+/**
+ * BYE team resting tonight.
+ */
+const byeFixture = computed(() => {
+  if (!targetWeek.value) return null;
+  return targetWeek.value.fixtures.find((f) => f.isBye) || null;
+});
+
+/**
+ * Retrieves the total match points for a given fixture ID from liveSheets or activeSheet.
+ */
+function getFixtureScore(fixtureId: string): { home: number; away: number } {
+  if (store.activeSheet.fixtureId === fixtureId) {
+    return {
+      home: store.activeSheet.totalMatchPoints.home,
+      away: store.activeSheet.totalMatchPoints.away,
+    };
+  }
+  const live = store.liveSheets[fixtureId];
+  if (live) {
+    return {
+      home: live.totalMatchPoints.home,
+      away: live.totalMatchPoints.away,
+    };
+  }
+  return { home: 0, away: 0 };
+}
+
+/**
+ * Returns human-readable status badge for a table fixture.
+ */
+function getMatchStatusLabel(fixtureId: string): string {
+  const sheet = store.activeSheet.fixtureId === fixtureId ? store.activeSheet : store.liveSheets[fixtureId];
+  if (!sheet) return 'Upcoming';
+  if (sheet.status === 'signed') return 'Final';
+  if (sheet.status === 'completed') return 'Scored';
+  // Check if any racks have been scored
+  const hasRacks = sheet.rounds.some((r) => r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null));
+  return hasRacks ? 'Live' : 'Ready';
+}
+
+function handleTableClick(fixtureId: string): void {
+  store.switchActiveFixture(fixtureId);
+}
+
+function returnToMyTable(): void {
+  if (myCaptainFixtureId.value) {
+    store.switchActiveFixture(myCaptainFixtureId.value);
+  }
+}
+</script>
+
+<template>
+  <div class="multi-table-live-bar" role="region" aria-label="Room Multi-Table Live Matches">
+    <!-- Bar Header: Active Week & Simultaneous Tables Indicator -->
+    <div class="multi-table-header">
+      <div class="header-left">
+        <span class="live-pulse-dot" />
+        <span class="bar-title">VENUE LIVE TABLES · WEEK {{ targetWeek?.weekNumber }}</span>
+        <span v-if="!isViewingOwnTable && myCaptainFixtureId" class="guest-pill">
+          Spectator Mode (Table {{ store.activeSheet.tableNumber || '?' }})
+        </span>
+      </div>
+      <div class="header-right">
+        <button
+          v-if="!isViewingOwnTable && myCaptainFixtureId"
+          type="button"
+          class="btn-return-my-table"
+          @click="returnToMyTable"
+        >
+          <ArrowLeft :size="12" />
+          <span>Back to My Table {{ myCaptainTableNumber }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tables Strip: 3 Active Tables + BYE -->
+    <div class="tables-strip">
+      <button
+        v-for="fixture in activeFixtures"
+        :key="fixture.id"
+        type="button"
+        class="table-card-btn"
+        :class="{
+          'is-active-view': store.activeSheet.fixtureId === fixture.id,
+          'is-my-captain-table': myCaptainFixtureId === fixture.id,
+        }"
+        :title="`View Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+        @click="handleTableClick(fixture.id)"
+      >
+        <div class="table-card-top">
+          <span class="table-num-badge">T{{ fixture.tableNumber }}</span>
+          <span class="round-indicator">{{ getMatchStatusLabel(fixture.id) }}</span>
+        </div>
+        <div class="table-card-teams">
+          <div class="team-row home">
+            <span class="team-name">{{ fixture.homeTeamName }}</span>
+            <span class="team-score">{{ getFixtureScore(fixture.id).home }}</span>
+          </div>
+          <div class="team-row away">
+            <span class="team-name">{{ fixture.awayTeamName }}</span>
+            <span class="team-score">{{ getFixtureScore(fixture.id).away }}</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- BYE Badge -->
+      <div v-if="byeFixture" class="bye-card-chip">
+        <Coffee :size="13" class="text-slate-400" />
+        <div class="bye-info">
+          <span class="bye-label">BYE</span>
+          <span class="bye-name">#{{ byeFixture.homeTeamNumber }} {{ byeFixture.homeTeamName }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+

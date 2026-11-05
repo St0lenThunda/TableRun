@@ -16,6 +16,8 @@ import {
   Sliders,
   ArrowRightLeft,
   UserCheck,
+  Users,
+  RotateCcw,
 } from 'lucide-vue-next';
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
 import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
@@ -23,6 +25,8 @@ import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue
 import ChampsNewSheetModal from './ChampsNewSheetModal.vue';
 import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
 import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
+import ChampsLineupApprovalModal from './ChampsLineupApprovalModal.vue';
+import ChampsLineupManager from './ChampsLineupManager.vue';
 import './champsMatrix.css';
 import './champsCaptains.css';
 
@@ -43,12 +47,19 @@ const emit = defineEmits<{
 const store = useChampsLeagueStore();
 const sheet = computed(() => store.activeSheet);
 
+/**
+ * Historical review or spectator lock:
+ * When viewing historical archives or in readOnly mode, scoring and lineup actions are disabled.
+ */
+const isEffectiveReadOnly = computed(() => props.readOnly || store.isHistoricalView);
+
 // Modal control states
 const isGuardModalOpen = ref<boolean>(false);
 const isRoundAdjustOpen = ref<boolean>(false);
 const isNewSheetOpen = ref<boolean>(false);
 const isMidMatchSubOpen = ref<boolean>(false);
 const isPromoteSubOpen = ref<boolean>(false);
+const isLineupManagerOpen = ref<boolean>(false);
 const adjustingRoundNumber = ref<number>(1);
 const subTargetTeam = ref<'home' | 'away'>('home');
 
@@ -68,11 +79,6 @@ function openPromoteSub(team: 'home' | 'away'): void {
   isPromoteSubOpen.value = true;
 }
 
-/**
- * Mobile active round selector.
- * Allows mobile captains to focus on a single round at a time with large touch targets,
- * or toggle 'ALL' to view all rounds simultaneously.
- */
 const selectedMobileRound = ref<number | 'ALL'>(0);
 
 const displayedRounds = computed(() => {
@@ -90,13 +96,25 @@ function getPlayer(team: 'home' | 'away', index: number) {
 }
 
 function handleRackClick(roundIndex: number, rackIndex: number) {
-  if (props.readOnly) return;
+  if (isEffectiveReadOnly.value) return;
   store.selectRack(roundIndex, rackIndex);
 }
 </script>
 
 <template>
   <div class="matrix-container">
+    <!-- Historical Scoresheet Archive Review Banner -->
+    <div v-if="store.isHistoricalView" class="historical-review-bar">
+      <div class="historical-review-info">
+        <span class="hist-badge">📜 HISTORICAL ARCHIVE</span>
+        <span class="hist-text">Official Signed Scoresheet · Week {{ sheet.weekNumber || '' }} · Table {{ sheet.tableNumber || 1 }}</span>
+      </div>
+      <button type="button" class="btn-exit-hist" @click="store.exitHistoricalView">
+        <RotateCcw :size="13" />
+        <span>Return to Live Match</span>
+      </button>
+    </div>
+
     <!-- Paper-Style Top Header Banner -->
     <div class="sheet-header">
       <div class="date-field">
@@ -105,7 +123,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.date"
           type="date"
           class="date-input"
-          :disabled="props.readOnly"
+          :disabled="isEffectiveReadOnly"
         />
       </div>
 
@@ -116,7 +134,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
       <div class="status-indicator">
         <button
-          v-if="!props.readOnly"
+          v-if="!isEffectiveReadOnly"
           type="button"
           class="btn-new-sheet"
           title="Start new official scoresheet with automatically populated rosters & handicaps"
@@ -126,7 +144,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           <span>New Match</span>
         </button>
         <button
-          v-if="!props.readOnly"
+          v-if="!isEffectiveReadOnly"
           type="button"
           class="btn-new-sheet btn-promote-action"
           title="Promote a substitute to official permanent roster and record dues adjustment"
@@ -135,11 +153,22 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           <UserCheck :size="14" />
           <span>Promote Sub</span>
         </button>
+        <button
+          v-if="!isEffectiveReadOnly"
+          type="button"
+          class="btn-new-sheet btn-lineup-action"
+          :class="{ active: isLineupManagerOpen }"
+          title="Open or close the Team Lineups & Starters manager"
+          @click="isLineupManagerOpen = !isLineupManagerOpen"
+        >
+          <Users :size="14" />
+          <span>{{ isLineupManagerOpen ? 'Hide Lineups' : 'Lineups' }}</span>
+        </button>
         <span
-          v-if="props.readOnly"
+          v-if="isEffectiveReadOnly"
           class="status-pill read-only-pill"
         >
-          Spectator Mode
+          {{ store.isHistoricalView ? 'Archive Review' : 'Spectator Mode' }}
         </span>
         <span
           class="status-pill"
@@ -152,10 +181,20 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
     <!-- Master Dual-Captain Connection & Authorization Bar -->
     <ChampsCaptainStatusBar
-      :read-only="props.readOnly"
+      :read-only="isEffectiveReadOnly"
       @open-changing-of-the-guard="isGuardModalOpen = true"
       @open-team-picker="emit('openTeamPicker')"
     />
+
+    <!-- Prominent Lineup Reorder Dual-Captain Approval Banner -->
+    <ChampsLineupApprovalModal
+      @open-signature="(team) => emit('openSignature', team)"
+    />
+
+    <!-- Expandable Team Lineups & Starters Manager Drawer -->
+    <div v-if="isLineupManagerOpen" class="matrix-lineup-drawer-wrap">
+      <ChampsLineupManager />
+    </div>
 
     <!-- Team Rosters & Total Handicap Summary Strip -->
     <div class="teams-strip">
@@ -164,7 +203,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.homeTeam.name"
           class="team-name-input"
           placeholder="Home Team Name"
-          :disabled="props.readOnly"
+          :disabled="isEffectiveReadOnly"
         />
         <div class="handicap-total-box">
           <span class="label">Team Total Handicap:</span>
@@ -174,6 +213,17 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
       <div class="vs-divider">
         <span>VS</span>
+        <button
+          v-if="!isEffectiveReadOnly"
+          type="button"
+          class="btn-lineup-toggle"
+          :class="{ active: isLineupManagerOpen }"
+          title="Toggle Team Lineup Manager"
+          @click="isLineupManagerOpen = !isLineupManagerOpen"
+        >
+          <Users :size="12" />
+          <span>{{ isLineupManagerOpen ? 'Close Lineups' : 'Lineups' }}</span>
+        </button>
         <div v-if="sheet.rounds[0].awayHandicapPoints > 0" class="hdcp-diff-callout away">
           Away receives +{{ sheet.rounds[0].awayHandicapPoints }} / round
         </div>
@@ -187,7 +237,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-model="sheet.awayTeam.name"
           class="team-name-input"
           placeholder="Away Team Name"
-          :disabled="props.readOnly"
+          :disabled="isEffectiveReadOnly"
         />
         <div class="handicap-total-box">
           <span class="label">Team Total Handicap:</span>
@@ -243,7 +293,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
           <div class="round-actions-group">
             <button
-              v-if="!props.readOnly"
+              v-if="!isEffectiveReadOnly"
               type="button"
               class="btn-round-adjust-lineup"
               :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
@@ -253,7 +303,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
               <span>Pairings</span>
             </button>
             <button
-              v-if="!props.readOnly"
+              v-if="!isEffectiveReadOnly"
               type="button"
               class="btn-round-adjust-lineup btn-sub-action"
               :title="`Mid-match player substitution starting Round ${round.roundNumber} forward (e.g. late arrival or emergency)`"
@@ -373,7 +423,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
         </div>
 
-        <div class="signature-box" :class="{ 'read-only': props.readOnly }" @click="!props.readOnly && emit('openSignature', 'home')">
+        <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'home')">
           <div class="sig-label">Home Captain Signature</div>
           <div v-if="sheet.homeCaptainSignature" class="signed-display">
             <CheckCircle class="w-4 h-4 text-emerald-400" />
@@ -381,7 +431,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
           <div v-else class="unsigned-cta">
             <PenTool class="w-4 h-4" />
-            <span>{{ props.readOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
+            <span>{{ isEffectiveReadOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
           </div>
         </div>
       </div>
@@ -398,7 +448,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
         </div>
 
-        <div class="signature-box" :class="{ 'read-only': props.readOnly }" @click="!props.readOnly && emit('openSignature', 'away')">
+        <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'away')">
           <div class="sig-label">Away Captain Signature</div>
           <div v-if="sheet.awayCaptainSignature" class="signed-display">
             <CheckCircle class="w-4 h-4 text-emerald-400" />
@@ -406,7 +456,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           </div>
           <div v-else class="unsigned-cta">
             <PenTool class="w-4 h-4" />
-            <span>{{ props.readOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
+            <span>{{ isEffectiveReadOnly ? 'Awaiting Signature' : 'Click to Sign' }}</span>
           </div>
         </div>
       </div>
@@ -418,19 +468,9 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     </div>
 
     <!-- Modals: Changing of the Guard, Round Lineup Adjuster, and New Sheet -->
-    <ChampsChangingOfTheGuardModal
-      :is-open="isGuardModalOpen"
-      @close="isGuardModalOpen = false"
-    />
-    <ChampsRoundLineupAdjusterModal
-      :is-open="isRoundAdjustOpen"
-      :round-number="adjustingRoundNumber"
-      @close="isRoundAdjustOpen = false"
-    />
-    <ChampsNewSheetModal
-      :is-open="isNewSheetOpen"
-      @close="isNewSheetOpen = false"
-    />
+    <ChampsChangingOfTheGuardModal :is-open="isGuardModalOpen" @close="isGuardModalOpen = false" />
+    <ChampsRoundLineupAdjusterModal :is-open="isRoundAdjustOpen" :round-number="adjustingRoundNumber" @close="isRoundAdjustOpen = false" />
+    <ChampsNewSheetModal :is-open="isNewSheetOpen" @close="isNewSheetOpen = false" />
     <ChampsMidMatchSubModal
       :is-open="isMidMatchSubOpen"
       :team-side="subTargetTeam"

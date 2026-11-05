@@ -104,4 +104,35 @@ describe('useChampsSession Composable', () => {
     expect(sameSide).toBe(side);
     expect(session.isTeamCaptainEstablished(side)).toBe(true);
   });
+
+  it('binds fixtureId and tableNumber to captain session and protects other tables in spectator mode', async () => {
+    const store = useChampsLeagueStore();
+    const session = useChampsSession();
+
+    // Start a fixture on Table 1
+    await store.switchActiveFixture('W10-T1');
+    expect(store.activeSheet.fixtureId).toBe('W10-T1');
+
+    // Claim captain on Table 1
+    session.claimCaptainSession('home', 'Paul', 'p1', 'W10-T1', 1);
+
+    expect(session.isCaptain.value).toBe(true);
+    expect(session.isViewingOwnTable.value).toBe(true);
+    expect(session.myCaptainFixtureId.value).toBe('W10-T1');
+    expect(session.myCaptainTableNumber.value).toBe(1);
+
+    // Now switch to Table 3 to inspect competitors' scores
+    await store.switchActiveFixture('W10-T3');
+    expect(store.activeSheet.fixtureId).toBe('W10-T3');
+
+    // On Table 3, this device is NOT the captain (protects against accidental edits)
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isCaptainOfAnyFixture.value).toBe(true);
+    expect(session.isViewingOwnTable.value).toBe(false);
+
+    // Switch back to Table 1 -> Captain privileges restored
+    await store.switchActiveFixture('W10-T1');
+    expect(session.isCaptain.value).toBe(true);
+    expect(session.isViewingOwnTable.value).toBe(true);
+  });
 });

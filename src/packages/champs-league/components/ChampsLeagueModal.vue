@@ -17,6 +17,7 @@ import ChampsSeasonScheduleTab from './ChampsSeasonScheduleTab.vue';
 import ChampsDuesManagerTab from './ChampsDuesManagerTab.vue';
 import ChampsPlayerMatchView from './ChampsPlayerMatchView.vue';
 import ChampsTeamPickerModal from './ChampsTeamPickerModal.vue';
+import ChampsMultiTableLiveBar from './ChampsMultiTableLiveBar.vue';
 import type { LeagueScheduleFixture } from '../types';
 import {
   X,
@@ -67,9 +68,12 @@ function handlePrint(): void {
   }
 }
 
-function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): void {
+async function handleSelectFixture(fixture: LeagueScheduleFixture, date: string): Promise<void> {
   if (fixture.isBye) return;
-  store.startNewScoresheet(fixture.homeTeamName, fixture.awayTeamName, date);
+  const opened = await store.viewHistoricalScoresheet(fixture.id);
+  if (!opened) {
+    store.startNewScoresheet(fixture.homeTeamName, fixture.awayTeamName, date);
+  }
   mainMode.value = 'scorecard';
 }
 
@@ -220,6 +224,9 @@ function handleCloseModal(): void {
       <div class="modal-body">
         <!-- Mode 1: Match Score Sheet -->
         <template v-if="mainMode === 'scorecard'">
+          <!-- Multi-Table Live Bar (Simultaneous play across 3 tables + BYE) -->
+          <ChampsMultiTableLiveBar />
+
           <!-- If user is regular Player/Spectator OR Captain in preview mode, render dedicated #player layout -->
           <div v-if="isPlayer || showCaptainPlayerPreview" class="matrix-pane">
             <ChampsPlayerMatchView @open-team-picker="openTeamPicker" />

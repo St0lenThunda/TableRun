@@ -30,12 +30,14 @@ export interface SyncPayload {
   timestamp: string;
   channel?: string;
   tournamentId?: string;
+  fixtureId?: string;
   data?: {
     tournament: Tournament | null;
     matches: Match[];
     players: Player[];
     tables: BilliardTable[];
     champsSheet?: ChampMatchSheet;
+    liveChampsSheets?: ChampMatchSheet[];
   };
   auth?: {
     creatorPin?: string;
@@ -190,6 +192,14 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
           champsStore.syncRemoteSheet(payload.data.champsSheet);
         }
       }
+      if (payload.data.liveChampsSheets && Array.isArray(payload.data.liveChampsSheets)) {
+        const champsStore = useChampsLeagueStore();
+        if (typeof champsStore.syncRemoteSheet === 'function') {
+          for (const s of payload.data.liveChampsSheets) {
+            champsStore.syncRemoteSheet(s);
+          }
+        }
+      }
 
       // 2. Cache in local Dexie so viewers survive page refreshes
       if (tournament) await db.tournaments.put(tournament);
@@ -229,6 +239,7 @@ export async function broadcastStateUpdate(): Promise<void> {
     timestamp: new Date().toISOString(),
     channel,
     tournamentId: bracketStore.activeTournament?.id,
+    fixtureId: champsStore.activeSheet?.fixtureId,
     data: isReset
       ? undefined
       : {
@@ -237,6 +248,7 @@ export async function broadcastStateUpdate(): Promise<void> {
           players: bracketStore.players,
           tables: tableStore.tables,
           champsSheet: champsStore.activeSheet,
+          liveChampsSheets: Object.values(champsStore.liveSheets || {}),
         },
   };
 

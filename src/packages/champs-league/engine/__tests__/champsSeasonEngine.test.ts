@@ -30,32 +30,40 @@ describe('champsSeasonEngine', () => {
   it('generates the exact real-world photo demo for season standings and awards', () => {
     const season = createChampsPhotoSeasonDemo();
 
-    // Verify Week 8 state
-    expect(season.currentWeek).toBe(8);
+    // Verify Week 9 state
+    expect(season.currentWeek).toBe(9);
 
-    // Verify 7 teams in standings (Da Pooligans #1 with 29 round points)
+    // Verify 7 teams in standings (Da Pooligans #1 with 34 round points)
     expect(season.standings).toHaveLength(7);
     expect(season.standings[0].teamName).toBe('Da Pooligans');
-    expect(season.standings[0].roundPoints).toBe(29);
+    expect(season.standings[0].roundPoints).toBe(34);
     expect(season.standings[0].owesAmount).toBe(0);
     expect(season.standings[1].teamName).toBe('Newby');
-    expect(season.standings[1].roundPoints).toBe(24);
+    expect(season.standings[1].roundPoints).toBe(28);
     expect(season.standings[2].teamName).toBe('TBD');
-    expect(season.standings[2].roundPoints).toBe(20);
+    expect(season.standings[2].roundPoints).toBe(23);
+    expect(season.standings[3].teamName).toBe('The Spank Bankers');
+    expect(season.standings[3].roundPoints).toBe(18);
+    expect(season.standings[4].teamName).toBe("Triple D's");
+    expect(season.standings[4].roundPoints).toBe(17);
+    expect(season.standings[5].teamName).toBe('Alpha Cues');
+    expect(season.standings[5].roundPoints).toBe(11);
+    expect(season.standings[6].teamName).toBe('Giant Legends');
+    expect(season.standings[6].roundPoints).toBe(4);
 
-    // Verify Top Shooters (Michael has 20 wins; Travis has 236 points)
+    // Verify Top Shooters (Michael has 24 wins; Travis has 276 points)
     expect(season.topShooters[0].playerName).toBe('Michael');
-    expect(season.topShooters[0].totalWins).toBe(20);
-    expect(season.topShooters[0].totalPoints).toBe(234);
-    expect(season.topShooters[0].winPercentage).toBe(71.43);
+    expect(season.topShooters[0].totalWins).toBe(24);
+    expect(season.topShooters[0].totalPoints).toBe(274);
+    expect(season.topShooters[0].winPercentage).toBe(75.0);
 
     expect(season.topShooters[1].playerName).toBe('Travis');
-    expect(season.topShooters[1].totalPoints).toBe(236);
+    expect(season.topShooters[1].totalPoints).toBe(276);
 
-    // Verify Shooter of the Week honors for Week 8 (Tyler & Dave from Image 3)
-    expect(season.awards.shooterOfTheWeek.recipients).toContain('Tyler');
-    expect(season.awards.shooterOfTheWeek.recipients).toContain('Dave');
-    expect(season.awards.shooterOfTheWeek.weekLabel).toBe('Week 8 - Oct. 22, 2026');
+    // Verify Shooter of the Week honors for Week 9
+    expect(season.awards.shooterOfTheWeek.recipients).toContain('Michael');
+    expect(season.awards.shooterOfTheWeek.recipients).toContain('Travis');
+    expect(season.awards.shooterOfTheWeek.weekLabel).toBe('Week 9 - Oct. 29, 2026');
     expect(season.awards.shooterOfTheWeek.points).toBe(40);
     expect(season.awards.shooterOfTheWeek.percentage).toBe(100);
 

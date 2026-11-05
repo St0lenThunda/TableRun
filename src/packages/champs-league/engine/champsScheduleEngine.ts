@@ -207,8 +207,8 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
     half: 2,
     date: '2026-10-29',
     dateLabel: 'Oct. 29, 2026',
-    isCompleted: false,
-    isCurrent: true, // UPCOMING
+    isCompleted: true,
+    isCurrent: false,
     byeTeamNumber: 2,
     byeTeamName: 'Triple Ds',
     fixtures: [
@@ -224,11 +224,11 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
     date: '2026-11-05',
     dateLabel: 'Nov. 5, 2026',
     isCompleted: false,
-    isCurrent: false,
+    isCurrent: true,
     byeTeamNumber: 6,
     byeTeamName: 'Da Pooligans',
     fixtures: [
-      match(10, 2, 3, 2),
+      match(10, 1, 2, 3),
       match(10, 3, 5, 1),
       match(10, 4, 7, 4),
       bye(10, 6),
@@ -276,7 +276,7 @@ const RAW_SEASON_WEEKS: LeagueScheduleWeek[] = [
     byeTeamNumber: 3,
     byeTeamName: 'Giants Legends',
     fixtures: [
-      match(13, 1, 7, 5),
+      match(13, 1, 5, 7),
       match(13, 3, 4, 2),
       match(13, 4, 1, 6),
       bye(13, 3),

@@ -171,12 +171,14 @@ function getTableColor(tableNum: number | null): string {
             </div>
           </div>
 
-          <!-- Scorecard Action -->
+          <!-- Scorecard / Historical Sheet Action -->
           <button
             class="load-scorecard-btn"
+            :class="{ 'historical-btn': week.isCompleted }"
+            :title="week.isCompleted ? 'Review official signed historical sheet' : 'Open live scorecard'"
             @click="emit('select-fixture', fixture, week.date)"
           >
-            <span>Scorecard</span>
+            <span>{{ week.isCompleted ? 'View Sheet' : 'Scorecard' }}</span>
             <ChevronRight class="w-3.5 h-3.5" />
           </button>
         </div>
@@ -403,6 +405,18 @@ function getTableColor(tableNum: number | null): string {
   background: rgba(56, 189, 248, 0.2);
   border-color: #38bdf8;
   color: #fff;
+}
+
+.load-scorecard-btn.historical-btn {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+}
+
+.load-scorecard-btn.historical-btn:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #f59e0b;
+  color: #ffffff;
 }
 
 /* Dedicated Bye Week Banner */

@@ -50,9 +50,7 @@ export function useChampsRoundLineups() {
     );
 
     store.activeSheet.pendingRoundLineupProposal = proposal;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-    }
+    store.persistSheet();
     logger.info(`Round ${roundNumber} lineup adjustment proposed: awaiting dual captain sign-off`);
   }
 
@@ -80,16 +78,12 @@ export function useChampsRoundLineups() {
 
     if (isRoundLineupFullyApproved(updated)) {
       store.activeSheet = applyApprovedRoundLineup(store.activeSheet, updated);
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-      }
+      store.persistSheet();
       logger.info(`Round ${updated.roundNumber} lineup approved by both captains and applied`);
       return true;
     } else {
       store.activeSheet.pendingRoundLineupProposal = updated;
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-      }
+      store.persistSheet();
       logger.info(`Recorded ${captainRole} captain approval for Round ${updated.roundNumber} lineup`);
       return false;
     }
@@ -100,9 +94,7 @@ export function useChampsRoundLineups() {
    */
   function rejectRoundChange(): void {
     store.activeSheet.pendingRoundLineupProposal = null;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-    }
+    store.persistSheet();
     logger.info('Pending round lineup proposal cancelled and discarded');
   }
 

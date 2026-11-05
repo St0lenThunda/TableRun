@@ -25,6 +25,12 @@ import {
 import { useChampsDuesStore } from './champsDuesStore';
 import { createChampsPhotoSeasonDemo } from '../engine/champsSeasonEngine';
 import { autoPopulateMatchSheet } from '../engine/champsRosterPopulationEngine';
+import { getChampsSeasonSchedule } from '../engine/champsScheduleEngine';
+import {
+  getCanonicalHistoricalSheet,
+  getCanonicalSheetsForWeek,
+} from '../engine/champsHistoricalSheetsEngine';
+import { db } from '../../../db';
 import type { LeagueSeasonStats } from '../types';
 import { createLogger } from '../../../utils/logger';
 
@@ -41,6 +47,19 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
 
   // Initialize active match sheet (load from localStorage or default)
   const activeSheet = ref<ChampMatchSheet>(loadStoredSheet());
+
+  // Active sheets for all concurrent tables in the venue (keyed by fixtureId or sheet.id)
+  const liveSheets = ref<Record<string, ChampMatchSheet>>({});
+  if (activeSheet.value) {
+    const initialKey = activeSheet.value.fixtureId || activeSheet.value.id;
+    if (initialKey) {
+      liveSheets.value[initialKey] = activeSheet.value;
+    }
+  }
+
+  // Historical review state
+  const isHistoricalView = ref<boolean>(false);
+  const historicalReturnSheet = ref<ChampMatchSheet | null>(null);
 
   // Initialize seasonal stats with the real-world photo demo
   const seasonStats = ref<LeagueSeasonStats>(createChampsPhotoSeasonDemo());
@@ -84,9 +103,17 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   }
 
   /**
-   * Persists active sheet state to localStorage.
+   * Persists active sheet state to localStorage and Dexie IndexedDB.
    */
   function persistSheet(): void {
+    if (isHistoricalView.value) {
+      // Never overwrite live sheet storage while browsing historical records
+      return;
+    }
+    const key = activeSheet.value.fixtureId || activeSheet.value.id;
+    if (key) {
+      liveSheets.value[key] = activeSheet.value;
+    }
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(activeSheet.value));
@@ -94,6 +121,69 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
         logger.error('Failed to save league sheet to localStorage', err);
       }
     }
+    // Also persist to Dexie TableRunDB
+    try {
+      if (db?.leagueMatchSheets && activeSheet.value?.id) {
+        db.leagueMatchSheets.put(JSON.parse(JSON.stringify(activeSheet.value))).catch((err) => {
+          logger.warn('Failed to cache league match sheet in Dexie', err);
+        });
+      }
+    } catch {
+      // In-memory fallback
+    }
+  }
+
+  /**
+   * Opens a historical scoresheet for review weeks later (read-only mode).
+   * Backs up current active sheet so user can seamlessly return to tonight's live match.
+   *
+   * @param fixtureOrMatchId - e.g. "W8-T2" or sheet ID
+   */
+  async function viewHistoricalScoresheet(fixtureOrMatchId: string): Promise<boolean> {
+    // 1. Check local Dexie storage
+    try {
+      if (db?.leagueMatchSheets) {
+        const fromDb = await db.leagueMatchSheets.get(fixtureOrMatchId);
+        if (fromDb) {
+          if (!isHistoricalView.value) {
+            historicalReturnSheet.value = JSON.parse(JSON.stringify(activeSheet.value));
+          }
+          activeSheet.value = fromDb;
+          isHistoricalView.value = true;
+          isOpen.value = true;
+          return true;
+        }
+      }
+    } catch (err) {
+      logger.warn('Failed to query Dexie for historical sheet', err);
+    }
+
+    // 2. Fall back to pre-seeded canonical division history (Weeks 1 - 9)
+    const canonical = getCanonicalHistoricalSheet(fixtureOrMatchId);
+    if (canonical) {
+      if (!isHistoricalView.value) {
+        historicalReturnSheet.value = JSON.parse(JSON.stringify(activeSheet.value));
+      }
+      activeSheet.value = canonical;
+      isHistoricalView.value = true;
+      isOpen.value = true;
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Exits historical review mode and restores tonight's live match sheet.
+   */
+  function exitHistoricalView(): void {
+    if (historicalReturnSheet.value) {
+      activeSheet.value = historicalReturnSheet.value;
+      historicalReturnSheet.value = null;
+    } else {
+      activeSheet.value = loadStoredSheet();
+    }
+    isHistoricalView.value = false;
   }
 
   /**
@@ -429,14 +519,30 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     date?: string,
     customHomePlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
     customAwayPlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
+    fixtureId?: string,
+    weekNumber?: number,
+    tableNumber?: number | null,
   ): void {
+    // If fixtureId already exists in liveSheets, switch to it rather than wiping ongoing match
+    if (fixtureId && liveSheets.value[fixtureId]) {
+      activeSheet.value = liveSheets.value[fixtureId];
+      isHistoricalView.value = false;
+      activeRackSelection.value = null;
+      persistSheet();
+      return;
+    }
+
     activeSheet.value = autoPopulateMatchSheet(
       homeQuery,
       awayQuery,
       date,
       customHomePlayers,
       customAwayPlayers,
+      fixtureId,
+      weekNumber,
+      tableNumber,
     );
+    isHistoricalView.value = false;
     activeRackSelection.value = null;
     pendingLineupProposal.value = null;
     persistSheet();
@@ -545,16 +651,137 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   }
 
   /**
+   * Approves the pending lineup proposal for both teams simultaneously.
+   * Convenient when both team captains are collaborating poolside on a single shared device.
+   *
+   * @param sharedSignerName - Optional name of the signer/captain executing the mutual signoff
+   * @returns True if both approvals successfully applied the lineup to the match sheet
+   */
+  function approveBothLineups(sharedSignerName?: string): boolean {
+    if (!pendingLineupProposal.value) return false;
+    approveLineup('home', sharedSignerName || activeSheet.value.homeCaptain?.name || 'Home Captain');
+    return approveLineup('away', sharedSignerName || activeSheet.value.awayCaptain?.name || 'Away Captain');
+  }
+
+  /**
+   * Switches the active scorecard view to a specified fixture (e.g. "W10-T1", "W10-T2", "W10-T3").
+   * Backs up current sheet and cleanly transitions activeSheet to the selected table.
+   *
+   * @param fixtureId - Official fixture identifier (e.g. "W10-T2")
+   */
+  async function switchActiveFixture(fixtureId: string): Promise<boolean> {
+    if (!fixtureId) return false;
+    // 1. If already on this fixture, exit historical view if active and return true
+    if (activeSheet.value.fixtureId === fixtureId && !isHistoricalView.value) {
+      return true;
+    }
+
+    // 2. Persist current sheet first
+    persistSheet();
+    isHistoricalView.value = false;
+
+    // 3. Check in-memory liveSheets
+    if (liveSheets.value[fixtureId]) {
+      activeSheet.value = liveSheets.value[fixtureId];
+      activeRackSelection.value = null;
+      persistSheet();
+      return true;
+    }
+
+    // 4. Check Dexie
+    try {
+      if (db?.leagueMatchSheets) {
+        const fromDb = await db.leagueMatchSheets.get(fixtureId);
+        if (fromDb) {
+          activeSheet.value = recalculateMatchSheet(fromDb);
+          liveSheets.value[fixtureId] = activeSheet.value;
+          activeRackSelection.value = null;
+          persistSheet();
+          return true;
+        }
+      }
+    } catch (err) {
+      logger.warn(`Failed to load fixture ${fixtureId} from Dexie`, err);
+    }
+
+    // 5. Check if it's an official canonical historical sheet
+    const hist = getCanonicalHistoricalSheet(fixtureId);
+    if (hist) {
+      activeSheet.value = hist;
+      isHistoricalView.value = true;
+      activeRackSelection.value = null;
+      return true;
+    }
+
+    // 6. Look up in schedule and auto-populate
+    const schedule = getChampsSeasonSchedule();
+    for (const week of schedule.weeks) {
+      for (const fix of week.fixtures) {
+        if (fix.id === fixtureId && !fix.isBye) {
+          const sheet = autoPopulateMatchSheet(
+            fix.homeTeamName,
+            fix.awayTeamName,
+            week.date,
+            undefined,
+            undefined,
+            fix.id,
+            week.weekNumber,
+            fix.tableNumber,
+          );
+          activeSheet.value = sheet;
+          liveSheets.value[fixtureId] = sheet;
+          activeRackSelection.value = null;
+          persistSheet();
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  /**
    * Defensive merge of remote league match sheet from paired director or secondary device.
-   * Updates in-memory activeSheet and persists locally.
+   * Updates in-memory activeSheet (if matches current fixture) and stores in liveSheets.
+   * Prevents Table 2 updates from clobbering Table 1 scorecards.
    *
    * @param remoteSheet - Remote ChampMatchSheet payload
    */
   function syncRemoteSheet(remoteSheet: ChampMatchSheet): void {
     if (!remoteSheet || !remoteSheet.rounds) return;
-    activeSheet.value = recalculateMatchSheet(remoteSheet);
-    persistSheet();
-    logger.info(`[ChampsLeague] Applied remote sheet sync: ${remoteSheet.homeTeam.name} vs ${remoteSheet.awayTeam.name}`);
+    const recalculated = recalculateMatchSheet(remoteSheet);
+    const key = recalculated.fixtureId || recalculated.id;
+
+    // Update the multi-table live collection
+    liveSheets.value[key] = recalculated;
+    if (recalculated.fixtureId) {
+      liveSheets.value[recalculated.fixtureId] = recalculated;
+    }
+    if (recalculated.id) {
+      liveSheets.value[recalculated.id] = recalculated;
+    }
+
+    // Put in Dexie so offline-first SSOT holds across all tables
+    try {
+      if (db?.leagueMatchSheets && recalculated.id) {
+        db.leagueMatchSheets.put(JSON.parse(JSON.stringify(recalculated))).catch(() => {});
+      }
+    } catch {
+      // In-memory fallback
+    }
+
+    // Only update activeSheet if this incoming sheet is the one currently in view
+    const isCurrentActive =
+      (recalculated.fixtureId && recalculated.fixtureId === activeSheet.value.fixtureId) ||
+      recalculated.id === activeSheet.value.id;
+
+    if (isCurrentActive) {
+      activeSheet.value = recalculated;
+      persistSheet();
+      logger.info(`[ChampsLeague] Applied remote sheet sync to ACTIVE sheet: ${recalculated.homeTeam.name} vs ${recalculated.awayTeam.name} (${key})`);
+    } else {
+      logger.info(`[ChampsLeague] Cached remote sheet sync for secondary table: ${recalculated.homeTeam.name} vs ${recalculated.awayTeam.name} (${key})`);
+    }
   }
 
   return {
@@ -562,6 +789,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     viewMode,
     activeViewTab,
     activeSheet,
+    liveSheets,
     seasonStats,
     activeRackSelection,
     currentMatchup,
@@ -585,9 +813,15 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     loadDemoSheet,
     resetSheet,
     startNewScoresheet,
+    switchActiveFixture,
     proposeLineupReorder,
     approveLineup,
+    approveBothLineups,
     rejectLineupProposal,
+    persistSheet,
     syncRemoteSheet,
+    isHistoricalView,
+    viewHistoricalScoresheet,
+    exitHistoricalView,
   };
 });

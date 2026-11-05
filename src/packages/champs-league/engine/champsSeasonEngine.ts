@@ -45,23 +45,22 @@ export function calculateWinPercentage(wins: number, gamesPlayed: number): numbe
 }
 
 /**
- * Produces the official season data replicating the Week 8 (Oct. 22, 2026) league artifacts:
- * - Certificate: "Shooter of the Week" (Tyler & Dave, Week 8, 4 GP, 40 Pts, 100%).
- * - Standings: Da Pooligans #1 (29 pts), Newby #2 (24 pts), TBD #3 (20 pts), Triple D's #4 (17 pts),
- *   The Spank Bankers #5 (16 pts), Alpha Cues #6 (11 pts), Giant Legends #7 (3 pts).
+ * Produces the official season data replicating the Week 9 (Oct. 29, 2026) league artifacts:
+ * - Standings: Da Pooligans #1 (34 pts), Newby #2 (28 pts), TBD #3 (23 pts),
+ *   The Spank Bankers #4 (18 pts), Triple D's #5 (17 pts), Alpha Cues #6 (11 pts), Giant Legends #7 (4 pts).
  * - Full 7-team roster sheets with official individual stats, handicaps, and feats.
  *
- * @returns Fully populated LeagueSeasonStats through Week 8
+ * @returns Fully populated LeagueSeasonStats through Week 9
  */
 export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
   const standings: LeagueTeamStanding[] = [
-    { rank: 1, teamName: 'Da Pooligans', roundPoints: 29, owesAmount: 0 },
-    { rank: 2, teamName: 'Newby', roundPoints: 24, owesAmount: 0 },
-    { rank: 3, teamName: 'TBD', roundPoints: 20, owesAmount: 0 },
-    { rank: 4, teamName: "Triple D's", roundPoints: 17, owesAmount: 0 },
-    { rank: 5, teamName: 'The Spank Bankers', roundPoints: 16, owesAmount: 0 },
+    { rank: 1, teamName: 'Da Pooligans', roundPoints: 34, owesAmount: 0 },
+    { rank: 2, teamName: 'Newby', roundPoints: 28, owesAmount: 0 },
+    { rank: 3, teamName: 'TBD', roundPoints: 23, owesAmount: 0 },
+    { rank: 4, teamName: 'The Spank Bankers', roundPoints: 18, owesAmount: 0 },
+    { rank: 5, teamName: "Triple D's", roundPoints: 17, owesAmount: 0 },
     { rank: 6, teamName: 'Alpha Cues', roundPoints: 11, owesAmount: 0 },
-    { rank: 7, teamName: 'Giant Legends', roundPoints: 3, owesAmount: 0 },
+    { rank: 7, teamName: 'Giant Legends', roundPoints: 4, owesAmount: 0 },
   ];
 
   const topShooters: LeagueTopShooter[] = [
@@ -69,26 +68,59 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       rank: 1,
       teamName: 'Da Pooligans',
       playerName: 'Michael',
-      totalWins: 20,
-      totalGamesPlayed: 28,
-      totalPoints: 234,
-      handicap: 8,
-      winPercentage: 71.43,
-      pointsPerGame: calculatePPG(234, 28), // 8.36
+      totalWins: 24,
+      totalGamesPlayed: 32,
+      totalPoints: 274,
+      handicap: 9,
+      winPercentage: 75.0,
+      pointsPerGame: calculatePPG(274, 32), // 8.56
     },
     {
       rank: 2,
       teamName: 'Da Pooligans',
       playerName: 'Travis',
-      totalWins: 18,
-      totalGamesPlayed: 28,
-      totalPoints: 236,
-      handicap: 8,
-      winPercentage: 64.29,
-      pointsPerGame: calculatePPG(236, 28), // 8.43 - Division Points Leader!
+      totalWins: 22,
+      totalGamesPlayed: 32,
+      totalPoints: 276,
+      handicap: 9,
+      winPercentage: 68.75,
+      pointsPerGame: calculatePPG(276, 32), // 8.63 - Division Points Leader!
     },
     {
       rank: 3,
+      teamName: 'TBD',
+      playerName: 'Dave F.',
+      totalWins: 21,
+      totalGamesPlayed: 32,
+      totalPoints: 254,
+      handicap: 8,
+      winPercentage: 65.63,
+      pointsPerGame: calculatePPG(254, 32), // 7.94 - Feat Leader (3 feats)!
+    },
+    {
+      rank: 4,
+      teamName: 'Newby',
+      playerName: 'Mike S.',
+      totalWins: 20,
+      totalGamesPlayed: 32,
+      totalPoints: 264,
+      handicap: 8,
+      winPercentage: 62.5,
+      pointsPerGame: calculatePPG(264, 32), // 8.25
+    },
+    {
+      rank: 5,
+      teamName: 'Newby',
+      playerName: 'Paul',
+      totalWins: 19,
+      totalGamesPlayed: 32,
+      totalPoints: 267,
+      handicap: 8,
+      winPercentage: 59.38,
+      pointsPerGame: calculatePPG(267, 32), // 8.34
+    },
+    {
+      rank: 6,
       teamName: "Triple D's",
       playerName: 'Dustin',
       totalWins: 18,
@@ -99,40 +131,18 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       pointsPerGame: calculatePPG(235, 28), // 8.39
     },
     {
-      rank: 4,
-      teamName: 'TBD',
-      playerName: 'Dave F.',
-      totalWins: 18,
-      totalGamesPlayed: 28,
-      totalPoints: 220,
-      handicap: 8,
-      winPercentage: 64.29,
-      pointsPerGame: calculatePPG(220, 28), // 7.86 - Feat Leader (3 feats)!
-    },
-    {
-      rank: 5,
-      teamName: 'Newby',
-      playerName: 'Paul',
-      totalWins: 17,
-      totalGamesPlayed: 28,
-      totalPoints: 233,
-      handicap: 8,
-      winPercentage: 60.71,
-      pointsPerGame: calculatePPG(233, 28), // 8.32
-    },
-    {
-      rank: 6,
-      teamName: 'Newby',
-      playerName: 'Mike S.',
-      totalWins: 17,
-      totalGamesPlayed: 28,
-      totalPoints: 228,
-      handicap: 8,
-      winPercentage: 60.71,
-      pointsPerGame: calculatePPG(228, 28), // 8.14
-    },
-    {
       rank: 7,
+      teamName: 'Giant Legends',
+      playerName: 'J.P.',
+      totalWins: 16,
+      totalGamesPlayed: 28,
+      totalPoints: 223,
+      handicap: 8,
+      winPercentage: 57.14,
+      pointsPerGame: calculatePPG(223, 28), // 7.96
+    },
+    {
+      rank: 8,
       teamName: 'Da Pooligans',
       playerName: 'Matt',
       totalWins: 16,
@@ -140,40 +150,29 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       totalPoints: 186,
       handicap: 9,
       winPercentage: 80.0,
-      pointsPerGame: calculatePPG(186, 20), // 9.30 - Highest PPG in league!
-    },
-    {
-      rank: 8,
-      teamName: 'TBD',
-      playerName: 'Jason',
-      totalWins: 14,
-      totalGamesPlayed: 24,
-      totalPoints: 201,
-      handicap: 8,
-      winPercentage: 58.33,
-      pointsPerGame: calculatePPG(201, 24), // 8.38
+      pointsPerGame: calculatePPG(186, 20), // 9.30 - Highest PPG in division!
     },
     {
       rank: 9,
-      teamName: 'Giant Legends',
-      playerName: 'J.P.',
-      totalWins: 14,
-      totalGamesPlayed: 24,
-      totalPoints: 194,
-      handicap: 8,
-      winPercentage: 58.33,
-      pointsPerGame: calculatePPG(194, 24), // 8.08
+      teamName: 'The Spank Bankers',
+      playerName: 'Craig',
+      totalWins: 16,
+      totalGamesPlayed: 32,
+      totalPoints: 231,
+      handicap: 7,
+      winPercentage: 50.0,
+      pointsPerGame: calculatePPG(231, 32), // 7.22
     },
     {
       rank: 10,
-      teamName: "Triple D's",
-      playerName: 'Dave E.',
-      totalWins: 14,
-      totalGamesPlayed: 28,
-      totalPoints: 209,
-      handicap: 7,
-      winPercentage: 50.0,
-      pointsPerGame: calculatePPG(209, 28), // 7.46
+      teamName: 'The Spank Bankers',
+      playerName: 'Spanky',
+      totalWins: 15,
+      totalGamesPlayed: 32,
+      totalPoints: 244,
+      handicap: 8,
+      winPercentage: 46.88,
+      pointsPerGame: calculatePPG(244, 32), // 7.63
     },
   ];
 
@@ -206,10 +205,10 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       teamNumber: 1,
       teamName: 'Newby',
       members: [
-        m('Paul', 233, 28, 17, 0, 0, 1, 8, 60.71),
+        m('Paul', 267, 32, 19, 0, 0, 1, 8, 59.38),
         m('Bill', 22, 4, 1, 0, 0, 0, 6, 25.0),
-        m('Mike S.', 228, 28, 17, 0, 0, 0, 8, 60.71),
-        m('Dan', 151, 20, 10, 0, 0, 0, 8, 50.0),
+        m('Mike S.', 264, 32, 20, 0, 0, 0, 8, 62.5),
+        m('Dan', 187, 24, 13, 0, 0, 0, 8, 54.17),
         m('Patti', 33, 4, 2, 0, 0, 0, 8, 50.0),
       ],
     },
@@ -226,42 +225,43 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       teamNumber: 3,
       teamName: 'Giant Legends',
       members: [
-        m('Julien', 171, 28, 5, 0, 0, 0, 6, 17.86),
-        m('J.P.', 194, 24, 14, 0, 0, 0, 8, 58.33),
+        m('Julien', 191, 32, 5, 0, 0, 0, 6, 15.63),
+        m('J.P.', 223, 28, 16, 0, 0, 0, 8, 57.14),
         m('Dalton', 112, 20, 4, 0, 0, 0, 6, 20.0),
         m('Martin', 41, 8, 1, 0, 0, 0, 5, 12.5),
-        m('Toma', 28, 4, 1, 0, 0, 0, 7, 25.0),
+        m('Toma', 60, 8, 3, 0, 0, 0, 8, 37.5),
       ],
     },
     {
       teamNumber: 4,
       teamName: 'TBD',
       members: [
-        m('Dave F.', 220, 28, 18, 0, 1, 2, 8, 64.29),
+        m('Dave F.', 254, 32, 21, 0, 1, 2, 8, 65.63),
         m('Jason', 201, 24, 14, 0, 0, 0, 8, 58.33),
-        m('Seth', 43, 6, 2, 0, 0, 0, 7, 33.33),
-        m('Tyler', 121, 14, 11, 0, 0, 0, 9, 78.57),
-        m('Sara', 75, 12, 3, 0, 0, 0, 6, 25.0),
+        m('Seth', 48, 7, 2, 0, 0, 0, 7, 28.57),
+        m('Tyler', 151, 17, 14, 0, 0, 0, 9, 82.35),
+        m('Sara', 98, 16, 3, 0, 0, 0, 6, 18.75),
       ],
     },
     {
       teamNumber: 5,
       teamName: 'The Spank Bankers',
       members: [
-        m('Alex', 197, 28, 11, 0, 0, 0, 7, 39.29),
-        m('Spanky', 212, 28, 13, 0, 0, 0, 8, 46.43),
-        m('Craig', 199, 28, 13, 0, 0, 0, 7, 46.43),
+        m('Alex', 216, 32, 12, 0, 0, 0, 7, 37.5),
+        m('Spanky', 244, 32, 15, 0, 0, 0, 8, 46.88),
+        m('Craig', 231, 32, 16, 0, 0, 0, 7, 50.0),
       ],
     },
     {
       teamNumber: 6,
       teamName: 'Da Pooligans',
       members: [
-        m('Michael', 234, 28, 20, 0, 0, 0, 8, 71.43),
-        m('Travis', 236, 28, 18, 0, 0, 0, 8, 64.29),
+        m('Michael', 274, 32, 24, 0, 0, 0, 9, 75.0),
+        m('Travis', 276, 32, 22, 0, 0, 0, 9, 68.75),
         m('Matt', 186, 20, 16, 0, 0, 0, 9, 80.0),
         m('Rainey', 23, 4, 1, 0, 0, 0, 6, 25.0),
         m('Medina', 36, 4, 3, 0, 0, 0, 9, 75.0),
+        m('Paul', 37, 4, 3, 0, 0, 0, 9, 75.0),
       ],
     },
     {
@@ -269,9 +269,9 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
       teamName: 'Alpha Cues',
       members: [
         m('Louis', 75, 12, 4, 0, 0, 0, 6, 33.33),
-        m('Kyle', 125, 18, 6, 0, 0, 0, 7, 33.33),
-        m('Tony', 146, 24, 7, 0, 0, 0, 6, 29.17),
-        m('Logan', 89, 12, 6, 0, 0, 0, 7, 50.0),
+        m('Kyle', 146, 22, 6, 0, 0, 0, 7, 27.27),
+        m('Tony', 167, 28, 7, 0, 0, 0, 6, 25.0),
+        m('Logan', 116, 16, 7, 0, 0, 0, 7, 43.75),
         m('Bud', 45, 6, 3, 0, 0, 0, 8, 50.0),
       ],
     },
@@ -279,9 +279,9 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
 
   const awards: SeasonAwardsSummary = {
     shooterOfTheWeek: {
-      weekLabel: 'Week 8 - Oct. 22, 2026',
-      date: '2026-10-22',
-      recipients: ['Tyler', 'Dave'],
+      weekLabel: 'Week 9 - Oct. 29, 2026',
+      date: '2026-10-29',
+      recipients: ['Michael', 'Travis'],
       gamesPlayed: 4,
       points: 40,
       percentage: 100,
@@ -289,7 +289,7 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
     topGunPoints: {
       playerName: 'Travis',
       teamName: 'Da Pooligans',
-      points: 236,
+      points: 276,
     },
     sniperPPG: {
       playerName: 'Matt',
@@ -316,27 +316,27 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
     superSub: {
       playerName: 'Tyler',
       teamName: 'TBD',
-      winPct: 78.57,
-      gamesPlayed: 14,
+      winPct: 82.35,
+      gamesPlayed: 17,
     },
     pureIronTrio: {
       teamName: 'The Spank Bankers',
       players: ['Alex', 'Spanky', 'Craig'],
-      gamesPlayed: 28,
+      gamesPlayed: 32,
     },
     heavyLifter: {
       playerName: 'J.P.',
       teamName: 'Giant Legends',
-      points: 194,
-      teamRoundPoints: 3,
-      description: 'Scored 194 pts (58.33% win rate) carrying a team with only 3 round points',
+      points: 223,
+      teamRoundPoints: 4,
+      description: 'Scored 223 pts (57.14% win rate) carrying a team with only 4 round points',
     },
     loyalGrinder: {
       playerName: 'Tony',
       teamName: 'Alpha Cues',
-      gamesPlayed: 24,
-      winPct: 29.17,
-      description: '24 racks fought for Alpha Cues with unrelenting grit',
+      gamesPlayed: 28,
+      winPct: 25.0,
+      description: '28 racks fought for Alpha Cues with unrelenting grit',
     },
     ironManRecipients: [
       'Michael',
@@ -357,7 +357,7 @@ export function createChampsPhotoSeasonDemo(): LeagueSeasonStats {
   return {
     leagueTitle: "Champ's Pool League",
     seasonName: '8-Ball Fall 2026',
-    currentWeek: 8,
+    currentWeek: 9,
     totalTeams: 7,
     standings,
     topShooters,
