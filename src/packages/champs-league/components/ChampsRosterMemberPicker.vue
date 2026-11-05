@@ -25,7 +25,6 @@ import {
   ShieldAlert,
   Check,
   Plus,
-  ArrowRightLeft,
   Sparkles,
 } from 'lucide-vue-next';
 
@@ -39,7 +38,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'select-player', player: SelectableRosterPlayer): void;
-  (e: 'assign-slot', slotIndex: number, player: SelectableRosterPlayer): void;
   (e: 'create-guest-sub', name: string, handicap: number): void;
 }>();
 
@@ -91,11 +89,6 @@ function getPlayerLineupSlot(playerName: string): number | null {
 
 function handleSelectPlayer(player: SelectableRosterPlayer): void {
   emit('select-player', player);
-}
-
-function handleSlotAssignment(slotIndex: number): void {
-  if (!currentSelectedCandidate.value) return;
-  emit('assign-slot', slotIndex, currentSelectedCandidate.value);
 }
 
 function handleAddGuestSub(): void {
@@ -249,47 +242,6 @@ function handleAddGuestSub(): void {
             Cancel
           </button>
         </div>
-      </div>
-    </div>
-
-    <!-- Tonight's 3-Player Lineup Tray -->
-    <div class="tonight-lineup-tray">
-      <div class="lineup-tray-header">
-        <div class="tray-title-group">
-          <span class="lineup-tray-title">Tonight's 3-Player Starting Lineup</span>
-          <span class="lineup-tray-subtitle">
-            Tap a slot to assign <strong>{{ selectedPlayerName || 'selected player' }}</strong>
-          </span>
-        </div>
-        <span class="tray-hdcp-badge">
-          Total: {{ activeLineup.reduce((sum, p) => sum + p.handicap, 0) }}
-        </span>
-      </div>
-
-      <div class="lineup-slots-grid">
-        <button
-          v-for="(slotPlayer, sIdx) in activeLineup"
-          :key="`slot-${sIdx}`"
-          type="button"
-          class="lineup-slot-card"
-          :class="{
-            'is-selected-shooter':
-              selectedPlayerName.toLowerCase() === slotPlayer.name.toLowerCase(),
-          }"
-          :title="`Assign ${selectedPlayerName || 'player'} into Slot ${sIdx + 1}`"
-          @click="handleSlotAssignment(sIdx)"
-        >
-          <div class="slot-num-badge">Slot {{ sIdx + 1 }}</div>
-          <div class="slot-player-name">{{ slotPlayer.name }}</div>
-          <div class="slot-player-hdcp">
-            <span>Hdcp {{ slotPlayer.handicap }}</span>
-            <span v-if="slotPlayer.isSub" class="slot-sub-pill">SUB</span>
-          </div>
-          <div class="slot-swap-action">
-            <ArrowRightLeft :size="12" />
-            <span>Swap</span>
-          </div>
-        </button>
       </div>
     </div>
   </div>

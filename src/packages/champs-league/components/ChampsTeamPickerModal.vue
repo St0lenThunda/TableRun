@@ -16,7 +16,7 @@
  * 5. Mid-Match Substitution & Sub Promotion Modals accessible directly from Lineup Builder.
  */
 
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import type { SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
@@ -32,12 +32,13 @@ import {
   X,
   ArrowLeft,
   User,
+  UserCheck,
   Check,
   LogOut,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-defineProps<{
+const props = defineProps<{
   isOpen: boolean;
 }>();
 
@@ -128,33 +129,6 @@ function handleSelectRosterPlayer(player: SelectableRosterPlayer): void {
   selectedPlayerId.value = player.id;
   isCustomPlayer.value = player.isSub;
   customPlayerInput.value = '';
-
-  // If the chosen player or sub is not yet in the active 3-player match lineup,
-  // automatically slot them into Slot 3 so they appear on the scoresheet and personal schedule
-  const inLineup = activeLineup.value.some(
-    (p) => p.name.toLowerCase().trim() === player.name.toLowerCase().trim(),
-  );
-  if (!inLineup && selectedTeam.value) {
-    store.substitutePlayer(selectedTeam.value, 2, {
-      id: player.id,
-      name: player.name,
-      handicap: player.handicap,
-      isSub: player.isSub,
-    });
-  }
-}
-
-function handleAssignLineupSlot(slotIndex: number, player: SelectableRosterPlayer): void {
-  if (!selectedTeam.value) return;
-  store.substitutePlayer(selectedTeam.value, slotIndex, {
-    id: player.id,
-    name: player.name,
-    handicap: player.handicap,
-    isSub: player.isSub,
-  });
-  selectedPlayerName.value = player.name;
-  selectedPlayerId.value = player.id;
-  isCustomPlayer.value = player.isSub;
 }
 
 function handleCreateGuestSub(name: string, handicap: number): void {
@@ -166,7 +140,9 @@ function handleCreateGuestSub(name: string, handicap: number): void {
     isSub: true,
     roleLabel: 'Guest',
   };
-  handleAssignLineupSlot(2, newSub);
+  selectedPlayerName.value = newSub.name;
+  selectedPlayerId.value = newSub.id;
+  isCustomPlayer.value = true;
 }
 
 /**
@@ -227,6 +203,20 @@ function handleUnassignAndReset(): void {
   clearSession(true);
   resetSelection();
 }
+
+/**
+ * Watcher: Whenever the modal opens without an active device session,
+ * reset to Step 1 (the clean 7-team selection grid) so the user starts fresh.
+ */
+watch(
+  [() => props.isOpen, hasSession],
+  ([open, sessionActive]) => {
+    if (open && !sessionActive) {
+      resetSelection();
+    }
+  },
+  { immediate: true },
+);
 
 /**
  * Dismisses the team picker modal.
@@ -376,7 +366,7 @@ function handleDismiss(): void {
           <strong class="banner-team-name">{{ selectedTeamName }}</strong>
         </div>
 
-        <!-- Roster Members & Substitutes Selector Panel -->
+        <!-- Roster Members & Substitutes Selector Panel (Who's Holding Device) -->
         <ChampsRosterMemberPicker
           :team-name="selectedTeamName"
           :team-side="selectedTeam"
@@ -384,7 +374,6 @@ function handleDismiss(): void {
           :selected-player-id="selectedPlayerId"
           :active-lineup="activeLineup"
           @select-player="handleSelectRosterPlayer"
-          @assign-slot="handleAssignLineupSlot"
           @create-guest-sub="handleCreateGuestSub"
         />
 
