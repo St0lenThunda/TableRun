@@ -472,12 +472,24 @@
   border-radius: 4px;
 }
 
-/* Mobile responsive adjustments */
-@media (max-width: 768px) {
+/* Tablet and Mobile responsive adjustments */
+@media (max-width: 1024px) {
+  .captain-status-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .captain-pill {
+    padding: 4px 10px;
+    font-size: 12px;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 820px) {
   .captain-status-bar {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   .captain-card.away {

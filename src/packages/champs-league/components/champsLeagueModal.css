@@ -213,9 +213,9 @@
 }
 
 /* ==========================================================================
-   Mobile Viewport Styles (< 768px)
+   Mobile & Tablet Viewport Ergonomics (<= 1024px)
    ========================================================================== */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .champs-modal-backdrop {
     padding: 0;
   }
@@ -234,8 +234,21 @@
     gap: 0.5rem;
   }
 
+  .title-cluster {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
   .main-title {
     font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modal-actions {
+    gap: 0.35rem;
+    flex-shrink: 0;
   }
 
   .close-btn {
@@ -263,7 +276,7 @@
   }
 
   .matrix-pane {
-    padding: 0.5rem;
+    padding: 0.65rem;
   }
 }
 

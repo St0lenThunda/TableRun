@@ -8,12 +8,12 @@
  * seamlessly toggle between simultaneous fixtures without cross-table sync collisions.
  */
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import { getChampsSeasonSchedule } from '../engine/champsScheduleEngine';
 import { computeScheduleCalendarStatus } from '../engine/champsScheduleCalendarEngine';
-import { ArrowLeft, Coffee } from 'lucide-vue-next';
+import { ArrowLeft, Coffee, ChevronDown, ChevronUp } from 'lucide-vue-next';
 import './champsMultiTable.css';
 
 const store = useChampsLeagueStore();
@@ -22,6 +22,27 @@ const {
   myCaptainFixtureId,
   myCaptainTableNumber,
 } = useChampsSession();
+
+const STORAGE_KEY_COLLAPSED = 'tablerun_champs_live_tables_collapsed';
+const isCollapsed = ref<boolean>(loadPersistedCollapsed());
+
+function loadPersistedCollapsed(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY_COLLAPSED) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function toggleCollapse(): void {
+  isCollapsed.value = !isCollapsed.value;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY_COLLAPSED, String(isCollapsed.value));
+    }
+  } catch {}
+}
 
 /**
  * Resolves the relevant week entity for tonight:
@@ -107,6 +128,30 @@ function returnToMyTable(): void {
         <span v-if="!isViewingOwnTable && myCaptainFixtureId" class="guest-pill">
           Spectator Mode (Table {{ store.activeSheet.tableNumber || '?' }})
         </span>
+
+        <!-- Compact Live Ticker Pills when collapsed -->
+        <div v-if="isCollapsed" class="header-ticker">
+          <button
+            v-for="fixture in activeFixtures"
+            :key="fixture.id"
+            type="button"
+            class="ticker-chip"
+            :class="{
+              'is-active-view': store.activeSheet.fixtureId === fixture.id,
+              'is-my-captain-table': myCaptainFixtureId === fixture.id,
+            }"
+            :title="`Switch to Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+            @click.stop="handleTableClick(fixture.id)"
+          >
+            <span class="ticker-table">T{{ fixture.tableNumber }}</span>
+            <span class="ticker-score">
+              {{ getFixtureScore(fixture.id).home }}-{{ getFixtureScore(fixture.id).away }}
+            </span>
+          </button>
+          <span v-if="byeFixture" class="ticker-chip bye-ticker" :title="`BYE: ${byeFixture.homeTeamName}`">
+            BYE: #{{ byeFixture.homeTeamNumber }}
+          </span>
+        </div>
       </div>
       <div class="header-right">
         <button
@@ -118,48 +163,61 @@ function returnToMyTable(): void {
           <ArrowLeft :size="12" />
           <span>Back to My Table {{ myCaptainTableNumber }}</span>
         </button>
+
+        <button
+          type="button"
+          class="btn-toggle-collapse"
+          :title="isCollapsed ? 'Expand venue live tables' : 'Hide venue live tables to save space'"
+          :aria-expanded="!isCollapsed"
+          @click="toggleCollapse"
+        >
+          <component :is="isCollapsed ? ChevronDown : ChevronUp" :size="14" />
+          <span>{{ isCollapsed ? 'Tables' : 'Hide' }}</span>
+        </button>
       </div>
     </div>
 
-    <!-- Tables Strip: 3 Active Tables + BYE -->
-    <div class="tables-strip">
-      <button
-        v-for="fixture in activeFixtures"
-        :key="fixture.id"
-        type="button"
-        class="table-card-btn"
-        :class="{
-          'is-active-view': store.activeSheet.fixtureId === fixture.id,
-          'is-my-captain-table': myCaptainFixtureId === fixture.id,
-        }"
-        :title="`View Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
-        @click="handleTableClick(fixture.id)"
-      >
-        <div class="table-card-top">
-          <span class="table-num-badge">T{{ fixture.tableNumber }}</span>
-          <span class="round-indicator">{{ getMatchStatusLabel(fixture.id) }}</span>
-        </div>
-        <div class="table-card-teams">
-          <div class="team-row home">
-            <span class="team-name">{{ fixture.homeTeamName }}</span>
-            <span class="team-score">{{ getFixtureScore(fixture.id).home }}</span>
+    <!-- Tables Strip: 3 Active Tables + BYE (Animated Collapse) -->
+    <Transition name="live-bar-collapse">
+      <div v-if="!isCollapsed" class="tables-strip">
+        <button
+          v-for="fixture in activeFixtures"
+          :key="fixture.id"
+          type="button"
+          class="table-card-btn"
+          :class="{
+            'is-active-view': store.activeSheet.fixtureId === fixture.id,
+            'is-my-captain-table': myCaptainFixtureId === fixture.id,
+          }"
+          :title="`View Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+          @click="handleTableClick(fixture.id)"
+        >
+          <div class="table-card-top">
+            <span class="table-num-badge">T{{ fixture.tableNumber }}</span>
+            <span class="round-indicator">{{ getMatchStatusLabel(fixture.id) }}</span>
           </div>
-          <div class="team-row away">
-            <span class="team-name">{{ fixture.awayTeamName }}</span>
-            <span class="team-score">{{ getFixtureScore(fixture.id).away }}</span>
+          <div class="table-card-teams">
+            <div class="team-row home">
+              <span class="team-name">{{ fixture.homeTeamName }}</span>
+              <span class="team-score">{{ getFixtureScore(fixture.id).home }}</span>
+            </div>
+            <div class="team-row away">
+              <span class="team-name">{{ fixture.awayTeamName }}</span>
+              <span class="team-score">{{ getFixtureScore(fixture.id).away }}</span>
+            </div>
           </div>
-        </div>
-      </button>
+        </button>
 
-      <!-- BYE Badge -->
-      <div v-if="byeFixture" class="bye-card-chip">
-        <Coffee :size="13" class="text-slate-400" />
-        <div class="bye-info">
-          <span class="bye-label">BYE</span>
-          <span class="bye-name">#{{ byeFixture.homeTeamNumber }} {{ byeFixture.homeTeamName }}</span>
+        <!-- BYE Badge -->
+        <div v-if="byeFixture" class="bye-card-chip">
+          <Coffee :size="13" class="text-slate-400" />
+          <div class="bye-info">
+            <span class="bye-label">BYE</span>
+            <span class="bye-name">#{{ byeFixture.homeTeamNumber }} {{ byeFixture.homeTeamName }}</span>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
