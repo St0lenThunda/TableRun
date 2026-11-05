@@ -169,7 +169,9 @@ function handleFinalizeCaptainAndStartMatch(): void {
     : selectedPlayerName.value;
   if (!name) return;
 
-  claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value);
+  const fixtureId = store.activeSheet.fixtureId || `W${store.activeSheet.weekNumber || 10}-T${store.activeSheet.tableNumber || 1}`;
+  const tableNumber = store.activeSheet.tableNumber || 1;
+  claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value, fixtureId, tableNumber);
   isBuildingLineup.value = false;
   emit('close');
 }
@@ -184,7 +186,9 @@ function handleJoinAsPlayer(): void {
     : selectedPlayerName.value;
   if (!name) return;
 
-  joinAsPlayerSession(selectedTeam.value, name, selectedPlayerId.value);
+  const fixtureId = store.activeSheet.fixtureId || `W${store.activeSheet.weekNumber || 10}-T${store.activeSheet.tableNumber || 1}`;
+  const tableNumber = store.activeSheet.tableNumber || 1;
+  joinAsPlayerSession(selectedTeam.value, name, selectedPlayerId.value, fixtureId, tableNumber);
   isBuildingLineup.value = false;
   emit('close');
 }

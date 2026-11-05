@@ -9,6 +9,7 @@
 
 import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import { useChampsSession } from '../composables/useChampsSession';
 import {
   PenTool,
   CheckCircle,
@@ -17,9 +18,10 @@ import {
   ArrowRightLeft,
   UserCheck,
   Users,
-  RotateCcw,
 } from 'lucide-vue-next';
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
+import ChampsViewModeBanner from './ChampsViewModeBanner.vue';
+import ChampsScoreCell from './ChampsScoreCell.vue';
 import ChampsChangingOfTheGuardModal from './ChampsChangingOfTheGuardModal.vue';
 import ChampsRoundLineupAdjusterModal from './ChampsRoundLineupAdjusterModal.vue';
 import ChampsNewSheetModal from './ChampsNewSheetModal.vue';
@@ -37,14 +39,22 @@ const emit = defineEmits<{
 }>();
 
 const store = useChampsLeagueStore();
+const { isCaptain, isViewingOwnTable, hasSession } = useChampsSession();
 const sheet = computed(() => store.activeSheet);
 const venueTableCount = computed(() => store.venueTableCount);
 
 /**
  * Historical review or spectator lock:
  * When viewing historical archives or in readOnly mode, scoring and lineup actions are disabled.
+ * When a session exists, only the designated table captain can mutate scores and lineups.
  */
-const isEffectiveReadOnly = computed(() => props.readOnly || store.isHistoricalView);
+const isEffectiveReadOnly = computed(() => {
+  if (props.readOnly || store.isHistoricalView) return true;
+  if (hasSession.value) {
+    return !isCaptain.value || !isViewingOwnTable.value;
+  }
+  return false;
+});
 
 // Modal control states
 const isGuardModalOpen = ref<boolean>(false);
@@ -104,29 +114,15 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
 <template>
   <div class="matrix-container">
-    <!-- Historical Scoresheet Archive Review Banner -->
-    <div v-if="store.isHistoricalView" class="historical-review-bar">
-      <div class="historical-review-info">
-        <span class="hist-badge">📜 HISTORICAL ARCHIVE</span>
-        <span class="hist-text">Official Signed Scoresheet · Week {{ sheet.weekNumber || '' }} · Table {{ sheet.tableNumber || 1 }}</span>
-      </div>
-      <button type="button" class="btn-exit-hist" @click="store.exitHistoricalView">
-        <RotateCcw :size="13" />
-        <span>Return to Live Match</span>
-      </button>
-    </div>
+    <!-- Persistent View Mode & Device Authorization Banner -->
+    <ChampsViewModeBanner @open-team-picker="emit('openTeamPicker')" />
 
     <!-- Paper-Style Top Header Banner -->
     <div class="sheet-header">
       <div class="header-inputs-cluster">
         <div class="date-field">
           <label>Date:</label>
-          <input
-            v-model="sheet.date"
-            type="date"
-            class="date-input"
-            :disabled="isEffectiveReadOnly"
-          />
+          <input v-model="sheet.date" type="date" class="date-input" :disabled="isEffectiveReadOnly" />
         </div>
         <div class="table-field">
           <label>Table:</label>
@@ -137,9 +133,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
             title="Adjust table assignment for this match"
             @change="handleTableChange"
           >
-            <option v-for="t in venueTableCount" :key="t" :value="t">
-              Table {{ t }}
-            </option>
+            <option v-for="t in venueTableCount" :key="t" :value="t">Table {{ t }}</option>
           </select>
         </div>
       </div>
@@ -355,7 +349,13 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
               {{ getPlayer('home', matchup.homePlayerIndex).handicap }}
             </div>
             <div class="score-col">
-              <span class="score-pill">{{ matchup.homeScore ?? '-' }}</span>
+              <ChampsScoreCell
+                :score="matchup.homeScore"
+                team="home"
+                :read-only="isEffectiveReadOnly"
+                :is-active="store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx"
+                @click="handleRackClick(rIdx, mIdx)"
+              />
             </div>
             <div class="badges-col">
               <span v-if="matchup.homeBadges.isTenZero" class="mini-badge ten">10-0</span>
@@ -401,7 +401,13 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
               {{ getPlayer('away', matchup.awayPlayerIndex).handicap }}
             </div>
             <div class="score-col">
-              <span class="score-pill away">{{ matchup.awayScore ?? '-' }}</span>
+              <ChampsScoreCell
+                :score="matchup.awayScore"
+                team="away"
+                :read-only="isEffectiveReadOnly"
+                :is-active="store.activeRackSelection?.roundIndex === rIdx && store.activeRackSelection?.rackIndex === mIdx"
+                @click="handleRackClick(rIdx, mIdx)"
+              />
             </div>
             <div class="badges-col">
               <span v-if="matchup.awayBadges.isTenZero" class="mini-badge ten">10-0</span>
@@ -430,14 +436,8 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     <div class="match-summary-footer">
       <div class="summary-half home-summary">
         <div class="totals-grid">
-          <div class="total-row">
-            <span class="label">Total Match Points:</span>
-            <span class="total-val">{{ sheet.totalMatchPoints.home }}</span>
-          </div>
-          <div class="total-row">
-            <span class="label">Total Round Wins:</span>
-            <span class="total-val">{{ sheet.totalRoundWins.home }}</span>
-          </div>
+          <div class="total-row"><span class="label">Total Match Points:</span><span class="total-val">{{ sheet.totalMatchPoints.home }}</span></div>
+          <div class="total-row"><span class="label">Total Round Wins:</span><span class="total-val">{{ sheet.totalRoundWins.home }}</span></div>
         </div>
 
         <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'home')">
@@ -455,14 +455,8 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
 
       <div class="summary-half away-summary">
         <div class="totals-grid">
-          <div class="total-row">
-            <span class="label">Total Match Points:</span>
-            <span class="total-val">{{ sheet.totalMatchPoints.away }}</span>
-          </div>
-          <div class="total-row">
-            <span class="label">Total Round Wins:</span>
-            <span class="total-val">{{ sheet.totalRoundWins.away }}</span>
-          </div>
+          <div class="total-row"><span class="label">Total Match Points:</span><span class="total-val">{{ sheet.totalMatchPoints.away }}</span></div>
+          <div class="total-row"><span class="label">Total Round Wins:</span><span class="total-val">{{ sheet.totalRoundWins.away }}</span></div>
         </div>
 
         <div class="signature-box" :class="{ 'read-only': isEffectiveReadOnly }" @click="!isEffectiveReadOnly && emit('openSignature', 'away')">

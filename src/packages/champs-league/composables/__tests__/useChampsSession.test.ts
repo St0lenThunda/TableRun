@@ -135,4 +135,38 @@ describe('useChampsSession Composable', () => {
     expect(session.isCaptain.value).toBe(true);
     expect(session.isViewingOwnTable.value).toBe(true);
   });
+
+  it('correctly reports view mode roles across all lifecycle states', async () => {
+    const store = useChampsLeagueStore();
+    const session = useChampsSession();
+
+    // 1. Initial State: Unassigned Spectator
+    expect(session.hasSession.value).toBe(false);
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isPlayer.value).toBe(false);
+
+    // 2. Player View
+    session.joinAsPlayerSession('away', 'Dave', 'd1');
+    expect(session.hasSession.value).toBe(true);
+    expect(session.isPlayer.value).toBe(true);
+    expect(session.isCaptain.value).toBe(false);
+
+    // 3. Captain on Own Table
+    await store.switchActiveFixture('W10-T2');
+    session.claimCaptainSession('home', 'Captain Bob', 'cb1', 'W10-T2', 2);
+    expect(session.isCaptain.value).toBe(true);
+    expect(session.isViewingOwnTable.value).toBe(true);
+
+    // 4. Cross-Table Spectator
+    await store.switchActiveFixture('W10-T1');
+    expect(session.isCaptain.value).toBe(false);
+    expect(session.isViewingOwnTable.value).toBe(false);
+    expect(session.myCaptainTableNumber.value).toBe(2);
+
+    // 5. Historical Archive View
+    await store.viewHistoricalScoresheet('W9-T1');
+    expect(store.isHistoricalView).toBe(true);
+    store.exitHistoricalView();
+    expect(store.isHistoricalView).toBe(false);
+  });
 });

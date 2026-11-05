@@ -349,6 +349,65 @@
   min-width: 0;
 }
 
+/* Venue Tables Capacity Adjuster (3, 4, 5 tables) */
+.tables-capacity-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 0.15rem 0.35rem;
+}
+
+.capacity-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  padding-left: 0.25rem;
+}
+
+.capacity-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.capacity-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.825rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.capacity-pill-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.capacity-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.capacity-pill-btn.active {
+  color: #06b6d4;
+  background: rgba(6, 182, 212, 0.18);
+  border-color: rgba(6, 182, 212, 0.45);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+}
+
 @media (max-width: 640px) {
   .tables-strip {
     grid-template-columns: repeat(2, 1fr);
