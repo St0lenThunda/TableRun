@@ -12,6 +12,8 @@
  * 2. Tonight's scheduled fixture (Opponent + Assigned Table).
  * 3. Live Captain status indicator (Claimed vs Unclaimed).
  * 4. Touch target >= 44x44px for poolside one-handed operation.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { computed } from 'vue';

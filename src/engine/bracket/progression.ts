@@ -23,6 +23,60 @@ export interface MatchProgressionResult {
 }
 
 /**
+ * Routes a player into a destination match slot, activates the match if both competitors
+ * are present, and recursively auto-advances the player if the opponent slot is a BYE.
+ *
+ * @param allMatches - Mutable array of all tournament matches
+ * @param targetMatch - The match receiving the advancing player
+ * @param slot - Slot index (1 or 2)
+ * @param player - The player entering the match
+ * @param updatedMatches - Accumulator of updated match references
+ */
+function routePlayerToMatch(
+  allMatches: Match[],
+  targetMatch: Match,
+  slot: 1 | 2,
+  player: Player,
+  updatedMatches: Match[]
+): void {
+  if (slot === 1) {
+    targetMatch.player1.player = player;
+  } else {
+    targetMatch.player2.player = player;
+  }
+
+  // If both players are now in place, mark the match READY
+  if (targetMatch.player1.player && targetMatch.player2.player) {
+    targetMatch.status = 'READY';
+    if (!updatedMatches.includes(targetMatch)) updatedMatches.push(targetMatch);
+    return;
+  }
+
+  // Check if the opponent slot is a BYE (isBye is true and player is null)
+  const isOpponentBye =
+    (slot === 1 && targetMatch.player2.isBye && !targetMatch.player2.player) ||
+    (slot === 2 && targetMatch.player1.isBye && !targetMatch.player1.player);
+
+  if (isOpponentBye) {
+    targetMatch.status = 'BYE';
+    targetMatch.winnerId = player.id;
+    if (slot === 1) targetMatch.player1.isWinner = true;
+    else targetMatch.player2.isWinner = true;
+    if (!updatedMatches.includes(targetMatch)) updatedMatches.push(targetMatch);
+
+    // Auto-advance player to the next match
+    if (targetMatch.nextMatchId && targetMatch.nextMatchSlot) {
+      const nextMatch = allMatches.find((m) => m.id === targetMatch.nextMatchId);
+      if (nextMatch) {
+        routePlayerToMatch(allMatches, nextMatch, targetMatch.nextMatchSlot, player, updatedMatches);
+      }
+    }
+  } else {
+    if (!updatedMatches.includes(targetMatch)) updatedMatches.push(targetMatch);
+  }
+}
+
+/**
  * Records a match score and advances participants through the bracket tree.
  *
  * Billiards Rules & State Transitions:
@@ -140,18 +194,7 @@ export function recordMatchScore(
   if (match.nextMatchId && match.nextMatchSlot) {
     const nextMatch = allMatches.find((m) => m.id === match.nextMatchId);
     if (nextMatch) {
-      if (match.nextMatchSlot === 1) {
-        nextMatch.player1.player = winner;
-      } else {
-        nextMatch.player2.player = winner;
-      }
-
-      // If both players are now in place, mark the match READY
-      if (nextMatch.player1.player && nextMatch.player2.player) {
-        nextMatch.status = 'READY';
-      }
-
-      updatedMatches.push(nextMatch);
+      routePlayerToMatch(allMatches, nextMatch, match.nextMatchSlot, winner, updatedMatches);
     }
   } else if (!match.nextMatchId && tournament.format === 'SINGLE_ELIMINATION') {
     // In Single Elimination, the final match with no nextMatchId is the Championship!
@@ -168,18 +211,7 @@ export function recordMatchScore(
   if (match.loserMatchId && match.loserMatchSlot) {
     const loserMatch = allMatches.find((m) => m.id === match.loserMatchId);
     if (loserMatch) {
-      if (match.loserMatchSlot === 1) {
-        loserMatch.player1.player = loser;
-      } else {
-        loserMatch.player2.player = loser;
-      }
-
-      // Check if loser match is now ready to play
-      if (loserMatch.player1.player && loserMatch.player2.player) {
-        loserMatch.status = 'READY';
-      }
-
-      updatedMatches.push(loserMatch);
+      routePlayerToMatch(allMatches, loserMatch, match.loserMatchSlot, loser, updatedMatches);
     }
   }
 

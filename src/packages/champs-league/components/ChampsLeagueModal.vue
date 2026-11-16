@@ -3,6 +3,8 @@
  * @file ChampsLeagueModal.vue
  * @description Master Dual-Pane Hybrid container for the Champ's 8-Ball League Addon.
  * Hosts the Full Sheet Matrix, Mobile Quick-Score Drawer, and Touch Signature Pad.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref } from 'vue';
@@ -18,6 +20,7 @@ import ChampsDuesManagerTab from './ChampsDuesManagerTab.vue';
 import ChampsPlayerMatchView from './ChampsPlayerMatchView.vue';
 import ChampsTeamPickerModal from './ChampsTeamPickerModal.vue';
 import ChampsMultiTableLiveBar from './ChampsMultiTableLiveBar.vue';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import type { LeagueScheduleFixture } from '../types';
 import {
   X,
@@ -50,6 +53,9 @@ const {
 const mainMode = ref<'scorecard' | 'schedule' | 'season' | 'dues'>('scorecard');
 const activeSigningTeam = ref<'home' | 'away' | null>(null);
 const showCaptainPlayerPreview = ref<boolean>(false);
+const isResetModalOpen = ref<boolean>(false);
+const isDemoConfirmOpen = ref<boolean>(false);
+const isSignOutModalOpen = ref<boolean>(false);
 
 import './champsLeagueModal.css';
 
@@ -80,7 +86,33 @@ async function handleSelectFixture(fixture: LeagueScheduleFixture, date: string)
 }
 
 function handleUnassignDevice(): void {
+  isSignOutModalOpen.value = true;
+}
+
+function handleConfirmSignOut(): void {
   clearSession(true);
+  isSignOutModalOpen.value = false;
+}
+
+function handleTriggerDemo(): void {
+  const hasScoredRacks = store.activeSheet.rounds.some((r) =>
+    r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null)
+  );
+  if (hasScoredRacks) {
+    isDemoConfirmOpen.value = true;
+  } else {
+    store.loadDemoSheet();
+  }
+}
+
+function handleConfirmDemo(): void {
+  store.loadDemoSheet();
+  isDemoConfirmOpen.value = false;
+}
+
+function handleConfirmReset(): void {
+  store.resetSheet();
+  isResetModalOpen.value = false;
 }
 
 function handleCloseModal(): void {
@@ -152,7 +184,7 @@ function handleCloseModal(): void {
               v-if="mainMode === 'scorecard'"
               class="action-btn demo-btn"
               title="Load the real-world photo score sheet demo"
-              @click="store.loadDemoSheet"
+              @click="handleTriggerDemo"
             >
               <Sparkles :size="14" class="text-amber-300" />
               <span>Demo</span>
@@ -162,7 +194,7 @@ function handleCloseModal(): void {
               v-if="mainMode === 'scorecard'"
               class="action-btn btn-text-hide"
               title="Reset to blank match"
-              @click="store.resetSheet"
+              @click="isResetModalOpen = true"
             >
               <RotateCcw :size="14" />
               <span>Reset</span>
@@ -300,6 +332,42 @@ function handleCloseModal(): void {
       <ChampsTeamPickerModal
         :is-open="isTeamPickerOpen || (!hasSession && store.isOpen && mainMode === 'scorecard')"
         @close="closeTeamPicker"
+      />
+
+      <!-- Reset Match Scoresheet Confirmation Modal -->
+      <ConfirmModal
+        :is-open="isResetModalOpen"
+        title="Reset Match Scoresheet?"
+        message="This will clear all rack scores, achievement badges, and captain signatures for the active match. Are you sure?"
+        confirm-text="Reset Scoresheet"
+        cancel-text="Keep Match"
+        :is-destructive="true"
+        @confirm="handleConfirmReset"
+        @cancel="isResetModalOpen = false"
+      />
+
+      <!-- Load Demo Scoresheet Confirmation Modal -->
+      <ConfirmModal
+        :is-open="isDemoConfirmOpen"
+        title="Load Demo Scoresheet?"
+        message="You have live scores entered in the active match. Loading the demo will overwrite those racks. Continue?"
+        confirm-text="Load Demo"
+        cancel-text="Cancel"
+        :is-destructive="true"
+        @confirm="handleConfirmDemo"
+        @cancel="isDemoConfirmOpen = false"
+      />
+
+      <!-- Unassign Device & Sign Out Confirmation Modal -->
+      <ConfirmModal
+        :is-open="isSignOutModalOpen"
+        title="Unassign Device & Sign Out?"
+        message="This will release your current captain or player session on this device. You can re-claim or switch teams afterward."
+        confirm-text="Sign Out"
+        cancel-text="Stay Connected"
+        :is-destructive="true"
+        @confirm="handleConfirmSignOut"
+        @cancel="isSignOutModalOpen = false"
       />
     </div>
   </div>

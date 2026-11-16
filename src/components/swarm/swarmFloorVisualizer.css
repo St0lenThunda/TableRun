@@ -1,0 +1,707 @@
+/**
+ * @file swarmFloorVisualizer.css
+ * @description Companion stylesheet for SwarmFloorVisualizer.vue.
+ * Provides high-contrast poolside glassmorphism, 2D pool table overhead styling,
+ * dynamic status theming, sizing footprints, and WCAG 2.5.5 >= 44x44px touch targets.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
+ */
+
+.swarm-floor-visualizer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. Visualizer Header & ASTP Badge
+   ========================================================================== */
+.floor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.floor-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.floor-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+
+/* ASTP Provenance Badge */
+.astp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 8px rgba(6, 182, 212, 0.18);
+  font-size: 11px;
+  user-select: none;
+}
+
+.astp-bolt {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.55));
+  flex-shrink: 0;
+}
+
+.astp-code {
+  font-family: var(--mono, monospace);
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+}
+
+.astp-divider {
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.astp-label {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.floor-clock-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: rgba(2, 6, 23, 0.7);
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.clock-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+}
+
+.clock-value {
+  font-family: var(--mono, monospace);
+  font-size: 13px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+/* ==========================================================================
+   2. Multi-Venue Navigation Tabs
+   ========================================================================== */
+.venue-tabs-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.venue-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.venue-tab-btn:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #f1f5f9;
+}
+
+.venue-tab-btn.is-active {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(2, 132, 199, 0.25));
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(6, 182, 212, 0.3);
+}
+
+.venue-tab-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.venue-tab-count {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   3. Venue Ambiance HUD
+   ========================================================================== */
+.ambiance-hud-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.hud-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.hud-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+}
+
+.hud-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.hud-main-val {
+  font-family: var(--mono, monospace);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.hud-percent-pill,
+.hud-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.hud-percent-pill.is-full {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+.acoustic-quiet {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.15);
+}
+
+.acoustic-moderate {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.acoustic-boisterous {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.acoustic-roaring {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.2);
+  animation: pulse-red 1.2s infinite alternate;
+}
+
+.hud-meter-track {
+  height: 6px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hud-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.capacity-fill {
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+}
+
+/* 5-Segment VU Meter */
+.vu-meter-bar {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+  width: 100%;
+}
+
+.vu-segment {
+  flex: 1;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: all 0.2s ease;
+}
+
+.vu-segment.is-lit.vu-level-1 { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.5); }
+.vu-segment.is-lit.vu-level-2 { background: #34d399; box-shadow: 0 0 6px rgba(52, 211, 153, 0.5); }
+.vu-segment.is-lit.vu-level-3 { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.5); }
+.vu-segment.is-lit.vu-level-4 { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.5); }
+.vu-segment.is-lit.vu-level-5 { background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, 0.7); }
+
+/* ==========================================================================
+   4. 2D Overhead Floorplan Grid & Pool Tables
+   ========================================================================== */
+.floorplan-container {
+  width: 100%;
+  min-height: 380px;
+  background: radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.4) 0%, rgba(9, 13, 22, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.floorplan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.pool-table-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.pool-table-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(56, 189, 248, 0.2);
+}
+
+.pool-table-card:active {
+  transform: scale(0.985);
+}
+
+.pool-table-card.is-selected {
+  border-color: #38bdf8;
+  box-shadow: 0 0 24px rgba(6, 182, 212, 0.45), inset 0 0 0 1px #38bdf8;
+}
+
+/* 2D Table Geometry & Outer Rails */
+.table-outer-frame {
+  position: relative;
+  padding: 10px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 6 Cutout Pockets */
+.pocket {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #020617;
+  border-radius: 50%;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+  z-index: 2;
+}
+
+.pocket-tl { top: 6px; left: 6px; }
+.pocket-tc { top: 6px; left: calc(50% - 7px); }
+.pocket-tr { top: 6px; right: 6px; }
+.pocket-bl { bottom: 6px; left: 6px; }
+.pocket-bc { bottom: 6px; left: calc(50% - 7px); }
+.pocket-br { bottom: 6px; right: 6px; }
+
+/* Table Felt Surface */
+.table-felt {
+  position: relative;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.felt-markings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.head-string {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 28%;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.foot-spot {
+  position: absolute;
+  top: calc(50% - 2px);
+  right: 28%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Table Sizing Footprint Modifiers */
+.table-size--7ft .table-felt { min-height: 100px; }
+.table-size--8ft .table-felt { min-height: 110px; }
+.table-size--9ft .table-felt { min-height: 120px; }
+.table-size--10ft .table-felt { min-height: 130px; }
+.table-size--10ft { border-color: rgba(251, 191, 36, 0.3); }
+
+/* Status Themed Felt Coloring */
+.table-status--available .table-felt {
+  background: linear-gradient(135deg, #064e3b, #047857);
+}
+
+.table-status--in-match .table-felt {
+  background: linear-gradient(135deg, #0c4a6e, #0284c7);
+}
+
+.table-status--warmup .table-felt {
+  background: linear-gradient(135deg, #78350f, #b45309);
+}
+
+.table-status--reserved .table-felt {
+  background: linear-gradient(135deg, #581c87, #7e22ce);
+}
+
+.table-status--maintenance .table-felt {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(30, 41, 59, 0.95),
+    rgba(30, 41, 59, 0.95) 10px,
+    rgba(244, 63, 94, 0.25) 10px,
+    rgba(244, 63, 94, 0.25) 20px
+  );
+}
+
+/* Table Identity Bar */
+.table-identity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 1;
+}
+
+.table-number-badge {
+  font-family: var(--mono, monospace);
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  padding: 2px 7px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.table-size-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.table-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.pill-available { color: #34d399; }
+.pill-in-match { color: #38bdf8; }
+.pill-warmup { color: #fbbf24; }
+.pill-reserved { color: #c084fc; }
+.pill-maintenance { color: #fb7185; }
+
+.pulse-icon {
+  animation: pulse-cyan 1.4s infinite;
+}
+
+/* Match & Players Overlay */
+.table-match-overlay {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  z-index: 1;
+}
+
+.match-competitors-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.player-name-chip {
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 4px 6px;
+  border-radius: 6px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vs-badge {
+  font-size: 9px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.match-score-pill {
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  font-weight: 900;
+  color: #38bdf8;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Shot Clock Strip */
+.shot-clock-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shot-clock-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.clock-icon-text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.clock-sec-val {
+  font-family: var(--mono, monospace);
+  color: #fbbf24;
+}
+
+.shot-clock-track {
+  height: 4px;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.shot-clock-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #06b6d4, #f59e0b);
+  border-radius: 999px;
+}
+
+/* Idle Slot State */
+.match-idle-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.idle-headline {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.idle-sub {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ==========================================================================
+   5. Table Card Footer: Cloth Wear Meter & Inspect Target
+   ========================================================================== */
+.table-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(2, 6, 23, 0.85);
+}
+
+.cloth-wear-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cloth-wear-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cloth-title {
+  color: #94a3b8;
+}
+
+.cloth-pct.cloth-healthy { color: #34d399; }
+.cloth-pct.cloth-warning { color: #fbbf24; }
+.cloth-pct.cloth-critical { color: #fb7185; }
+
+.cloth-wear-track {
+  height: 5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cloth-wear-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.cloth-wear-fill.cloth-healthy { background: linear-gradient(90deg, #10b981, #34d399); }
+.cloth-wear-fill.cloth-warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.cloth-wear-fill.cloth-critical { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+
+/* Inspect Button strictly >= 44x44px target (WCAG 2.5.5) */
+.btn-inspect-table {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.btn-inspect-table:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.btn-inspect-table:active {
+  transform: scale(0.95);
+}
+
+/* Empty State */
+.floor-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  gap: 12px;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* Animations */
+@keyframes pulse-cyan {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pulse-red {
+  0% { opacity: 0.8; }
+  100% { opacity: 1; }
+}

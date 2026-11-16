@@ -9,7 +9,7 @@
  * 3. Exactly how and where scores are entered on the match sheet.
  */
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import {
@@ -54,10 +54,31 @@ const viewState = computed<'captain' | 'cross-table-spectator' | 'player' | 'his
   return 'unassigned-spectator';
 });
 
+
 const myTeamName = computed(() => {
   if (!sessionTeam.value) return '';
   return sessionTeam.value === 'home' ? activeSheet.value.homeTeam.name : activeSheet.value.awayTeam.name;
 });
+
+const headerText = computed(() => {
+  const roleLabel =
+    viewState.value === 'captain'
+      ? '🛡️ Captain View'
+      : viewState.value === 'player'
+      ? '👤 Player View'
+      : viewState.value === 'historical'
+      ? '📜 Historical View'
+      : '👁️ Spectator View';
+  const parts = [roleLabel];
+  if (myTeamName.value) parts.push(myTeamName.value);
+  if (sessionPlayerName.value) parts.push(sessionPlayerName.value);
+  return parts.join(' • ');
+});
+
+const isExpanded = ref(false);
+function toggleExpanded(): void {
+  isExpanded.value = !isExpanded.value;
+}
 
 function handleReturnToMyTable(): void {
   if (myCaptainFixtureId.value) {
@@ -70,7 +91,11 @@ function handleReturnToMyTable(): void {
   <div class="champs-view-mode-banner" :class="viewState" role="status" aria-live="polite">
     <div class="banner-main-row">
       <!-- Left: Icon & Role Badge Cluster -->
-      <div class="banner-identity-cluster">
+      <div @click="toggleExpanded" role="button" :aria-expanded="isExpanded" class="banner-collapsed-header flex items-center justify-between cursor-pointer p-2">
+        <span class="text-sm font-medium">{{ headerText }}</span>
+        <span class="text-sm">{{ isExpanded ? '▼' : '▶' }}</span>
+      </div>
+      <div v-show="isExpanded" class="banner-identity-cluster">
         <!-- 1. Captain View -->
         <template v-if="viewState === 'captain'">
           <div class="banner-icon-badge captain">

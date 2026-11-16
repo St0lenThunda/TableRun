@@ -1,5 +1,6 @@
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, type Plugin } from 'vite'
+import { type Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import os from 'node:os'
@@ -206,6 +207,17 @@ function tableRunSyncPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  test: {
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/cypress/**',
+      '**/.{idea,git,cache,output,temp}/**',
+      '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*',
+      '**/.agent/**',
+      '**/.agents/**',
+    ],
+  },
   define: {
     __DEV_LAN_IP__: JSON.stringify(devLanIp),
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev'),

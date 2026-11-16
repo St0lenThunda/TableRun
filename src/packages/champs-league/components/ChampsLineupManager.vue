@@ -8,6 +8,8 @@
  * - Starters Podium: Tonight's 3 Shooters with 1-tap Up/Down steppers.
  * - Bench Pool: Teammates & recognized subs with quick 1-tap slot assignment.
  * - Zero fragile HTML5 drag-and-drop.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';
@@ -24,7 +26,11 @@ import './champsLineup.css';
 
 const store = useChampsLeagueStore();
 const sheet = computed(() => store.activeSheet);
-const { sessionTeam } = useChampsSession();
+const { sessionTeam, isCaptain } = useChampsSession();
+
+// Lineup mutation authorization: only the claimed team captain can edit starting shooters
+const canEditHome = computed(() => isCaptain.value && sessionTeam.value === 'home');
+const canEditAway = computed(() => isCaptain.value && sessionTeam.value === 'away');
 
 // Team tab selector: defaults to device's claimed captain team or 'home'
 type TeamTab = 'home' | 'away' | 'both';
@@ -109,6 +115,7 @@ function openPromoteSub(team: 'home' | 'away'): void {
         <ChampsLineupBuilder
           team-side="home"
           :team-name="sheet.homeTeam.name"
+          :read-only="!canEditHome"
           @open-mid-match-sub="openMidMatchSub('home')"
           @open-promote-sub="openPromoteSub('home')"
         />
@@ -119,6 +126,7 @@ function openPromoteSub(team: 'home' | 'away'): void {
         <ChampsLineupBuilder
           team-side="away"
           :team-name="sheet.awayTeam.name"
+          :read-only="!canEditAway"
           @open-mid-match-sub="openMidMatchSub('away')"
           @open-promote-sub="openPromoteSub('away')"
         />

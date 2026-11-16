@@ -7,6 +7,8 @@
  *
  * To prevent unfair tactical manipulation during a match, any lineup reordering
  * requires the mutual consent and explicit sign-off of BOTH team captains.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import type {
@@ -72,13 +74,13 @@ export function createLineupProposal(
     homeApproval: {
       approved: isInitiatedByHome,
       approvedAt: isInitiatedByHome ? nowIso : null,
-      captainName: sheet.homeTeam.players[0]?.name || 'Home Captain',
+      captainName: sheet.homeCaptain?.name || sheet.homeTeam.players[0]?.name || 'Home Captain',
       signatureData: null,
     },
     awayApproval: {
       approved: isInitiatedByAway,
       approvedAt: isInitiatedByAway ? nowIso : null,
-      captainName: sheet.awayTeam.players[0]?.name || 'Away Captain',
+      captainName: sheet.awayCaptain?.name || sheet.awayTeam.players[0]?.name || 'Away Captain',
       signatureData: null,
     },
     status: 'pending',

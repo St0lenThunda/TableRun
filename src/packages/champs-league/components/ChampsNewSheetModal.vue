@@ -6,10 +6,13 @@
  * Implements the user requirement:
  * "when starting a new scoresheet all the league stats/handicaps should be automatical populate
  * (correct team/handicap vs correct team/handicap"
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed, watch } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
   getLeagueTeamRosters,
   getTeamRosterSelectionPool,
@@ -112,10 +115,26 @@ const hdcpDiff = computed(() => {
   return calculateHandicapPoints(homeTotalHdcp.value, awayTotalHdcp.value);
 });
 
+const isOverwriteModalOpen = ref<boolean>(false);
+
+const hasExistingScores = computed(() => {
+  return store.activeSheet.rounds.some((r) =>
+    r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null)
+  );
+});
+
 /**
  * Creates the new scoresheet with automatically populated teams, handicaps, and rounds.
  */
 function handleCreate(): void {
+  if (hasExistingScores.value) {
+    isOverwriteModalOpen.value = true;
+  } else {
+    executeCreate();
+  }
+}
+
+function executeCreate(): void {
   store.startNewScoresheet(
     selectedHomeTeam.value,
     selectedAwayTeam.value,
@@ -126,6 +145,7 @@ function handleCreate(): void {
     undefined,
     selectedTable.value,
   );
+  isOverwriteModalOpen.value = false;
   emit('close');
 }
 </script>
@@ -292,6 +312,18 @@ function handleCreate(): void {
           <span>Create Official Scoresheet</span>
         </button>
       </div>
+
+      <!-- Overwrite Confirmation Modal -->
+      <ConfirmModal
+        :is-open="isOverwriteModalOpen"
+        title="Overwrite Active Match Scoresheet?"
+        message="An active match is already in progress with recorded scores on this table. Starting a new scoresheet will overwrite the active match. Do you want to proceed?"
+        confirm-text="Overwrite Match"
+        cancel-text="Keep Active Match"
+        :is-destructive="true"
+        @confirm="executeCreate"
+        @cancel="isOverwriteModalOpen = false"
+      />
     </div>
   </div>
 </template>

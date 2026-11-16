@@ -6,6 +6,8 @@
  * In Champ's 8-Ball League pre-match setup, captains configure their 3 starting shooters
  * from the roster and substitute pool, review the per-round handicap differential bonus,
  * and finalize lineups to officially initiate the match.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';

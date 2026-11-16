@@ -2,6 +2,8 @@
  * @file champsLineup.css
  * @description Tactile drag-and-drop lineup ordering and dual-captain approval styling.
  * Designed for both high-density desktop matrix and touch-friendly mobile screens.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 /* ==========================================================================
@@ -1287,6 +1289,37 @@
   text-align: center;
   font-size: 11.5px;
   color: #64748b;
+}
+
+/* Operator Badge for Current Device Holder */
+.operator-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(251, 191, 36, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.operator-badge.bench {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Read-only Lineup Builder state */
+.champs-unified-lineup-builder.is-readonly .nudge-stepper-btn,
+.champs-unified-lineup-builder.is-readonly .btn-target-swap,
+.champs-unified-lineup-builder.is-readonly .btn-direct-assign,
+.champs-unified-lineup-builder.is-readonly .ribbon-btn {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 

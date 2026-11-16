@@ -3,6 +3,8 @@
  * @file ChampsDuesEntryForm.vue
  * @description Dues recording form for Champ's 8-Ball League.
  * All league business is strictly conducted in cash (Cash in Hand or Cash Envelopes).
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';
@@ -17,6 +19,7 @@ import {
   User,
   CheckCircle2,
 } from 'lucide-vue-next';
+import './champsDuesEntryForm.css';
 
 const props = defineProps<{
   initialTeamNumber?: number;
@@ -154,91 +157,116 @@ defineExpose({
       </div>
     </div>
 
-    <form @submit.prevent="submitPayment" class="form-body">
-      <!-- Team Selection -->
+    <form class="form-body" @submit.prevent="submitPayment">
+      <!-- Target Team Selector -->
       <div class="field-group">
         <label class="field-label">Target Team</label>
-        <select v-model="selectedTeamNumber" class="form-select">
+        <select
+          v-model="selectedTeamNumber"
+          class="form-select"
+          aria-label="Target Team"
+        >
           <option
-            v-for="acc in duesStore.teamAccounts"
-            :key="acc.teamNumber"
-            :value="acc.teamNumber"
+            v-for="(name, num) in CHAMPS_TEAM_DIRECTORY"
+            :key="num"
+            :value="Number(num)"
           >
-            #{{ acc.teamNumber }} {{ acc.teamName }} ({{ acc.balanceOwed <= 0 ? 'Paid' : `Owes $${acc.balanceOwed.toFixed(2)}` }})
+            #{{ num }} {{ name }}
           </option>
         </select>
       </div>
 
-      <!-- Individual Player Selection (Only in player mode) -->
+      <!-- Player Selector (Only in Player Mode) -->
       <div v-if="entryMode === 'player'" class="field-group">
-        <label class="field-label">Shooter / Player Name</label>
+        <label class="field-label">Team Member / Sub</label>
         <div class="flex gap-2">
-          <select v-model="selectedPlayerName" class="form-select flex-1">
-            <option value="">-- Select Rostered Player --</option>
-            <option v-for="p in availableRosterPlayers" :key="p" :value="p">
+          <select
+            v-if="availableRosterPlayers.length > 0"
+            v-model="selectedPlayerName"
+            class="form-select flex-1"
+            aria-label="Roster Member"
+          >
+            <option value="">-- Choose Roster Member --</option>
+            <option
+              v-for="p in availableRosterPlayers"
+              :key="p"
+              :value="p"
+            >
               {{ p }}
             </option>
           </select>
           <input
             v-model="selectedPlayerName"
             type="text"
-            placeholder="Or type sub name"
             class="form-input flex-1"
+            placeholder="Or type custom shooter / sub name"
+            aria-label="Custom Shooter Name"
           />
         </div>
       </div>
 
-      <!-- Payment Amount & Presets -->
+      <!-- Payment Amount & Quick Presets -->
       <div class="field-group">
         <div class="flex justify-between items-center mb-1">
-          <label class="field-label">Payment Amount ($)</label>
-          <!-- Quick Presets -->
-          <div class="flex gap-1 flex-wrap">
-            <button
-              v-for="p in (entryMode === 'team' ? teamPresets : playerPresets)"
-              :key="p.label"
-              type="button"
-              class="preset-btn"
-              @click="setPreset(p.amount, p.category, p.note)"
-            >
-              {{ p.label }}
-            </button>
+          <label class="field-label">Amount ($ Cash)</label>
+          <div class="flex gap-1.5 flex-wrap">
+            <template v-if="entryMode === 'team'">
+              <button
+                v-for="preset in teamPresets"
+                :key="preset.label"
+                type="button"
+                class="preset-btn"
+                @click="setPreset(preset.amount, preset.category, preset.note)"
+              >
+                {{ preset.label }}
+              </button>
+            </template>
+            <template v-else>
+              <button
+                v-for="preset in playerPresets"
+                :key="preset.label"
+                type="button"
+                class="preset-btn"
+                @click="setPreset(preset.amount, preset.category, preset.note)"
+              >
+                {{ preset.label }}
+              </button>
+            </template>
           </div>
         </div>
+
         <div class="flex items-center gap-2">
           <input
             v-model.number="paymentAmount"
             type="number"
             step="0.01"
-            min="1.00"
-            class="form-input font-mono text-base font-bold text-emerald-400 flex-1"
-            required
+            min="0"
+            class="form-input flex-1 font-mono font-bold text-base"
+            aria-label="Payment Amount"
           />
-          <span class="category-pill">
-            {{ paymentCategory === 'WEEKLY_TEAM' ? 'Weekly Envelope' : paymentCategory === 'PLAYER_START' ? 'Season Start ($35)' : paymentCategory === 'SUB_START' ? 'Sub Fee ($10)' : paymentCategory === 'PLAYER_WEEKLY' ? 'Player Night ($5)' : 'Table Fee ($5)' }}
-          </span>
+          <div class="category-pill">
+            {{ paymentCategory }}
+          </div>
         </div>
       </div>
 
-      <!-- Cash Handling Channel -->
+      <!-- Payment Method: Strictly Cash Channels -->
       <div class="field-group">
-        <div class="flex items-center justify-between mb-1">
-          <label class="field-label">Cash Handling Mode</label>
-          <span class="cash-policy-badge">
-            💵 Strictly Cash League
-          </span>
+        <div class="flex justify-between items-center mb-1">
+          <label class="field-label">Cash Channel</label>
+          <span class="cash-policy-badge">💵 Strictly Cash Policy</span>
         </div>
         <div class="methods-grid">
           <button
-            v-for="m in cashMethods"
-            :key="m.id"
+            v-for="method in cashMethods"
+            :key="method.id"
             type="button"
             class="method-btn"
-            :class="{ active: selectedMethod === m.id }"
-            @click="selectedMethod = m.id"
+            :class="{ active: selectedMethod === method.id }"
+            @click="selectedMethod = method.id"
           >
-            <span>{{ m.icon }}</span>
-            <span>{{ m.label }}</span>
+            <span>{{ method.icon }}</span>
+            <span>{{ method.label }}</span>
           </button>
         </div>
       </div>
@@ -246,37 +274,41 @@ defineExpose({
       <!-- Week & Notes -->
       <div class="grid grid-cols-2 gap-2">
         <div class="field-group">
-          <label class="field-label">League Week</label>
-          <input
-            v-model.number="paymentWeek"
-            type="number"
-            min="1"
-            max="14"
-            class="form-input text-center font-bold"
-          />
+          <label class="field-label">Scheduled Week</label>
+          <select
+            v-model="paymentWeek"
+            class="form-select"
+            aria-label="Scheduled Week"
+          >
+            <option v-for="w in 14" :key="w" :value="w">
+              Week {{ w }}
+            </option>
+          </select>
         </div>
+
         <div class="field-group">
-          <label class="field-label">Envelope # / Cash Note</label>
+          <label class="field-label">Envelope # / Notes</label>
           <input
             v-model="paymentNotes"
             type="text"
-            placeholder="e.g. Env #12, $20 bill"
-            class="form-input text-xs"
+            class="form-input"
+            placeholder="e.g. Env #14 or 2x$10"
+            aria-label="Payment Notes"
           />
         </div>
       </div>
 
-      <!-- Quick Cash Tags -->
+      <!-- Quick Cash Notes Tags -->
       <div class="cash-tags-row">
-        <span class="text-[10px] text-slate-500 font-semibold">Quick Note:</span>
+        <span class="text-xs text-slate-500 font-semibold mr-1">Quick Tags:</span>
         <button
-          v-for="t in quickTags"
-          :key="t"
+          v-for="tag in quickTags"
+          :key="tag"
           type="button"
           class="tag-btn"
-          @click="paymentNotes = t"
+          @click="paymentNotes = tag"
         >
-          {{ t }}
+          {{ tag }}
         </button>
       </div>
 
@@ -294,146 +326,3 @@ defineExpose({
     </form>
   </div>
 </template>
-
-<style scoped>
-.entry-form-card {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.form-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding-bottom: 0.5rem;
-}
-
-.form-title { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 800; color: #f1f5f9; margin: 0; }
-.mode-pills { display: flex; gap: 0.25rem; }
-.mode-pill {
-  display: flex; align-items: center; gap: 0.3rem; background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8; padding: 0.2rem 0.5rem;
-  border-radius: 4px; font-size: 0.7rem; font-weight: 700; cursor: pointer;
-}
-.mode-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-.form-body { display: flex; flex-direction: column; gap: 0.65rem; }
-.field-group { display: flex; flex-direction: column; gap: 0.25rem; }
-.field-label { font-size: 0.65rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; }
-.form-select, .form-input {
-  background: rgba(10, 14, 24, 0.8); border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f1f5f9; font-size: 0.75rem; border-radius: 6px; padding: 0.4rem 0.6rem; outline: none;
-}
-.form-select:focus, .form-input:focus { border-color: #38bdf8; }
-.preset-btn {
-  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8; font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
-  border-radius: 3px; cursor: pointer;
-}
-.preset-btn:hover { color: #fff; border-color: #38bdf8; }
-.category-pill {
-  font-size: 0.65rem; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.25); padding: 0.25rem 0.5rem; border-radius: 4px; white-space: nowrap;
-}
-
-.cash-policy-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  padding: 0.15rem 0.45rem;
-  border-radius: 9999px;
-}
-
-.methods-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.4rem;
-}
-
-.cash-tags-row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-  padding: 0.1rem 0;
-}
-
-.tag-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 0.15rem 0.4rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.tag-btn:hover {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.4);
-  color: #34d399;
-}
-
-.method-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.45rem 0.5rem;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.method-btn.active {
-  background: rgba(16, 185, 129, 0.2);
-  border-color: #10b981;
-  color: #34d399;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
-}
-
-.submit-pay-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  background: linear-gradient(135deg, #059669, #10b981);
-  border: none;
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 800;
-  padding: 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 0.25rem;
-}
-
-.submit-pay-btn:hover {
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
-}
-
-.success-banner {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.4rem 0.6rem;
-  border-radius: 4px;
-}
-</style>

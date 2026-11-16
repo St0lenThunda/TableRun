@@ -42,6 +42,20 @@
   - Generates live QR code pointing directly to `#player?c=<channel>`, displaying spectator count, channel vanity code, and ASTP branding pill.
 
 ## What's Next
+- [ ] **[P0] [Swarm Sim] Milestone 7 — Comprehensive 5-Tier E2E Test Suite & Adversarial Hardening (`tests/e2e/swarm/`)**:
+  - **Milestone 1 Complete & Gate 1 Ratified**: Core DES Engine, PRNG stream forking, decomposed contracts (`core/contracts/*`), snapshot toolchain (`snapshotCodec`, `snapshotTimeline`, `useSimulationSnapshots`, `SimulationSnapshotPanel.vue`).
+  - **Milestone 2 Complete & Gate 2 Ratified**: 8 autonomous agent modules (`baseAgent`, `playerMath`, `playerAgent`, `captainAgent`, `directorAgent`, `venueOperatorAgent`, `spectatorAgent`, `index`) + 9 test suites.
+  - **Milestone 3 Complete & Gate 3 Ratified**: Multi-venue topology & routing (`tableEntity.ts`, `venueEnvironment.ts`, `venueRouter.ts`, `index.ts` - all <400L).
+  - **Milestone 4 Complete & Gate 4 Ratified**: All 6 format adapters (`leagueAdapter.ts`, `bracketAdapter.ts`, `champsLeagueAdapter.ts`, `rotationPoolAdapter.ts`, `calcuttaAdapter.ts`, `scotchDoublesAdapter.ts`, `index.ts` - all <400L).
+  - **Milestone 5 Complete & Gate 5 Ratified**: All 3 simulation runners (`monteCarloRunner.ts`, `stepRunner.ts`, `realtimeRunner.ts`), `src/stores/swarmStore.ts`, Dexie v4 persistence, and master public barrel `src/engine/swarm/index.ts` (all $\le 395$ lines).
+  - **Milestone 6 Complete & Gate 6 Ratified (2026-11-09)**: Touch-First Swarm UI & Floorplan (`SwarmControlDeck.vue`, `SwarmFloorVisualizer.vue`, `SwarmStatsInspector.vue`, `SwarmPlaygroundView.vue`, `#swarm` route integration - all `.vue` $\le 390$ lines). 1,446 / 1,446 tests passing across 114 test files; 0 TypeScript errors.
+  - **Next**: Dispatch Milestone 7 Comprehensive E2E Testing & Hardening across Tiers 1–5:
+    - Tier 1 (`tier1_features.test.ts`): Baseline feature & happy-path tests across all 6 league/tournament formats, venue topology, and runners.
+    - Tier 2 (`tier2_boundaries.test.ts`): Extreme scale and boundary tests (0-table venues, 1,000-player brackets, cloth wear degradation asymptotes, ambient noise ceiling $85+\text{ dB}$).
+    - Tier 3 (`tier3_interactions.test.ts`): Multi-agent interaction protocols (changing of the guard, dual-captain dispute arbitration, open-cry Calcutta bidding war).
+    - Tier 4 (`tier4_workloads.test.ts`): Realistic venue workloads (full 18-week league seasons, 128-player double-elimination brackets, 10,000 Monte Carlo sweeps under 1 second).
+    - Tier 5 (`tier5_adversarial.test.ts`): White-box adversarial hardening, out-of-order DES event injection, state machine invalid transitions, memory leak detection, and bit-exact deterministic replay validation.
+    - Final Victory Audit across the entire Swarm Simulation subsystem.
 - [ ] **[P0] [Documentation] Network Prerequisites & Poolside Connection Guide**:
   - Add a field-ready operational guide to the Turnkey Venue Kit documentation (`docs/vault/10 - Operations & Stewardship/` and quick-start card) detailing Venue Wi-Fi vs. Laptop HDMI vs. Mobile Hotspot.
   - Clarify the Android TV captive portal probing behavior and how carrier client isolation affects wireless sync when cell service is dead.
@@ -61,7 +75,7 @@
 
 ## Known Issues
 - **Dead-Cell Mobile Hotspot Multi-Device Wireless Sync**: When a mobile phone has 0 bars of cell service, using it as a hotspot for an untethered Android TV stick causes Android TV to flag the network as "No Internet" and drop sockets, while cellular AP isolation blocks local routing. Workaround: Use venue Wi-Fi, direct laptop HDMI, or a dedicated local travel router.
-- Zero open regressions; all 46 test suites / 361 unit tests pass; `npx tsc --noEmit` passes with 0 errors.
+- Zero open regressions; all 86 test suites / 1,080 unit tests pass; `npx tsc --noEmit` and `npx vue-tsc -b` pass with 0 errors.
 
 ## Hot Files
 - [src/components/bracket/PreFlightDrawModal.vue](file:///Users/thunda/Desktop/Development/TableRun/src/components/bracket/PreFlightDrawModal.vue) - Mobile pre-flight draw review sheet with 1-tap slot swapping

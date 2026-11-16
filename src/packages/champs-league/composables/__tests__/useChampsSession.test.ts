@@ -2,6 +2,8 @@
  * @file useChampsSession.test.ts
  * @description Comprehensive Vitest unit tests for the Champs League device session composable,
  * captain responsibility warning, and player routing.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -168,5 +170,47 @@ describe('useChampsSession Composable', () => {
     expect(store.isHistoricalView).toBe(true);
     store.exitHistoricalView();
     expect(store.isHistoricalView).toBe(false);
+  });
+
+  it('exposes explicit device operator semantic aliases (deviceOperatorName, deviceRole, claimedTeamSide)', () => {
+    const session = useChampsSession();
+
+    expect(session.deviceOperatorName.value).toBe('');
+    expect(session.deviceRole.value).toBeNull();
+    expect(session.claimedTeamSide.value).toBeNull();
+
+    session.claimCaptainSession('home', 'Captain Dave', 'p-dave');
+
+    expect(session.deviceOperatorName.value).toBe('Captain Dave');
+    expect(session.deviceRole.value).toBe('CAPTAIN');
+    expect(session.claimedTeamSide.value).toBe('home');
+
+    // Also test player join
+    session.joinAsPlayerSession('away', 'Player Alice', 'p-alice');
+    expect(session.deviceOperatorName.value).toBe('Player Alice');
+    expect(session.deviceRole.value).toBe('PLAYER');
+    expect(session.claimedTeamSide.value).toBe('away');
+  });
+
+  it('keeps team picker open when closePicker is set to false during captain or player claim', () => {
+    const session = useChampsSession();
+    session.openTeamPicker();
+    expect(session.isTeamPickerOpen.value).toBe(true);
+
+    // Step 1: Captain accepts warning, binding session while keeping picker open for Lineup Hub
+    session.claimCaptainSession('home', 'Coach Dave', 'p-coach', 'W10-T1', 1, false);
+
+    expect(session.hasSession.value).toBe(true);
+    expect(session.isCaptain.value).toBe(true);
+    expect(session.isTeamPickerOpen.value).toBe(true);
+
+    // Now test default closePicker = true closes modal
+    session.claimCaptainSession('home', 'Coach Dave', 'p-coach', 'W10-T1', 1, true);
+    expect(session.isTeamPickerOpen.value).toBe(false);
+
+    // Player join with closePicker = false
+    session.openTeamPicker();
+    session.joinAsPlayerSession('away', 'Spectator Sam', 'p-sam', 'W10-T1', 1, false);
+    expect(session.isTeamPickerOpen.value).toBe(true);
   });
 });

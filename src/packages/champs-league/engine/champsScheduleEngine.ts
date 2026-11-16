@@ -5,6 +5,8 @@
  *
  * Supports dynamic 3, 4, or 5+ table venues, custom table reassignment,
  * conflict auditing, and ensures teams on "BYE" are never assigned a table.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import type {
@@ -12,6 +14,11 @@ import type {
   LeagueScheduleWeek,
   LeagueSeasonSchedule,
 } from '../types';
+
+export type {
+  ScheduleCalendarAnnouncement,
+  ScheduleCalendarStatus,
+} from './champsScheduleCalendarEngine';
 
 /**
  * Canonical 7-team division registry.

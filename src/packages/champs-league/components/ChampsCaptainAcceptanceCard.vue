@@ -10,6 +10,8 @@
  * Satisfies contract test T1.3.2 in tests/e2e/champsLeagueSuite.e2e.test.ts:
  * - Prop: teamName (string)
  * - Emit: accept-captain
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { computed } from 'vue';

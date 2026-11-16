@@ -350,10 +350,17 @@ export function generateDoubleEliminationBracket(
     }
   }
 
-  // Check if any L1 matches have a BYE on one side and can auto-advance
+  // Check if any L1 matches have a BYE on both sides and propagate the BYE forward
   for (const lm of l1Matches) {
     if (lm.player1.isBye && lm.player2.isBye) {
       lm.status = 'BYE';
+      if (lm.nextMatchId && lm.nextMatchSlot) {
+        const nextL = allMatches.find((m) => m.id === lm.nextMatchId);
+        if (nextL) {
+          if (lm.nextMatchSlot === 1) nextL.player1.isBye = true;
+          else nextL.player2.isBye = true;
+        }
+      }
     }
   }
 

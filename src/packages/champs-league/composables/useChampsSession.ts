@@ -8,6 +8,8 @@
  * 2. Captain role determination: First 2 to claim receive scoring responsibility.
  * 3. Player role determination: Subsequent teammates receive the read-only #player layout.
  * 4. Seamless profile switching and team re-picking.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';
@@ -78,6 +80,14 @@ export function useChampsSession() {
   const isCaptainOfAnyFixture = computed(() => currentSession.value?.role === 'CAPTAIN');
   const myCaptainFixtureId = computed(() => currentSession.value?.fixtureId || null);
   const myCaptainTableNumber = computed(() => currentSession.value?.tableNumber || null);
+
+  /**
+   * Explicit semantic aliases for device operator identity.
+   * Decouples "Who's holding this device?" from starting lineup Slots 1, 2, 3.
+   */
+  const deviceOperatorName = computed(() => currentSession.value?.playerName || '');
+  const deviceRole = computed<ChampsDeviceRole | null>(() => currentSession.value?.role || null);
+  const claimedTeamSide = computed<'home' | 'away' | null>(() => currentSession.value?.team || null);
 
   /**
    * Evaluates if this device is authorized as CAPTAIN for the current active match sheet.
@@ -164,6 +174,7 @@ export function useChampsSession() {
    * @param playerId - Optional player ID from team roster
    * @param fixtureId - Optional fixture ID (defaults to active sheet fixtureId)
    * @param tableNumber - Optional table number (defaults to active sheet tableNumber)
+   * @param closePicker - Whether to close the team picker modal (defaults to true; set to false when advancing to lineup builder)
    */
   function claimCaptainSession(
     team: 'home' | 'away',
@@ -171,6 +182,7 @@ export function useChampsSession() {
     playerId?: string | null,
     fixtureId?: string | null,
     tableNumber?: number | null,
+    closePicker: boolean = true,
   ): void {
     const resolvedFixture = fixtureId || store.activeSheet.fixtureId || null;
     const resolvedTable = tableNumber ?? store.activeSheet.tableNumber ?? null;
@@ -189,7 +201,11 @@ export function useChampsSession() {
 
     // Authorize on the match sheet SSOT
     captainClaim(team, playerName, playerId);
-    isTeamPickerOpen.value = false;
+    if (closePicker) {
+      isTeamPickerOpen.value = false;
+    } else {
+      isTeamPickerOpen.value = true;
+    }
 
     logger.info(`Device claimed CAPTAIN responsibility for ${team} on ${resolvedFixture || 'active table'}: ${playerName}`);
   }
@@ -203,6 +219,7 @@ export function useChampsSession() {
    * @param playerId - Optional player ID from team roster
    * @param fixtureId - Optional fixture ID (defaults to active sheet fixtureId)
    * @param tableNumber - Optional table number (defaults to active sheet tableNumber)
+   * @param closePicker - Whether to close the team picker modal (defaults to true)
    */
   function joinAsPlayerSession(
     team: 'home' | 'away',
@@ -210,6 +227,7 @@ export function useChampsSession() {
     playerId?: string | null,
     fixtureId?: string | null,
     tableNumber?: number | null,
+    closePicker: boolean = true,
   ): void {
     const resolvedFixture = fixtureId || store.activeSheet.fixtureId || null;
     const resolvedTable = tableNumber ?? store.activeSheet.tableNumber ?? null;
@@ -225,7 +243,9 @@ export function useChampsSession() {
 
     currentSession.value = newSession;
     persistSession(newSession);
-    isTeamPickerOpen.value = false;
+    if (closePicker) {
+      isTeamPickerOpen.value = false;
+    }
 
     logger.info(`Device joined as PLAYER for ${team} on ${resolvedFixture || 'active table'}: ${playerName}`);
   }
@@ -269,6 +289,9 @@ export function useChampsSession() {
     isPlayer,
     sessionTeam,
     sessionPlayerName,
+    deviceOperatorName,
+    deviceRole,
+    claimedTeamSide,
     isCaptainOfAnyFixture,
     myCaptainFixtureId,
     myCaptainTableNumber,

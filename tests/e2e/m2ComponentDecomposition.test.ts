@@ -9,6 +9,8 @@
  * 4. ChampsGuardHandoverForm.vue conforms to contractual requirements (T1.3.3)
  * 5. All decomposed components adhere to < 400 lines (strictly < 500 lines)
  * 6. Poolside touch ergonomics: interactive triggers enforce >= 44x44px standards
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { describe, it, expect } from 'vitest';

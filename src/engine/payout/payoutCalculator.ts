@@ -230,17 +230,16 @@ export function calculateChop(
   // 1. EQUAL CHOP
   if (chopType === 'EQUAL' || count !== 2) {
     const rawEach = remainingPurse / count;
-    const roundedEach = Math.round(rawEach / roundToBill) * roundToBill;
-    const allocated = roundedEach * count;
-    const delta = remainingPurse - allocated;
+    const baseEach = Math.floor(remainingPurse / count / roundToBill) * roundToBill;
+    let remainder = remainingPurse - baseEach * count;
 
-    const resultPlayers = players.map((p, idx) => {
-      // First player absorbs remainder delta
-      const amount = idx === 0 ? roundedEach + delta : roundedEach;
+    const resultPlayers = players.map((p) => {
+      const bonus = remainder >= roundToBill ? roundToBill : (remainder > 0 ? remainder : 0);
+      remainder -= bonus;
       return {
         ...p,
         calculatedAmount: rawEach,
-        finalAmount: Math.max(0, amount),
+        finalAmount: baseEach + bonus,
       };
     });
 

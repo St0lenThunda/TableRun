@@ -10,6 +10,8 @@
  * 3. Powers starting-date searches, range filtering, and customizable season starting dates.
  *
  * Architecture Pillar: Single Source of Truth & Pure Functional Domain Engine.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import type { LeagueScheduleWeek } from '../types';
@@ -68,6 +70,11 @@ export interface ScheduleCalendarAnnouncement {
   /** High-level phase of the season */
   seasonPhase: 'PRE_SEASON' | 'FIRST_HALF' | 'MID_SEASON' | 'SECOND_HALF' | 'CHAMPIONSHIP' | 'COMPLETED';
 }
+
+/**
+ * Backward-compatibility alias for ScheduleCalendarAnnouncement.
+ */
+export type ScheduleCalendarStatus = ScheduleCalendarAnnouncement;
 
 /**
  * Parses an ISO date string (YYYY-MM-DD) into a local Date object set to midday (12:00:00).

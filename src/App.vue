@@ -7,12 +7,14 @@
  * and PWA status alerts.
  */
 
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useBracketStore } from './stores/bracketStore'
 import { useTableStore } from './stores/tableStore'
 import { useDisplayStore } from './stores/displayStore'
 import { useSetupStore } from './stores/setupStore'
 import { initSyncService, fetchRemoteTournamentState } from './services/syncService'
+import SwarmPlaygroundView from './components/swarm/SwarmPlaygroundView.vue'
+
 import TournamentControls from './components/bracket/TournamentControls.vue'
 import TableAssignmentDock from './components/bracket/TableAssignmentDock.vue'
 import BracketTree from './components/bracket/BracketTree.vue'
@@ -50,8 +52,29 @@ const setupStore = useSetupStore()
 const champsLeagueStore = useChampsLeagueStore()
 const ownerStore = useOwnerStore()
 
+// Swarm simulation route mode tracking
+const isSwarmMode = ref(typeof window !== 'undefined' && window.location.hash.startsWith('#swarm'))
+
+function syncSwarmRoute(): void {
+  if (typeof window !== 'undefined') {
+    isSwarmMode.value = window.location.hash.startsWith('#swarm')
+  }
+}
+
+function handleExitSwarm(): void {
+  isSwarmMode.value = false
+  if (typeof window !== 'undefined') {
+    window.location.hash = bracketStore.activeTournament ? '#bracket' : '#landing'
+  }
+}
+
 onMounted(async () => {
+  syncSwarmRoute()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('hashchange', syncSwarmRoute)
+  }
   displayStore.initDisplayRoute()
+
   initSyncService()
   // Self-aware stick boot: inert on phones/laptops, active only on provisioned media sticks
   initStickRuntime()
@@ -134,6 +157,9 @@ onMounted(async () => {
 
     <!-- 2. Mobile Player Phone Portal View (#player) -->
     <PlayerPortalView v-else-if="displayStore.isPlayerMode" />
+
+    <!-- 2.5 Autonomous Swarm Simulation Playground (#swarm) -->
+    <SwarmPlaygroundView v-else-if="isSwarmMode" @exit="handleExitSwarm" />
 
     <!-- 3. Landing & App Info Page (#landing or when no tournament exists) -->
     <LandingPageView v-else-if="displayStore.isLandingMode || !bracketStore.activeTournament" />

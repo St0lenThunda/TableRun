@@ -14,6 +14,8 @@
  *    Upon accepting captaincy, captain arranges tonight's 3 starting shooters from
  *    the available roster & substitute pool via drag-and-drop or 1-tap touch swap.
  * 5. Mid-Match Substitution & Sub Promotion Modals accessible directly from Lineup Builder.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed, watch } from 'vue';
@@ -26,6 +28,7 @@ import ChampsCaptainAcceptanceCard from './ChampsCaptainAcceptanceCard.vue';
 import ChampsLineupSetupStep from './ChampsLineupSetupStep.vue';
 import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
 import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -47,16 +50,10 @@ const emit = defineEmits<{
 
 const store = useChampsLeagueStore();
 const {
-  hasSession,
-  sessionPlayerName,
-  sessionTeam,
-  isCaptain,
-  clearSession,
-  isTeamCaptainEstablished,
-  getTeamCaptainName,
-  selectLeagueTeamAndPopulate,
-  claimCaptainSession,
-  joinAsPlayerSession,
+  hasSession, sessionPlayerName, sessionTeam, isCaptain,
+  clearSession, closeTeamPicker, isTeamCaptainEstablished,
+  getTeamCaptainName, selectLeagueTeamAndPopulate,
+  claimCaptainSession, joinAsPlayerSession,
 } = useChampsSession();
 
 // Flow steps
@@ -66,8 +63,6 @@ const selectedPlayerId = ref<string | null>(null);
 const customPlayerInput = ref<string>('');
 const isCustomPlayer = ref<boolean>(false);
 const isBuildingLineup = ref<boolean>(false);
-
-// Sub-modals for mid-match adjustments and dues promotion
 const isMidMatchSubOpen = ref<boolean>(false);
 const isPromoteSubOpen = ref<boolean>(false);
 
@@ -132,22 +127,10 @@ function handleCreateGuestSub(name: string, handicap: number): void {
 }
 
 /**
- * Captain accepts initial warning: advances to Step 3 Lineup Assembly
- * so captain can configure who is playing tonight before locking the match.
+ * Step 1: Device operator selection binds the device session immediately
+ * without altering active starting slots (Slots 1, 2, 3), then advances to Lineup Hub.
  */
 function handleAcceptCaptain(): void {
-  const name = isCustomPlayer.value && customPlayerInput.value.trim()
-    ? customPlayerInput.value.trim()
-    : selectedPlayerName.value;
-  if (!name) return;
-
-  isBuildingLineup.value = true;
-}
-
-/**
- * Locks in tonight's 3-player starting lineup, grants captain session authority, and starts match.
- */
-function handleFinalizeCaptainAndStartMatch(): void {
   if (!selectedTeam.value) return;
   const name = isCustomPlayer.value && customPlayerInput.value.trim()
     ? customPlayerInput.value.trim()
@@ -156,8 +139,32 @@ function handleFinalizeCaptainAndStartMatch(): void {
 
   const fixtureId = store.activeSheet.fixtureId || `W${store.activeSheet.weekNumber || 10}-T${store.activeSheet.tableNumber || 1}`;
   const tableNumber = store.activeSheet.tableNumber || 1;
-  claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value, fixtureId, tableNumber);
+
+  // Step 1: Bind device session only; keep picker modal open to transition into Lineup Hub
+  claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value, fixtureId, tableNumber, false);
+
+  // Transition to Step 2: Lineup Hub
+  isBuildingLineup.value = true;
+}
+
+/**
+ * Locks in tonight's starting lineup arrangements, closes the team picker, and starts match.
+ */
+function handleFinalizeCaptainAndStartMatch(): void {
+  // Defensive check: ensure session is committed if not already established
+  if (!hasSession.value && selectedTeam.value) {
+    const name = isCustomPlayer.value && customPlayerInput.value.trim()
+      ? customPlayerInput.value.trim()
+      : selectedPlayerName.value;
+    if (name) {
+      const fixtureId = store.activeSheet.fixtureId || `W${store.activeSheet.weekNumber || 10}-T${store.activeSheet.tableNumber || 1}`;
+      const tableNumber = store.activeSheet.tableNumber || 1;
+      claimCaptainSession(selectedTeam.value, name, selectedPlayerId.value, fixtureId, tableNumber, true);
+    }
+  }
+
   isBuildingLineup.value = false;
+  closeTeamPicker();
   emit('close');
 }
 
@@ -187,20 +194,32 @@ function resetSelection(): void {
   isBuildingLineup.value = false;
 }
 
-function handleUnassignAndReset(): void {
+const isUnassignModalOpen = ref<boolean>(false);
+
+function handleTriggerUnassign(): void {
+  isUnassignModalOpen.value = true;
+}
+
+function handleConfirmUnassign(): void {
   clearSession(true);
   resetSelection();
+  isUnassignModalOpen.value = false;
 }
 
 /**
  * Watcher: Whenever the modal opens without an active device session,
  * reset to Step 1 (the clean 7-team selection grid) so the user starts fresh.
+ * If opened with an active captain session, pre-populate selected team and go straight to Lineup Hub.
  */
 watch(
   [() => props.isOpen, hasSession],
   ([open, sessionActive]) => {
     if (open && !sessionActive) {
       resetSelection();
+    } else if (open && sessionActive && isCaptain.value && !selectedTeam.value) {
+      selectedTeam.value = sessionTeam.value;
+      selectedPlayerName.value = sessionPlayerName.value;
+      isBuildingLineup.value = true;
     }
   },
   { immediate: true },
@@ -268,7 +287,7 @@ function handleDismiss(): void {
           type="button"
           class="btn-unassign-device-action"
           title="Unassign this device so you can start clean as a new device"
-          @click="handleUnassignAndReset"
+          @click="handleTriggerUnassign"
         >
           <LogOut :size="13" />
           <span>Unassign Device</span>
@@ -351,6 +370,18 @@ function handleDismiss(): void {
       :team-side="selectedTeam"
       :team-name="selectedTeamName"
       @close="isPromoteSubOpen = false"
+    />
+
+    <!-- Unassign Device Confirmation Modal -->
+    <ConfirmModal
+      :is-open="isUnassignModalOpen"
+      title="Unassign Device?"
+      message="This will release your player/captain identity and reset device setup. Are you sure you want to start fresh?"
+      confirm-text="Unassign Device"
+      cancel-text="Cancel"
+      :is-destructive="true"
+      @confirm="handleConfirmUnassign"
+      @cancel="isUnassignModalOpen = false"
     />
   </div>
   </Teleport>

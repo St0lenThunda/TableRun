@@ -1,0 +1,519 @@
+/**
+ * @file swarmControlDeck.css
+ * @description Dedicated glassmorphic stylesheet for SwarmControlDeck.vue.
+ *
+ * Adheres strictly to:
+ * - Poolside Touch Ergonomics (All interactive hit targets >= 44x44px WCAG 2.5.5)
+ * - High-Contrast Dark Pool Hall Aesthetic & Glassmorphism
+ * - Fluid Transitions & Micro-Animations
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
+ */
+
+/* ==========================================================================
+   1. MAIN FLOATING DOCK CONTAINER
+   ========================================================================== */
+.swarm-control-deck {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 980px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom, 12px)) 16px;
+  background: rgba(10, 14, 24, 0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-sizing: border-box;
+  user-select: none;
+}
+
+/* ==========================================================================
+   2. TOP HUD STRIP (ASTP BADGE, FORMAT, CLOCK, STATUS, FPS)
+   ========================================================================== */
+.deck-hud-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.deck-hud-left,
+.deck-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ASTP Provenance Badge */
+.astp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(245, 158, 11, 0.15));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 8px rgba(6, 182, 212, 0.2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.astp-bolt {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.6));
+}
+
+.astp-code {
+  font-family: var(--mono, monospace);
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+}
+
+.astp-divider {
+  color: rgba(148, 163, 184, 0.5);
+}
+
+.astp-label {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+/* Simulation Format & Active Table Count */
+.deck-format-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.deck-table-count {
+  font-family: var(--mono, monospace);
+  font-size: 10px;
+  color: #38bdf8;
+  background: rgba(6, 182, 212, 0.15);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Virtual Simulation Clock Display */
+.deck-clock-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.5px;
+}
+
+.deck-clock-display.clock-running {
+  border-color: rgba(6, 182, 212, 0.4);
+  color: #38bdf8;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+}
+
+.deck-clock-icon {
+  color: #94a3b8;
+}
+
+/* Playback Status & Fluidity FPS Badge */
+.deck-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.status-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.deck-status-badge[data-status="running"] .status-pulse-dot {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.deck-status-badge[data-status="running"] .status-name {
+  color: #34d399;
+}
+
+.deck-status-badge[data-status="paused"] .status-pulse-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+.deck-status-badge[data-status="paused"] .status-name {
+  color: #fbbf24;
+}
+
+.deck-status-badge[data-status="stepping"] .status-pulse-dot {
+  background: #06b6d4;
+  box-shadow: 0 0 8px #06b6d4;
+}
+
+.deck-status-badge[data-status="stepping"] .status-name {
+  color: #38bdf8;
+}
+
+.deck-status-badge[data-status="completed"] .status-pulse-dot {
+  background: #8b5cf6;
+  box-shadow: 0 0 8px #8b5cf6;
+}
+
+.deck-status-badge[data-status="completed"] .status-name {
+  color: #a78bfa;
+}
+
+.deck-status-badge[data-status="idle"] .status-pulse-dot {
+  background: #64748b;
+}
+
+.deck-status-badge[data-status="idle"] .status-name {
+  color: #94a3b8;
+}
+
+.status-fps-sep {
+  opacity: 0.3;
+}
+
+.status-fps {
+  font-family: var(--mono, monospace);
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+/* ==========================================================================
+   3. MAIN PLAYBACK ROW & TOUCH CONTROLS (WCAG 2.5.5 >= 44x44px)
+   ========================================================================== */
+.deck-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.deck-playback-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Base Deck Button (Minimum Hit Target: 44x44px) */
+.deck-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.deck-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.deck-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.deck-btn:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+
+.deck-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Primary Play/Pause Button (50x50px for primary poolside action) */
+.deck-btn--primary {
+  min-width: 50px;
+  min-height: 50px;
+  background: rgba(6, 182, 212, 0.2);
+  border-color: rgba(6, 182, 212, 0.45);
+  color: #38bdf8;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+}
+
+.deck-btn--primary.is-running {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34d399;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.3);
+}
+
+/* Reset / Rewind Two-Tap Inline Confirmation */
+.deck-btn--reset.is-confirming {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #f87171;
+  animation: pulse-border 1.2s infinite;
+}
+
+.reset-confirm-text {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* Speed Multiplier Navigation Strip */
+.deck-speed-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.deck-speed-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Speed Chip (Strictly >= 44x44px Hit Target) */
+.deck-speed-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.deck-speed-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
+}
+
+.deck-speed-chip:active {
+  transform: scale(0.96);
+}
+
+.deck-speed-chip.is-active {
+  background: rgba(6, 182, 212, 0.25);
+  border-color: rgba(6, 182, 212, 0.6);
+  color: #38bdf8;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+}
+
+/* ==========================================================================
+   4. SECONDARY UTILITY ROW (SEED PICKER & MONTE CARLO TRIGGER)
+   ========================================================================== */
+.deck-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.deck-seed-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-seed-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.deck-input {
+  min-width: 80px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f8fafc;
+  font-family: var(--mono, monospace);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.deck-input:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 1px;
+}
+
+.deck-btn--mc {
+  min-height: 44px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(16, 185, 129, 0.15));
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+}
+
+.deck-btn--mc:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(16, 185, 129, 0.25));
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.3);
+}
+
+/* ==========================================================================
+   5. MONTE CARLO PROGRESS BAR
+   ========================================================================== */
+.deck-mc-progress-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #06b6d4, #10b981);
+  transition: width 0.15s ease-out;
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: var(--mono, monospace);
+}
+
+/* ==========================================================================
+   6. ANIMATIONS & RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@keyframes pulse-border {
+  0%, 100% { border-color: rgba(239, 68, 68, 0.6); }
+  50% { border-color: rgba(239, 68, 68, 0.2); }
+}
+
+/* Transitions for deck slide / fade */
+.deck-slide-enter-active,
+.deck-slide-leave-active {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.deck-slide-enter-from,
+.deck-slide-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (max-width: 640px) {
+  .swarm-control-deck {
+    width: calc(100% - 16px);
+    bottom: 8px;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom, 10px)) 12px;
+  }
+
+  .deck-main-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .deck-speed-strip {
+    justify-content: flex-start;
+  }
+
+  .deck-utility-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .deck-btn--mc {
+    width: 100%;
+  }
+}
+
+/* Format Variation Switcher Strip (>=44x44px WCAG 2.5.5) */
+.deck-format-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-top: 2px;
+}
+
+.deck-format-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.deck-format-chip.is-active {
+  background: rgba(6, 182, 212, 0.22);
+  border-color: #06b6d4;
+  color: #ffffff;
+}

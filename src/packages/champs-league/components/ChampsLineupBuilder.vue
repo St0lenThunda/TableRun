@@ -2,6 +2,7 @@
 /**
  * @file ChampsLineupBuilder.vue
  * @description Unified Active/Bench Lineup Builder for Champ's 8-Ball League (Combo B).
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  *
  * Implements tactile, touch-first lineup assembly:
  * - Top Podium: Tonight's 3 Starting Shooters (Slots 1, 2, 3) with live rotation steppers.
@@ -31,13 +32,20 @@ import {
   Check,
   CheckCircle2,
 } from 'lucide-vue-next';
+import { useChampsSession } from '../composables/useChampsSession';
 import './champsLineup.css';
 import './champsCaptains.css';
 
-const props = defineProps<{
-  teamSide: 'home' | 'away';
-  teamName: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    teamSide: 'home' | 'away';
+    teamName: string;
+    readOnly?: boolean;
+  }>(),
+  {
+    readOnly: false,
+  },
+);
 
 const emit = defineEmits<{
   (e: 'open-mid-match-sub'): void;
@@ -45,6 +53,15 @@ const emit = defineEmits<{
 }>();
 
 const store = useChampsLeagueStore();
+const { sessionPlayerName, sessionTeam } = useChampsSession();
+
+/**
+ * Checks if the given player is holding this device.
+ */
+function isCurrentOperator(playerName: string): boolean {
+  if (!sessionPlayerName.value || sessionTeam.value !== props.teamSide) return false;
+  return sessionPlayerName.value.trim().toLowerCase() === playerName.trim().toLowerCase();
+}
 
 // Category filter tabs: default to official team members first!
 type FilterCategory = 'members' | 'all' | 'subs';
@@ -83,10 +100,17 @@ const benchedCandidates = computed<SelectableRosterPlayer[]>(() => {
 const targetedSlotIndex = ref<number | null>(null);
 
 function selectTargetSlot(slotIndex: number): void {
+  if (props.readOnly) return;
+  if (targetedSlotIndex.value !== null && targetedSlotIndex.value !== slotIndex) {
+    swapSlots(targetedSlotIndex.value, slotIndex);
+    targetedSlotIndex.value = null;
+    return;
+  }
   targetedSlotIndex.value = targetedSlotIndex.value === slotIndex ? null : slotIndex;
 }
 
 function assignPlayerToSlot(slotIndex: number, player: SelectableRosterPlayer): void {
+  if (props.readOnly) return;
   store.substitutePlayer(props.teamSide, slotIndex, {
     id: player.id,
     name: player.name,
@@ -97,12 +121,12 @@ function assignPlayerToSlot(slotIndex: number, player: SelectableRosterPlayer): 
 }
 
 function moveSlotUp(slotIndex: number): void {
-  if (slotIndex <= 0) return;
+  if (props.readOnly || slotIndex <= 0) return;
   swapSlots(slotIndex, slotIndex - 1);
 }
 
 function moveSlotDown(slotIndex: number): void {
-  if (slotIndex >= 2) return;
+  if (props.readOnly || slotIndex >= 2) return;
   swapSlots(slotIndex, slotIndex + 1);
 }
 
@@ -129,15 +153,13 @@ function swapSlots(fromIndex: number, toIndex: number): void {
   }
 }
 
-const totalTeamHandicap = computed(() => {
-  return activeLineup.value.reduce((sum, p) => sum + p.handicap, 0);
-});
+const totalTeamHandicap = computed(() => activeLineup.value.reduce((sum, p) => sum + p.handicap, 0));
 
 const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
 </script>
 
 <template>
-  <div class="champs-unified-lineup-builder">
+  <div class="champs-unified-lineup-builder" :class="{ 'is-readonly': readOnly }">
     <!-- Top Action Ribbon -->
     <div class="builder-action-ribbon">
       <div class="ribbon-title-group">
@@ -151,6 +173,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
         <button
           type="button"
           class="ribbon-btn sub-btn"
+          :disabled="readOnly"
           title="Mid-match substitution (e.g. late arrival or emergency)"
           @click="emit('open-mid-match-sub')"
         >
@@ -161,6 +184,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
         <button
           type="button"
           class="ribbon-btn promote-btn"
+          :disabled="readOnly"
           title="Promote sub to official permanent roster"
           @click="emit('open-promote-sub')"
         >
@@ -233,6 +257,9 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
             <div class="slot-badge-row">
               <span class="slot-badge">SLOT {{ sIdx + 1 }} · {{ slotLabels[sIdx] }}</span>
               <span v-if="shooter.isSub" class="sub-indicator-badge">SUB</span>
+              <span v-if="isCurrentOperator(shooter.name)" class="operator-badge starter" title="Holding this device">
+                ⚡ You
+              </span>
             </div>
 
             <div class="starter-name-row">
@@ -248,7 +275,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
               <button
                 type="button"
                 class="nudge-stepper-btn"
-                :disabled="sIdx === 0"
+                :disabled="readOnly || sIdx === 0"
                 title="Move up in rotation order"
                 aria-label="Move up"
                 @click="moveSlotUp(sIdx)"
@@ -258,7 +285,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
               <button
                 type="button"
                 class="nudge-stepper-btn"
-                :disabled="sIdx === 2"
+                :disabled="readOnly || sIdx === 2"
                 title="Move down in rotation order"
                 aria-label="Move down"
                 @click="moveSlotDown(sIdx)"
@@ -271,6 +298,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
               type="button"
               class="btn-target-swap"
               :class="{ active: targetedSlotIndex === sIdx }"
+              :disabled="readOnly"
               :title="`Target Slot ${sIdx + 1} to swap with a benched teammate`"
               @click="selectTargetSlot(sIdx)"
             >
@@ -318,6 +346,9 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
                 {{ benchPlayer.roleLabel === 'Starter' ? 'STARTER' : benchPlayer.roleLabel === 'Sub' ? 'SUB' : 'ROSTER' }}
               </span>
               <span class="bench-hdcp">Hdcp {{ benchPlayer.handicap }}</span>
+              <span v-if="isCurrentOperator(benchPlayer.name)" class="operator-badge bench" title="Holding this device from bench">
+                ⚡ You
+              </span>
             </div>
 
             <div class="bench-meta-row">
@@ -335,6 +366,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
               v-if="targetedSlotIndex !== null"
               type="button"
               class="btn-direct-assign primary"
+              :disabled="readOnly"
               @click="assignPlayerToSlot(targetedSlotIndex, benchPlayer)"
             >
               <Check :size="13" />
@@ -348,6 +380,7 @@ const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
                 :key="`assign-${benchPlayer.id}-slot-${slotNum}`"
                 type="button"
                 class="btn-direct-assign mini"
+                :disabled="readOnly"
                 :title="`Put ${benchPlayer.name} into Slot ${slotNum}`"
                 @click="assignPlayerToSlot(slotNum - 1, benchPlayer)"
               >

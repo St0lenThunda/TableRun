@@ -6,10 +6,13 @@
  * In cue-sports leagues, changing lineup positions alters the scheduled matchups.
  * This component requires explicit verification from BOTH Home and Away captains
  * before allowing any roster reorder to be finalized on the official score sheet.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -62,11 +65,15 @@ function handleQuickApproveBoth(): void {
   store.approveBothLineups();
 }
 
-/**
- * Rejects and cancels the pending proposal.
- */
-function handleCancel(): void {
+const isDiscardModalOpen = ref<boolean>(false);
+
+function handleTriggerCancel(): void {
+  isDiscardModalOpen.value = true;
+}
+
+function handleConfirmDiscard(): void {
   store.rejectLineupProposal();
+  isDiscardModalOpen.value = false;
 }
 </script>
 
@@ -180,11 +187,23 @@ function handleCancel(): void {
       <button
         type="button"
         class="btn-cancel-reorder"
-        @click="handleCancel"
+        @click="handleTriggerCancel"
       >
         <X :size="15" />
         <span>Cancel Reorder</span>
       </button>
     </div>
+
+    <!-- Discard Lineup Proposal Confirmation Modal -->
+    <ConfirmModal
+      :is-open="isDiscardModalOpen"
+      title="Discard Lineup Proposal?"
+      message="Are you sure you want to cancel this lineup proposal? The active starting lineup will remain unchanged."
+      confirm-text="Discard Proposal"
+      cancel-text="Keep Proposal"
+      :is-destructive="true"
+      @confirm="handleConfirmDiscard"
+      @cancel="isDiscardModalOpen = false"
+    />
   </div>
 </template>

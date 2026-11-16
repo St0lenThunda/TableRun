@@ -3,9 +3,13 @@
  * @file ChampsDuesHistoryTable.vue
  * @description Chronological payment history and audit log for Champ's 8-Ball League dues.
  * Allows inspecting individual transactions and voiding accidental records.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { ref } from 'vue';
 import { useChampsDuesStore } from '../stores/champsDuesStore';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
   Receipt,
   RotateCcw,
@@ -13,6 +17,21 @@ import {
 } from 'lucide-vue-next';
 
 const duesStore = useChampsDuesStore();
+
+const isResetLedgerModalOpen = ref<boolean>(false);
+const voidingPaymentId = ref<string | null>(null);
+
+function handleConfirmReset(): void {
+  duesStore.resetLedger();
+  isResetLedgerModalOpen.value = false;
+}
+
+function handleConfirmVoid(): void {
+  if (voidingPaymentId.value) {
+    duesStore.voidPayment(voidingPaymentId.value);
+    voidingPaymentId.value = null;
+  }
+}
 </script>
 
 <template>
@@ -26,7 +45,7 @@ const duesStore = useChampsDuesStore();
         type="button"
         class="reset-btn"
         title="Reset dues ledger to initial Week 7 baseline"
-        @click="duesStore.resetLedger"
+        @click="isResetLedgerModalOpen = true"
       >
         <RotateCcw class="w-3.5 h-3.5" />
         <span>Reset Baseline</span>
@@ -77,7 +96,7 @@ const duesStore = useChampsDuesStore();
                 type="button"
                 class="void-btn"
                 title="Void this payment transaction"
-                @click="duesStore.voidPayment(p.id)"
+                @click="voidingPaymentId = p.id"
               >
                 <Trash2 class="w-3.5 h-3.5 text-rose-400" />
               </button>
@@ -87,6 +106,30 @@ const duesStore = useChampsDuesStore();
         </tbody>
       </table>
     </div>
+
+    <!-- Reset Dues Ledger Confirmation Modal -->
+    <ConfirmModal
+      :is-open="isResetLedgerModalOpen"
+      title="Reset Dues Ledger?"
+      message="This will reset all recorded team and player dues payments back to the initial Week 7 baseline. All subsequent payment entries will be lost."
+      confirm-text="Reset Ledger"
+      cancel-text="Cancel"
+      :is-destructive="true"
+      @confirm="handleConfirmReset"
+      @cancel="isResetLedgerModalOpen = false"
+    />
+
+    <!-- Void Dues Payment Confirmation Modal -->
+    <ConfirmModal
+      :is-open="Boolean(voidingPaymentId)"
+      title="Void Dues Payment?"
+      message="Are you sure you want to void this dues payment transaction? This will reverse the recorded credit in the team and division ledger."
+      confirm-text="Void Payment"
+      cancel-text="Cancel"
+      :is-destructive="true"
+      @confirm="handleConfirmVoid"
+      @cancel="voidingPaymentId = null"
+    />
   </div>
 </template>
 

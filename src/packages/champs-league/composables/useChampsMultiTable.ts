@@ -72,6 +72,7 @@ export interface ChampsMultiTableComposable {
   registerLiveSheet: (sheet: ChampMatchSheet) => void;
   setVenueTableCount: (count: number) => void;
   setSheetTableNumber: (tableNum: number | null) => void;
+  reassignFixtureTable: (fixtureId: string, newTable: number) => boolean;
   startNewScoresheet: (
     homeQuery: string | number, awayQuery: string | number, date?: string,
     customHomePlayers?: [LeaguePlayer, LeaguePlayer, LeaguePlayer],
@@ -142,6 +143,45 @@ export function useChampsMultiTable(
     registerLiveSheet(deps.activeSheet.value);
     deps.persistSheet(true);
     logger.info(`Active match table reassigned to Table ${tableNum || 'TBD'}.`);
+  }
+
+  /**
+   * Reassigns a specific fixture (by fixture ID e.g. "W10-T1") to a new table number.
+   * If the fixture is currently active in activeSheet, updates activeSheet.tableNumber and fixtureId.
+   * If the fixture is registered in liveSheets, updates its tableNumber, fixtureId, and re-indexes the key.
+   *
+   * @param fixtureId - Source fixture ID (e.g. "W10-T1")
+   * @param newTable - Target pool table number (clamped 1..MAX_VENUE_TABLES)
+   * @returns boolean - True if an active or live sheet was matched and updated
+   */
+  function reassignFixtureTable(fixtureId: string, newTable: number): boolean {
+    if (!fixtureId || !newTable) return false;
+    let updated = false;
+
+    // Check activeSheet
+    if (deps.activeSheet.value && deps.activeSheet.value.fixtureId === fixtureId) {
+      setSheetTableNumber(newTable);
+      updated = true;
+    }
+
+    // Check liveSheets cache
+    if (liveSheets.value[fixtureId]) {
+      const sheet = liveSheets.value[fixtureId];
+      sheet.tableNumber = newTable;
+      const oldKey = fixtureId;
+      if (sheet.weekNumber) {
+        sheet.fixtureId = `W${sheet.weekNumber}-T${newTable}`;
+      }
+      const newKey = sheet.fixtureId || sheet.id;
+      if (oldKey !== newKey) {
+        delete liveSheets.value[oldKey];
+      }
+      liveSheets.value[newKey] = sheet;
+      deps.persistSheet(true);
+      updated = true;
+    }
+
+    return updated;
   }
 
   /** Starts a new official scoresheet populated from official league stats. */
@@ -328,6 +368,7 @@ export function useChampsMultiTable(
     registerLiveSheet,
     setVenueTableCount,
     setSheetTableNumber,
+    reassignFixtureTable,
     startNewScoresheet,
     switchActiveFixture,
     syncRemoteSheet,

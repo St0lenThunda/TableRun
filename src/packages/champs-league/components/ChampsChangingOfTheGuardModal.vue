@@ -6,11 +6,15 @@
  * Modeled after official league protocols:
  * If an active captain must be replaced (e.g. has to go home early),
  * BOTH current captains must explicitly approve the handover before control transfers.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { ref } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsCaptains } from '../composables/useChampsCaptains';
 import ChampsGuardHandoverForm from './ChampsGuardHandoverForm.vue';
+import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -60,11 +64,15 @@ function handleApprove(role: 'home' | 'away'): void {
   }
 }
 
-/**
- * Cancels proposal.
- */
-function handleReject(): void {
+const isDiscardModalOpen = ref<boolean>(false);
+
+function handleTriggerReject(): void {
+  isDiscardModalOpen.value = true;
+}
+
+function handleConfirmReject(): void {
   rejectGuardChange();
+  isDiscardModalOpen.value = false;
 }
 </script>
 
@@ -150,7 +158,7 @@ function handleReject(): void {
         </div>
 
         <div class="guard-banner-actions">
-          <button type="button" class="btn-cancel-guard" @click="handleReject">
+          <button type="button" class="btn-cancel-guard" @click="handleTriggerReject">
             <X :size="14" />
             <span>Cancel Handover Request</span>
           </button>
@@ -184,6 +192,18 @@ function handleReject(): void {
           </div>
         </div>
       </div>
+
+      <!-- Cancel / Discard Guard Handover Confirmation Modal -->
+      <ConfirmModal
+        :is-open="isDiscardModalOpen"
+        title="Cancel Captain Handover?"
+        message="Are you sure you want to cancel and discard this Changing of the Guard request? The current captain will remain active."
+        confirm-text="Discard Handover"
+        cancel-text="Keep Request"
+        :is-destructive="true"
+        @confirm="handleConfirmReject"
+        @cancel="isDiscardModalOpen = false"
+      />
     </div>
   </div>
 </template>

@@ -204,6 +204,8 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     );
   const switchActiveFixture = (fixtureId: string): Promise<boolean> =>
     fixtureStore.switchActiveFixture(fixtureId);
+  const reassignFixtureTable = (fixtureId: string, newTable: number): boolean =>
+    fixtureStore.reassignFixtureTable(fixtureId, newTable);
   const syncRemoteSheet = (remoteSheet: ChampMatchSheet): void =>
     fixtureStore.syncRemoteSheet(remoteSheet);
 
@@ -215,6 +217,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     venueTableCount,
     setVenueTableCount,
     setSheetTableNumber,
+    reassignFixtureTable,
     activeSheet,
     liveSheets,
     seasonStats,

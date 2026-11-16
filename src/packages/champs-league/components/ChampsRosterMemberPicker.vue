@@ -11,6 +11,8 @@
  * - Minimum 44x44px touch hit targets on all chips and buttons.
  * - High-contrast role badges: STARTER (Cyan), ROSTER (Emerald), SUB (Amber).
  * - Interactive 3-player lineup slot preview (Slots 1, 2, 3) with live handicap totals.
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';

@@ -11,6 +11,8 @@
  * Satisfies contract test T1.3.3 in tests/e2e/champsLeagueSuite.e2e.test.ts:
  * - Prop: homeTeamName
  * - Emit: propose
+ *
+ * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
 import { ref, computed } from 'vue';
