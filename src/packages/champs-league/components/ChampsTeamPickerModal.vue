@@ -95,8 +95,8 @@ const modalSubtitle = computed(() => {
  *
  * @param teamName - Official league team name
  */
-function handlePickLeagueTeam(teamName: string): void {
-  const side = selectLeagueTeamAndPopulate(teamName);
+function handlePickLeagueTeam(teamName: string, matchDate?: string): void {
+  const side = selectLeagueTeamAndPopulate(teamName, matchDate);
   selectedTeam.value = side;
   selectedPlayerName.value = '';
   selectedPlayerId.value = null;

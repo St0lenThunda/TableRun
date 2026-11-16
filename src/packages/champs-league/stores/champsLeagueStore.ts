@@ -43,6 +43,9 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
 
   scoresheetStore.$subscribe(() => {
     _syncRevision.value++;
+    if (scoresheetStore.activeSheet && !historicalStore.isHistoricalView) {
+      fixtureStore.registerLiveSheet(scoresheetStore.activeSheet);
+    }
     useChampsLeagueStore().$patch((state: any) => {
       state._syncRevision++;
     });
@@ -73,6 +76,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
 
   // Historical store state
   const isHistoricalView = toRef(historicalStore, 'isHistoricalView');
+  const isScorebookEditUnlocked = toRef(historicalStore, 'isScorebookEditUnlocked');
   const historicalReturnSheet = toRef(historicalStore, 'historicalReturnSheet');
   const seasonStats = toRef(historicalStore, 'seasonStats');
 
@@ -169,7 +173,10 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   // ==========================================
   const viewHistoricalScoresheet = (fixtureOrMatchId: string): Promise<boolean> =>
     historicalStore.viewHistoricalScoresheet(fixtureOrMatchId);
+  const unlockSheetForEditing = (): void => historicalStore.unlockSheetForEditing();
   const exitHistoricalView = (): void => historicalStore.exitHistoricalView();
+  const autoFillOpponentScores = (primarySide: 'home' | 'away'): void =>
+    scoresheetStore.autoFillOpponentScores(primarySide);
   const promoteSubToPermanentRoster = (
     teamName: string,
     playerName: string,
@@ -232,6 +239,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     selectRack,
     closeDrawer,
     updateRackScore,
+    autoFillOpponentScores,
     toggleBadge,
     updatePlayer,
     substitutePlayer,
@@ -252,8 +260,10 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     flushPersistImmediately,
     syncRemoteSheet,
     isHistoricalView,
+    isScorebookEditUnlocked,
     historicalReturnSheet,
     viewHistoricalScoresheet,
+    unlockSheetForEditing,
     exitHistoricalView,
   };
 });

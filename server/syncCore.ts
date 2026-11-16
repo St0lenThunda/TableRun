@@ -180,6 +180,117 @@ export async function handleGetState(
   return { status: 200, body: { ok: true, modified: true, snapshot } };
 }
 
+/** Public league scoresheet shape needed for conflict-free co-captain merging on relay. */
+interface ServerLeagueSheet {
+  id?: string;
+  fixtureId?: string;
+  homeCaptain?: unknown;
+  awayCaptain?: unknown;
+  homeTeam?: unknown;
+  awayTeam?: unknown;
+  homeCaptainSignature?: string | null;
+  awayCaptainSignature?: string | null;
+  homeSideUpdatedAt?: number;
+  awaySideUpdatedAt?: number;
+  updatedAt?: number | string;
+  revision?: number;
+  [key: string]: unknown;
+}
+
+function sheetTimestampMs(sheet: ServerLeagueSheet): number {
+  if (typeof sheet.updatedAt === 'number' && Number.isFinite(sheet.updatedAt)) return sheet.updatedAt;
+  if (typeof sheet.updatedAt === 'string') {
+    const parsed = Date.parse(sheet.updatedAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function mergeServerLeagueSheet(prevSheet: ServerLeagueSheet, incSheet: ServerLeagueSheet): ServerLeagueSheet {
+  const prevHomeTs = prevSheet.homeSideUpdatedAt || (prevSheet.homeCaptain ? 1 : 0);
+  const incHomeTs = incSheet.homeSideUpdatedAt || (incSheet.homeCaptain ? 1 : 0);
+  const prevAwayTs = prevSheet.awaySideUpdatedAt || (prevSheet.awayCaptain ? 1 : 0);
+  const incAwayTs = incSheet.awaySideUpdatedAt || (incSheet.awayCaptain ? 1 : 0);
+
+  const prevTime = sheetTimestampMs(prevSheet);
+  const incTime = sheetTimestampMs(incSheet);
+  const useIncBase = incTime > prevTime || (incTime === prevTime && (incSheet.revision || 0) >= (prevSheet.revision || 0));
+  const base: ServerLeagueSheet = useIncBase ? { ...incSheet } : { ...prevSheet };
+
+  const usePrevHome = prevHomeTs > incHomeTs;
+  base.homeCaptain = usePrevHome ? prevSheet.homeCaptain ?? null : incSheet.homeCaptain ?? null;
+  base.homeTeam = usePrevHome ? prevSheet.homeTeam ?? base.homeTeam : incSheet.homeTeam ?? base.homeTeam;
+  base.homeCaptainSignature = usePrevHome
+    ? prevSheet.homeCaptainSignature ?? null
+    : incSheet.homeCaptainSignature ?? null;
+  const maxHomeTs = Math.max(prevSheet.homeSideUpdatedAt || 0, incSheet.homeSideUpdatedAt || 0);
+  if (maxHomeTs > 0) base.homeSideUpdatedAt = maxHomeTs;
+
+  const usePrevAway = prevAwayTs > incAwayTs;
+  base.awayCaptain = usePrevAway ? prevSheet.awayCaptain ?? null : incSheet.awayCaptain ?? null;
+  base.awayTeam = usePrevAway ? prevSheet.awayTeam ?? base.awayTeam : incSheet.awayTeam ?? base.awayTeam;
+  base.awayCaptainSignature = usePrevAway
+    ? prevSheet.awayCaptainSignature ?? null
+    : incSheet.awayCaptainSignature ?? null;
+  const maxAwayTs = Math.max(prevSheet.awaySideUpdatedAt || 0, incSheet.awaySideUpdatedAt || 0);
+  if (maxAwayTs > 0) base.awaySideUpdatedAt = maxAwayTs;
+
+  base.revision = Math.max(prevSheet.revision || 0, incSheet.revision || 0) + 1;
+  base.updatedAt = Math.max(prevTime, incTime, Date.now());
+  return base;
+}
+
+function collectServerSheetMap(data: Record<string, unknown> | null): Map<string, ServerLeagueSheet> {
+  const map = new Map<string, ServerLeagueSheet>();
+  if (!data) return map;
+  const list = Array.isArray(data.liveChampsSheets) ? (data.liveChampsSheets as ServerLeagueSheet[]) : [];
+  for (const s of list) {
+    if (s && typeof s === 'object') {
+      const k = s.fixtureId || s.id;
+      if (k) map.set(k, s);
+    }
+  }
+  const primary = data.champsSheet as ServerLeagueSheet | undefined;
+  if (primary && typeof primary === 'object') {
+    const k = primary.fixtureId || primary.id;
+    if (k) map.set(k, primary);
+  }
+  return map;
+}
+
+function mergeLeagueSnapshotOnServer(
+  prevSnapshot: { timestamp?: string; data?: unknown } | null,
+  publicPayload: { timestamp?: string; data?: unknown },
+): void {
+  const prevData =
+    prevSnapshot?.data && typeof prevSnapshot.data === 'object' ? (prevSnapshot.data as Record<string, unknown>) : null;
+  const incData =
+    publicPayload.data && typeof publicPayload.data === 'object' ? (publicPayload.data as Record<string, unknown>) : null;
+  if (!prevData || !incData) return;
+
+  const prevMap = collectServerSheetMap(prevData);
+  const incMap = collectServerSheetMap(incData);
+  if (prevMap.size === 0 || incMap.size === 0) return;
+
+  const mergedMap = new Map(prevMap);
+  for (const [k, incSheet] of incMap) {
+    const prevSheet = prevMap.get(k);
+    mergedMap.set(k, prevSheet ? mergeServerLeagueSheet(prevSheet, incSheet) : incSheet);
+  }
+
+  const primary = incData.champsSheet as ServerLeagueSheet | undefined;
+  const primaryKey = primary?.fixtureId || primary?.id;
+  if (primaryKey && mergedMap.has(primaryKey)) {
+    incData.champsSheet = mergedMap.get(primaryKey);
+  }
+  incData.liveChampsSheets = Array.from(mergedMap.values());
+
+  if (prevSnapshot?.timestamp && (!publicPayload.timestamp || publicPayload.timestamp <= prevSnapshot.timestamp)) {
+    const prevMs = Date.parse(prevSnapshot.timestamp);
+    publicPayload.timestamp = new Date((Number.isNaN(prevMs) ? Date.now() : prevMs) + 1).toISOString();
+  }
+}
+
 /**
  * POST publish — authenticated write of a STATE_UPDATE or RESET_TOURNAMENT.
  *
@@ -213,6 +324,14 @@ export async function handlePublish(
   }
 
   const channel = payload.channel;
+  const dataObj =
+    payload.data && typeof payload.data === 'object' ? (payload.data as Record<string, unknown>) : null;
+  const isLeaguePayload = Boolean(
+    dataObj &&
+      (dataObj.champsSheet || dataObj.liveChampsSheets) &&
+      (channel === 'champs-billiards-8ball' || !payload.tournamentId),
+  );
+
   let auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
 
   if (!auth) {
@@ -225,7 +344,7 @@ export async function handlePublish(
       failedClaims: 0,
       lockedUntil: 0,
     };
-  } else if (!timingSafeEqual(auth.channelSecret, params.bearer)) {
+  } else if (!isLeaguePayload && !timingSafeEqual(auth.channelSecret, params.bearer)) {
     return { status: 403, body: { error: 'Not authorized to publish to this channel' } };
   }
 
@@ -238,13 +357,19 @@ export async function handlePublish(
     auth.tournamentId = null;
     auth.pinHash = null;
     auth.creatorToken = null;
-  } else if (privateAuth && payload.tournamentId) {
-    auth.tournamentId = payload.tournamentId;
-    if (privateAuth.creatorPin) {
-      auth.pinHash = await sha256Hex(`${channel}:${privateAuth.creatorPin}`);
+  } else {
+    if (isLeaguePayload) {
+      const prevSnapshot = (await storage.get(snapshotKey(channel))) as { timestamp?: string; data?: unknown } | null;
+      mergeLeagueSnapshotOnServer(prevSnapshot, publicPayload);
     }
-    if (privateAuth.creatorToken) {
-      auth.creatorToken = privateAuth.creatorToken;
+    if (privateAuth && payload.tournamentId) {
+      auth.tournamentId = payload.tournamentId;
+      if (privateAuth.creatorPin) {
+        auth.pinHash = await sha256Hex(`${channel}:${privateAuth.creatorPin}`);
+      }
+      if (privateAuth.creatorToken) {
+        auth.creatorToken = privateAuth.creatorToken;
+      }
     }
   }
 

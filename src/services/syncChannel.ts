@@ -22,6 +22,20 @@ const OWN_CHANNEL_KEY = 'tablerun_channel_id';
 const SECRET_KEY_PREFIX = 'tablerun_channel_secret_';
 /** URL query parameter carrying a channel ID in shared viewer links. */
 export const CHANNEL_QUERY_PARAM = 'channel';
+/** Shared default sync channel for physical multi-device #league match nights. */
+export const CHAMPS_LEAGUE_DEFAULT_CHANNEL = 'champs-billiards-8ball';
+/** Shared write secret allowing both co-captains on a #league table to publish. */
+export const CHAMPS_LEAGUE_SHARED_SECRET = 'champs-league-room-write-secret-2026';
+
+let leagueModeChannelActive = false;
+
+/**
+ * Marks whether the active UI session is operating inside the League Night Suite (`#league`),
+ * ensuring multiple mobile phones converge onto the shared venue league channel.
+ */
+export function setLeagueModeChannelActive(active: boolean): void {
+  leagueModeChannelActive = active;
+}
 
 /**
  * 16 random bytes = 128 bits for fallback/secrets.
@@ -130,23 +144,34 @@ export function setOwnChannelId(channelId: string): boolean {
 
 /**
  * Returns the channel this device should follow:
- * a `?channel=` from a scanned QR link wins; otherwise the device's own channel.
+ * a `?channel=` from a scanned QR link wins; in #league mode defaults to the shared
+ * league room channel so co-captains on separate phones meet automatically; otherwise
+ * falls back to the device's own channel.
  */
 export function getActiveChannelId(): string {
   if (typeof window !== 'undefined') {
     const fromUrl = new URLSearchParams(window.location.search).get(CHANNEL_QUERY_PARAM);
     if (fromUrl && CHANNEL_ID_PATTERN.test(fromUrl)) return fromUrl;
+    if (leagueModeChannelActive || window.location.hash.startsWith('#league')) {
+      return CHAMPS_LEAGUE_DEFAULT_CHANNEL;
+    }
+  } else if (leagueModeChannelActive) {
+    return CHAMPS_LEAGUE_DEFAULT_CHANNEL;
   }
   return getOwnChannelId();
 }
 
 /**
  * Returns the stored write secret for a channel, or null if this device may only read it.
- * For the device's OWN channel a secret is created on demand (trust-on-first-use).
+ * For the shared League Night channel returns the shared league secret so both captains
+ * can write; for the device's OWN channel a secret is created on demand (trust-on-first-use).
  *
  * @param channelId - Channel to look up
  */
 export function getChannelSecret(channelId: string): string | null {
+  if (channelId === CHAMPS_LEAGUE_DEFAULT_CHANNEL) {
+    return CHAMPS_LEAGUE_SHARED_SECRET;
+  }
   const ls = storage();
   const existing = ls?.getItem(SECRET_KEY_PREFIX + channelId) ?? null;
   if (existing) return existing;

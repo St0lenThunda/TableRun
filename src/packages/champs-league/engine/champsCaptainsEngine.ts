@@ -41,10 +41,13 @@ export function claimCaptain(
     isConnected: true,
   };
 
+  const nowMs = Date.now();
   return {
     ...sheet,
     homeCaptain: team === 'home' ? captain : sheet.homeCaptain ?? null,
     awayCaptain: team === 'away' ? captain : sheet.awayCaptain ?? null,
+    homeSideUpdatedAt: team === 'home' ? nowMs : sheet.homeSideUpdatedAt,
+    awaySideUpdatedAt: team === 'away' ? nowMs : sheet.awaySideUpdatedAt,
   };
 }
 
@@ -208,10 +211,13 @@ export function applyApprovedGuardChange(
     awayApprovedBy: proposal.awayApproval.captainName,
   };
 
+  const nowMs = Date.now();
   return {
     ...sheet,
     homeCaptain: proposal.targetTeam === 'home' ? newCaptain : sheet.homeCaptain ?? null,
     awayCaptain: proposal.targetTeam === 'away' ? newCaptain : sheet.awayCaptain ?? null,
+    homeSideUpdatedAt: proposal.targetTeam === 'home' ? nowMs : sheet.homeSideUpdatedAt,
+    awaySideUpdatedAt: proposal.targetTeam === 'away' ? nowMs : sheet.awaySideUpdatedAt,
     pendingGuardProposal: null,
     guardAuditLog: [...(sheet.guardAuditLog || []), auditEntry],
   };

@@ -20,7 +20,66 @@ import type {
 import { createDefaultChampMatchSheet } from './champsLeagueEngine';
 import { createChampsPhotoSeasonDemo } from './champsSeasonEngine';
 import { getChampsSeasonSchedule } from './champsScheduleEngine';
-import { computeScheduleCalendarStatus } from './champsScheduleCalendarEngine';
+import {
+  computeScheduleCalendarStatus,
+  getInitialScheduleStartDate,
+} from './champsScheduleCalendarEngine';
+
+/**
+ * Normalizes a league team name to handle punctuation, possessives, and plural drift
+ * across schedule tables and roster dictionaries (e.g. "Newby's" <-> "Newby",
+ * "Triple Ds" <-> "Triple D's", "Giants Legends" <-> "Giant Legends").
+ */
+export function normalizeLeagueTeamKey(name: string): string {
+  return name
+    .replace(/['’`]/g, '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .map((word) => (word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word))
+    .join(' ');
+}
+
+/** Player lineup classification status toggled in setup */
+export type PlayerRosterStatus = 'roster' | 'bench' | 'sub';
+
+/** In-memory overrides for player Roster / Bench / Sub status keyed by normalized team + player */
+const playerStatusOverrides = new Map<string, PlayerRosterStatus>();
+
+function buildPlayerStatusKey(teamQuery: string | number, playerName: string): string {
+  const teamKey = typeof teamQuery === 'number'
+    ? String(teamQuery)
+    : normalizeLeagueTeamKey(findTeamRoster(teamQuery)?.teamName || teamQuery);
+  return `${teamKey}::${playerName.trim().toLowerCase()}`;
+}
+
+/**
+ * Overrides a player's status between active `'roster'`, `'bench'`, or `'sub'`.
+ */
+export function setPlayerRosterStatus(
+  teamQuery: string | number,
+  playerName: string,
+  status: PlayerRosterStatus,
+): void {
+  playerStatusOverrides.set(buildPlayerStatusKey(teamQuery, playerName), status);
+}
+
+/**
+ * Returns the explicit status override for a player, if set.
+ */
+export function getPlayerRosterStatus(
+  teamQuery: string | number,
+  playerName: string,
+): PlayerRosterStatus | undefined {
+  return playerStatusOverrides.get(buildPlayerStatusKey(teamQuery, playerName));
+}
+
+/**
+ * Clears all in-memory player status overrides (intended for tests or season resets).
+ */
+export function resetPlayerRosterStatuses(): void {
+  playerStatusOverrides.clear();
+}
 
 /**
  * Resolved matchup metadata when a player or captain picks a single league team.
@@ -71,11 +130,13 @@ export interface TeamRosterSelectionPool {
   subs: SelectableRosterPlayer[];
   /** All members and substitutes combined for easy multi-select filtering */
   allSelectable: SelectableRosterPlayer[];
+  /** Core roster members excluding subs (or explicitly promoted/toggled to Roster/Bench) */
+  rosterOnly: SelectableRosterPlayer[];
 }
 
 /**
  * Resolves the official scheduled matchup (Home vs Away, Table, and Date) for any
- * chosen league team. Checks the active/upcoming calendar week first, and falls back
+ * chosen league team. Checks the reference/closest week first, and falls back
  * to the nearest scheduled non-BYE week if the selected team happens to be on a BYE.
  *
  * @param teamQuery - Team name (e.g. "The Spank Bankers") or team number (1..7)
@@ -88,21 +149,31 @@ export function resolveScheduledMatchupForTeam(
 ): ResolvedLeagueMatchup {
   const roster = findTeamRoster(teamQuery);
   const targetName = roster ? roster.teamName : String(teamQuery).trim();
+  const targetKey = normalizeLeagueTeamKey(targetName);
   const schedule = getChampsSeasonSchedule();
   const calendarStatus = computeScheduleCalendarStatus(schedule.weeks, referenceDateIso);
+  const anchorDateIso = getInitialScheduleStartDate(schedule.weeks, referenceDateIso || calendarStatus.todayIso);
 
-  // Order weeks so we inspect the current/upcoming week first, then remaining weeks
-  const orderedWeeks = calendarStatus.activeWeek
-    ? [
-        calendarStatus.activeWeek,
-        ...schedule.weeks.filter((w) => w.weekNumber !== calendarStatus.activeWeek?.weekNumber),
-      ]
-    : schedule.weeks;
+  const exactRefWeek = referenceDateIso
+    ? schedule.weeks.find((w) => w.date === referenceDateIso)
+    : null;
+  const anchorWeek = exactRefWeek || schedule.weeks.find((w) => w.date === anchorDateIso) || calendarStatus.activeWeek;
+
+  // Order weeks starting from anchor week, then closest remaining weeks by date distance
+  const compareIso = referenceDateIso || anchorDateIso;
+  const remainingWeeks = schedule.weeks
+    .filter((w) => !anchorWeek || w.weekNumber !== anchorWeek.weekNumber)
+    .sort((a, b) => {
+      const da = Math.abs(new Date(`${a.date}T12:00:00`).getTime() - new Date(`${compareIso}T12:00:00`).getTime());
+      const db = Math.abs(new Date(`${b.date}T12:00:00`).getTime() - new Date(`${compareIso}T12:00:00`).getTime());
+      return da - db;
+    });
+  const orderedWeeks = anchorWeek ? [anchorWeek, ...remainingWeeks] : remainingWeeks;
 
   for (const week of orderedWeeks) {
     for (const fixture of week.fixtures) {
       if (fixture.isBye) continue;
-      if (fixture.homeTeamName.toLowerCase() === targetName.toLowerCase()) {
+      if (normalizeLeagueTeamKey(fixture.homeTeamName) === targetKey) {
         return {
           homeTeamName: fixture.homeTeamName,
           awayTeamName: fixture.awayTeamName,
@@ -112,7 +183,7 @@ export function resolveScheduledMatchupForTeam(
           date: week.date,
         };
       }
-      if (fixture.awayTeamName.toLowerCase() === targetName.toLowerCase()) {
+      if (normalizeLeagueTeamKey(fixture.awayTeamName) === targetKey) {
         return {
           homeTeamName: fixture.homeTeamName,
           awayTeamName: fixture.awayTeamName,
@@ -128,7 +199,7 @@ export function resolveScheduledMatchupForTeam(
   // Fallback if a custom team name was provided that is not in the 14-week schedule
   const allRosters = getLeagueTeamRosters();
   const fallbackOpponent =
-    allRosters.find((r) => r.teamName.toLowerCase() !== targetName.toLowerCase())?.teamName ||
+    allRosters.find((r) => normalizeLeagueTeamKey(r.teamName) !== targetKey)?.teamName ||
     'Away Team';
 
   return {
@@ -150,8 +221,10 @@ export function getLeagueTeamRosters(): LeagueTeamRosterBreakdown[] {
 
 /**
  * Finds a team roster breakdown by team name or team number.
+ * Uses normalized key matching so schedule spellings ("Newby's", "Triple Ds",
+ * "Giants Legends") resolve reliably to official team rosters.
  *
- * @param query - Team name (e.g. "Da Pooligans") or team number (e.g. 6)
+ * @param query - Team name (e.g. "Da Pooligans", "Newby's") or team number (e.g. 6)
  * @returns Matching roster breakdown or undefined if not found
  */
 export function findTeamRoster(
@@ -162,7 +235,10 @@ export function findTeamRoster(
     return rosters.find((r) => r.teamNumber === query);
   }
   const normalized = query.trim().toLowerCase();
-  return rosters.find((r) => r.teamName.toLowerCase() === normalized);
+  const exact = rosters.find((r) => r.teamName.toLowerCase() === normalized);
+  if (exact) return exact;
+  const targetKey = normalizeLeagueTeamKey(query);
+  return rosters.find((r) => normalizeLeagueTeamKey(r.teamName) === targetKey);
 }
 
 /**
@@ -200,13 +276,20 @@ export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRost
 
   const members: SelectableRosterPlayer[] = [];
   const subs: SelectableRosterPlayer[] = [];
+  const rosterOnly: SelectableRosterPlayer[] = [];
 
   if (breakdown) {
-    // Categorize rostered members based on games played / seasonal role
-    breakdown.members.forEach((m, idx) => {
-      const isSub = m.totalGamesPlayed <= 4 && idx >= 3;
+    let coreSeen = 0;
+    breakdown.members.forEach((m) => {
+      const override = getPlayerRosterStatus(teamName, m.playerName);
+      const defaultIsSub = m.totalGamesPlayed <= 4;
+      const effectiveStatus: PlayerRosterStatus =
+        override ?? (defaultIsSub ? 'sub' : coreSeen < 3 || m.totalGamesPlayed >= 14 ? 'roster' : 'bench');
+      if (!defaultIsSub) coreSeen += 1;
+
+      const isSub = effectiveStatus === 'sub';
       const roleLabel: SelectableRosterPlayer['roleLabel'] =
-        m.totalGamesPlayed >= 14 ? 'Starter' : isSub ? 'Sub' : 'Reserve';
+        effectiveStatus === 'roster' ? 'Starter' : effectiveStatus === 'bench' ? 'Reserve' : 'Sub';
 
       const player: SelectableRosterPlayer = {
         id: `${teamNumber}-m-${m.playerName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
@@ -222,6 +305,8 @@ export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRost
       members.push(player);
       if (isSub) {
         subs.push(player);
+      } else {
+        rosterOnly.push(player);
       }
     });
   }
@@ -233,7 +318,18 @@ export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRost
       (m) => m.name.toLowerCase() === sub.name.toLowerCase(),
     );
     if (!alreadyListed) {
-      subs.push(sub);
+      const override = getPlayerRosterStatus(teamName, sub.name);
+      const effectiveStatus: PlayerRosterStatus = override ?? 'sub';
+      const resolvedSub: SelectableRosterPlayer = {
+        ...sub,
+        isSub: effectiveStatus === 'sub',
+        roleLabel: effectiveStatus === 'roster' ? 'Starter' : effectiveStatus === 'bench' ? 'Reserve' : 'Sub',
+      };
+      if (resolvedSub.isSub) {
+        subs.push(resolvedSub);
+      } else {
+        rosterOnly.push(resolvedSub);
+      }
     }
   });
 
@@ -241,7 +337,7 @@ export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRost
   const seenNames = new Set<string>();
   const allSelectable: SelectableRosterPlayer[] = [];
 
-  for (const p of [...members, ...subs]) {
+  for (const p of [...members, ...rosterOnly, ...subs]) {
     const key = p.name.toLowerCase();
     if (!seenNames.has(key)) {
       seenNames.add(key);
@@ -255,12 +351,13 @@ export function getTeamRosterSelectionPool(teamQuery: string | number): TeamRost
     members,
     subs,
     allSelectable,
+    rosterOnly,
   };
 }
 
 /**
  * Converts a team's roster breakdown into a standard 3-player starting lineup for a match.
- * Selects the top 3 players by games played/ranking or applies user-selected players.
+ * Selects core non-sub roster players first or applies user-selected players.
  *
  * @param breakdown - Full team roster breakdown
  * @param selectedPlayers - Optional custom 3-player lineup
@@ -277,8 +374,9 @@ export function buildStartingTeam(
     };
   }
 
-  // Take top 3 players from roster or pad if fewer
-  const members = breakdown.members.slice(0, 3);
+  // Prioritize core roster members (> 4 GP) over substitute fill-ins
+  const coreMembers = breakdown.members.filter((m) => m.totalGamesPlayed > 4);
+  const members = (coreMembers.length >= 3 ? coreMembers : breakdown.members).slice(0, 3);
   const players: [LeaguePlayer, LeaguePlayer, LeaguePlayer] = [
     {
       id: `${breakdown.teamNumber}-p1`,
@@ -356,16 +454,18 @@ export function autoPopulateMatchSheet(
 
   if (!resolvedFixtureId) {
     const schedule = getChampsSeasonSchedule();
-    const hNorm = homeTeam.name.trim().toLowerCase();
-    const aNorm = awayTeam.name.trim().toLowerCase();
+    const hKey = normalizeLeagueTeamKey(homeTeam.name);
+    const aKey = normalizeLeagueTeamKey(awayTeam.name);
 
     for (const week of schedule.weeks) {
       if (date && week.date !== date) continue;
       for (const fixture of week.fixtures) {
         if (fixture.isBye) continue;
+        const fixHomeKey = normalizeLeagueTeamKey(fixture.homeTeamName);
+        const fixAwayKey = normalizeLeagueTeamKey(fixture.awayTeamName);
         if (
-          (fixture.homeTeamName.trim().toLowerCase() === hNorm && fixture.awayTeamName.trim().toLowerCase() === aNorm) ||
-          (fixture.homeTeamName.trim().toLowerCase() === aNorm && fixture.awayTeamName.trim().toLowerCase() === hNorm)
+          (fixHomeKey === hKey && fixAwayKey === aKey) ||
+          (fixHomeKey === aKey && fixAwayKey === hKey)
         ) {
           resolvedFixtureId = fixture.id;
           resolvedWeekNumber = week.weekNumber;

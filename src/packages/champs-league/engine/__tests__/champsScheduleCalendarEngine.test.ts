@@ -7,6 +7,7 @@ import {
   syncScheduleWeeksWithCalendar,
   computeScheduleCalendarStatus,
   filterScheduleByStartingDate,
+  getInitialScheduleStartDate,
   shiftScheduleStartingDate,
 } from '../champsScheduleCalendarEngine';
 
@@ -128,5 +129,18 @@ describe('champsScheduleCalendarEngine — Real-Time Date & Announcement Awarene
 
     // Week 2 is 7 days later: Jan 14, 2027
     expect(schedule.weeks[1].date).toBe('2027-01-14');
+  });
+
+  it('chooses the closest week date or week before for initial 14-week schedule display', () => {
+    const schedule = getChampsSeasonSchedule();
+
+    // Monday Nov 16 is closest to Week 12 (Nov 19, future) -> anchors on Week 11 (Nov 12, week before)
+    expect(getInitialScheduleStartDate(schedule.weeks, '2026-11-16')).toBe('2026-11-12');
+    // Friday Nov 13 is 1 day after Week 11 -> anchors directly on Week 11 (Nov 12)
+    expect(getInitialScheduleStartDate(schedule.weeks, '2026-11-13')).toBe('2026-11-12');
+    // Thursday Nov 12 -> exact Week 11
+    expect(getInitialScheduleStartDate(schedule.weeks, '2026-11-12')).toBe('2026-11-12');
+    // Pre-season Aug 25 -> Week 1 (Sept 3)
+    expect(getInitialScheduleStartDate(schedule.weeks, '2026-08-25')).toBe('2026-09-03');
   });
 });

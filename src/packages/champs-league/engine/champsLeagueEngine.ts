@@ -321,6 +321,51 @@ export function recalculateMatchSheet(sheet: ChampMatchSheet): ChampMatchSheet {
 }
 
 /**
+ * Infers the opposing shooter's 10-point rack score when entering only one team's points:
+ * - Entered score < 10 (lost rack) ➔ opponent must have scored 10.
+ * - Entered score === 10 (won rack) ➔ defaults opponent to 0 if unset or previously 10.
+ *
+ * @param enteredScore - Points entered for the active shooter (0..10)
+ * @param currentOpponentScore - Opponent's existing points if any
+ * @returns Inferred opponent score (0..10)
+ */
+export function inferOpponentRackScore(
+  enteredScore: number,
+  currentOpponentScore: number | null,
+): number {
+  if (enteredScore < 10) return 10;
+  return currentOpponentScore !== null && currentOpponentScore < 10 ? currentOpponentScore : 0;
+}
+
+/**
+ * Fills in missing/inferred opponent rack scores across all 4 rounds using one team's
+ * entered scores and recalculates round and match totals.
+ *
+ * @param sheet - Match scoresheet containing partial single-team scores
+ * @param primarySide - Which team side's entered scores are authoritative
+ * @returns Recalculated ChampMatchSheet with completed opponent scores
+ */
+export function autoCompleteOpponentScores(
+  sheet: ChampMatchSheet,
+  primarySide: 'home' | 'away',
+): ChampMatchSheet {
+  const updatedRounds = sheet.rounds.map((round) => ({
+    ...round,
+    matchups: round.matchups.map((m) => {
+      if (primarySide === 'home' && m.homeScore !== null) {
+        return { ...m, awayScore: inferOpponentRackScore(m.homeScore, m.awayScore) };
+      }
+      if (primarySide === 'away' && m.awayScore !== null) {
+        return { ...m, homeScore: inferOpponentRackScore(m.awayScore, m.homeScore) };
+      }
+      return m;
+    }) as [LeagueRackMatchup, LeagueRackMatchup, LeagueRackMatchup],
+  })) as [LeagueRound, LeagueRound, LeagueRound, LeagueRound];
+
+  return recalculateMatchSheet({ ...sheet, rounds: updatedRounds });
+}
+
+/**
  * Creates a pre-populated match sheet faithfully reproducing the real-world
  * handwritten scoresheet from the user's photo.
  *

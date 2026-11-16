@@ -15,7 +15,10 @@
 import { ref, computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsCaptains } from './useChampsCaptains';
-import { resolveScheduledMatchupForTeam } from '../engine/champsRosterPopulationEngine';
+import {
+  normalizeLeagueTeamKey,
+  resolveScheduledMatchupForTeam,
+} from '../engine/champsRosterPopulationEngine';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsSession');
@@ -143,24 +146,34 @@ export function useChampsSession() {
    * @param teamName - Official league team name (e.g. "The Spank Bankers")
    * @returns 'home' | 'away' indicating which side of the populated sheet the team occupies
    */
-  function selectLeagueTeamAndPopulate(teamName: string): 'home' | 'away' {
-    const normalized = teamName.trim().toLowerCase();
-    const currentHome = store.activeSheet.homeTeam.name.trim().toLowerCase();
-    const currentAway = store.activeSheet.awayTeam.name.trim().toLowerCase();
+  function selectLeagueTeamAndPopulate(teamName: string, matchDate?: string): 'home' | 'away' {
+    const resolved = resolveScheduledMatchupForTeam(teamName, matchDate);
+    const resolvedFixtureId = `W${resolved.weekNumber}-T${resolved.tableNumber || 1}`;
+    const targetKey = normalizeLeagueTeamKey(teamName);
+    const currentHomeKey = normalizeLeagueTeamKey(store.activeSheet.homeTeam.name);
+    const currentAwayKey = normalizeLeagueTeamKey(store.activeSheet.awayTeam.name);
 
-    // If the team is already loaded on the active match sheet, preserve existing captains/scores
-    if (currentHome === normalized) {
+    // Preserve active sheet only if the team AND selected match date (when specified) match
+    const dateMatches = !matchDate || store.activeSheet.date === resolved.date;
+    if (dateMatches && currentHomeKey === targetKey) {
       return 'home';
     }
-    if (currentAway === normalized) {
+    if (dateMatches && currentAwayKey === targetKey) {
       return 'away';
     }
 
-    // Otherwise, resolve the team's scheduled matchup and auto-populate both rosters & handicaps
-    const resolved = resolveScheduledMatchupForTeam(teamName);
-    store.startNewScoresheet(resolved.homeTeamName, resolved.awayTeamName, resolved.date);
+    store.startNewScoresheet(
+      resolved.homeTeamName,
+      resolved.awayTeamName,
+      resolved.date,
+      undefined,
+      undefined,
+      resolvedFixtureId,
+      resolved.weekNumber,
+      resolved.tableNumber,
+    );
     logger.info(
-      `Auto-populated match lineup for ${resolved.homeTeamName} vs ${resolved.awayTeamName} (Week ${resolved.weekNumber})`,
+      `Auto-populated match lineup for ${resolved.homeTeamName} vs ${resolved.awayTeamName} (Week ${resolved.weekNumber}, ${resolved.date})`,
     );
     return resolved.selectedSide;
   }
@@ -262,10 +275,12 @@ export function useChampsSession() {
       const team = currentSession.value.team;
       if (team === 'home' && store.activeSheet.homeCaptain?.name === currentSession.value.playerName) {
         store.activeSheet.homeCaptain = null;
+        store.activeSheet.homeSideUpdatedAt = Date.now();
       } else if (team === 'away' && store.activeSheet.awayCaptain?.name === currentSession.value.playerName) {
         store.activeSheet.awayCaptain = null;
+        store.activeSheet.awaySideUpdatedAt = Date.now();
       }
-      store.persistSheet();
+      store.flushPersistImmediately();
     }
 
     currentSession.value = null;

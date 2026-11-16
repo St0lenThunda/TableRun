@@ -276,19 +276,19 @@ function handleCloseModal(): void {
           <!-- Multi-Table Live Bar (Simultaneous play across 3 tables + BYE) -->
           <ChampsMultiTableLiveBar />
 
-          <!-- If user is regular Player/Spectator OR Captain in preview mode, render dedicated #player layout -->
-          <div v-if="isPlayer || showCaptainPlayerPreview" class="matrix-pane">
+          <!-- If user is regular Player/Spectator (and not unlocked) OR Captain in preview mode, render #player layout -->
+          <div v-if="(isPlayer && !store.isScorebookEditUnlocked) || showCaptainPlayerPreview" class="matrix-pane">
             <ChampsPlayerMatchView @open-team-picker="openTeamPicker" />
           </div>
-          <!-- Otherwise (Captain or Unassigned), render Full Matrix View -->
+          <!-- Otherwise (Captain, Unassigned, or Unlocked Scorebook Editor), render Full Matrix View -->
           <div v-else class="matrix-pane">
             <ChampsMatrixView
               @open-signature="openSignaturePad"
               @open-team-picker="openTeamPicker"
             />
           </div>
-          <!-- Quick Score Drawer (Mobile & Quick-Tap Scoring for Captain) -->
-          <ChampsQuickScoreDrawer v-if="!isPlayer && !showCaptainPlayerPreview && store.activeRackSelection" />
+          <!-- Quick Score Drawer (Mobile & Quick-Tap Scoring for Captain or Unlocked Scorebook) -->
+          <ChampsQuickScoreDrawer v-if="(!isPlayer || store.isScorebookEditUnlocked) && !showCaptainPlayerPreview && store.activeRackSelection" />
         </template>
 
         <!-- Mode 2: 14-Week Schedule & Table Matrix -->

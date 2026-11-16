@@ -2510,5 +2510,144 @@
   color: #f1f5f9;
 }
 
+/* ==========================================================================
+   Team -> Match Date Selection Step (ChampsTeamGrid Stage 1B)
+   ========================================================================== */
+.date-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.date-step-team-title {
+  color: #38bdf8;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.date-confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.picker-date-input {
+  flex: 1;
+  min-width: 170px;
+  min-height: 44px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 0 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.btn-confirm-match-date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  background: #10b981;
+  border: 1px solid #34d399;
+  color: #022c22;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.btn-confirm-match-date:hover {
+  background: #34d399;
+  transform: translateY(-1px);
+}
+
+.team-weeks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.team-week-date-card {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.team-week-date-card:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: #172554;
+}
+
+.team-week-date-card.selected,
+.team-week-date-card.is-anchor {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.team-week-date-card.is-bye {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.week-date-lead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.week-pill {
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.week-date-text {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.week-opponent-text {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.week-date-trail {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #94a3b8;
+}
+
 
 

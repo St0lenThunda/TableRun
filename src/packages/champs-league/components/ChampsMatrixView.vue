@@ -47,7 +47,9 @@ const venueTableCount = computed(() => store.venueTableCount);
  * When a session exists, only the designated table captain can mutate scores and lineups.
  */
 const isEffectiveReadOnly = computed(() => {
-  if (props.readOnly || store.isHistoricalView) return true;
+  if (props.readOnly) return true;
+  if (store.isScorebookEditUnlocked) return false;
+  if (store.isHistoricalView) return true;
   if (hasSession.value) {
     return !isCaptain.value || !isViewingOwnTable.value;
   }

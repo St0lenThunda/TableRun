@@ -269,7 +269,7 @@ onMounted(async () => {
   top: 60px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 250;
+  z-index: 10000;
   max-width: calc(100vw - 32px);
   cursor: pointer;
   pointer-events: auto;

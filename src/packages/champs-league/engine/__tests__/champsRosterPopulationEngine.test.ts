@@ -3,7 +3,7 @@
  * @description Unit tests for automatic league roster and handicap population.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
   findTeamRoster,
   buildStartingTeam,
@@ -11,6 +11,9 @@ import {
   getLeagueTeamRosters,
   getDivisionSubPool,
   getTeamRosterSelectionPool,
+  resolveScheduledMatchupForTeam,
+  setPlayerRosterStatus,
+  resetPlayerRosterStatuses,
 } from '../champsRosterPopulationEngine';
 
 describe('champsRosterPopulationEngine — Auto-Populate Teams & Handicaps', () => {
@@ -112,5 +115,42 @@ describe('champsRosterPopulationEngine — Auto-Populate Teams & Handicaps', () 
     expect(sheet.homeTeam.players[1].isSub).toBe(true);
     expect(sheet.homeTeam.players[2].name).toBe('Paul');
     expect(sheet.homeTotalHandicap).toBe(24);
+  });
+
+  afterEach(() => {
+    resetPlayerRosterStatuses();
+  });
+
+  it('resolves schedule spelling drift ("Newby\'s", "Triple Ds", "Giants Legends") and loads Week 11 Newby\'s core roster instead of Player 1-3', () => {
+    expect(findTeamRoster("Newby's")?.teamName).toBe('Newby');
+    expect(findTeamRoster('Triple Ds')?.teamName).toBe("Triple D's");
+    expect(findTeamRoster('Giants Legends')?.teamName).toBe('Giant Legends');
+
+    const w11 = resolveScheduledMatchupForTeam("Newby's", '2026-11-12');
+    expect(w11.weekNumber).toBe(11);
+    expect(w11.date).toBe('2026-11-12');
+
+    const sheet = autoPopulateMatchSheet(w11.homeTeamName, w11.awayTeamName, w11.date);
+    expect(sheet.fixtureId).toBe('W11-T1');
+    expect(sheet.homeTeam.name).toBe('Newby');
+    expect(sheet.homeTeam.players.map((p) => p.name)).toEqual(['Paul', 'Mike S.', 'Dan']);
+    expect(sheet.awayTeam.name).toBe('Alpha Cues');
+    expect(sheet.awayTeam.players.map((p) => p.name)).toEqual(['Louis', 'Kyle', 'Tony']);
+  });
+
+  it('starts selection pool on core Roster players and toggles players across roster / bench / sub statuses', () => {
+    const initialPool = getTeamRosterSelectionPool("Newby's");
+    expect(initialPool.rosterOnly.map((p) => p.name)).toEqual(['Paul', 'Mike S.', 'Dan']);
+    expect(initialPool.subs.some((p) => p.name === 'Bill')).toBe(true);
+
+    // Promote Bill from Sub -> Roster, and move Dan from Roster -> Bench, Paul -> Sub
+    setPlayerRosterStatus("Newby's", 'Bill', 'roster');
+    setPlayerRosterStatus("Newby's", 'Dan', 'bench');
+    setPlayerRosterStatus("Newby's", 'Paul', 'sub');
+
+    const updatedPool = getTeamRosterSelectionPool("Newby's");
+    expect(updatedPool.rosterOnly.find((p) => p.name === 'Bill')?.roleLabel).toBe('Starter');
+    expect(updatedPool.rosterOnly.find((p) => p.name === 'Dan')?.roleLabel).toBe('Reserve');
+    expect(updatedPool.subs.find((p) => p.name === 'Paul')?.isSub).toBe(true);
   });
 });

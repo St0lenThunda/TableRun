@@ -19,10 +19,13 @@ import {
   createDefaultChampMatchSheet,
   createChampsPhotoDemoSheet,
   recalculateMatchSheet,
+  inferOpponentRackScore,
+  autoCompleteOpponentScores,
 } from '../engine/champsLeagueEngine';
 import { executeMidMatchSubstitution } from '../engine/champsLineupEngine';
 import { useChampsLineupProposals } from '../composables/useChampsLineupProposals';
 import { db } from '../../../db';
+import { ensureLeagueSyncConnected } from '../../../services/syncService';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsScoresheet');
@@ -86,6 +89,13 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
   // --- 4. Debounced Persistence Engine ---
   let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Synchronously stamps updatedAt and increments revision so immediate sync broadcasts are never stale */
+  function bumpSheetRevision(): void {
+    if (isHistoricalMode.value || activeSheet.value?.id?.startsWith('hist-')) return;
+    activeSheet.value.updatedAt = Date.now();
+    activeSheet.value.revision = (activeSheet.value.revision || 0) + 1;
+  }
+
   /** Internal persistence writing to localStorage and Dexie IndexedDB */
   function executePersist(isLocalMutation: boolean = true): void {
     if (_debounceTimer) {
@@ -95,8 +105,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     if (isHistoricalMode.value || activeSheet.value?.id?.startsWith('hist-')) return;
 
     if (isLocalMutation) {
-      activeSheet.value.updatedAt = Date.now();
-      activeSheet.value.revision = (activeSheet.value.revision || 0) + 1;
+      bumpSheetRevision();
     }
 
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -115,10 +124,13 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     }
   }
 
-  /** Schedules 400ms debounced persistence to prevent UI thread blocking */
+  /** Synchronously stamps revision (when local mutation) and schedules 400ms debounced storage flush */
   function persistSheet(isLocalMutation: boolean = true): void {
+    if (isLocalMutation) {
+      bumpSheetRevision();
+    }
     if (_debounceTimer) clearTimeout(_debounceTimer);
-    _debounceTimer = setTimeout(() => executePersist(isLocalMutation), PERSIST_DEBOUNCE_MS);
+    _debounceTimer = setTimeout(() => executePersist(false), PERSIST_DEBOUNCE_MS);
   }
 
   /** Immediately flushes any pending debounced persistence */
@@ -134,6 +146,9 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
   // --- 4. Modal & Navigation Actions ---
   function openModal(): void {
     isOpen.value = true;
+    if (typeof window !== 'undefined' && !import.meta.env?.VITEST) {
+      ensureLeagueSyncConnected().catch(() => {});
+    }
     logger.info('Champ League Scorecard opened');
   }
 
@@ -163,7 +178,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
   }
 
   // --- 5. Scoresheet Mutation Actions ---
-  /** Updates scores for a specific rack and recalculates sheet totals */
+  /** Updates scores for a specific rack (inferring opponent score when only one side is supplied) and recalculates sheet totals */
   function updateRackScore(
     roundIndex: number,
     rackIndex: number,
@@ -174,10 +189,28 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     if (!round) return;
     const matchup = round.matchups?.[rackIndex];
     if (!matchup) return;
-    matchup.homeScore = homeScore;
-    matchup.awayScore = awayScore;
+
+    let resolvedHome = homeScore;
+    let resolvedAway = awayScore;
+    if (resolvedHome !== null && resolvedAway === null) {
+      resolvedAway = inferOpponentRackScore(resolvedHome, matchup.awayScore);
+    } else if (resolvedAway !== null && resolvedHome === null) {
+      resolvedHome = inferOpponentRackScore(resolvedAway, matchup.homeScore);
+    }
+
+    matchup.homeScore = resolvedHome;
+    matchup.awayScore = resolvedAway;
     activeSheet.value = recalculateMatchSheet(activeSheet.value);
     persistSheet();
+  }
+
+  /** Auto-fills inferred opponent scores across all racks based on one team's entered scores */
+  function autoFillOpponentScores(primarySide: 'home' | 'away'): void {
+    activeSheet.value = autoCompleteOpponentScores(activeSheet.value, primarySide);
+    const nowMs = Date.now();
+    activeSheet.value.homeSideUpdatedAt = nowMs;
+    activeSheet.value.awaySideUpdatedAt = nowMs;
+    flushPersistImmediately(true);
   }
 
   /** Toggles an achievement badge (10-0, ERO, 8OB) for a player */
@@ -201,6 +234,8 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     if (targetTeam?.players?.[playerIndex]) {
       targetTeam.players[playerIndex].name = name;
       targetTeam.players[playerIndex].handicap = Math.max(1, Math.min(10, handicap));
+      if (team === 'home') activeSheet.value.homeSideUpdatedAt = Date.now();
+      else activeSheet.value.awaySideUpdatedAt = Date.now();
       activeSheet.value = recalculateMatchSheet(activeSheet.value);
       persistSheet();
     }
@@ -216,6 +251,8 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
         handicap: Math.max(1, Math.min(10, player.handicap)),
         isSub: player.isSub ?? false,
       };
+      if (team === 'home') activeSheet.value.homeSideUpdatedAt = Date.now();
+      else activeSheet.value.awaySideUpdatedAt = Date.now();
       activeSheet.value = recalculateMatchSheet(activeSheet.value);
       persistSheet();
       logger.info(`Substituted ${player.name} into ${team} Slot ${playerIndex + 1}`);
@@ -238,6 +275,8 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
       effectiveRoundNumber,
       reason,
     );
+    if (team === 'home') activeSheet.value.homeSideUpdatedAt = Date.now();
+    else activeSheet.value.awaySideUpdatedAt = Date.now();
     persistSheet();
     logger.info(`Substituted ${enteringPlayer.name} into ${team} Slot ${slotIndex + 1} R${effectiveRoundNumber}`);
   }
@@ -251,8 +290,13 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
 
   /** Saves captain digital signature */
   function signSheet(team: 'home' | 'away', signatureData: string): void {
-    if (team === 'home') activeSheet.value.homeCaptainSignature = signatureData;
-    else activeSheet.value.awayCaptainSignature = signatureData;
+    if (team === 'home') {
+      activeSheet.value.homeCaptainSignature = signatureData;
+      activeSheet.value.homeSideUpdatedAt = Date.now();
+    } else {
+      activeSheet.value.awayCaptainSignature = signatureData;
+      activeSheet.value.awaySideUpdatedAt = Date.now();
+    }
     activeSheet.value = recalculateMatchSheet(activeSheet.value);
     flushPersistImmediately();
   }
@@ -312,6 +356,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     selectRack,
     closeDrawer,
     updateRackScore,
+    autoFillOpponentScores,
     toggleBadge,
     updatePlayer,
     substitutePlayer,

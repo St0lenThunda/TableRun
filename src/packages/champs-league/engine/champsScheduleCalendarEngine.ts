@@ -307,6 +307,40 @@ export function filterScheduleByStartingDate(
 }
 
 /**
+ * Resolves the initial starting date filter for the 14-week schedule view:
+ * selects the closest scheduled week date to the reference date, or the week
+ * immediately prior if the closest date is still in the future.
+ *
+ * @param weeks - Official 14-week schedule list
+ * @param referenceDateIso - Current local date ISO (defaults to today)
+ * @returns ISO date string for the initial starting week
+ */
+export function getInitialScheduleStartDate(
+  weeks: LeagueScheduleWeek[],
+  referenceDateIso: string = formatLocalIsoDate()
+): string {
+  if (!weeks || weeks.length === 0) return referenceDateIso;
+
+  let closestIdx = 0;
+  let smallestDiff = Math.abs(calculateCalendarDaysDifference(referenceDateIso, weeks[0].date));
+
+  for (let i = 1; i < weeks.length; i++) {
+    const diff = Math.abs(calculateCalendarDaysDifference(referenceDateIso, weeks[i].date));
+    if (diff < smallestDiff) {
+      smallestDiff = diff;
+      closestIdx = i;
+    }
+  }
+
+  // If the closest week is strictly upcoming, step back one week so the prior week & upcoming week appear
+  if (weeks[closestIdx].date > referenceDateIso && closestIdx > 0) {
+    return weeks[closestIdx - 1].date;
+  }
+
+  return weeks[closestIdx].date;
+}
+
+/**
  * Shifts the entire 14-week schedule to start on a new custom starting date.
  * Automatically projects consecutive Thursdays (accounting for Thanksgiving break in Week 13).
  *

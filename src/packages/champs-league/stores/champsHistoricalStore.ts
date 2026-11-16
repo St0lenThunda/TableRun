@@ -19,9 +19,11 @@ import {
   getCanonicalHistoricalSheet as getCanonicalHistoricalSheetEngine,
   getCanonicalSheetsForWeek,
   getAllCanonicalHistoricalSheets,
+  upsertCanonicalHistoricalSheet,
 } from '../engine/champsHistoricalSheetsEngine';
 import { useChampsDuesStore } from './champsDuesStore';
 import { useChampsScoresheetStore } from './champsScoresheetStore';
+import { useChampsFixtureStore } from './champsFixtureStore';
 import { db } from '../../../db';
 import { createLogger } from '../../../utils/logger';
 
@@ -31,6 +33,9 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
   // --- 1. Reactive State ---
   /** Whether the user is currently reviewing an archived historical match sheet */
   const isHistoricalView = ref<boolean>(false);
+
+  /** Override toggle allowing captains/directors to edit past weeks or other teams' sheets */
+  const isScorebookEditUnlocked = ref<boolean>(false);
 
   /** Temporary backup of tonight's active match sheet while browsing past records */
   const historicalReturnSheet = ref<ChampMatchSheet | null>(null);
@@ -43,16 +48,31 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
 
   // --- 2. Actions ---
   /**
-   * Opens a historical scoresheet for review weeks later (read-only mode).
-   * Queries Dexie via dual-key lookup (primary key 'id' falling back to 'fixtureId'),
+   * Opens a historical scoresheet for review weeks later (read-only mode by default).
+   * Queries edited `liveSheets` and Dexie via dual-key lookup first,
    * then falls back to pre-seeded canonical division history (Weeks 1 - 9).
-   * Backs up tonight's active match sheet so user can seamlessly return.
    *
    * @param fixtureOrMatchId - Schedule fixture ID (e.g. "W8-T2") or match sheet ID
    * @returns Promise<boolean> - True if sheet was found and loaded, false otherwise
    */
   async function viewHistoricalScoresheet(fixtureOrMatchId: string): Promise<boolean> {
     const scoresheetStore = useChampsScoresheetStore();
+    const fixtureStore = useChampsFixtureStore();
+    isScorebookEditUnlocked.value = false;
+
+    // 0. Check in-memory liveSheets for any updated/unlocked historical sheet first
+    const liveMatch = fixtureStore.liveSheets?.[fixtureOrMatchId];
+    if (liveMatch && liveMatch.id && !liveMatch.id.startsWith('hist-')) {
+      if (!isHistoricalView.value) {
+        historicalReturnSheet.value = JSON.parse(JSON.stringify(scoresheetStore.activeSheet));
+      }
+      scoresheetStore.setActiveSheet(liveMatch, { skipPersist: true });
+      scoresheetStore.setHistoricalMode(true);
+      isHistoricalView.value = true;
+      scoresheetStore.openModal();
+      logger.info(`Loaded edited scoresheet from liveSheets: ${fixtureOrMatchId}`);
+      return true;
+    }
 
     // 1. Check local Dexie IndexedDB with dual-key query
     try {
@@ -96,6 +116,31 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
   }
 
   /**
+   * Unlocks the currently viewed past week or other team's scoresheet for editing,
+   * converting canonical `hist-` archives into persistent syncable `sheet-` records.
+   */
+  function unlockSheetForEditing(): void {
+    const scoresheetStore = useChampsScoresheetStore();
+    const fixtureStore = useChampsFixtureStore();
+
+    isScorebookEditUnlocked.value = true;
+    isHistoricalView.value = false;
+    scoresheetStore.setHistoricalMode(false);
+
+    if (scoresheetStore.activeSheet.id?.startsWith('hist-')) {
+      scoresheetStore.activeSheet.id = `sheet-${scoresheetStore.activeSheet.fixtureId || Date.now()}`;
+    }
+    const nowMs = Date.now();
+    scoresheetStore.activeSheet.homeSideUpdatedAt = nowMs;
+    scoresheetStore.activeSheet.awaySideUpdatedAt = nowMs;
+
+    upsertCanonicalHistoricalSheet(scoresheetStore.activeSheet);
+    fixtureStore.registerLiveSheet(scoresheetStore.activeSheet);
+    scoresheetStore.flushPersistImmediately(true);
+    logger.info(`Unlocked sheet ${scoresheetStore.activeSheet.fixtureId || scoresheetStore.activeSheet.id} for scorebook editing`);
+  }
+
+  /**
    * Exits historical review mode and restores tonight's live match sheet.
    */
   function exitHistoricalView(): void {
@@ -108,6 +153,7 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
     }
     scoresheetStore.setHistoricalMode(false);
     isHistoricalView.value = false;
+    isScorebookEditUnlocked.value = false;
     logger.info('Exited historical review mode; restored live match sheet');
   }
 
@@ -182,9 +228,11 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
 
   return {
     isHistoricalView,
+    isScorebookEditUnlocked,
     historicalReturnSheet,
     seasonStats,
     viewHistoricalScoresheet,
+    unlockSheetForEditing,
     exitHistoricalView,
     promoteSubToPermanentRoster,
     getCanonicalHistoricalSheet,

@@ -43,10 +43,7 @@ export function useChampsCaptains() {
    */
   function claim(team: 'home' | 'away', name: string, playerId?: string | null): void {
     store.activeSheet = engineClaimCaptain(store.activeSheet, team, name, playerId);
-    // Trigger store persistence
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-    }
+    store.flushPersistImmediately();
     logger.info(`Captain claimed for ${team} team: ${name}`);
   }
 
@@ -74,9 +71,7 @@ export function useChampsCaptains() {
     );
 
     store.activeSheet.pendingGuardProposal = proposal;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-    }
+    store.flushPersistImmediately();
     logger.info(`Changing of the Guard proposed for ${targetTeam}: ${newCaptainName} (${reason})`);
   }
 
@@ -105,16 +100,12 @@ export function useChampsCaptains() {
 
     if (isGuardProposalFullyApproved(updated)) {
       store.activeSheet = applyApprovedGuardChange(store.activeSheet, updated);
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-      }
+      store.flushPersistImmediately();
       logger.info('Changing of the Guard fully approved by both captains and finalized');
       return true;
     } else {
       store.activeSheet.pendingGuardProposal = updated;
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-      }
+      store.flushPersistImmediately();
       logger.info(`Recorded ${captainRole} captain approval for Changing of the Guard`);
       return false;
     }
@@ -125,9 +116,7 @@ export function useChampsCaptains() {
    */
   function rejectGuardChange(): void {
     store.activeSheet.pendingGuardProposal = null;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('tablerun_champ_league_active_sheet', JSON.stringify(store.activeSheet));
-    }
+    store.flushPersistImmediately();
     logger.info('Changing of the Guard proposal rejected and discarded');
   }
 

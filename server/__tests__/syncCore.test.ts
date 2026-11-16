@@ -305,4 +305,76 @@ describe('Sync Core Security & Isolation', () => {
       expect(res.status).toBe(404);
     });
   });
+
+  describe('League Night Co-Captain Multi-Phone Merge (Moto 26 + Samsung S25)', () => {
+    it('allows two different phones with separate secrets to co-publish and merge Home/Away captains & lineups on champs-billiards-8ball', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const motoSecret = 'moto26_device_secret_token_32chars';
+      const s25Secret = 'samsung_s25_secret_token_32chars';
+
+      // Moto 26 (Home Captain) claims Paul and edits Home Lineup
+      const motoRes = await handlePublish(storage, {
+        bearer: motoSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-11-16T20:00:00.000Z',
+          data: {
+            tournament: null,
+            matches: [],
+            players: [],
+            tables: [],
+            champsSheet: {
+              id: 'sheet-W11-T1',
+              fixtureId: 'W11-T1',
+              homeCaptain: { team: 'home', name: 'Paul', isConnected: true },
+              awayCaptain: null,
+              homeTeam: { name: 'Newby', players: [{ name: 'Dan' }, { name: 'Paul' }, { name: 'Mike S.' }] },
+              awayTeam: { name: 'Alpha Cues', players: [{ name: 'Louis' }, { name: 'Kyle' }, { name: 'Tony' }] },
+              homeSideUpdatedAt: 1000,
+              updatedAt: 1000,
+              revision: 2,
+            },
+          },
+        }),
+      });
+      expect(motoRes.status).toBe(200);
+
+      // Samsung S25 (Away Captain) claims Tony and swaps Away Lineup without yet seeing Home Captain
+      const s25Res = await handlePublish(storage, {
+        bearer: s25Secret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-11-16T20:00:05.000Z',
+          data: {
+            tournament: null,
+            matches: [],
+            players: [],
+            tables: [],
+            champsSheet: {
+              id: 'sheet-W11-T1',
+              fixtureId: 'W11-T1',
+              homeCaptain: null,
+              awayCaptain: { team: 'away', name: 'Tony', isConnected: true },
+              homeTeam: { name: 'Newby', players: [{ name: 'Paul' }, { name: 'Mike S.' }, { name: 'Dan' }] },
+              awayTeam: { name: 'Alpha Cues', players: [{ name: 'Tony' }, { name: 'Logan' }, { name: 'Kyle' }] },
+              awaySideUpdatedAt: 2000,
+              updatedAt: 2000,
+              revision: 1,
+            },
+          },
+        }),
+      });
+      expect(s25Res.status).toBe(200);
+
+      // Server snapshot preserves BOTH captains and BOTH phones' customized lineups!
+      const stateRes = await handleGetState(storage, { channel: leagueChannel, since: null });
+      const mergedSheet = (stateRes.body as any).snapshot.data.champsSheet;
+      expect(mergedSheet.homeCaptain?.name).toBe('Paul');
+      expect(mergedSheet.awayCaptain?.name).toBe('Tony');
+      expect(mergedSheet.homeTeam.players.map((p: any) => p.name)).toEqual(['Dan', 'Paul', 'Mike S.']);
+      expect(mergedSheet.awayTeam.players.map((p: any) => p.name)).toEqual(['Tony', 'Logan', 'Kyle']);
+    });
+  });
 });

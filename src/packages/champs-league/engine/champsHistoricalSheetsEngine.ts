@@ -150,3 +150,26 @@ export function getCanonicalSheetsForWeek(weekNumber: number): ChampMatchSheet[]
   const all = getAllCanonicalHistoricalSheets();
   return all.filter((s) => s.weekNumber === weekNumber);
 }
+
+/**
+ * Updates an existing canonical Week 1–9 entry in `HISTORICAL_SHEET_CACHE` so
+ * edited past weeks and remote updates remain visible on subsequent archive views
+ * without polluting the archive cache with live Week 10–14 fixtures.
+ */
+export function upsertCanonicalHistoricalSheet(sheet: ChampMatchSheet): void {
+  if (!sheet || !sheet.fixtureId) return;
+  if (HISTORICAL_SHEET_CACHE.size === 0) {
+    getAllCanonicalHistoricalSheets();
+  }
+  if (!HISTORICAL_SHEET_CACHE.has(sheet.fixtureId)) return;
+  const copy = JSON.parse(JSON.stringify(sheet)) as ChampMatchSheet;
+  if (copy.fixtureId) HISTORICAL_SHEET_CACHE.set(copy.fixtureId, copy);
+  if (copy.id) HISTORICAL_SHEET_CACHE.set(copy.id, copy);
+}
+
+/**
+ * Clears the canonical historical sheet cache so subsequent reads re-seed cleanly.
+ */
+export function resetCanonicalHistoricalCache(): void {
+  HISTORICAL_SHEET_CACHE.clear();
+}

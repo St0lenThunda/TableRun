@@ -20,7 +20,12 @@ import { ref, computed, watch } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import type { LeagueScheduleFixture } from '../types';
 import { getChampsSeasonSchedule, reassignFixtureTable } from '../engine/champsScheduleEngine';
-import { computeScheduleCalendarStatus, shiftScheduleStartingDate } from '../engine/champsScheduleCalendarEngine';
+import {
+  computeScheduleCalendarStatus,
+  formatLocalIsoDate,
+  getInitialScheduleStartDate,
+  shiftScheduleStartingDate,
+} from '../engine/champsScheduleCalendarEngine';
 import ChampsScheduleAnnouncementCard from './ChampsScheduleAnnouncementCard.vue';
 import ChampsScheduleControlsRibbon from './ChampsScheduleControlsRibbon.vue';
 import ChampsScheduleCardsView from './ChampsScheduleCardsView.vue';
@@ -46,14 +51,14 @@ watch(
   { immediate: true }
 );
 
-// Real-Time Calendar Reference Date: Default to Week 9 (Oct. 29, 2026) for demo/historical accuracy
-const todayIso = ref<string>('2026-10-29');
+// Real-Time Calendar Reference Date & initial anchor (closest week date or prior week)
+const todayIso = ref<string>(formatLocalIsoDate());
 
 // View & Filter Controls
 const viewMode = ref<'cards' | 'matrix'>('cards');
 const selectedHalf = ref<'all' | '1' | '2'>('all');
 const selectedTeamFilter = ref<number | 'all'>('all');
-const searchStartingDate = ref<string>('');
+const searchStartingDate = ref<string>(getInitialScheduleStartDate(scheduleData.value.weeks, todayIso.value));
 
 // Real-time schedule calendar status derived via pure engine
 const calendarStatus = computed(() => {

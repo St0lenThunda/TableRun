@@ -20,6 +20,7 @@ import {
   Users,
   ArrowLeft,
   Zap,
+  Pencil,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -185,18 +186,29 @@ function handleReturnToMyTable(): void {
       <!-- Right: Action Shortcuts -->
       <div class="banner-actions-cluster">
         <button
-          v-if="viewState === 'cross-table-spectator'"
+          v-if="viewState === 'captain' || store.isScorebookEditUnlocked"
           type="button"
-          class="banner-action-btn primary"
-          title="Return to your assigned table match"
-          @click="handleReturnToMyTable"
+          class="banner-action-btn outline"
+          title="Auto-fill inferred opponent scores across entered racks (<10 -> 10, 10 -> 0)"
+          @click="store.autoFillOpponentScores(sessionTeam || 'home')"
         >
-          <ArrowLeft :size="14" />
-          <span>Back to My Table {{ myCaptainTableNumber }}</span>
+          <Zap :size="14" class="text-amber-400" />
+          <span>Auto-Fill Opp</span>
         </button>
 
         <button
-          v-else-if="viewState === 'historical'"
+          v-if="viewState !== 'captain' && !store.isScorebookEditUnlocked"
+          type="button"
+          class="banner-action-btn outline"
+          title="Unlock this past week or other team scoresheet for editing & cross-device sync"
+          @click="store.unlockSheetForEditing()"
+        >
+          <Pencil :size="14" />
+          <span>Edit Sheet</span>
+        </button>
+
+        <button
+          v-if="viewState === 'historical' || store.historicalReturnSheet"
           type="button"
           class="banner-action-btn primary"
           title="Return to tonight's live match scorecard"
@@ -204,6 +216,17 @@ function handleReturnToMyTable(): void {
         >
           <RotateCcw :size="14" />
           <span>Return to Live Match</span>
+        </button>
+
+        <button
+          v-else-if="viewState === 'cross-table-spectator'"
+          type="button"
+          class="banner-action-btn primary"
+          title="Return to your assigned table match"
+          @click="handleReturnToMyTable"
+        >
+          <ArrowLeft :size="14" />
+          <span>Back to My Table {{ myCaptainTableNumber }}</span>
         </button>
 
         <button

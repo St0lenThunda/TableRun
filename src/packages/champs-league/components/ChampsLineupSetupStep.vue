@@ -12,6 +12,7 @@
 
 import { ref, computed } from 'vue';
 import type { LeagueTeam } from '../types';
+import { useChampsCaptains } from '../composables/useChampsCaptains';
 import ChampsLineupBuilder from './ChampsLineupBuilder.vue';
 import { ArrowLeft, Check } from 'lucide-vue-next';
 import './champsCaptains.css';
@@ -49,6 +50,7 @@ const emit = defineEmits<{
 
 // Active tab for configuring Home or Away starters
 const builderTargetTeam = ref<'home' | 'away'>(props.initialTeamSide || 'home');
+const { homeCaptain, awayCaptain } = useChampsCaptains();
 
 // Name of the currently selected team in the builder
 const builderTargetTeamName = computed<string>(() => {
@@ -97,6 +99,7 @@ const handicapDifferentialText = computed<string>(() => {
           <span class="pill-side-tag">HOME</span>
           <span class="pill-name">{{ homeTeam.name }}</span>
           <span class="pill-hdcp">Total: {{ homeTotalHandicap }}</span>
+          <span class="pill-hdcp">{{ homeCaptain ? `🛡️ ${homeCaptain.name}` : 'Captain Open' }}</span>
         </button>
         <button
           type="button"
@@ -109,6 +112,7 @@ const handicapDifferentialText = computed<string>(() => {
           <span class="pill-side-tag">AWAY</span>
           <span class="pill-name">{{ awayTeam.name }}</span>
           <span class="pill-hdcp">Total: {{ awayTotalHandicap }}</span>
+          <span class="pill-hdcp">{{ awayCaptain ? `🛡️ ${awayCaptain.name}` : 'Captain Open' }}</span>
         </button>
       </div>
     </div>

@@ -10,6 +10,16 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useChampsSession } from '../useChampsSession';
 import { useChampsLeagueStore } from '../../stores/champsLeagueStore';
+import { useBracketStore } from '../../../../stores/bracketStore';
+import { autoPopulateMatchSheet } from '../../engine/champsRosterPopulationEngine';
+import { resetCanonicalHistoricalCache } from '../../engine/champsHistoricalSheetsEngine';
+import {
+  CHAMPS_LEAGUE_DEFAULT_CHANNEL,
+  CHAMPS_LEAGUE_SHARED_SECRET,
+  getActiveChannelId,
+  getChannelSecret,
+  setLeagueModeChannelActive,
+} from '../../../../services/syncChannel';
 
 describe('useChampsSession Composable', () => {
   beforeEach(() => {
@@ -212,5 +222,139 @@ describe('useChampsSession Composable', () => {
     session.openTeamPicker();
     session.joinAsPlayerSession('away', 'Spectator Sam', 'p-sam', 'W10-T1', 1, false);
     expect(session.isTeamPickerOpen.value).toBe(true);
+  });
+
+  it('populates explicit date matchup for Newby\'s Week 11 and merges + notifies when opponent captain logs in', () => {
+    const store = useChampsLeagueStore();
+    const bracketStore = useBracketStore();
+    const session = useChampsSession();
+
+    const side = session.selectLeagueTeamAndPopulate("Newby's", '2026-11-12');
+    expect(side).toBe('home');
+    expect(store.activeSheet.fixtureId).toBe('W11-T1');
+    expect(store.activeSheet.date).toBe('2026-11-12');
+    expect(store.activeSheet.homeTeam.players.map((p) => p.name)).toEqual(['Paul', 'Mike S.', 'Dan']);
+
+    const revBefore = store.activeSheet.revision || 0;
+    session.claimCaptainSession('home', 'Paul', '1-p1', 'W11-T1', 1);
+    expect((store.activeSheet.revision || 0)).toBeGreaterThan(revBefore);
+    expect(store.activeSheet.homeCaptain?.name).toBe('Paul');
+
+    // Simulate Opponent Away Captain logging in from second device without homeCaptain populated
+    const remoteSheet = autoPopulateMatchSheet("Newby's", 'Alpha Cues', '2026-11-12');
+    remoteSheet.awayCaptain = {
+      team: 'away',
+      name: 'Tony',
+      playerId: '7-tony',
+      claimedAt: new Date().toISOString(),
+      isConnected: true,
+    };
+    remoteSheet.updatedAt = Date.now() + 1000;
+    remoteSheet.revision = (store.activeSheet.revision || 0) + 1;
+
+    store.syncRemoteSheet(remoteSheet);
+
+    expect(store.activeSheet.homeCaptain?.name).toBe('Paul');
+    expect(store.activeSheet.awayCaptain?.name).toBe('Tony');
+    expect(bracketStore.notificationMessage).toContain('Away Captain Tony');
+    expect(bracketStore.notificationMessage).toContain('logged in!');
+  });
+
+  it('converges #league devices onto shared channel/secret, bumps revision synchronously on lineup edits, and merges co-captain lineups', () => {
+    setLeagueModeChannelActive(true);
+    expect(getActiveChannelId()).toBe(CHAMPS_LEAGUE_DEFAULT_CHANNEL);
+    expect(getChannelSecret(CHAMPS_LEAGUE_DEFAULT_CHANNEL)).toBe(CHAMPS_LEAGUE_SHARED_SECRET);
+
+    const store = useChampsLeagueStore();
+    const session = useChampsSession();
+    session.selectLeagueTeamAndPopulate("Newby's", '2026-11-12');
+    session.claimCaptainSession('home', 'Paul', '1-p1', 'W11-T1', 1);
+
+    const revBeforeSub = store.activeSheet.revision || 0;
+    // Lineup edit via substitutePlayer bumps revision and stamps homeSideUpdatedAt synchronously (before 60ms broadcast)
+    store.substitutePlayer('home', 0, { id: '1-dan', name: 'Dan', handicap: 8, isSub: false });
+    expect((store.activeSheet.revision || 0)).toBeGreaterThan(revBeforeSub);
+    expect(store.activeSheet.homeSideUpdatedAt).toBeGreaterThan(0);
+
+    // Remote Samsung S25 sends Away captain + customized Away lineup (without knowing about Paul's swap or homeCaptain)
+    const remoteS25 = autoPopulateMatchSheet("Newby's", 'Alpha Cues', '2026-11-12');
+    remoteS25.awayCaptain = {
+      team: 'away',
+      name: 'Tony',
+      playerId: '7-tony',
+      claimedAt: new Date().toISOString(),
+      isConnected: true,
+    };
+    remoteS25.awayTeam.players = [
+      { id: 'sub-bud', name: 'Bud', handicap: 8, isSub: true },
+      { id: '7-kyle', name: 'Kyle', handicap: 7 },
+      { id: '7-tony', name: 'Tony', handicap: 6 },
+    ];
+    remoteS25.awaySideUpdatedAt = Date.now() + 5000;
+    remoteS25.updatedAt = Date.now() + 5000;
+    remoteS25.revision = 1;
+
+    store.syncRemoteSheet(remoteS25);
+
+    // Both Home Captain's swap (Dan at Slot 1) AND Away Captain's swap (Bud at Slot 1 + Tony captain) survive!
+    expect(store.activeSheet.homeCaptain?.name).toBe('Paul');
+    expect(store.activeSheet.awayCaptain?.name).toBe('Tony');
+    expect(store.activeSheet.homeTeam.players[0].name).toBe('Dan');
+    expect(store.activeSheet.awayTeam.players[0].name).toBe('Bud');
+    setLeagueModeChannelActive(false);
+  });
+
+  it('infers opponent scores from single-team entry (<10 -> 10, 10 -> 0) and auto-fills rounds', () => {
+    const store = useChampsLeagueStore();
+    store.resetSheet();
+
+    // Enter only Home team's rack scores (null on Away)
+    store.updateRackScore(0, 0, 6, null);
+    expect(store.activeSheet.rounds[0].matchups[0].homeScore).toBe(6);
+    expect(store.activeSheet.rounds[0].matchups[0].awayScore).toBe(10);
+
+    store.updateRackScore(0, 1, 10, null);
+    expect(store.activeSheet.rounds[0].matchups[1].homeScore).toBe(10);
+    expect(store.activeSheet.rounds[0].matchups[1].awayScore).toBe(0);
+
+    // Explicit loser score on Away is preserved if Home wins 10
+    store.updateRackScore(0, 2, null, 7);
+    expect(store.activeSheet.rounds[0].matchups[2].homeScore).toBe(10);
+    expect(store.activeSheet.rounds[0].matchups[2].awayScore).toBe(7);
+  });
+
+  it('unlocks past scoresheet for editing, updates liveSheets, and propagates to subsequent device login', async () => {
+    const store = useChampsLeagueStore();
+
+    // Open historical Week 3 fixture
+    const opened = await store.viewHistoricalScoresheet('W3-T1');
+    expect(opened).toBe(true);
+    expect(store.isHistoricalView).toBe(true);
+    expect(store.isScorebookEditUnlocked).toBe(false);
+
+    // Unlock scorebook editing
+    store.unlockSheetForEditing();
+    expect(store.isScorebookEditUnlocked).toBe(true);
+    expect(store.isHistoricalView).toBe(false);
+    expect(store.activeSheet.id).toBe('sheet-W3-T1');
+
+    // Update past rack score (Home scored 7, opponent auto-fills 10)
+    store.updateRackScore(0, 0, 7, null);
+    store.flushPersistImmediately();
+
+    const editedSheet = JSON.parse(JSON.stringify(store.liveSheets['W3-T1']));
+    expect(editedSheet.rounds[0].matchups[0].homeScore).toBe(7);
+    expect(editedSheet.rounds[0].matchups[0].awayScore).toBe(10);
+
+    // Subsequent phone login initializes fresh store and receives liveChampsSheets sync
+    setActivePinia(createPinia());
+    const phone2Store = useChampsLeagueStore();
+    phone2Store.syncRemoteSheet(editedSheet);
+
+    const viewedOnPhone2 = await phone2Store.viewHistoricalScoresheet('W3-T1');
+    expect(viewedOnPhone2).toBe(true);
+    expect(phone2Store.activeSheet.rounds[0].matchups[0].homeScore).toBe(7);
+    expect(phone2Store.activeSheet.rounds[0].matchups[0].awayScore).toBe(10);
+    resetCanonicalHistoricalCache();
   });
 });

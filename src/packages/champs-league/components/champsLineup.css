@@ -1317,9 +1317,57 @@
 .champs-unified-lineup-builder.is-readonly .nudge-stepper-btn,
 .champs-unified-lineup-builder.is-readonly .btn-target-swap,
 .champs-unified-lineup-builder.is-readonly .btn-direct-assign,
+.champs-unified-lineup-builder.is-readonly .status-toggle-chip,
 .champs-unified-lineup-builder.is-readonly .ribbon-btn {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Player Roster / Bench / Sub 3-Way Status Toggle Strip */
+.player-status-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.status-toggle-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.15s ease;
+}
+
+.status-toggle-chip:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.status-toggle-chip.active.status-roster {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.status-toggle-chip.active.status-bench {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.status-toggle-chip.active.status-sub {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  color: #fbbf24;
 }
 
 

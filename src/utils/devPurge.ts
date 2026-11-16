@@ -215,9 +215,11 @@ export async function purgeAllDevData(options: DevPurgeOptions = {}): Promise<De
   }
 }
 
-// Expose on window / globalThis in browser environment for rapid developer console 1-line execution:
+// Expose on globalThis and window in browser environment for rapid developer console 1-line execution:
 // window.__tablerun_purge()
-const globalTarget = typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null;
-if (globalTarget) {
-  (globalTarget as unknown as Record<string, unknown>).__tablerun_purge = purgeAllDevData;
+if (typeof globalThis !== 'undefined') {
+  (globalThis as unknown as Record<string, unknown>).__tablerun_purge = purgeAllDevData;
+}
+if (typeof window !== 'undefined') {
+  (window as unknown as Record<string, unknown>).__tablerun_purge = purgeAllDevData;
 }

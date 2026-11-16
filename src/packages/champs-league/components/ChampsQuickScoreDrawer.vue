@@ -8,6 +8,7 @@
 
 import { computed } from 'vue';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
+import { inferOpponentRackScore } from '../engine/champsLeagueEngine';
 import {
   ChevronLeft,
   ChevronRight,
@@ -39,15 +40,15 @@ const pointButtons = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function selectHomeScore(score: number): void {
   if (!selection.value || !matchup.value) return;
   hapticKeyTap();
-  const awayCurrent = matchup.value.awayScore;
-  store.updateRackScore(selection.value.roundIndex, selection.value.rackIndex, score, awayCurrent);
+  const inferredAway = inferOpponentRackScore(score, matchup.value.awayScore);
+  store.updateRackScore(selection.value.roundIndex, selection.value.rackIndex, score, inferredAway);
 }
 
 function selectAwayScore(score: number): void {
   if (!selection.value || !matchup.value) return;
   hapticKeyTap();
-  const homeCurrent = matchup.value.homeScore;
-  store.updateRackScore(selection.value.roundIndex, selection.value.rackIndex, homeCurrent, score);
+  const inferredHome = inferOpponentRackScore(score, matchup.value.homeScore);
+  store.updateRackScore(selection.value.roundIndex, selection.value.rackIndex, inferredHome, score);
 }
 
 function handleToggleBadge(team: 'home' | 'away', badge: 'isTenZero' | 'isERO' | 'isEightBallBreak'): void {

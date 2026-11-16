@@ -42,6 +42,19 @@ describe('devPurge utility', () => {
       writable: true,
       configurable: true,
     });
+    (globalThis as unknown as Record<string, unknown>).__tablerun_purge = purgeAllDevData;
+    if (typeof window !== 'undefined') {
+      Object.defineProperty(window, 'localStorage', {
+        value: mockLocalStorage,
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'sessionStorage', {
+        value: mockSessionStorage,
+        writable: true,
+        configurable: true,
+      });
+    }
   });
 
   it('exposes __tablerun_purge on globalThis/window', () => {

@@ -3,16 +3,18 @@
  * @description Unit tests for TableRun venue sponsorships, demo features, and asset rotation.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useSponsorStore, PRESET_DEMO_SPONSORS } from '../sponsorStore';
 
 describe('useSponsorStore', () => {
   let storeMock: Record<string, string> = {};
+  let originalWindow: typeof globalThis.window;
 
   beforeEach(() => {
     setActivePinia(createPinia());
     storeMock = {};
+    originalWindow = globalThis.window;
 
     const mockLocalStorage = {
       getItem: (key: string) => storeMock[key] ?? null,
@@ -33,6 +35,10 @@ describe('useSponsorStore', () => {
     } as unknown as Window & typeof globalThis;
     globalThis.localStorage = mockLocalStorage as unknown as Storage;
   });
+
+  afterEach( () => {
+    globalThis.window = originalWindow;
+  } );
 
   it('initializes with empty sponsors and disabled demo mode by default', () => {
     const store = useSponsorStore();

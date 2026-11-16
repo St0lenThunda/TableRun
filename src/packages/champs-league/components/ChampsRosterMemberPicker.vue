@@ -43,9 +43,9 @@ const emit = defineEmits<{
   (e: 'create-guest-sub', name: string, handicap: number): void;
 }>();
 
-// Filter categories: default to official team members first
-type FilterCategory = 'members' | 'all' | 'subs';
-const activeFilter = ref<FilterCategory>('members');
+// Filter categories: default to core Roster members first
+type FilterCategory = 'roster' | 'all' | 'subs';
+const activeFilter = ref<FilterCategory>('roster');
 
 // Guest sub inline form
 const isAddingGuestSub = ref<boolean>(false);
@@ -57,8 +57,8 @@ const rosterPool = computed(() => getTeamRosterSelectionPool(props.teamName));
 
 // Filtered players based on active category
 const displayedPlayers = computed<SelectableRosterPlayer[]>(() => {
-  if (activeFilter.value === 'members') {
-    return rosterPool.value.members;
+  if (activeFilter.value === 'roster') {
+    return rosterPool.value.rosterOnly;
   }
   if (activeFilter.value === 'subs') {
     return rosterPool.value.subs;
@@ -97,24 +97,16 @@ function handleAddGuestSub(): void {
         </span>
       </div>
 
-      <!-- Category Filter Tabs: Members first, then All and Subs -->
+      <!-- Category Filter Tabs: Roster first, then Subs and All -->
       <div class="roster-filter-pills" role="tablist">
         <button
           type="button"
           class="roster-filter-pill"
-          :class="{ active: activeFilter === 'members' }"
-          @click="activeFilter = 'members'"
+          :class="{ active: activeFilter === 'roster' }"
+          @click="activeFilter = 'roster'"
         >
           <Users :size="12" />
-          <span>Members ({{ rosterPool.members.length }})</span>
-        </button>
-        <button
-          type="button"
-          class="roster-filter-pill"
-          :class="{ active: activeFilter === 'all' }"
-          @click="activeFilter = 'all'"
-        >
-          <span>All ({{ rosterPool.allSelectable.length }})</span>
+          <span>Roster ({{ rosterPool.rosterOnly.length }})</span>
         </button>
         <button
           type="button"
@@ -124,6 +116,14 @@ function handleAddGuestSub(): void {
         >
           <Sparkles :size="12" class="text-amber-400" />
           <span>Subs ({{ rosterPool.subs.length }})</span>
+        </button>
+        <button
+          type="button"
+          class="roster-filter-pill"
+          :class="{ active: activeFilter === 'all' }"
+          @click="activeFilter = 'all'"
+        >
+          <span>All ({{ rosterPool.allSelectable.length }})</span>
         </button>
       </div>
     </div>

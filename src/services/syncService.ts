@@ -21,7 +21,7 @@ import type { ChampMatchSheet } from '../packages/champs-league/types';
 import type { Tournament, Match, Player } from '../types/bracket';
 import {
   getActiveChannelId, getChannelSecret, setOwnChannelId,
-  toPublicTournament, CHANNEL_QUERY_PARAM,
+  setLeagueModeChannelActive, toPublicTournament, CHANNEL_QUERY_PARAM,
 } from './syncChannel';
 
 /** Payload structure transferred during real-time sync events */
@@ -58,6 +58,66 @@ let lastKnownTimestamp = '';
 const ACTIVE_POLL_INTERVAL_MS = 1500;
 const BACKGROUND_POLL_INTERVAL_MS = 6000;
 
+let sseChannel = '';
+
+function connectSseStream(channel: string): void {
+  if (typeof EventSource === 'undefined') return;
+  if (sseSource && sseChannel === channel) return;
+  if (sseSource) {
+    sseSource.close();
+    sseSource = null;
+  }
+  sseChannel = channel;
+  try {
+    sseSource = new EventSource(`/api/sync/stream?channel=${encodeURIComponent(channel)}`);
+
+    sseSource.onmessage = (event) => {
+      try {
+        const payload: SyncPayload = JSON.parse(event.data);
+        if (payload.type !== 'PING' && payload.timestamp) {
+          lastKnownTimestamp = payload.timestamp;
+        }
+        handleIncomingMessage(payload);
+      } catch (parseErr) {
+        logger.warn('[SyncHub] Failed to parse SSE event message', parseErr);
+      }
+    };
+
+    sseSource.onerror = () => {
+      if (!pollIntervalTimer) {
+        logger.info('[SyncHub] SSE stream inactive, activating adaptive HTTP delta polling');
+        startPolling();
+      }
+    };
+
+    logger.info(`[SyncHub] EventSource SSE connected to channel: ${channel}`);
+  } catch (err) {
+    logger.warn('[SyncHub] Failed to connect SSE stream, activating polling', err);
+    if (!pollIntervalTimer) startPolling();
+  }
+}
+
+/**
+ * Ensures devices inside the League Night Suite (#league) immediately converge onto
+ * the shared venue league channel and begin bi-directional SSE + active HTTP polling.
+ */
+export async function ensureLeagueSyncConnected(): Promise<boolean> {
+  setLeagueModeChannelActive(true);
+  const channel = getActiveChannelId();
+  if (!isInitialized) {
+    initSyncService();
+  } else {
+    if (sseChannel !== channel) {
+      lastKnownTimestamp = '';
+      connectSseStream(channel);
+    }
+    if (!pollIntervalTimer && !import.meta.env?.VITEST) {
+      startPolling(ACTIVE_POLL_INTERVAL_MS);
+    }
+  }
+  return await fetchRemoteTournamentState();
+}
+
 /**
  * Initializes cross-tab and cross-device synchronization listeners and store subscribers.
  */
@@ -80,39 +140,13 @@ export function initSyncService(): void {
 
   // 2. Initialize SSE connection to local dev server / Wi-Fi relay
   if (typeof EventSource !== 'undefined' && !sseSource) {
-    try {
-      const channel = getActiveChannelId();
-      sseSource = new EventSource(`/api/sync/stream?channel=${encodeURIComponent(channel)}`);
+    connectSseStream(getActiveChannelId());
+  }
 
-      sseSource.onmessage = (event) => {
-        try {
-          const payload: SyncPayload = JSON.parse(event.data);
-          if (payload.timestamp) {
-            lastKnownTimestamp = payload.timestamp;
-          }
-          handleIncomingMessage(payload);
-        } catch (parseErr) {
-          logger.warn('[SyncHub] Failed to parse SSE event message', parseErr);
-        }
-      };
-
-      sseSource.onerror = () => {
-        // SSE connection error: in serverless (Netlify) or offline PWA mode,
-        // automatically activate adaptive HTTP delta polling.
-        if (!pollIntervalTimer) {
-          logger.info('[SyncHub] SSE stream inactive, activating adaptive HTTP delta polling');
-          startPolling();
-        }
-      };
-
-      logger.info('[SyncHub] EventSource SSE connected to /api/sync/stream');
-    } catch (err) {
-      logger.warn('[SyncHub] Failed to connect SSE stream, activating polling', err);
-      startPolling();
-    }
-  } else {
-    // If EventSource is not supported (or serverless), start polling directly
-    startPolling();
+  // Always maintain adaptive delta polling in real browser runtimes so mobile phones
+  // receive updates within 1.5s even if SSE buffers or suspends
+  if (typeof window !== 'undefined' && !import.meta.env?.VITEST && !pollIntervalTimer) {
+    startPolling(ACTIVE_POLL_INTERVAL_MS);
   }
 
   try {
@@ -447,8 +481,10 @@ export function getLastKnownTimestamp(): string {
 export function resetSyncServiceForTesting(): void {
   stopPolling();
   lastKnownTimestamp = '';
+  sseChannel = '';
   isInitialized = false;
   isApplyingRemoteUpdate = false;
+  setLeagueModeChannelActive(false);
   if (sseSource) { sseSource.close(); sseSource = null; }
   if (broadcastChannel) { broadcastChannel.close(); broadcastChannel = null; }
 }
