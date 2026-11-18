@@ -2,6 +2,22 @@
 
 All notable changes to TableRun are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
+## [0.19.0] - 2026-11-16
+
+### Added
+- **Multi-Phone Co-Captain Sync & Login Notifications (`server/syncCore.ts`, `syncService.ts`, `useChampsMultiTable.ts`, `ChampsLineupSetupStep.vue`)**:
+  - Shared `#league` sync channel (`champs-billiards-8ball`), active 1.5s mobile HTTP delta polling alongside SSE, synchronous `bumpSheetRevision()` on persist, and side-aware Home/Away CRDT merges (`homeSideUpdatedAt` / `awaySideUpdatedAt`).
+  - High-priority toast notification (`🛡️ Home/Away Captain <Name> (<Team>) logged in!`) and live `🛡️ Captain` pill badges when the opposing captain connects.
+- **Match Date Picker & Closest-Week Schedule Anchoring (`ChampsTeamGrid.vue`, `champsScheduleCalendarEngine.ts`, `ChampsSeasonScheduleTab.vue`)**:
+  - Stage 1B Match Date / Week selector after picking a team in `ChampsTeamGrid.vue` (`selectLeagueTeamAndPopulate(teamName, matchDate?)`).
+  - `getInitialScheduleStartDate()` anchors the 14-week schedule view to the closest match date or prior week instead of a hardcoded start date.
+- **Core Roster Prioritization & 3-Way `Roster | Bench | Sub` Toggles (`champsRosterPopulationEngine.ts`, `ChampsLineupBuilder.vue`, `ChampsRosterMemberPicker.vue`)**:
+  - Normalized team key matching (`"Newby's"`, `"Triple Ds"`, `"Giants Legends"`) and prioritized core non-sub starters (`totalGamesPlayed > 4`) so Week 11 `"Newby's"` populates `Paul, Mike S., Dan`.
+  - Defaulted lineup builder and member picker to the **Roster** tab and added `>= 44×44px` **Roster | Bench | Sub** toggle pills on starter and bench cards.
+- **1-Sided Scorebook Auto-Fill, Unlocked Historical Editing & Dexie Hydration (`champsLeagueEngine.ts`, `champsHistoricalSheetsEngine.ts`, `champsHistoricalStore.ts`, `ChampsViewModeBanner.vue`, `ChampsQuickScoreDrawer.vue`)**:
+  - Added `inferOpponentRackScore()` (`<10 -> 10`, `10 -> 0`) and batch `Auto-Fill Opp` (`autoCompleteOpponentScores()`).
+  - Added `Edit Sheet` toggle (`isScorebookEditUnlocked`) to unlock historical and cross-team scorebooks in `ChampsMatrixView` and `ChampsQuickScoreDrawer`, plus `upsertCanonicalHistoricalSheet()` and Dexie `liveSheets` hydration.
+
 ## [0.10.0] - 2026-10-28
 
 ### Added

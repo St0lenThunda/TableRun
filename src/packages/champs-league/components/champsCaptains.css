@@ -9,18 +9,85 @@
    ========================================================================== */
 .captain-status-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   background: rgba(15, 23, 42, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  padding: 10px 16px;
-  margin: 0 0 16px 0;
+  padding: 6px 12px;
+  margin: 0 0 8px 0;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   position: relative;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.captain-status-bar.is-collapsed {
+  padding: 2px 8px;
+  margin-bottom: 6px;
+}
+
+.captain-collapsed-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.captain-collapsed-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.captain-collapsed-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.captain-conn-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.captain-conn-badge.connected {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.captain-conn-badge.waiting {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.captain-status-bar-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
 }
 
 .captain-card {
@@ -486,7 +553,7 @@
 }
 
 @media (max-width: 820px) {
-  .captain-status-bar {
+  .captain-status-bar-body {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -2271,12 +2338,54 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-left-width: 4px;
   border-radius: 12px;
-  padding: 10px 16px;
-  margin: 0 0 14px 0;
+  padding: 8px 14px;
+  margin: 0 0 8px 0;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   transition: all 0.25s ease;
+}
+
+.champs-view-mode-banner.is-collapsed {
+  padding: 2px 8px;
+  margin-bottom: 6px;
+  gap: 0;
+}
+
+.banner-collapsed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  color: #f1f5f9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.banner-collapsed-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner-collapsed-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.banner-chevron {
+  font-size: 12px;
+  color: #94a3b8;
 }
 
 .champs-view-mode-banner.captain {

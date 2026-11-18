@@ -75,6 +75,9 @@ npm run build
 - [x] **Tournament Financial & Payout Ledger**: Gross/Net prize purse, green fee deductions, bill rounding ($1, $5, $10), and late-night chop agreements.
 - [x] **Calcutta Auction Tracker**: Live auctioneer bidding block, 50% player buy-back equity rule, and bracket placement payouts.
 - [x] **Continuous Ambient Pocket Haptics**: Persistent repeating vibration alarm (2.2s loop) with mandatory player confirmation modal (`[ I'M ON MY WAY (CONFIRM) ]`) and 60s safety ceiling.
+- [x] **Champ's 8-Ball League Suite (`#league`)**: 7-team 14-week schedule, match date picker, Roster/Bench/Sub lineup builder, multi-phone co-captain sync with opponent login notifications, 1-sided scorebook auto-fill & unlocked cross-team editing, and dues/standings/awards tracking.
+- [x] **Owner & Media Stick Fleet Admin (`#owner` / `#admin`)**: Venue league entitlement gate, batch stick minting (`TR-STICK-###`) with printable QR box labels, QR tap-to-claim, 35-day dead-man's lease, and remote/offline HMAC-SHA256 kill & unlock codes.
+- [x] **Autonomous Pool Hall Swarm Simulator (`#swarm`)**: Seeded discrete-event 2D floorplan simulator with 0.25x–100x playback and Monte Carlo batch sweeps.
 - [ ] **Export Engine**: 1-click printable PDF score sheets and bracket backups.
 
 ## 🚀 Deploying to Netlify
@@ -86,5 +89,4 @@ npm run build
 3. Open the site URL on a phone and choose **Add to Home Screen** to install the PWA.
 
 > [!NOTE]
-> Cross-device live sync currently uses a dev-server relay (`/api/sync/*` in `vite.config.ts`), which does not exist on static hosting.
-> On Netlify the app works fully (offline-first, same-browser tab sync), but phones will not receive the director's live scores until a hosted relay is added.
+> Cross-device live sync uses the built-in `/api/sync/*` relay backed by Netlify Blobs in production (`netlify/functions/sync.mts`) and the Vite dev middleware locally (`server/syncCore.ts`), with automatic offline Dexie persistence when signal drops.

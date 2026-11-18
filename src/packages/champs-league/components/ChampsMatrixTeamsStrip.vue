@@ -9,6 +9,7 @@
  * starting lineup manager drawer.
  */
 
+import { ref } from 'vue';
 import type { LeagueTeam } from '../types';
 import { Users } from 'lucide-vue-next';
 import './champsMatrix.css';
@@ -47,11 +48,36 @@ const emit = defineEmits<{
   /** Toggles open/closed state of the Lineup Manager drawer */
   (e: 'toggle-lineups'): void;
 }>();
+
+const isExpanded = ref(false);
+
+function toggleExpanded(): void {
+  isExpanded.value = !isExpanded.value;
+}
 </script>
 
 <template>
-  <div class="teams-strip">
-    <!-- Home Team Meta -->
+  <div class="teams-strip" :class="{ 'is-collapsed': !isExpanded }">
+    <button
+      type="button"
+      class="teams-strip-collapsed-toggle"
+      :aria-expanded="isExpanded"
+      @click="toggleExpanded"
+    >
+      <span class="teams-strip-collapsed-summary">
+        <span class="team-summary-name home">{{ homeTeam.name || 'Home' }} ({{ homeTotalHandicap }})</span>
+        <span class="vs-mini">vs</span>
+        <span class="team-summary-name away">{{ awayTeam.name || 'Away' }} ({{ awayTotalHandicap }})</span>
+      </span>
+      <span class="teams-strip-collapsed-right">
+        <span v-if="awayHandicapPoints > 0" class="hdcp-mini-pill away">Away +{{ awayHandicapPoints }}/rd</span>
+        <span v-else-if="homeHandicapPoints > 0" class="hdcp-mini-pill home">Home +{{ homeHandicapPoints }}/rd</span>
+        <span class="banner-chevron" aria-hidden="true">{{ isExpanded ? '▼' : '▶' }}</span>
+      </span>
+    </button>
+
+    <div v-show="isExpanded" class="teams-strip-expanded-grid">
+      <!-- Home Team Meta -->
     <div class="team-meta home">
       <input
         v-model="homeTeam.name"
@@ -102,6 +128,7 @@ const emit = defineEmits<{
         <span class="label">Team Total Handicap:</span>
         <span class="value">{{ awayTotalHandicap }}</span>
       </div>
+    </div>
     </div>
   </div>
 </template>

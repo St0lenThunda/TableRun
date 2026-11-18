@@ -89,14 +89,30 @@ function handleReturnToMyTable(): void {
 </script>
 
 <template>
-  <div class="champs-view-mode-banner" :class="viewState" role="status" aria-live="polite">
-    <div class="banner-main-row">
+  <div
+    class="champs-view-mode-banner"
+    :class="[viewState, { 'is-collapsed': !isExpanded }]"
+    role="status"
+    aria-live="polite"
+  >
+    <button
+      type="button"
+      class="banner-collapsed-header"
+      :aria-expanded="isExpanded"
+      @click="toggleExpanded"
+    >
+      <span class="banner-collapsed-title">{{ headerText }}</span>
+      <span class="banner-collapsed-right">
+        <span class="auth-pill" :class="viewState === 'captain' || store.isScorebookEditUnlocked ? 'authorized' : 'locked'">
+          {{ store.isScorebookEditUnlocked ? 'Edit Unlocked' : viewState === 'captain' ? 'Authorized' : 'Read-Only' }}
+        </span>
+        <span class="banner-chevron" aria-hidden="true">{{ isExpanded ? '▼' : '▶' }}</span>
+      </span>
+    </button>
+
+    <div v-show="isExpanded" class="banner-main-row">
       <!-- Left: Icon & Role Badge Cluster -->
-      <div @click="toggleExpanded" role="button" :aria-expanded="isExpanded" class="banner-collapsed-header flex items-center justify-between cursor-pointer p-2">
-        <span class="text-sm font-medium">{{ headerText }}</span>
-        <span class="text-sm">{{ isExpanded ? '▼' : '▶' }}</span>
-      </div>
-      <div v-show="isExpanded" class="banner-identity-cluster">
+      <div class="banner-identity-cluster">
         <!-- 1. Captain View -->
         <template v-if="viewState === 'captain'">
           <div class="banner-icon-badge captain">
@@ -243,7 +259,7 @@ function handleReturnToMyTable(): void {
     </div>
 
     <!-- Bottom Scoring Instruction Hint Ribbon -->
-    <div class="banner-scoring-hint-ribbon">
+    <div v-show="isExpanded" class="banner-scoring-hint-ribbon">
       <Zap :size="13" class="text-amber-400" />
       <span v-if="viewState === 'captain'">
         <strong>Poolside Scoring:</strong> Tap any rack row below with the dashed <strong>[+ Score]</strong> box or pencil <strong>[✎ Edit]</strong> to enter points. Official captain signatures unlock at the end of the match after Round 4.

@@ -53,6 +53,11 @@ const { hasSession, clearSession } = useChampsSession();
 // Claiming modal / dropdown state
 const claimingTeam = ref<'home' | 'away' | null>(null);
 const claimPlayerName = ref<string>('');
+const isExpanded = ref(false);
+
+function toggleExpanded(): void {
+  isExpanded.value = !isExpanded.value;
+}
 
 /**
  * Initiates the claiming flow for either Home or Away captain.
@@ -89,8 +94,35 @@ function cancelClaim(): void {
 </script>
 
 <template>
-  <div class="captain-status-bar" role="region" aria-label="Dual Captain Authorization Status">
-    <!-- Home Captain Card -->
+  <div
+    class="captain-status-bar"
+    :class="{ 'is-collapsed': !isExpanded && !claimingTeam }"
+    role="region"
+    aria-label="Dual Captain Authorization Status"
+  >
+    <button
+      type="button"
+      class="captain-collapsed-toggle"
+      :aria-expanded="isExpanded || !!claimingTeam"
+      @click="toggleExpanded"
+    >
+      <span class="captain-collapsed-summary">
+        <ShieldCheck v-if="areCaptainsConnected" :size="15" class="text-emerald-400" />
+        <ShieldAlert v-else :size="15" class="text-amber-400" />
+        <span>
+          Home: <strong>{{ homeCaptain?.name || 'Unclaimed' }}</strong> · Away: <strong>{{ awayCaptain?.name || 'Unclaimed' }}</strong>
+        </span>
+      </span>
+      <span class="captain-collapsed-right">
+        <span class="captain-conn-badge" :class="areCaptainsConnected ? 'connected' : 'waiting'">
+          {{ areCaptainsConnected ? 'Connected' : 'Waiting' }}
+        </span>
+        <span class="banner-chevron" aria-hidden="true">{{ isExpanded || claimingTeam ? '▼' : '▶' }}</span>
+      </span>
+    </button>
+
+    <div v-show="isExpanded || !!claimingTeam" class="captain-status-bar-body">
+      <!-- Home Captain Card -->
     <div class="captain-card home">
       <div v-if="homeCaptain" class="captain-pill home claimed">
         <ShieldCheck :size="18" class="text-cyan-400" />
@@ -184,6 +216,7 @@ function cancelClaim(): void {
         <ShieldAlert :size="16" class="text-slate-400" />
         <span class="text-xs text-slate-400">Captain Unclaimed</span>
       </div>
+    </div>
     </div>
 
     <!-- Inline Quick Claim Dialog (Teleported or overlaid) -->

@@ -74,8 +74,19 @@ const isNewSheetOpen = ref<boolean>(false);
 const isMidMatchSubOpen = ref<boolean>(false);
 const isPromoteSubOpen = ref<boolean>(false);
 const isLineupManagerOpen = ref<boolean>(false);
+const headerManualOverride = ref<boolean | null>(null);
 const adjustingRoundNumber = ref<number>(1);
 const subTargetTeam = ref<'home' | 'away'>('home');
+
+const hasScoredRacks = computed(() =>
+  sheet.value.rounds.some((r) => r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null)),
+);
+const isSheetHeaderExpanded = computed(() =>
+  headerManualOverride.value !== null ? headerManualOverride.value : !hasScoredRacks.value,
+);
+function toggleSheetHeader(): void {
+  headerManualOverride.value = !isSheetHeaderExpanded.value;
+}
 
 function handleTableChange(event: Event): void {
   const target = event.target as HTMLSelectElement;
@@ -109,8 +120,28 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     <!-- Persistent View Mode & Device Authorization Banner -->
     <ChampsViewModeBanner @open-team-picker="emit('openTeamPicker')" />
 
-    <!-- Paper-Style Top Header Banner -->
-    <div class="sheet-header">
+    <!-- Paper-Style Top Header Banner (Auto-collapses to Match HUD Pill once racks are scored) -->
+    <div class="sheet-header-shell" :class="{ 'is-collapsed': !isSheetHeaderExpanded }">
+      <button
+        type="button"
+        class="sheet-hud-toggle"
+        :aria-expanded="isSheetHeaderExpanded"
+        @click="toggleSheetHeader"
+      >
+        <span class="sheet-hud-summary">
+          <span class="sheet-hud-table">Tbl {{ sheet.tableNumber || 1 }}</span>
+          <span class="sheet-hud-score">{{ sheet.totalMatchPoints.home }} - {{ sheet.totalMatchPoints.away }}</span>
+          <span class="sheet-hud-title">{{ sheet.leagueTitle }}</span>
+        </span>
+        <span class="sheet-hud-right">
+          <span class="status-pill" :class="sheet.status">
+            {{ sheet.status === 'signed' ? 'Official · Signed' : sheet.status === 'completed' ? 'All Racks Scored' : 'In Progress' }}
+          </span>
+          <span class="banner-chevron" aria-hidden="true">{{ isSheetHeaderExpanded ? '▼' : '▶' }}</span>
+        </span>
+      </button>
+
+      <div v-show="isSheetHeaderExpanded" class="sheet-header">
       <div class="header-inputs-cluster">
         <div class="date-field">
           <label>Date:</label>
@@ -180,6 +211,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           {{ sheet.status === 'signed' ? 'Official · Signed' : sheet.status === 'completed' ? 'All Racks Scored' : 'In Progress' }}
         </span>
       </div>
+    </div>
     </div>
 
     <!-- Master Dual-Captain Connection & Authorization Bar -->

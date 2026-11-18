@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TableRun — Match Night Field Card (Captains &amp; Directors)</title>
+  <style>
+    @page {
+      size: letter portrait;
+      margin: 0.32in;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #080c14;
+      color: #0f172a;
+      line-height: 1.26;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      padding: 16px 0 28px;
+    }
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 0 3px;
+      color: #0f172a;
+    }
+    .screen-toolbar {
+      max-width: 7.45in;
+      margin: 0 auto 12px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #e2e8f0;
+      font-size: 12px;
+    }
+    .screen-toolbar .toolbar-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .screen-toolbar .toolbar-meta strong {
+      color: #fef08a;
+      font-size: 13px;
+    }
+    .screen-toolbar .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .screen-toolbar a {
+      color: #a7f3d0;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 10px;
+      border: 1px solid #047857;
+      border-radius: 6px;
+      background: #064e3b;
+    }
+    .btn-print {
+      appearance: none;
+      border: 1px solid #d97706;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .field-card {
+      width: 100%;
+      max-width: 7.45in;
+      max-height: 10.1in;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.18in 0.2in;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .felt-header {
+      background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+      border: 1px solid #047857;
+      border-radius: 8px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .felt-header h1 {
+      color: #fef08a;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+    .felt-header .sub {
+      color: #a7f3d0;
+      font-size: 9px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      background: #0f172a;
+      color: #fef08a;
+      border: 1px solid #f59e0b;
+      white-space: nowrap;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .card {
+      border: 1.25px solid #cbd5e1;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .card-hd {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 3.5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .card-hd .tag {
+      background: #f59e0b;
+      color: #0f172a;
+      font-size: 7.5px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .card-hd.emerald {
+      background: #064e3b;
+      border-bottom: 1.5px solid #f59e0b;
+    }
+    .card-hd code {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fef08a;
+    }
+    .card-bd {
+      padding: 5px 8px;
+      font-size: 8.3px;
+    }
+    .card-bd ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .card-bd li {
+      padding-left: 9px;
+      position: relative;
+    }
+    .card-bd li::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #d97706;
+      font-weight: 900;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .callout-amber {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 4px;
+      padding: 3px 6px;
+      color: #78350f;
+      font-size: 8px;
+      margin-top: 3px;
+    }
+    .callout-info {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 3px 6px;
+      color: #1e40af;
+      font-size: 8px;
+      margin-top: 3px;
+    }
+    .callout-warn {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      padding: 3px 6px;
+      color: #991b1b;
+      font-size: 8px;
+      margin-top: 3px;
+    }
+    .hotkey-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+    .kbd-badge {
+      background: #f8fafc;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 1.5px 5px;
+      font-size: 8px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .kbd-badge b {
+      color: #b45309;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .bottom-band {
+      display: grid;
+      grid-template-columns: 1.15fr 1.85fr;
+      gap: 7px;
+      break-inside: avoid;
+    }
+    .qr-dock {
+      border: 1.25px solid #0f172a;
+      border-radius: 7px;
+      padding: 5px 7px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .qr-dock-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .qr-tile {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+    }
+    .qr-frame {
+      border: 1.5px solid #0f172a;
+      border-radius: 5px;
+      padding: 2px;
+      background: #ffffff;
+      position: relative;
+    }
+    .qr-tile svg {
+      width: 58px;
+      height: 58px;
+      display: block;
+    }
+    .qr-title {
+      font-size: 8.2px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .qr-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 7px;
+      color: #064e3b;
+      font-weight: 700;
+    }
+    .qr-link {
+      font-size: 7.2px;
+      color: #1e40af;
+      text-decoration: underline;
+      font-weight: 700;
+    }
+    .qr-note {
+      font-size: 7.4px;
+      color: #475569;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .card-footer {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 7.5px;
+      color: #64748b;
+    }
+    .footer-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: #064e3b;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .brand-mark {
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #475569;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .screen-toolbar {
+        display: none !important;
+      }
+      .field-card {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-toolbar">
+    <div class="toolbar-meta">
+      <strong>TableRun — Match Night Field Card (1-Page Print)</strong>
+      <span>Letter &amp; A4 safe • Inline SVG QRs • Zero external dependencies</span>
+    </div>
+    <div class="toolbar-actions">
+      <a href="./field-card-match-night.md">Markdown View</a>
+      <a href="./live-ops/README.md">Live-Ops Manual</a>
+      <button type="button" class="btn-print" onclick="window.print()">Print 1-Page Card</button>
+    </div>
+  </div>
+
+  <main class="field-card">
+    <header class="felt-header">
+      <div>
+        <h1>TableRun — Match Night Field Card (Captains &amp; Directors)</h1>
+        <div class="sub">Offline-First Poolside Quick Reference &bull; Works 100% Without Wi-Fi &bull; Print &amp; Laminate (1 Page)</div>
+      </div>
+      <div class="header-badges">
+        <span class="pill">#bracket / #floor</span>
+        <span class="pill">#league</span>
+        <span class="pill">#player / #display</span>
+      </div>
+    </header>
+
+    <div class="two-col">
+      <!-- LEFT COLUMN: TOURNAMENT DIRECTOR -->
+      <div class="col-stack">
+        <section class="card">
+          <div class="card-hd">
+            <span>1. Tournament Setup Wizard (New &rarr; Setup)</span>
+            <span class="tag">#bracket</span>
+          </div>
+          <div class="card-bd">
+            <ul>
+              <li><strong>1. Rules &amp; Format:</strong> Set Title, <code>Venue Broadcast Channel Slug</code> (<code>New Slug</code>), <code>Flat Race</code> vs <code>Handicapped (Fargo / Skill Levels)</code>, <strong><code>True Double Elimination</code> &amp; <code>Single Elimination</code> only</strong> (no Swiss/RR here), 5 Disciplines (<code>8-Ball</code>, <code>9-Ball</code>, <code>10-Ball</code>, <code>Straight Pool (14.1)</code>, <code>One Pocket</code>), <code>Default Race-To</code> (<code>1–21</code>).</li>
+              <li><strong>2. Player Roster &amp; Fees:</strong> Walk-in / <code>Paste Sign-up List</code> / <code>8|16|30 Names</code>. Toggle <code>Track Financials &amp; Prize Purse</code> (<code>$10/$20/$25/$50</code>).</li>
+              <li><strong>3. Venue Tables &amp; Launch:</strong> Pick <code>Automated Table Assignment</code> vs <code>Prompt When Table Opens</code>; launch via <strong><code>Auto-Seed &amp; Review</code></strong> (tap-swap R1) or <strong><code>Quick Launch</code></strong>.</li>
+            </ul>
+            <div class="callout-warn"><strong>Strict Dues Guard:</strong> Cannot start with unpaid entries (<code>"Cannot Start (&lt;N&gt; Dues Unpaid)"</code>) — tap <strong><code>Mark All Paid ($&lt;entryFee&gt;)</code></strong>.</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd">
+            <span>2. Table Dispatch &amp; Floor Commander</span>
+            <span class="tag">&lt;768px #floor</span>
+          </div>
+          <div class="card-bd">
+            <ul>
+              <li><strong>Desktop (<code>#bracket</code>):</strong> <code>&lt;N&gt; Open</code> dock (<code>Auto-Assign</code> or drag-and-drop), <code>Auto (&lt;N&gt;)</code>, click table for <code>TableQuickView</code> (<code>+</code>/<code>-</code>, <code>Score</code>, <code>Clock</code>, <code>Move</code>, <code>Free</code>). Tabs: <code>Winners</code> | <code>Both</code> | <code>Losers</code> | <code>Finals</code>.</li>
+              <li><strong>Mobile &lt;768px (<code>#floor</code>):</strong> <code>Room Floor</code> / <code>Bracket Tree</code> switcher. Use 44px <code>-</code>/<code>+</code> rack steppers, <code>Score / Finalize</code>, or tap <strong><code>Dispatch Match (&lt;N&gt; Waiting)</code></strong> &rarr; <strong><code>Assign</code></strong> (1-tap; replaces drag-and-drop).</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd">
+            <span>3. Shot Clock, Payouts &amp; Calcutta</span>
+            <span class="tag">Suites</span>
+          </div>
+          <div class="card-bd">
+            <div class="hotkey-row">
+              <span class="kbd-badge"><b>[Space]</b> Start/Pause</span>
+              <span class="kbd-badge"><b>[R]</b> 30s Shot</span>
+              <span class="kbd-badge"><b>[B]</b> / <b>[Shift+R]</b> 60s Break</span>
+              <span class="kbd-badge"><b>[E]</b> +30s Ext (1/player)</span>
+            </div>
+            <ul>
+              <li><strong>Clock Alerts:</strong> <code>&le;10s</code> <strong>10s Warning</strong> (amber, 660Hz) &rarr; <code>&le;5s</code> <strong>5s Urgent</strong> (red, 880Hz) &rarr; <code>0s</code> <strong>TIME FOUL</strong> (horn + 800ms rumble).</li>
+              <li><strong>Financials &amp; Payouts:</strong> <code>Net = Gross + Added - (Green + Admin%)</code>. Bill rounding (<strong><code>$1</code> / <code>$5</code> / <code>$10</code></strong>) rolls breakage to <code>1st Place</code>. <strong>Late-Night Chop:</strong> <code>Equal Split</code> vs <strong><code>62% / 38%</code></strong> (<code>62%</code> Winners Hot Seat / <code>38%</code> Losers Challenger).</li>
+              <li><strong>Calcutta Auction:</strong> <code>LOT X OF N</code>, <code>+$5..+$100</code>, <code>Pass Lot</code>, <code>SOLD</code>. <strong><code>Player Exercises 50% Buy-Back Right</code></strong>: pays 50% of winning bid to retain 50% payout equity.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: CHAMP'S 8-BALL LEAGUE -->
+      <div class="col-stack">
+        <section class="card">
+          <div class="card-hd emerald">
+            <span>4. Champ's 8-Ball League Setup &amp; Sync</span>
+            <span class="tag">#league</span>
+          </div>
+          <div class="card-bd">
+            <ul>
+              <li><strong>Entitlement &amp; 3-Step Join:</strong> Commercial venues need active League License (Champ's North exempt). <strong>(1)</strong> Pick team (<code>#1–#7</code>) + date (<code>Load Scoresheet &amp; Roster</code>) &rarr; <strong>(2)</strong> Pick device holder (<code>Roster | Subs | All</code> / <code>+ Add Guest</code>) &amp; <code>I Accept Captain Responsibility</code> (or <code>Connect as Team Player</code>) &rarr; <strong>(3)</strong> <code>Lock In Lineups &amp; Start Match</code>.</li>
+              <li><strong>4 Tabs:</strong> <code>Score Sheet</code> &bull; <code>14-Wk Schedule</code> &bull; <code>Standings &amp; Honors</code> &bull; <code>Dues &amp; Cash</code>.</li>
+              <li><strong>Co-Captain Sync:</strong> Auto-converges on <code>champs-billiards-8ball</code> (per-side merge; toast <code>"Home/Away Captain logged in!"</code>). Cross-table opens <code>SPECTATOR VIEW</code> (<code>Back to My Table N</code>).</li>
+              <li><strong><code>Changing of the Guard</code>:</strong> Propose replacement + reason &rarr; dual <code>Approve Handover</code> &rarr; outgoing taps <code>Sign Out</code> / <code>Unassign Device</code>.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd emerald">
+            <span>5. Lineup Matrix (<code>Roster | Bench | Sub</code>)</span>
+            <span class="tag">1-Tap</span>
+          </div>
+          <div class="card-bd">
+            <ul>
+              <li><strong>Starting 3 (No Drag-and-Drop):</strong> Fill <code>SLOT 1 Lead-Off Break</code>, <code>SLOT 2 Middle</code>, <code>SLOT 3 Anchor</code> with <code>+ S1/+ S2/+ S3</code>, <code>[&blacktriangle;]/[&blacktriangledown;]</code>, <code>Swap</code>, and <code>Roster | Bench | Sub</code> chips.</li>
+              <li><strong>4-Round Rotation:</strong> R1 (Home) <code>H0vA0, H1vA1, H2vA2</code> &bull; R2 (Away) <code>H0vA1, H1vA2, H2vA0</code> &bull; R3 (Home) <code>H0vA2, H1vA0, H2vA1</code> &bull; R4 (Away) <code>H0vA0, H1vA1, H2vA2</code>. Lower-hdcp team gets <code>|Home - Away|</code> bonus <strong>every round</strong> (TV badge caps display at <code>3</code>).</li>
+              <li><strong>Governance:</strong> Post-score slot swap &rarr; <code>Lineup Reorder Pending Dual Approval</code> (<code>Approve Lineup</code> &times;2 or <code>Quick Approve Both</code>). Use <code>Pairings</code>, <code>Mid-Match Sub</code>, or <code>Promote Sub</code> (<code>+$25.00</code>).</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd emerald">
+            <span>6. 1-Sided Scorebook, Signatures &amp; Cash Dues</span>
+            <span class="tag">All-Cash</span>
+          </div>
+          <div class="card-bd">
+            <ul>
+              <li><strong>1-Sided Scoring:</strong> <code>0–10</code> keypad infers opponent (<code>&lt;10</code>&rarr;<code>10</code>; <code>10</code>&rarr;<code>0</code> if unset; <code>Winner (10 pts)</code>&rarr;<code>5</code>) or tap <strong><code>Auto-Fill Opp</code></strong>. Badges: <code>10-0</code>, <code>ERO</code>, <code>8-Break</code> (<code>8OB</code>). <em>(No defense/foul counters.)</em></li>
+              <li><strong>Signatures &amp; Archives:</strong> Locked until all 12 racks scored &rarr; <code>Sign Final Match Score</code>. Past sheets: tap <strong><code>Edit Sheet</code></strong> to unlock, <code>Return to Live Match</code> to exit.</li>
+            </ul>
+            <div class="callout-amber"><strong>Cash Envelope:</strong> <strong>$35</strong> regular start &bull; <strong>$10</strong> sub 1st play (<strong>+$25</strong> promote) &bull; <strong>$20</strong> weekly team envelope (<strong>$15</strong> players + <strong>$5</strong> table).</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- BOTTOM BAND: PLAYER PAGER, TV PAIRING & QR DOCK -->
+    <section class="bottom-band">
+      <div class="card">
+        <div class="card-hd">
+          <span>7. Player Pager &amp; Bar TV Pairing</span>
+          <span class="tag">#player &bull; #display</span>
+        </div>
+        <div class="card-bd">
+          <ul>
+            <li><strong>Player Pager (<code>#player</code>):</strong> Join via <code>?channel=&lt;slug&gt;#player</code> &rarr; <code>Find Your Match</code> (<code>Active Tables</code>, <code>On Deck</code>, <code>Winners Bracket</code>). Table call buzzes <strong><code>[250,100,250,100,450]</code> every <code>2.2s</code></strong> (<code>60s</code> cap; iOS <code>110Hz&rarr;45Hz</code> sub-thump) until <strong><code>I'M ON MY WAY (CONFIRM)</code></strong>.</li>
+            <li><strong>League Personal Schedule:</strong> In <code>#league</code> Player View (<code>Your Matchups Tonight</code>, R1–R4).</li>
+            <li><strong>Bar TV Pairing (<code>#display</code>):</strong> TV shows <strong><code>###-###</code></strong> (<code>10m</code> TTL) + <code>?pair=</code> QR. Tap <strong><code>Pair TV</code></strong> (<code>#league</code> / 8-Ball <code>Pair Bar TV</code>) or scan TV QR.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qr-dock">
+        <div class="qr-dock-grid">
+          <div class="qr-tile">
+            <div class="qr-frame">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 31 31" shape-rendering="crispEdges" role="img" aria-label="QR code for Tournament Director Bracket"><path fill="#ffffff" d="M0 0h31v31H0z"/><path stroke="#0f172a" d="M1 1.5h7m3 0h3m1 0h1m1 0h1m1 0h3m1 0h7M1 2.5h1m5 0h1m2 0h4m1 0h4m2 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h2m1 0h1m3 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h1m2 0h3m2 0h2m1 0h2m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h1m1 0h7m1 0h1m3 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h6m6 0h1M1 9.5h1m1 0h5m2 0h1m4 0h1m2 0h3m2 0h5M1 10.5h1m4 0h1m2 0h3m5 0h9m3 0h1M2 11.5h2m1 0h1m1 0h1m1 0h1m2 0h1m3 0h3m6 0h1M2 12.5h2m2 0h1m1 0h5m2 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h1M1 13.5h5m1 0h2m2 0h2m3 0h1m1 0h1m2 0h1m4 0h2M2 14.5h1m1 0h3m2 0h1m2 0h4m1 0h1m1 0h3m1 0h3m3 0h1M2 15.5h1m1 0h2m1 0h4m1 0h6m1 0h1m1 0h2m3 0h2M1 16.5h2m2 0h1m3 0h3m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1M1 17.5h1m2 0h2m1 0h2m1 0h1m2 0h1m1 0h2m1 0h1m7 0h2M1 18.5h1m1 0h2m4 0h1m2 0h2m3 0h1m2 0h2m1 0h3m1 0h1m1 0h1M1 19.5h1m1 0h1m1 0h5m2 0h1m3 0h1m2 0h1m4 0h2m1 0h1M1 20.5h1m1 0h1m1 0h2m1 0h5m2 0h1m3 0h3m3 0h1m2 0h1M1 21.5h1m1 0h2m2 0h1m3 0h2m3 0h3m1 0h6m1 0h3M9 22.5h3m2 0h2m1 0h1m3 0h1m3 0h5M1 23.5h7m2 0h2m1 0h4m2 0h3m1 0h1m1 0h3M1 24.5h1m5 0h1m1 0h2m2 0h2m4 0h3m3 0h1M1 25.5h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h2m1 0h2m1 0h5m1 0h1M1 26.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m2 0h3m1 0h1m4 0h4M1 27.5h1m1 0h3m1 0h1m1 0h1m1 0h1m4 0h3m1 0h9M1 28.5h1m5 0h1m2 0h1m1 0h1m8 0h1m1 0h1m1 0h2m1 0h1M1 29.5h7m1 0h2m1 0h1m1 0h3m1 0h2m2 0h6"/></svg>
+            </div>
+            <div class="qr-title">Director Suite</div>
+            <div class="qr-url">tablerun.netlify.app/#bracket</div>
+            <a class="qr-link" href="./02-tournament-director-and-payouts.md">Ch 02 · Director &amp; Payouts</a>
+          </div>
+          <div class="qr-tile">
+            <div class="qr-frame">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 31 31" shape-rendering="crispEdges" role="img" aria-label="QR code for Champ's 8-Ball League"><path fill="#ffffff" d="M0 0h31v31H0z"/><path stroke="#0f172a" d="M1 1.5h7m1 0h5m1 0h5m3 0h7M1 2.5h1m5 0h1m1 0h1m3 0h1m3 0h2m1 0h1m2 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h2m5 0h1m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m3 0h1m1 0h1m3 0h2m1 0h2m1 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h5m1 0h1m1 0h1m2 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h1m2 0h1m4 0h2m3 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M11 8.5h1m2 0h1m2 0h1m2 0h1M1 9.5h1m2 0h8m2 0h1m1 0h1m1 0h2m2 0h1m2 0h1m1 0h3M4 10.5h3m3 0h5m1 0h1m1 0h3m3 0h2m1 0h2M1 11.5h5m1 0h3m2 0h1m1 0h1m1 0h2m3 0h1m2 0h2m1 0h1M4 12.5h1m1 0h1m2 0h1m3 0h2m1 0h1m1 0h2m1 0h3m2 0h1m2 0h1M1 13.5h2m1 0h5m1 0h5m1 0h2m2 0h1m2 0h2m4 0h1M1 14.5h5m3 0h1m4 0h4m1 0h1m2 0h8M2 15.5h6m3 0h4m1 0h1m2 0h5m3 0h1m1 0h1M1 16.5h1m1 0h2m1 0h1m1 0h3m2 0h1m3 0h1m7 0h1m1 0h1m1 0h1M1 17.5h1m1 0h1m2 0h5m4 0h2m4 0h1m2 0h1m1 0h1M1 18.5h3m2 0h1m1 0h4m1 0h4m1 0h1m1 0h3m2 0h1m1 0h2M1 19.5h4m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h4m1 0h1m1 0h2m2 0h1M1 20.5h3m1 0h1m2 0h2m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1m2 0h3M1 21.5h2m3 0h3m1 0h1m2 0h6m2 0h8M9 22.5h1m5 0h2m4 0h1m3 0h2M1 23.5h7m1 0h1m1 0h1m3 0h2m1 0h4m1 0h1m1 0h2M1 24.5h1m5 0h1m1 0h4m2 0h1m2 0h4m3 0h1m3 0h1M1 25.5h1m1 0h3m1 0h1m1 0h1m1 0h5m1 0h1m1 0h8m2 0h1M1 26.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h5m1 0h1m6 0h1M1 27.5h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h2m1 0h1m2 0h2m1 0h2m1 0h3M1 28.5h1m5 0h1m4 0h1m2 0h3m4 0h1m2 0h3m1 0h1M1 29.5h7m1 0h4m2 0h2m2 0h1m1 0h3m1 0h2"/></svg>
+            </div>
+            <div class="qr-title">Champ's League</div>
+            <div class="qr-url">tablerun.netlify.app/#league</div>
+            <a class="qr-link" href="./03-champs-league-captains-and-scorebook.md">Ch 03 · Captains &amp; Book</a>
+          </div>
+          <div class="qr-tile">
+            <div class="qr-frame">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 31 31" shape-rendering="crispEdges" role="img" aria-label="QR code for Player Pager"><path fill="#ffffff" d="M0 0h31v31H0z"/><path stroke="#0f172a" d="M1 1.5h7m1 0h3m2 0h1m1 0h1m2 0h3m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m2 0h1m4 0h1m3 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h1m1 0h1m3 0h2m2 0h1m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h4m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m4 0h1m2 0h3m1 0h2m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m1 0h1m5 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h4m4 0h3M1 9.5h1m1 0h2m1 0h3m1 0h1m2 0h2m2 0h2m4 0h1m2 0h1m1 0h2M1 10.5h1m3 0h1m2 0h3m1 0h1m1 0h2m1 0h9m3 0h1M1 11.5h1m2 0h1m2 0h2m5 0h1m2 0h1m1 0h1m1 0h2m1 0h1m2 0h2M6 12.5h1m4 0h3m3 0h1m2 0h6m3 0h1M3 13.5h1m1 0h1m1 0h1m3 0h1m3 0h1m1 0h2m2 0h1m4 0h2M2 14.5h1m1 0h2m5 0h1m3 0h4m1 0h1m1 0h2m3 0h3M5 15.5h1m1 0h4m2 0h2m5 0h2m1 0h1m1 0h1m1 0h3M1 16.5h2m1 0h2m2 0h1m1 0h2m3 0h2m4 0h3m1 0h1m2 0h1M4 17.5h1m2 0h4m4 0h1m3 0h1m1 0h2m1 0h3m1 0h1M3 18.5h2m1 0h1m3 0h1m1 0h2m1 0h2m2 0h1m1 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m1 0h1m1 0h2m1 0h3m2 0h1m4 0h2m1 0h1M3 20.5h1m1 0h1m2 0h2m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1M2 21.5h1m2 0h1m1 0h2m2 0h1m1 0h7m1 0h7M9 22.5h1m1 0h1m1 0h1m3 0h1m3 0h1m3 0h5M1 23.5h7m1 0h1m3 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h4m1 0h2m1 0h1m3 0h1m3 0h2m2 0h1M1 25.5h1m1 0h3m1 0h1m4 0h1m3 0h4m1 0h5m1 0h1M1 26.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m4 0h1m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m5 0h1m2 0h2m1 0h1m2 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m2 0h1m1 0h1m5 0h1m1 0h1m1 0h2m1 0h1M1 29.5h7m1 0h1m5 0h1m5 0h1m1 0h1m2 0h1m1 0h1"/></svg>
+            </div>
+            <div class="qr-title">Player Pager</div>
+            <div class="qr-url">tablerun.netlify.app/#player</div>
+            <a class="qr-link" href="./04-players-haptics-and-bar-tvs.md">Ch 04 · Players &amp; Bar TVs</a>
+          </div>
+        </div>
+        <div class="qr-note">Self-hosted / LAN venues: swap base URL or use in-app <strong><code>QR</code></strong> modal for session-slug links. Open <code>#display</code> on Bar TVs for <code>###-###</code> pairing.</div>
+      </div>
+    </section>
+
+    <footer class="card-footer">
+      <div class="footer-links">
+        <a href="./README.md">Complete Manual</a>
+        <a href="./live-ops/README.md">Live-Ops Manual</a>
+        <a href="./field-card-match-night.md">Markdown Version</a>
+      </div>
+      <div class="brand-mark">TableRun - A StolenThunda Product</div>
+    </footer>
+  </main>
+</body>
+</html>
