@@ -38,6 +38,8 @@ import type { StickAssignment, StickControl, StickIdentity } from '../types/stic
 const IDENTITY_KEY = 'tablerun_stick_identity';
 const LICENSE_KEY = 'tablerun_stick_license';
 const ASSIGNMENT_KEY = 'tablerun_stick_assignment';
+const DEVICE_FP_KEY = 'tablerun_stick_device_fp';
+const OWNER_PREVIEW_KEY = 'tablerun_owner_tv_preview';
 
 /**
  * Heartbeat cadence. 30 s keeps the owner's "online" dot fresh (they treat < 90 s as online)
@@ -57,6 +59,50 @@ const hudVisible = ref<boolean>(false);
 const lastCheckinAt = ref<number | null>(null);
 /** Lets staff skip the claim screen and use classic 6-digit TV pairing instead. */
 const claimDismissed = ref<boolean>(false);
+/** Allows an unlocked #owner session to preview #display locally without a stick. */
+const ownerTvPreview = ref<boolean>(readOwnerPreviewFlag());
+/** True when running inside the custom TableRun Android TV Kiosk APK. */
+const hasNativeBridge = ref<boolean>(detectNativeBridge());
+
+function detectNativeBridge(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.TableRunStickBridge?.isKioskApp);
+}
+
+function readOwnerPreviewFlag(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(OWNER_PREVIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function getOrCreateDeviceFingerprint(): string {
+  try {
+    if (typeof localStorage === 'undefined') return 'fp-ssr';
+    const existing = localStorage.getItem(DEVICE_FP_KEY);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `fp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(DEVICE_FP_KEY, generated);
+    return generated;
+  } catch {
+    return 'fp-fallback';
+  }
+}
+
+/** Toggles local owner preview mode for #display testing without a provisioned stick. */
+export function setOwnerTvPreview(enabled: boolean): void {
+  ownerTvPreview.value = enabled;
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (enabled) sessionStorage.setItem(OWNER_PREVIEW_KEY, '1');
+    else sessionStorage.removeItem(OWNER_PREVIEW_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 let initialized = false;
 let checkinTimer: ReturnType<typeof setInterval> | null = null;
@@ -136,6 +182,7 @@ export async function runStickCheckin(): Promise<void> {
     appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
     bootCount: id.bootCount,
     venueSlug: assignment.value?.venueSlug ?? null,
+    deviceFp: getOrCreateDeviceFingerprint(),
   });
   if (!control) return;
   lastCheckinAt.value = Date.now();
@@ -175,6 +222,7 @@ function stripProvisionParams(): void {
 export function initStickRuntime(): void {
   if (initialized) return;
   initialized = true;
+  hasNativeBridge.value = detectNativeBridge();
 
   identity.value = readJson<StickIdentity>(IDENTITY_KEY);
   licenseState.value =
@@ -194,11 +242,28 @@ export function initStickRuntime(): void {
   persistAll();
   logger.info(`[StickRuntime] ${identity.value.stickId} boot #${identity.value.bootCount}`);
 
+  startRuntimeLoops();
+}
+
+function startRuntimeLoops(): void {
+  stopStickRuntime();
   void runStickCheckin();
   checkinTimer = setInterval(() => void runStickCheckin(), CHECKIN_INTERVAL_MS);
   clockTimer = setInterval(() => {
     now.value = Date.now();
   }, CLOCK_TICK_MS);
+}
+
+/**
+ * Provisions the current browser directly from owner-beamed credentials (Option B: 6-digit TV enroll).
+ */
+export function provisionStickFromCredentials(stickId: string, stickKey: string): void {
+  adoptIdentity({ stickId, stickKey });
+  if (!identity.value) return;
+  identity.value = { ...identity.value, bootCount: identity.value.bootCount + 1 };
+  persistAll();
+  logger.info(`[StickRuntime] Enrolled ${identity.value.stickId} via 6-digit TV code`);
+  startRuntimeLoops();
 }
 
 /** Stops timers (page teardown and tests). */
@@ -219,6 +284,8 @@ export function resetStickRuntimeForTesting(): void {
   hudVisible.value = false;
   lastCheckinAt.value = null;
   claimDismissed.value = false;
+  ownerTvPreview.value = false;
+  hasNativeBridge.value = detectNativeBridge();
   now.value = Date.now();
 }
 
@@ -264,6 +331,10 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
 export function useStickRuntime() {
   /** True once this browser has a stick identity. */
   const isStick = computed<boolean>(() => identity.value !== null);
+  /** True when #display is authorized (provisioned stick, kiosk APK, or owner preview). */
+  const isAuthorizedTvDevice = computed<boolean>(
+    () => isStick.value || hasNativeBridge.value || ownerTvPreview.value
+  );
   /** Live license judgement (re-evaluated each minute and after every code). */
   const evaluation = computed(() => evaluateLicense(licenseState.value, now.value));
   /** True when the suspended/expired lock screen must cover the display. */
@@ -278,10 +349,14 @@ export function useStickRuntime() {
     assignment,
     evaluation,
     isStick,
+    hasNativeBridge,
+    isAuthorizedTvDevice,
+    ownerTvPreview,
     isLocked,
     needsClaim,
     hudVisible,
     lastCheckinAt,
+    setOwnerTvPreview,
     toggleHud: () => {
       hudVisible.value = !hudVisible.value;
     },
@@ -290,6 +365,12 @@ export function useStickRuntime() {
     },
     dismissClaim: () => {
       claimDismissed.value = true;
+    },
+    reopenClaim: () => {
+      claimDismissed.value = false;
+      assignment.value = null;
+      writeJson(ASSIGNMENT_KEY, null);
+      hudVisible.value = false;
     },
     submitStickCode,
   };

@@ -51,6 +51,16 @@ const presenceText = computed(() => {
   }
 });
 
+const lastCheckinText = computed(() => {
+  if (props.device.reportedBootCount === undefined || !props.device.lastSeenAt) {
+    return 'No check-in yet';
+  }
+  const sec = Math.max(0, Math.round((now.value - props.device.lastSeenAt) / 1000));
+  const rel = sec < 60 ? `${sec}s ago` : sec < 3600 ? `${Math.round(sec / 60)}m ago` : `${Math.round(sec / 3600)}h ago`;
+  const clock = new Date(props.device.lastSeenAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${rel} (${clock})`;
+});
+
 /** Lease countdown pill (hidden for lifetime kits and suspended sticks). */
 const lease = computed(() => {
   if (props.device.leaseExpiresAt == null) return null;
@@ -75,8 +85,10 @@ const lease = computed(() => {
         ></span
         >{{ presenceText }}
       </span>
-      <span v-if="device.reportedResolution" style="color: #cbd5e1">
-        {{ device.reportedResolution }} • v{{ device.reportedAppVersion }} • boot #{{ device.reportedBootCount }}
+      <span style="color: #cbd5e1; font-size: 12px;">
+        <template v-if="device.reportedResolution">{{ device.reportedResolution }} • </template>
+        <template v-if="device.reportedAppVersion">v{{ device.reportedAppVersion }} • </template>
+        Boot #{{ device.reportedBootCount ?? 0 }} • Last check-in: <strong>{{ lastCheckinText }}</strong>
       </span>
     </div>
 

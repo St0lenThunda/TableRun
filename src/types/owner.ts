@@ -9,7 +9,7 @@
  * Commercial software license tiers available for venue operations.
  */
 export type CommercialLicenseTier =
-  | 'COMMUNITY'         // Free tier: up to 4 tables, basic brackets
+  | 'COMMUNITY'         // Free tier: up to 16 players & 4 tables, basic brackets
   | 'COMMERCIAL_ROOM'   // $42/mo or $385 turnkey kit: up to 16 tables, TV signage, ads
   | 'TOURNAMENT_PRO'    // $68/mo: up to 32 tables, shot clock, Calcutta block
   | 'ENTERPRISE_MULTI'; // $115/mo: unlimited tables, multi-division, multi-venue

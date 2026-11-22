@@ -18,7 +18,10 @@ import type {
 } from '../types/stick';
 
 /** Health fields a stick supplies itself; the relay stamps `lastSeenAt`. */
-export type StickCheckinReport = Omit<StickReport, 'lastSeenAt'>;
+export type StickCheckinReport = Omit<StickReport, 'lastSeenAt'> & {
+  /** Per-device fingerprint used for single-use provisioning & clone detection. */
+  deviceFp?: string;
+};
 
 /**
  * A stick reports in and receives its remote instructions.
@@ -41,6 +44,10 @@ export async function postStickCheckin(
         ...report,
       }),
     });
+    if (res.status === 403) {
+      const errData = (await res.json().catch(() => ({}))) as { control?: StickControl };
+      return errData.control ?? null;
+    }
     if (!res.ok) return null;
     const data = (await res.json()) as { control?: StickControl };
     return data.control ?? null;
@@ -81,7 +88,8 @@ export async function fetchStickStatuses(stickIds: string[]): Promise<StickStatu
 export async function pushStickControl(
   stickId: string,
   stickKey: string,
-  control: StickControl
+  control: StickControl,
+  options?: { resetProvision?: boolean }
 ): Promise<boolean> {
   try {
     const res = await fetch('/api/sync/stick-control', {
@@ -97,6 +105,7 @@ export async function pushStickControl(
           autoRenew: control.autoRenew,
           leaseExpiresAt: control.leaseExpiresAt,
           assignment: control.assignment,
+          ...(options?.resetProvision ? { resetProvision: true } : {}),
         },
       }),
     });
@@ -104,6 +113,70 @@ export async function pushStickControl(
   } catch (err) {
     logger.warn('[StickService] Control push failed (offline?)', err);
     return false;
+  }
+}
+
+/**
+ * Unprovisioned TV requests a 6-digit code so an owner can enroll it without paper labels.
+ */
+export async function requestStickEnrollCode(): Promise<{ code: string; expiresAt: number } | null> {
+  try {
+    const res = await fetch('/api/sync/pair-request', { method: 'POST' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { code?: string; expiresAt?: number };
+    return data.code ? { code: data.code, expiresAt: data.expiresAt ?? Date.now() + 600_000 } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Unprovisioned TV polls for owner enrollment credentials matching its 6-digit code.
+ */
+export async function pollStickEnrollCode(code: string): Promise<{
+  status: 'PENDING' | 'PAIRED' | 'EXPIRED';
+  stickProvision?: { stickId: string; stickKey: string };
+}> {
+  try {
+    const res = await fetch(`/api/sync/pair-status?code=${encodeURIComponent(code)}`);
+    if (!res.ok) return { status: 'PENDING' };
+    return (await res.json()) as {
+      status: 'PENDING' | 'PAIRED' | 'EXPIRED';
+      stickProvision?: { stickId: string; stickKey: string };
+    };
+  } catch {
+    return { status: 'PENDING' };
+  }
+}
+
+/**
+ * Owner beams a stick's inventory credentials to an unprovisioned TV via its 6-digit code.
+ */
+export async function claimStickEnrollCode(
+  code: string,
+  stickId: string,
+  stickKey: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanCode = code.trim().replace(/[-\s]/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { ok: false, error: 'Enter the 6-digit code shown on the TV screen.' };
+  }
+  try {
+    const res = await fetch('/api/sync/pair-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: cleanCode,
+        stickProvision: { stickId, stickKey },
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Could not link TV code.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Network error reaching sync relay.' };
   }
 }
 

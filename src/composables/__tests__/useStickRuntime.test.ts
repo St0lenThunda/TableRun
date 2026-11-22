@@ -6,12 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-
-vi.mock('../../services/syncService', () => ({
-  reconnectSyncChannel: vi.fn(async () => true),
-}));
-
-import { reconnectSyncChannel } from '../../services/syncService';
+import * as syncService from '../../services/syncService';
 import {
   initStickRuntime,
   runStickCheckin,
@@ -83,7 +78,8 @@ describe('useStickRuntime', () => {
     installStorageStub();
     setUrl('/');
     resetStickRuntimeForTesting();
-    vi.mocked(reconnectSyncChannel).mockClear();
+    vi.restoreAllMocks();
+    vi.spyOn(syncService, 'reconnectSyncChannel').mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -146,7 +142,7 @@ describe('useStickRuntime', () => {
     await runStickCheckin();
 
     const display = useDisplayStore();
-    expect(reconnectSyncChannel).toHaveBeenCalledWith('champs-billiards');
+    expect(syncService.reconnectSyncChannel).toHaveBeenCalledWith('champs-billiards');
     expect(display.tvDisplayFeed).toBe('LEAGUE');
     expect(display.tvOverscanMode).toBe('SAFE');
     expect(useStickRuntime().needsClaim.value).toBe(false);
@@ -221,5 +217,23 @@ describe('useStickRuntime', () => {
   it('rejects codes when not a stick', async () => {
     const result = await submitStickCode('123456');
     expect(result.ok).toBe(false);
+  });
+
+  it('authorizes #display only for provisioned sticks, kiosk APK bridge, or owner preview', () => {
+    const stick = useStickRuntime();
+    expect(stick.isAuthorizedTvDevice.value).toBe(false);
+
+    stick.setOwnerTvPreview(true);
+    expect(stick.isAuthorizedTvDevice.value).toBe(true);
+    stick.setOwnerTvPreview(false);
+    expect(stick.isAuthorizedTvDevice.value).toBe(false);
+
+    (window as Window & { TableRunStickBridge?: { isKioskApp: boolean } }).TableRunStickBridge = {
+      isKioskApp: true,
+    };
+    initStickRuntime();
+    expect(stick.hasNativeBridge.value).toBe(true);
+    expect(stick.isAuthorizedTvDevice.value).toBe(true);
+    delete (window as Window & { TableRunStickBridge?: { isKioskApp: boolean } }).TableRunStickBridge;
   });
 });

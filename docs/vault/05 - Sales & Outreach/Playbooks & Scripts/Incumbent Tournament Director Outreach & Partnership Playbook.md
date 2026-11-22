@@ -132,7 +132,7 @@ Every tournament director on earth shares one universal hatred: **finishing at 1
 | Objection | The Underlying Fear | Winning Response |
 | :--- | :--- | :--- |
 | *"Are you trying to take my job?"* | Fear of lost income and diminished social status in the room. | *"Not at all. You built this tournament and the players know you. I'm a software guy. I want to give you tools that put more cash in your pocket and get you home before midnight."* |
-| *"We only have 8 players, we're too small for fancy software."* | Fear that enterprise software is overkill, expensive, or complicated for a neighborhood bar. | *"TableRun was built specifically for 8-player bar tourneys! It's 100% free forever for under 16 players. It just stops guys from bugging the bartender while pouring drinks and makes your Tuesday night look like a professional league."* |
+| *"We only have 8 players, we're too small for fancy software."* | Fear that enterprise software is overkill, expensive, or complicated for a neighborhood bar. | *"TableRun was built specifically for 8-player bar tourneys! It's 100% free forever for up to 16 players. It just stops guys from bugging the bartender while pouring drinks and makes your Tuesday night look like a professional league."* |
 | *"What happens if the internet goes down?"* | Fear of technical embarrassment in front of players. | *"TableRun is 100% offline-first. It doesn't use the cloud during matches. You can unplug the router, turn off Wi-Fi, and the entire bracket, timer, and TV scoreboard keep running without a hiccup."* |
 | *"Our older players don't have smartphones / won't scan QR codes."* | Fear of excluding loyal, older regulars. | *"They don't have to. That's why the overhead Bar TV exists. The older guys just glance up at the TV like an airport departure board to see Table 1. The younger guys scan their phones so they don't crowd the counter."* |
 | *"I don't have time to learn complicated software."* | Fear of looking incompetent or slow while players wait. | *"If you can tap a name and drag a card, you already know how to use it. I'll sit right next to you for the first 3 rounds and do all the tapping. You just watch how easy it is."* |
@@ -163,7 +163,7 @@ MODEL C: Direct Software Licensing (Independent Traveling TDs)
 - Result:                  TD operates autonomously; Operator earns recurring software margin.
 
 MODEL D: The Small-Field Neighborhood Barter (6–10 Players / Dive Bars)
-- Software License:        $0 (TableRun Community Tier is 100% Free Forever under 16 players)
+- Software License:        $0 (TableRun Community Tier is 100% Free Forever up to 16 players)
 - Director / Bartender:    Saves 30 minutes of drink-pouring disruption; no napkin math
 - Operator Take-Home:      Free food & bar tab ($25–$40 value) + Grassroots brand loyalty
 - Strategic Upside:        As the tournament looks like ESPN on the TV, field grows from 8 to 16+,

@@ -23,6 +23,8 @@ import {
   buildStickProvisionUrl,
   buildStickClaimUrl,
   parseStickProvisionParams,
+  sha256BytesFallback,
+  hmacSha256Fallback,
   parseClaimParam,
   hashStickKey,
   getStickPresence,
@@ -265,6 +267,25 @@ describe('Venue League Entitlement & Champ\'s North Sanctuary Exemption', () => 
         channelSlug: 'champs-billiards',
       })
     ).toBe(true);
+  });
+});
+
+describe('Pure-JS SHA-256 & HMAC-SHA256 Fallback (Non-HTTPS LAN Origins)', () => {
+  it('matches WebCrypto hashStickKey and deriveStickCode byte-for-byte', async () => {
+    const key = 'secret-stick-key-002-testing';
+    const webHash = await hashStickKey(key);
+    const fbHash = Array.from(sha256BytesFallback(new TextEncoder().encode(key)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    expect(fbHash).toBe(webHash);
+
+    const webCode = await deriveStickCode(key, 'RENEW', '2026-11');
+    const mac = hmacSha256Fallback(
+      new TextEncoder().encode(key),
+      new TextEncoder().encode('RENEW|2026-11')
+    );
+    const fbCode = String(new DataView(mac.buffer, mac.byteOffset, mac.byteLength).getUint32(0) % 1_000_000).padStart(6, '0');
+    expect(fbCode).toBe(webCode);
   });
 });
 

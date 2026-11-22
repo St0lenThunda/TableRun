@@ -2,262 +2,274 @@
 /**
  * @file TvLeagueScoreboard.vue
  * @description Master Overhead Bar TV Scoreboard view for Champ's League Night.
- * Displays live division team battle points, active 3-table rack scorecards,
- * next round on-deck queues, and rolling division standings.
+ *
+ * Displays ALL active league tables tonight simultaneously: each table card shows
+ * the table number, competing Home vs Away teams, match points, current round,
+ * the current active players shooting on that table, and the on-deck racks.
  */
 
 import { computed } from 'vue';
 import { useChampsLeagueStore } from '../../packages/champs-league/stores/champsLeagueStore';
-import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
+import { getChampsSeasonSchedule } from '../../packages/champs-league/engine/champsScheduleEngine';
+import { computeScheduleCalendarStatus } from '../../packages/champs-league/engine/champsScheduleCalendarEngine';
+import { autoPopulateMatchSheet } from '../../packages/champs-league/engine/champsRosterPopulationEngine';
 import TvShowcaseCarousel from './TvShowcaseCarousel.vue';
 import TvTournamentQrDock from './TvTournamentQrDock.vue';
-import type { LeagueRound } from '../../packages/champs-league/types';
+import type { ChampMatchSheet, LeagueRound, LeagueRackMatchup } from '../../packages/champs-league/types';
 import {
-  Shield,
   Trophy,
   Zap,
   Target,
-  ArrowRight,
-  Sparkles,
+  Coffee,
 } from 'lucide-vue-next';
 
 import './tvLeagueScoreboard.css';
 
 const leagueStore = useChampsLeagueStore();
-const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 
-const sheet = computed(() => leagueStore.activeSheet);
+const targetWeek = computed(() => {
+  const schedule = getChampsSeasonSchedule(leagueStore.venueTableCount);
+  if (leagueStore.activeSheet.weekNumber) {
+    const found = schedule.weeks.find((w) => w.weekNumber === leagueStore.activeSheet.weekNumber);
+    if (found) return found;
+  }
+  const calendarStatus = computeScheduleCalendarStatus(schedule.weeks);
+  return calendarStatus.activeWeek || schedule.weeks[0];
+});
 
-/**
- * Determines the currently active round.
- * Scans through Rounds 1..4 and selects the first round that contains unplayed racks.
- * If all 4 rounds are scored, selects Round 4.
- */
-const activeRound = computed<LeagueRound>(() => {
-  const rounds = sheet.value.rounds;
-  for (const round of rounds) {
-    const hasUnfinished = round.matchups.some(
-      (m) => m.homeScore === null || m.awayScore === null
-    );
-    if (hasUnfinished) {
+const activeFixtures = computed(() => {
+  if (!targetWeek.value) return [];
+  return targetWeek.value.fixtures.filter((f) => !f.isBye && f.tableNumber);
+});
+
+const byeFixture = computed(() => {
+  if (!targetWeek.value) return null;
+  return targetWeek.value.fixtures.find((f) => f.isBye) || null;
+});
+
+interface TableBoardCard {
+  fixtureId: string;
+  tableNumber: number;
+  homeTeamName: string;
+  awayTeamName: string;
+  homeMatchPts: number;
+  awayMatchPts: number;
+  roundNumber: number;
+  statusLabel: 'Live' | 'Final' | 'Ready' | 'Scheduled';
+  currentMatchup: LeagueRackMatchup;
+  currentRackNumber: number;
+  onDeckMatchups: { rackNumber: number; homeName: string; awayName: string }[];
+  homeCurrentName: string;
+  homeCurrentHcp: number;
+  awayCurrentName: string;
+  awayCurrentHcp: number;
+}
+
+function resolveSheetForFixture(
+  fixtureId: string,
+  homeName: string,
+  awayName: string,
+  tableNumber: number,
+  weekNumber: number
+): ChampMatchSheet {
+  if (leagueStore.activeSheet.fixtureId === fixtureId) return leagueStore.activeSheet;
+  const live = leagueStore.liveSheets[fixtureId];
+  if (live) return live;
+  return autoPopulateMatchSheet(
+    homeName,
+    awayName,
+    targetWeek.value?.date,
+    undefined,
+    undefined,
+    fixtureId,
+    weekNumber,
+    tableNumber
+  );
+}
+
+function resolveActiveRound(sheet: ChampMatchSheet): LeagueRound {
+  for (const round of sheet.rounds) {
+    if (round.matchups.some((m) => m.homeScore === null || m.awayScore === null)) {
       return round;
     }
   }
-  return rounds[rounds.length - 1];
-});
-
-/**
- * Scheduled matchups for the next upcoming round (if any).
- */
-const nextRound = computed<LeagueRound | null>(() => {
-  const currentNum = activeRound.value.roundNumber;
-  if (currentNum < 4) {
-    return sheet.value.rounds[currentNum];
-  }
-  return null;
-});
-
-/**
- * Returns the human-readable table label from the venue table inventory.
- */
-function getTableLabel(rackIndex: number): string {
-  if (tableStore.tables && tableStore.tables[rackIndex]) {
-    return tableStore.tables[rackIndex].name;
-  }
-  return `Table ${rackIndex + 1}`;
+  return sheet.rounds[sheet.rounds.length - 1];
 }
 
-/**
- * Computes the handicap differential announcement string.
- */
-const hcpDiffSummary = computed<string | null>(() => {
-  const homeHcp = sheet.value.homeTotalHandicap;
-  const awayHcp = sheet.value.awayTotalHandicap;
-  const diff = Math.abs(homeHcp - awayHcp);
-  if (diff === 0) return null;
+const tableCards = computed<TableBoardCard[]>(() => {
+  const weekNum = targetWeek.value?.weekNumber || 1;
+  return activeFixtures.value.map((f) => {
+    const tableNumber = f.tableNumber || 1;
+    const sheet = resolveSheetForFixture(f.id, f.homeTeamName, f.awayTeamName, tableNumber, weekNum);
+    const round = resolveActiveRound(sheet);
+    const activeIdx = round.matchups.findIndex((m) => m.homeScore === null || m.awayScore === null);
+    const currentIdx = activeIdx === -1 ? round.matchups.length - 1 : activeIdx;
+    const currentMatchup = round.matchups[currentIdx];
 
-  const receivingTeam = homeHcp < awayHcp ? sheet.value.homeTeam.name : sheet.value.awayTeam.name;
-  const cappedBonus = Math.min(diff, 3);
-  return `+${cappedBonus} Hcp Differential per round to ${receivingTeam}`;
+    const hasAnyScore = sheet.rounds.some((r) => r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null));
+    const isSyncedLive = leagueStore.activeSheet.fixtureId === f.id || Boolean(leagueStore.liveSheets[f.id]);
+    const statusLabel: TableBoardCard['statusLabel'] =
+      sheet.status === 'signed' || sheet.status === 'completed'
+        ? 'Final'
+        : hasAnyScore
+        ? 'Live'
+        : isSyncedLive
+        ? 'Ready'
+        : 'Scheduled';
+
+    const homePlayer = sheet.homeTeam.players[currentMatchup.homePlayerIndex];
+    const awayPlayer = sheet.awayTeam.players[currentMatchup.awayPlayerIndex];
+
+    const onDeckMatchups = round.matchups
+      .map((m, idx) => ({ m, idx }))
+      .filter(({ idx }) => idx > currentIdx)
+      .map(({ m, idx }) => ({
+        rackNumber: idx + 1,
+        homeName: sheet.homeTeam.players[m.homePlayerIndex]?.name ?? `Home #${m.homePlayerIndex + 1}`,
+        awayName: sheet.awayTeam.players[m.awayPlayerIndex]?.name ?? `Away #${m.awayPlayerIndex + 1}`,
+      }));
+
+    return {
+      fixtureId: f.id,
+      tableNumber,
+      homeTeamName: sheet.homeTeam.name,
+      awayTeamName: sheet.awayTeam.name,
+      homeMatchPts: sheet.totalMatchPoints.home,
+      awayMatchPts: sheet.totalMatchPoints.away,
+      roundNumber: round.roundNumber,
+      statusLabel,
+      currentMatchup,
+      currentRackNumber: currentIdx + 1,
+      onDeckMatchups,
+      homeCurrentName: homePlayer?.name ?? `Home #${currentMatchup.homePlayerIndex + 1}`,
+      homeCurrentHcp: homePlayer?.handicap ?? 6,
+      awayCurrentName: awayPlayer?.name ?? `Away #${currentMatchup.awayPlayerIndex + 1}`,
+      awayCurrentHcp: awayPlayer?.handicap ?? 6,
+    };
+  });
 });
-
-/**
- * Returns player name and handicap from home or away team.
- */
-function getShooterInfo(team: 'home' | 'away', playerIndex: number) {
-  const target = team === 'home' ? sheet.value.homeTeam : sheet.value.awayTeam;
-  const p = target.players[playerIndex];
-  return {
-    name: p?.name ?? (team === 'home' ? `Home #${playerIndex + 1}` : `Away #${playerIndex + 1}`),
-    handicap: p?.handicap ?? 7,
-  };
-}
 </script>
 
 <template>
   <div class="tv-league-root">
-    <!-- 1. LIVE DIVISION TEAM BATTLE HEADER -->
-    <header class="league-battle-header">
-      <!-- Home Team Block -->
-      <div class="team-battle-block is-home">
-        <div class="team-score-numeral">{{ sheet.totalMatchPoints.home }}</div>
-        <div class="team-info-col">
-          <div class="team-role-pill">
-            <Shield :size="12" />
-            <span>Home Team</span>
-          </div>
-          <h1 class="team-name-lg" :title="sheet.homeTeam.name">{{ sheet.homeTeam.name }}</h1>
-          <div class="team-wins-badge">
-            <span>Rounds:</span>
-            <strong>{{ sheet.totalRoundWins.home }} WINS</strong>
-            <span v-if="sheet.homeTotalHandicap" class="text-xs text-sky-400">
-              ({{ sheet.homeTotalHandicap }} Hcp)
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Center Battle Status -->
-      <div class="battle-center-cluster">
+    <!-- 1. LEAGUE NIGHT MULTI-TABLE HEADER -->
+    <header class="league-battle-header" style="grid-template-columns: 1fr auto 1fr; padding: 12px 24px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
         <div class="round-status-pill">
-          <Zap :size="13" class="text-amber-400" />
-          <span>Round {{ activeRound.roundNumber }} of 4</span>
+          <Zap :size="14" class="text-amber-400" />
+          <span>{{ leagueStore.activeSheet.leagueTitle || "Champ's 8-Ball League" }}</span>
         </div>
-        <div class="vs-badge-lg">VS</div>
-        <div class="break-indicator-pill">
-          <span>{{ activeRound.homeBreaks ? 'Home Breaks' : 'Away Breaks' }}</span>
-        </div>
-        <div v-if="hcpDiffSummary" class="hcp-diff-banner">
-          <Sparkles :size="12" />
-          <span>{{ hcpDiffSummary }}</span>
-        </div>
+        <span style="font-size: 0.9rem; font-weight: 700; color: #94a3b8;">
+          Week {{ targetWeek?.weekNumber || 1 }} • {{ targetWeek?.date || 'Tonight' }}
+        </span>
       </div>
 
-      <!-- Away Team Block -->
-      <div class="team-battle-block is-away">
-        <div class="team-score-numeral">{{ sheet.totalMatchPoints.away }}</div>
-        <div class="team-info-col">
-          <div class="team-role-pill">
-            <Shield :size="12" />
-            <span>Away Team</span>
-          </div>
-          <h1 class="team-name-lg" :title="sheet.awayTeam.name">{{ sheet.awayTeam.name }}</h1>
-          <div class="team-wins-badge">
-            <span>Rounds:</span>
-            <strong>{{ sheet.totalRoundWins.away }} WINS</strong>
-            <span v-if="sheet.awayTotalHandicap" class="text-xs text-amber-400">
-              ({{ sheet.awayTotalHandicap }} Hcp)
-            </span>
-          </div>
+      <div class="vs-badge-lg" style="font-size: 1.05rem;">
+        {{ tableCards.length }} ACTIVE TABLES
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+        <div v-if="byeFixture" class="break-indicator-pill" style="display: inline-flex; align-items: center; gap: 6px;">
+          <Coffee :size="13" class="text-amber-400" />
+          <span>BYE: {{ byeFixture.homeTeamName }}</span>
         </div>
       </div>
     </header>
 
-    <!-- 2. ACTIVE 3-TABLE MATCHUPS GRID -->
-    <main class="league-tables-grid">
+    <!-- 2. ALL AVAILABLE TABLES & CURRENT PLAYERS -->
+    <main class="league-tables-grid" :style="{ gridTemplateColumns: `repeat(${Math.min(Math.max(tableCards.length, 1), 3)}, minmax(0, 1fr))` }">
       <div
-        v-for="(matchup, idx) in activeRound.matchups"
-        :key="matchup.id"
+        v-for="card in tableCards"
+        :key="card.fixtureId"
         class="table-match-card"
-        :class="{ 'is-live': matchup.homeScore === null || matchup.awayScore === null }"
+        :class="{ 'is-live': card.statusLabel === 'Live' }"
       >
-        <!-- Table Card Header -->
+        <!-- Table Header -->
         <div class="table-card-top">
           <div class="table-num-pill">
             <Target :size="13" />
-            <span>{{ getTableLabel(idx) }}</span>
+            <span>Table {{ card.tableNumber }} • R{{ card.roundNumber }}/4 · Rack {{ card.currentRackNumber }}</span>
           </div>
           <div
             class="match-state-pill"
-            :class="matchup.homeScore !== null && matchup.awayScore !== null ? 'complete' : 'live'"
+            :class="card.statusLabel === 'Final' ? 'complete' : card.statusLabel === 'Live' ? 'live' : ''"
           >
-            <span v-if="matchup.homeScore !== null && matchup.awayScore !== null">Final</span>
-            <span v-else>Live Rack</span>
+            <span>{{ card.statusLabel }}</span>
           </div>
         </div>
 
-        <!-- Competitors Stack -->
+        <!-- Team vs Team Score Strip -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 10px;">
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 0.65rem; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Home</div>
+            <div style="font-size: 0.98rem; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ card.homeTeamName }}</div>
+          </div>
+          <div style="font-family: ui-monospace, monospace; font-size: 1.25rem; font-weight: 900; color: #34d399; white-space: nowrap;">
+            {{ card.homeMatchPts }} - {{ card.awayMatchPts }}
+          </div>
+          <div style="min-width: 0; flex: 1; text-align: right;">
+            <div style="font-size: 0.65rem; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Away</div>
+            <div style="font-size: 0.98rem; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ card.awayTeamName }}</div>
+          </div>
+        </div>
+
+        <!-- Current Players Shooting on This Table -->
         <div class="competitors-stack">
-          <!-- Home Competitor Row -->
           <div
             class="competitor-row"
-            :class="{ 'is-winner': matchup.homeScore !== null && matchup.homeScore > (matchup.awayScore ?? -1) }"
+            :class="{ 'is-winner': card.currentMatchup.homeScore !== null && card.currentMatchup.homeScore > (card.currentMatchup.awayScore ?? -1) }"
           >
             <div class="shooter-profile">
-              <div v-if="matchup.homeBreaks" class="break-ball-badge" title="Home Player Breaks">
+              <div v-if="card.currentMatchup.homeBreaks" class="break-ball-badge" title="Home Player Breaks">
                 <span>B</span>
               </div>
               <div class="shooter-name-wrap">
-                <span class="shooter-name">{{ getShooterInfo('home', matchup.homePlayerIndex).name }}</span>
-                <span class="shooter-meta">Hcp {{ getShooterInfo('home', matchup.homePlayerIndex).handicap }} • {{ sheet.homeTeam.name }}</span>
+                <span class="shooter-name">{{ card.homeCurrentName }}</span>
+                <span class="shooter-meta">Hcp {{ card.homeCurrentHcp }} • {{ card.homeTeamName }}</span>
               </div>
             </div>
             <div class="rack-score-box">
-              {{ matchup.homeScore !== null ? matchup.homeScore : '—' }}
+              {{ card.currentMatchup.homeScore !== null ? card.currentMatchup.homeScore : '—' }}
             </div>
           </div>
 
-          <!-- Away Competitor Row -->
           <div
             class="competitor-row"
-            :class="{ 'is-winner': matchup.awayScore !== null && matchup.awayScore > (matchup.homeScore ?? -1) }"
+            :class="{ 'is-winner': card.currentMatchup.awayScore !== null && card.currentMatchup.awayScore > (card.currentMatchup.homeScore ?? -1) }"
           >
             <div class="shooter-profile">
-              <div v-if="!matchup.homeBreaks" class="break-ball-badge" title="Away Player Breaks">
+              <div v-if="!card.currentMatchup.homeBreaks" class="break-ball-badge" title="Away Player Breaks">
                 <span>B</span>
               </div>
               <div class="shooter-name-wrap">
-                <span class="shooter-name">{{ getShooterInfo('away', matchup.awayPlayerIndex).name }}</span>
-                <span class="shooter-meta">Hcp {{ getShooterInfo('away', matchup.awayPlayerIndex).handicap }} • {{ sheet.awayTeam.name }}</span>
+                <span class="shooter-name">{{ card.awayCurrentName }}</span>
+                <span class="shooter-meta">Hcp {{ card.awayCurrentHcp }} • {{ card.awayTeamName }}</span>
               </div>
             </div>
             <div class="rack-score-box">
-              {{ matchup.awayScore !== null ? matchup.awayScore : '—' }}
+              {{ card.currentMatchup.awayScore !== null ? card.currentMatchup.awayScore : '—' }}
             </div>
           </div>
         </div>
 
-        <!-- Achievement Badges Row -->
-        <div class="card-badges-row">
-          <span v-if="matchup.homeBadges.isERO || matchup.awayBadges.isERO" class="badge-pill-tv badge-ero">
-            ⚡ ERO (Run Out)
-          </span>
-          <span v-if="matchup.homeBadges.isTenZero || matchup.awayBadges.isTenZero" class="badge-pill-tv badge-skunk">
-            🎯 10-0 Skunk
-          </span>
-          <span v-if="matchup.homeBadges.isEightBallBreak || matchup.awayBadges.isEightBallBreak" class="badge-pill-tv badge-break">
-            🎱 8 on Break
-          </span>
+        <!-- On-Deck Racks on This Shared Table -->
+        <div v-if="card.onDeckMatchups.length" style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: #94a3b8;">
+          <div v-for="up in card.onDeckMatchups" :key="up.rackNumber" style="display: flex; justify-content: space-between; gap: 6px;">
+            <span style="color: #64748b; font-weight: 700;">Rack {{ up.rackNumber }}</span>
+            <span style="color: #cbd5e1;">{{ up.homeName }} <span style="color: #64748b;">vs</span> {{ up.awayName }}</span>
+          </div>
         </div>
       </div>
     </main>
 
-    <!-- 3. NEXT ROUND ON-DECK STRIP & PERMANENT QR CONNECT DOCK -->
-    <div class="next-round-strip">
-      <div v-if="nextRound" class="next-round-label">
-        <ArrowRight :size="15" class="text-amber-400" />
-        <span>Next Up: Round {{ nextRound.roundNumber }}</span>
+    <!-- 3. PERMANENT QR CONNECT DOCK -->
+    <div class="next-round-strip" style="justify-content: space-between;">
+      <div class="next-round-label">
+        <Target :size="15" class="text-cyan-400" />
+        <span>All {{ tableCards.length }} League Tables Live • Away Rotates Between Rounds</span>
       </div>
-      <div v-if="nextRound" class="next-matchups-list">
-        <div
-          v-for="(matchup, mIdx) in nextRound.matchups"
-          :key="matchup.id"
-          class="next-matchup-pill"
-        >
-          <span class="h-shooter">{{ getShooterInfo('home', matchup.homePlayerIndex).name }}</span>
-          <span class="vs">vs</span>
-          <span class="a-shooter">{{ getShooterInfo('away', matchup.awayPlayerIndex).name }}</span>
-          <span class="text-xs text-slate-500">({{ getTableLabel(mIdx) }})</span>
-        </div>
-      </div>
-      <div v-else class="next-round-label">
-        <Sparkles :size="15" class="text-emerald-400" />
-        <span>All 4 Rounds Concluded • Live Match Finalizing</span>
-      </div>
-
-      <!-- Permanent TableRun QR Connect Portal -->
       <TvTournamentQrDock variant="compact" title="Connect to League Night" />
     </div>
 

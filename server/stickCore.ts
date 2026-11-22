@@ -38,6 +38,10 @@ export const MAX_STATUS_IDS = 50;
 interface StickRecord {
   /** SHA-256 hex of the stick key (TOFU-registered). */
   keyHash: string;
+  /** First-boot device fingerprint bound to this stick (single-use anti-clone guard). */
+  provisionedFp?: string | null;
+  /** Epoch ms when a conflicting device fingerprint attempted to check in. */
+  cloneDetectedAt?: number | null;
   /** Latest heartbeat, or null before the first check-in. */
   report: StickReport | null;
   /** Owner instructions. */
@@ -122,6 +126,27 @@ export async function handleStickCheckin(
   }
 
   const record: StickRecord = existing ?? { keyHash, report: null, control: defaultControl() };
+
+  // Single-use hardware binding & clone detection when deviceFp is supplied
+  const deviceFp = typeof body.deviceFp === 'string' ? cleanText(body.deviceFp, 64) : '';
+  if (deviceFp) {
+    if (!record.provisionedFp) {
+      record.provisionedFp = deviceFp;
+    } else if (record.provisionedFp !== deviceFp) {
+      record.control.suspended = true;
+      record.control.updatedAt = Date.now();
+      record.cloneDetectedAt = Date.now();
+      await storage.set(stickKey(stickId), record);
+      return {
+        status: 403,
+        body: {
+          error: 'Stick already provisioned on another device',
+          code: 'CLONE_DETECTED',
+          control: record.control,
+        },
+      };
+    }
+  }
 
   const venueSlug = typeof body.venueSlug === 'string' ? cleanText(body.venueSlug, 64) : '';
   record.report = {
@@ -216,6 +241,10 @@ export async function handleStickControl(
 
   if (typeof patch.suspended === 'boolean') record.control.suspended = patch.suspended;
   if (typeof patch.autoRenew === 'boolean') record.control.autoRenew = patch.autoRenew;
+  if (patch.resetProvision === true) {
+    record.provisionedFp = null;
+    record.cloneDetectedAt = null;
+  }
   if (patch.leaseExpiresAt === null) record.control.leaseExpiresAt = null;
   else if (typeof patch.leaseExpiresAt === 'number' && Number.isFinite(patch.leaseExpiresAt)) {
     record.control.leaseExpiresAt = patch.leaseExpiresAt;

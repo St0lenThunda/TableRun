@@ -93,3 +93,24 @@ export interface StickStatusEntry {
   control: StickControl;
 }
 
+/**
+ * Native bridge injected by the custom TableRun Android TV Kiosk APK (Approach 3/4).
+ * Absent in regular Smart TV, Fire TV Silk, or desktop browsers.
+ */
+export interface TableRunStickBridge {
+  /** True when running inside the signed Android TV Kiosk launcher APK. */
+  isKioskApp: boolean;
+  /** Returns hardware-bound attestation for the current stick. */
+  getAttestation?: () => {
+    stickId: string;
+    hardwareId: string;
+    signature: string;
+  } | null;
+}
+
+declare global {
+  interface Window {
+    TableRunStickBridge?: TableRunStickBridge;
+  }
+}
+

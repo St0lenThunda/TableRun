@@ -9,11 +9,21 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import StickCodeEntry from './StickCodeEntry.vue';
-import { useStickRuntime } from '../../composables/useStickRuntime';
+import { useStickRuntime, runStickCheckin } from '../../composables/useStickRuntime';
 import { useDisplayStore } from '../../stores/displayStore';
 
 const stick = useStickRuntime();
 const display = useDisplayStore();
+const checkingIn = ref(false);
+
+async function handleManualCheckin(): Promise<void> {
+  checkingIn.value = true;
+  try {
+    await runStickCheckin();
+  } finally {
+    checkingIn.value = false;
+  }
+}
 
 /** HUD closes itself after this long without interaction so it never lingers on a bar TV. */
 const AUTO_CLOSE_MS = 20_000;
@@ -104,6 +114,26 @@ onUnmounted(() => {
       <dt>Boot count</dt>
       <dd>#{{ stick.identity.value.bootCount }}</dd>
     </dl>
+
+    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+      <button
+        type="button"
+        class="stick-btn"
+        style="flex: 1; justify-content: center;"
+        :disabled="checkingIn"
+        @click="handleManualCheckin"
+      >
+        {{ checkingIn ? 'Checking In...' : 'Check In Now' }}
+      </button>
+      <button
+        type="button"
+        class="stick-btn"
+        style="flex: 1; justify-content: center;"
+        @click="stick.reopenClaim()"
+      >
+        Show Venue Assign QR
+      </button>
+    </div>
 
     <StickCodeEntry
       :message="message"

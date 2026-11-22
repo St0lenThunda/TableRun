@@ -164,5 +164,59 @@ describe('Stick relay core', () => {
       expect((await handleStickStatus(storage, { ids: null })).body.sticks).toEqual([]);
     });
   });
+
+  describe('single-use provisioning & clone detection', () => {
+    it('binds first deviceFp and auto-suspends with 403 CLONE_DETECTED on conflicting deviceFp', async () => {
+      const hash = await sha256Hex(KEY);
+      const first = await handleStickCheckin(storage, {
+        rawBody: JSON.stringify({
+          stickId: STICK,
+          keyHash: hash,
+          resolution: '1920x1080',
+          appVersion: '0.20.0',
+          bootCount: 1,
+          venueSlug: null,
+          deviceFp: 'fp-stick-unit-1',
+        }),
+      });
+      expect(first.status).toBe(200);
+
+      const cloned = await handleStickCheckin(storage, {
+        rawBody: JSON.stringify({
+          stickId: STICK,
+          keyHash: hash,
+          resolution: '1920x1080',
+          appVersion: '0.20.0',
+          bootCount: 1,
+          venueSlug: null,
+          deviceFp: 'fp-rogue-browser-2',
+        }),
+      });
+      expect(cloned.status).toBe(403);
+      expect(cloned.body.code).toBe('CLONE_DETECTED');
+      expect((cloned.body.control as { suspended: boolean }).suspended).toBe(true);
+
+      // Owner can resetProvision and unsuspend for legitimate re-flash
+      await handleStickControl(storage, {
+        bearer: KEY,
+        rawBody: JSON.stringify({
+          stickId: STICK,
+          control: { suspended: false, resetProvision: true },
+        }),
+      });
+      const reProvisioned = await handleStickCheckin(storage, {
+        rawBody: JSON.stringify({
+          stickId: STICK,
+          keyHash: hash,
+          resolution: '1920x1080',
+          appVersion: '0.20.0',
+          bootCount: 1,
+          venueSlug: null,
+          deviceFp: 'fp-stick-unit-repaired',
+        }),
+      });
+      expect(reProvisioned.status).toBe(200);
+    });
+  });
 });
 

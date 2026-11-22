@@ -12,6 +12,7 @@ import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
 import { useChampsLeagueStore } from '../../packages/champs-league';
 import { useTvViewport } from '../../composables/useTvViewport';
+import { useStickRuntime } from '../../composables/useStickRuntime';
 import TvTableCard from './TvTableCard.vue';
 import TvOnDeckQueue from './TvOnDeckQueue.vue';
 import TvSponsorTicker from './TvSponsorTicker.vue';
@@ -34,6 +35,7 @@ import {
   Shield,
   Columns,
   LayoutGrid,
+  Info,
 } from 'lucide-vue-next';
 
 const bracketStore = useBracketStore();
@@ -42,6 +44,7 @@ const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
 const champsStore = useChampsLeagueStore();
 const { isCompactTv, is4kTv } = useTvViewport();
+const stick = useStickRuntime();
 const carousel = useTvTableCarousel(computed(() => tableStore.tables));
 
 // Live Real-Time Clock
@@ -250,6 +253,19 @@ async function handleScreenPaired(channel: string): Promise<void> {
         >
           <Activity :size="15" />
           <span class="btn-text">Diag</span>
+        </button>
+
+        <!-- Self-Aware Stick Info & Offline Code HUD Trigger -->
+        <button
+          v-if="stick.isStick.value"
+          type="button"
+          class="tv-control-btn"
+          :class="{ 'is-active': stick.hudVisible.value }"
+          title="Show Stick Status, Lease & Offline Codes (Press I)"
+          @click="stick.toggleHud()"
+        >
+          <Info :size="15" />
+          <span class="btn-text">Stick</span>
         </button>
 
         <!-- TV Screen Pairing Toggle -->

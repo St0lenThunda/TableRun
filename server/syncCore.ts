@@ -454,6 +454,7 @@ export interface PairSession {
   code: string;
   channel: string | null;
   feed?: 'TOURNAMENT' | 'LEAGUE';
+  stickProvision?: { stickId: string; stickKey: string };
   status: 'PENDING' | 'PAIRED' | 'EXPIRED';
   createdAt: string;
   expiresAt: number;
@@ -520,12 +521,17 @@ export async function handlePairStatus(
     return { status: 200, body: { status: 'EXPIRED' } };
   }
 
+  if (session.stickProvision) {
+    await storage.delete(pairKey(code));
+  }
+
   return {
     status: 200,
     body: {
       status: session.status,
       channel: session.channel,
       ...(session.feed ? { feed: session.feed } : {}),
+      ...(session.stickProvision ? { stickProvision: session.stickProvision } : {}),
     },
   };
 }
@@ -540,7 +546,12 @@ export async function handlePairClaim(
   storage: SyncStorage,
   params: { rawBody: string }
 ): Promise<CoreResponse> {
-  let parsed: { code?: string; channel?: string; feed?: string };
+  let parsed: {
+    code?: string;
+    channel?: string;
+    feed?: string;
+    stickProvision?: { stickId?: string; stickKey?: string };
+  };
   try {
     parsed = JSON.parse(params.rawBody);
   } catch {
@@ -553,10 +564,19 @@ export async function handlePairClaim(
   const feed: 'TOURNAMENT' | 'LEAGUE' | undefined =
     rawFeed === 'LEAGUE' ? 'LEAGUE' : rawFeed === 'TOURNAMENT' ? 'TOURNAMENT' : undefined;
 
+  const sp = parsed.stickProvision;
+  const hasStickProvision = Boolean(
+    sp &&
+      typeof sp.stickId === 'string' &&
+      /^TR-STICK-\d{1,5}$/.test(sp.stickId.trim()) &&
+      typeof sp.stickKey === 'string' &&
+      sp.stickKey.trim().length >= 8
+  );
+
   if (!code || !/^\d{6}$/.test(code)) {
     return { status: 400, body: { error: 'Pairing code must be 6 digits' } };
   }
-  if (!channel || !isValidChannel(channel)) {
+  if (!hasStickProvision && (!channel || !isValidChannel(channel))) {
     return { status: 400, body: { error: 'Invalid channel ID' } };
   }
 
@@ -571,9 +591,17 @@ export async function handlePairClaim(
     return { status: 410, body: { error: 'Pairing code has expired' } };
   }
 
-  session.channel = channel;
-  if (feed) {
-    session.feed = feed;
+  if (hasStickProvision && sp) {
+    session.stickProvision = {
+      stickId: sp.stickId!.trim(),
+      stickKey: sp.stickKey!.trim(),
+    };
+    if (channel && isValidChannel(channel)) session.channel = channel;
+  } else if (channel) {
+    session.channel = channel;
+    if (feed) {
+      session.feed = feed;
+    }
   }
   session.status = 'PAIRED';
   await storage.set(pairKey(code), session);
@@ -582,7 +610,7 @@ export async function handlePairClaim(
     status: 200,
     body: {
       ok: true,
-      channel,
+      channel: session.channel,
       ...(session.feed ? { feed: session.feed } : {}),
     },
   };

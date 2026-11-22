@@ -9,6 +9,7 @@
 import { onMounted } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useDisplayStore } from '../../stores/displayStore';
+import { setOwnerTvPreview } from '../../composables/useStickRuntime';
 import OwnerPinModal from './OwnerPinModal.vue';
 import OwnerVenuesTab from './OwnerVenuesTab.vue';
 import OwnerHardwareTab from './OwnerHardwareTab.vue';
@@ -30,7 +31,14 @@ function handleExit(): void {
 }
 
 function handleLock(): void {
+  setOwnerTvPreview(false);
   ownerStore.lockOwner();
+}
+
+function handlePreviewTv(): void {
+  setOwnerTvPreview(true);
+  displayStore.toggleOwnerMode(false);
+  displayStore.toggleTvMode(true);
 }
 
 function handleVenueChange(event: Event): void {
@@ -90,7 +98,17 @@ function handleVenueChange(event: Event): void {
           <button
             type="button"
             class="owner-btn owner-btn-secondary"
-            style="min-height: 38px; padding: 0 12px;"
+            style="min-height: 44px; padding: 0 12px;"
+            title="Preview Bar TV (#display) from this authenticated owner session"
+            @click="handlePreviewTv"
+          >
+            <Tv :size="15" /> Preview TV
+          </button>
+
+          <button
+            type="button"
+            class="owner-btn owner-btn-secondary"
+            style="min-height: 44px; padding: 0 12px;"
             @click="handleLock"
           >
             <Lock :size="14" /> Lock Session

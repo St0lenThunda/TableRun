@@ -14,7 +14,11 @@
 
 import { ref, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import { useOwnerStore } from '../stores/ownerStore';
-import { fetchStickStatuses, pushStickControl } from '../services/stickService';
+import {
+  fetchStickStatuses,
+  pushStickControl,
+  claimStickEnrollCode,
+} from '../services/stickService';
 
 /** Fleet poll cadence: a stick beats every 30 s, so 15 s keeps the UI within one beat. */
 export const OWNER_POLL_INTERVAL_MS = 15_000;
@@ -48,7 +52,10 @@ export function useOwnerStickSync(options: { poll?: boolean } = {}) {
    * @param deviceId - Inventory device primary key
    * @returns true if the relay accepted it; false when offline/rejected (caller should warn)
    */
-  async function pushControl(deviceId: string): Promise<boolean> {
+  async function pushControl(
+    deviceId: string,
+    options?: { resetProvision?: boolean }
+  ): Promise<boolean> {
     const device = ownerStore.hardwareList.find((d) => d.id === deviceId);
     if (!device?.serialNumber) return false;
     const stickKey = await ownerStore.ensureStickKey(deviceId);
@@ -57,7 +64,31 @@ export function useOwnerStickSync(options: { poll?: boolean } = {}) {
 
     isPushing.value = true;
     try {
-      return await pushStickControl(device.serialNumber, stickKey, control);
+      return await pushStickControl(device.serialNumber, stickKey, control, options);
+    } finally {
+      isPushing.value = false;
+    }
+  }
+
+  /**
+   * Beams this stick's credentials to an unprovisioned TV showing a 6-digit enroll code.
+   */
+  async function enrollTvWithCode(
+    deviceId: string,
+    code: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const device = ownerStore.hardwareList.find((d) => d.id === deviceId);
+    if (!device?.serialNumber) return { ok: false, error: 'Stick serial number missing.' };
+    const stickKey = await ownerStore.ensureStickKey(deviceId);
+    if (!stickKey) return { ok: false, error: 'Could not resolve stick key.' };
+
+    isPushing.value = true;
+    try {
+      const res = await claimStickEnrollCode(code, device.serialNumber, stickKey);
+      if (res.ok) {
+        await ownerStore.updateHardwareDevice(deviceId, { preconfigured: true });
+      }
+      return res;
     } finally {
       isPushing.value = false;
     }
@@ -73,5 +104,5 @@ export function useOwnerStickSync(options: { poll?: boolean } = {}) {
     });
   }
 
-  return { lastPollAt, isPushing, pollOnce, pushControl };
+  return { lastPollAt, isPushing, pollOnce, pushControl, enrollTvWithCode };
 }

@@ -17,6 +17,9 @@ import {
   CheckCircle2,
   X,
   Check,
+  RotateCw,
+  Lock,
+  Unlock,
 } from 'lucide-vue-next';
 import './champsCaptains.css';
 
@@ -40,6 +43,8 @@ const {
 
 // Local draft matchups for the targeted round
 const draftMatchups = ref<[LeagueRackMatchup, LeagueRackMatchup, LeagueRackMatchup] | null>(null);
+/** In standard league play, Home stays fixed and only Away rotates across rounds. */
+const isHomeLocked = ref<boolean>(true);
 
 // Watch for modal opening or roundNumber changing to initialize draft
 watch(
@@ -76,6 +81,28 @@ function updateDraftPlayer(rackIdx: number, side: 'home' | 'away', playerIndex: 
   } else {
     target.awayPlayerIndex = playerIndex;
   }
+}
+
+/** Rotates Away's 3-player lineup order by +1 slot while keeping Home fixed. */
+function rotateAwayOrder(): void {
+  if (!draftMatchups.value) return;
+  const [m0, m1, m2] = draftMatchups.value;
+  const next0 = m1.awayPlayerIndex;
+  const next1 = m2.awayPlayerIndex;
+  const next2 = m0.awayPlayerIndex;
+  m0.awayPlayerIndex = next0;
+  m1.awayPlayerIndex = next1;
+  m2.awayPlayerIndex = next2;
+}
+
+/** Resets Home to fixed [0, 1, 2] and Away to standard round rotation. */
+function resetStandardRotation(): void {
+  if (!draftMatchups.value) return;
+  const offset = (props.roundNumber - 1) % 3;
+  draftMatchups.value.forEach((m, idx) => {
+    m.homePlayerIndex = idx;
+    m.awayPlayerIndex = (idx + offset) % 3;
+  });
 }
 
 /**
@@ -197,8 +224,23 @@ function handleReject(): void {
       <!-- Matchup Pairing Editor Form -->
       <div v-else-if="draftMatchups" class="round-editor-body">
         <p class="section-subtext">
-          Customize player matchups for Round {{ props.roundNumber }}. Changes will require the mutual consent of both team captains.
+          Shared Table {{ store.activeSheet.tableNumber || 1 }} • Round {{ props.roundNumber }}: Home normally stays fixed while Away rotates their lineup.
         </p>
+
+        <div class="away-rotation-toolbar">
+          <button type="button" class="btn-rotate-away" @click="rotateAwayOrder">
+            <RotateCw :size="15" />
+            <span>Rotate Away ↻</span>
+          </button>
+          <button type="button" class="btn-rotate-secondary" @click="resetStandardRotation">
+            <span>Standard R{{ props.roundNumber }}</span>
+          </button>
+          <button type="button" class="btn-rotate-secondary" @click="isHomeLocked = !isHomeLocked">
+            <Lock v-if="isHomeLocked" :size="14" />
+            <Unlock v-else :size="14" />
+            <span>{{ isHomeLocked ? 'Home Fixed' : 'Home Unlocked' }}</span>
+          </button>
+        </div>
 
         <div class="round-matchup-editor">
           <div
@@ -208,10 +250,11 @@ function handleReject(): void {
           >
             <!-- Home Player Selector -->
             <div>
-              <label class="slot-label">Home Rack {{ mIdx + 1 }}</label>
+              <label class="slot-label">Home Rack {{ mIdx + 1 }} <span v-if="isHomeLocked">🔒</span></label>
               <select
                 class="slot-select"
                 :value="matchup.homePlayerIndex"
+                :disabled="isHomeLocked"
                 @change="(e) => updateDraftPlayer(mIdx, 'home', Number((e.target as HTMLSelectElement).value))"
               >
                 <option
@@ -274,5 +317,38 @@ function handleReject(): void {
   font-weight: 700;
   color: #64748b;
   align-self: center;
+}
+
+.away-rotation-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.btn-rotate-away,
+.btn-rotate-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-rotate-away {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.btn-rotate-secondary {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
 }
 </style>

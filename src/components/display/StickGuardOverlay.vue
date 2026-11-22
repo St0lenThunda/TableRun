@@ -14,6 +14,7 @@ import { useDisplayStore } from '../../stores/displayStore';
 import StickLockScreen from './StickLockScreen.vue';
 import StickClaimScreen from './StickClaimScreen.vue';
 import StickHud from './StickHud.vue';
+import StickRequiredScreen from './StickRequiredScreen.vue';
 import './stickGuard.css';
 
 const stick = useStickRuntime();
@@ -56,5 +57,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
       <StickHud />
     </template>
   </template>
+
+  <!-- Gate unprovisioned native Smart TV / desktop browsers out of #display -->
+  <StickRequiredScreen v-else-if="display.isTvMode && !stick.isAuthorizedTvDevice.value" />
 </template>
 

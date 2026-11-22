@@ -11,7 +11,7 @@
  */
 
 import { ref, computed, onMounted, watch } from 'vue';
-import { Eye, EyeOff, Lock, Unlock, X } from 'lucide-vue-next';
+import { Eye, EyeOff, Lock, RotateCcw, Unlock, X } from 'lucide-vue-next';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useOwnerStickSync } from '../../composables/useOwnerStickSync';
 import {
@@ -33,6 +33,7 @@ const sync = useOwnerStickSync();
 const device = computed(() => ownerStore.hardwareList.find((d) => d.id === props.deviceId));
 const codes = ref<Record<StickCodePurpose, string> | null>(null);
 const revealed = ref(false);
+const enrollCode = ref('');
 /** Result of the last relay write, shown as a note under the controls. */
 const pushNote = ref<{ kind: 'ok' | 'warn'; text: string } | null>(null);
 
@@ -53,14 +54,24 @@ onMounted(loadCodes);
 watch(() => props.deviceId, loadCodes);
 
 /** Pushes the current record to the relay and records a human-readable result. */
-async function push(successText: string): Promise<void> {
-  const ok = await sync.pushControl(props.deviceId);
+async function push(successText: string, options?: { resetProvision?: boolean }): Promise<void> {
+  const ok = await sync.pushControl(props.deviceId, options);
   pushNote.value = ok
     ? { kind: 'ok', text: successText }
     : {
         kind: 'warn',
         text: 'Saved locally, but the relay was unreachable, so the stick has NOT been told yet. Retry when online - or use the offline codes below.',
       };
+}
+
+/** Clears the bound hardware fingerprint & any clone-detection suspension for re-flashing. */
+async function resetProvisioning(): Promise<void> {
+  if (!device.value) return;
+  await ownerStore.setStickSuspended(props.deviceId, false);
+  await push(
+    'Provisioning lock cleared and stick reinstated. Re-open its box QR on the target TV stick.',
+    { resetProvision: true }
+  );
 }
 
 /** Suspends or reinstates the stick. */
@@ -77,6 +88,24 @@ async function toggleAutoRenew(): Promise<void> {
   const next = !device.value.autoRenew;
   await ownerStore.setStickAutoRenew(props.deviceId, next);
   await push(next ? 'Auto-renew ON: online check-ins keep the lease fresh.' : 'Auto-renew OFF: the lease will run out unless renewed.');
+}
+
+/** Enrolls an unprovisioned TV displaying a 6-digit code directly into this stick slot. */
+async function enrollTv(): Promise<void> {
+  if (!device.value) return;
+  const res = await sync.enrollTvWithCode(props.deviceId, enrollCode.value);
+  if (res.ok) {
+    enrollCode.value = '';
+    pushNote.value = {
+      kind: 'ok',
+      text: `Enrolled TV into ${device.value.serialNumber}! The TV will unlock within 3 seconds.`,
+    };
+  } else {
+    pushNote.value = {
+      kind: 'warn',
+      text: res.error || 'Could not enroll TV with that code.',
+    };
+  }
 }
 
 /** Gives the stick a fresh lease right now (e.g. after the customer paid). */
@@ -102,6 +131,27 @@ async function extendLease(): Promise<void> {
 
       <!-- Remote controls -->
       <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 12px">
+        <div style="display: flex; gap: 8px; align-items: center; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 8px;">
+          <input
+            v-model="enrollCode"
+            type="text"
+            inputmode="numeric"
+            maxlength="7"
+            class="owner-input"
+            placeholder="TV 6-digit code (e.g. 482-910)"
+            style="flex: 1; min-height: 44px; font-family: monospace; font-weight: 700;"
+          />
+          <button
+            type="button"
+            class="owner-btn owner-btn-primary"
+            style="min-height: 44px; white-space: nowrap;"
+            :disabled="sync.isPushing.value"
+            @click="enrollTv"
+          >
+            Enroll TV
+          </button>
+        </div>
+
         <button
           type="button"
           class="owner-btn"
@@ -122,6 +172,16 @@ async function extendLease(): Promise<void> {
             +{{ LEASE_DURATION_DAYS }} days
           </button>
         </div>
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="min-height: 44px; justify-content: center"
+          title="Clear single-use device binding after wiping or re-flashing a stick"
+          @click="resetProvisioning"
+        >
+          <RotateCcw :size="15" />
+          Reset Provisioning / Clear Device Lock
+        </button>
         <div v-if="pushNote" class="stick-note" :class="pushNote.kind === 'ok' ? 'is-ok' : 'is-warn'" role="status">
           {{ pushNote.text }}
         </div>

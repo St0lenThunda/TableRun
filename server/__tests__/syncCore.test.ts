@@ -377,4 +377,33 @@ describe('Sync Core Security & Isolation', () => {
       expect(mergedSheet.awayTeam.players.map((p: any) => p.name)).toEqual(['Tony', 'Logan', 'Kyle']);
     });
   });
+
+  describe('Label-Free 6-Digit Stick Enrollment', () => {
+    it('delivers stickProvision credentials once via pair-claim and burns the session on read', async () => {
+      const reqRes = await handlePairRequest(storage);
+      expect(reqRes.status).toBe(200);
+      const code = (reqRes.body as { code: string }).code;
+
+      const claimRes = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({
+          code,
+          stickProvision: { stickId: 'TR-STICK-007', stickKey: 'secret-key-007' },
+        }),
+      });
+      expect(claimRes.status).toBe(200);
+
+      const firstPoll = await handlePairStatus(storage, { code });
+      expect(firstPoll.status).toBe(200);
+      expect((firstPoll.body as any).status).toBe('PAIRED');
+      expect((firstPoll.body as any).stickProvision).toEqual({
+        stickId: 'TR-STICK-007',
+        stickKey: 'secret-key-007',
+      });
+
+      // Burn-after-read: second poll returns EXPIRED so the key cannot be scraped again
+      const secondPoll = await handlePairStatus(storage, { code });
+      expect((secondPoll.body as any).status).toBe('EXPIRED');
+      expect((secondPoll.body as any).stickProvision).toBeUndefined();
+    });
+  });
 });

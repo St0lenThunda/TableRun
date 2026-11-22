@@ -240,7 +240,7 @@ async function handleCreateVenue(): Promise<void> {
         <div class="owner-form-group">
           <label class="owner-label">Commercial License Tier</label>
           <select v-model="draftLicenseTier" class="owner-input">
-            <option value="COMMUNITY">COMMUNITY (Free up to 4 tables)</option>
+            <option value="COMMUNITY">COMMUNITY (Free up to 16 players / 4 tables)</option>
             <option value="COMMERCIAL_ROOM">COMMERCIAL_ROOM ($42/mo Pro)</option>
             <option value="TOURNAMENT_PRO">TOURNAMENT_PRO ($68/mo Full Hall)</option>
             <option value="ENTERPRISE_MULTI">ENTERPRISE_MULTI ($115/mo Fleet)</option>
