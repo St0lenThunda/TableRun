@@ -110,6 +110,27 @@ function handleReturnToMyTable(): void {
       </span>
     </button>
 
+    <!-- Surface Edit & Return shortcuts immediately when reviewing historical/other-team sheets -->
+    <div v-if="viewState === 'historical' || store.historicalReturnSheet" class="banner-actions-cluster" style="padding: 4px 8px 6px;">
+      <button
+        v-if="!store.isScorebookEditUnlocked"
+        type="button"
+        class="banner-action-btn outline"
+        @click="store.unlockSheetForEditing()"
+      >
+        <Pencil :size="14" />
+        <span>Edit Sheet</span>
+      </button>
+      <button
+        type="button"
+        class="banner-action-btn primary"
+        @click="store.exitHistoricalView"
+      >
+        <RotateCcw :size="14" />
+        <span>Return to Live Match</span>
+      </button>
+    </div>
+
     <div v-show="isExpanded" class="banner-main-row">
       <!-- Left: Icon & Role Badge Cluster -->
       <div class="banner-identity-cluster">

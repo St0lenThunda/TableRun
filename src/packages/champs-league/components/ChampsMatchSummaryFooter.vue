@@ -17,7 +17,7 @@
 
 import { computed } from 'vue';
 import type { ChampMatchSheet } from '../types';
-import { PenTool, CheckCircle, Lock, Clock } from 'lucide-vue-next';
+import { PenTool, CheckCircle, Lock, Clock, Send, FileText } from 'lucide-vue-next';
 import './champsMatrix.css';
 
 interface Props {
@@ -31,7 +31,13 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
   (e: 'openSignature', team: 'home' | 'away'): void;
+  (e: 'attestPaper', team: 'home' | 'away'): void;
+  (e: 'submitMatch'): void;
 }>();
+
+const isCertified = computed(
+  () => Boolean(props.sheet.homeCaptainSignature && props.sheet.awayCaptainSignature),
+);
 
 const shouldShowSummary = computed(() => {
   if (props.selectedMobileRound === 'ALL') return true;
@@ -75,9 +81,20 @@ function handleSign(team: 'home' | 'away'): void {
           <Lock :size="12" />
           <span>End of Match Only (Rounds 1-4 Complete)</span>
         </div>
-        <div v-else class="unsigned-cta">
-          <PenTool class="w-4 h-4 text-cyan-400" />
-          <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+        <div v-else class="unsigned-cta" style="flex-direction: column; gap: 6px; align-items: flex-start;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <PenTool class="w-4 h-4 text-cyan-400" />
+            <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+          </div>
+          <button
+            v-if="!props.isEffectiveReadOnly"
+            type="button"
+            class="btn-paper-attest"
+            @click.stop="emit('attestPaper', 'home')"
+          >
+            <FileText :size="13" />
+            <span>Home on Paper (Attest)</span>
+          </button>
         </div>
       </div>
     </div>
@@ -110,11 +127,39 @@ function handleSign(team: 'home' | 'away'): void {
           <Lock :size="12" />
           <span>End of Match Only (Rounds 1-4 Complete)</span>
         </div>
-        <div v-else class="unsigned-cta">
-          <PenTool class="w-4 h-4 text-cyan-400" />
-          <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+        <div v-else class="unsigned-cta" style="flex-direction: column; gap: 6px; align-items: flex-start;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <PenTool class="w-4 h-4 text-cyan-400" />
+            <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+          </div>
+          <button
+            v-if="!props.isEffectiveReadOnly"
+            type="button"
+            class="btn-paper-attest"
+            @click.stop="emit('attestPaper', 'away')"
+          >
+            <FileText :size="13" />
+            <span>Opponent on Paper (Attest)</span>
+          </button>
         </div>
       </div>
+    </div>
+
+    <!-- Official Match Submission Bar -->
+    <div v-if="isMatchFinished" style="grid-column: 1 / -1; display: flex; justify-content: center; padding-top: 6px;">
+      <div v-if="sheet.submittedAt" class="signed-display" style="min-height: 44px; padding: 8px 16px; border-radius: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);">
+        <CheckCircle class="w-4 h-4 text-emerald-400" />
+        <span>Official Match Submitted ({{ new Date(sheet.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }})</span>
+      </div>
+      <button
+        v-else-if="isCertified && !isEffectiveReadOnly"
+        type="button"
+        style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 10px; background: rgba(16, 185, 129, 0.22); border: 1px solid #10b981; color: #6ee7b7; font-weight: 800; font-size: 14px; cursor: pointer;"
+        @click="emit('submitMatch')"
+      >
+        <Send :size="16" />
+        <span>Submit Official Match</span>
+      </button>
     </div>
   </div>
 
@@ -124,4 +169,21 @@ function handleSign(team: 'home' | 'away'): void {
     <span>Round {{ (props.selectedMobileRound as number) + 1 }} of 4 in progress · Final captain signatures are certified after all 4 rounds finish.</span>
   </div>
 </template>
+
+<style scoped>
+.btn-paper-attest {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
 

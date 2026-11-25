@@ -21,6 +21,7 @@ import {
   recalculateMatchSheet,
   inferOpponentRackScore,
   autoCompleteOpponentScores,
+  toggleRackBadge,
 } from '../engine/champsLeagueEngine';
 import { executeMidMatchSubstitution } from '../engine/champsLineupEngine';
 import { useChampsLineupProposals } from '../composables/useChampsLineupProposals';
@@ -213,7 +214,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     flushPersistImmediately(true);
   }
 
-  /** Toggles an achievement badge (10-0, ERO, 8OB) for a player */
+  /** Toggles an achievement badge (10-0, ERO, 8OB) for a player and keeps rack score consistent */
   function toggleBadge(
     roundIndex: number,
     rackIndex: number,
@@ -222,8 +223,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
   ): void {
     const matchup = activeSheet.value?.rounds?.[roundIndex]?.matchups?.[rackIndex];
     if (!matchup) return;
-    const badges = team === 'home' ? matchup.homeBadges : matchup.awayBadges;
-    badges[badgeKey] = !badges[badgeKey];
+    toggleRackBadge(matchup, team, badgeKey);
     activeSheet.value = recalculateMatchSheet(activeSheet.value);
     persistSheet();
   }
@@ -305,8 +305,16 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
   function clearSignatures(): void {
     activeSheet.value.homeCaptainSignature = null;
     activeSheet.value.awayCaptainSignature = null;
+    activeSheet.value.submittedAt = null;
     activeSheet.value = recalculateMatchSheet(activeSheet.value);
     flushPersistImmediately();
+  }
+
+  /** Submits the signed official match sheet, stamping submittedAt and flushing immediately */
+  function submitOfficialMatch(): void {
+    activeSheet.value.submittedAt = new Date().toISOString();
+    activeSheet.value = recalculateMatchSheet(activeSheet.value);
+    flushPersistImmediately(true);
   }
 
   /** Loads the real-world photo demo match preset */
@@ -363,6 +371,7 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     substituteMidMatch,
     updateTeamName,
     signSheet,
+    submitOfficialMatch,
     clearSignatures,
     loadDemoSheet,
     resetSheet,

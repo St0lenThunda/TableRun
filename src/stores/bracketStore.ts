@@ -20,7 +20,8 @@ import {
   generateTournamentBracket,
   recordMatchScore,
   updateMatchLiveScore,
-  swapRound1Participants,
+  swapMatchParticipants,
+  assignMatchParticipantSlot,
   substituteTournamentPlayer,
   updatePlayerRosterDetails,
   shufflePlayers,
@@ -478,10 +479,10 @@ export const useBracketStore = defineStore('bracket', () => {
     }
   }
 
-  /** Initiates a manual slot swap for Round 1 competitor placement */
+  /** Initiates a manual slot swap for unstarted match competitor placement */
   function initiateSlotSwap(matchId: string, slot: 1 | 2, playerName: string): void {
     pendingSlotSwap.value = { matchId, slot, playerName };
-    showNotification(`Selected ${playerName || 'BYE'}. Tap another Round 1 competitor to swap positions.`);
+    showNotification(`Selected ${playerName || 'BYE'}. Tap another slot in this round to swap positions.`);
   }
 
   /** Cancels an in-flight slot swap */
@@ -499,7 +500,7 @@ export const useBracketStore = defineStore('bracket', () => {
     }
 
     const { matchId: sourceMatchId, slot: sourceSlot, playerName: sourceName } = pendingSlotSwap.value;
-    const result = swapRound1Participants(matches.value, sourceMatchId, sourceSlot, targetMatchId, targetSlot);
+    const result = swapMatchParticipants(matches.value, sourceMatchId, sourceSlot, targetMatchId, targetSlot);
 
     if (!result.success) {
       showNotification(result.error || 'Failed to swap competitor slots.');
@@ -516,6 +517,30 @@ export const useBracketStore = defineStore('bracket', () => {
 
     showNotification(`Swapped ${sourceName || 'Slot'} with target competitor.`);
     pendingSlotSwap.value = null;
+    return { success: true };
+  }
+
+  /**
+   * Directly assigns a roster player (or BYE / TBD) to a slot on any uncompleted match.
+   */
+  async function assignMatchSlot(
+    matchId: string,
+    slot: 1 | 2,
+    playerId: string | null,
+    isBye = false
+  ): Promise<{ success: boolean; error?: string }> {
+    const result = assignMatchParticipantSlot(matches.value, players.value, matchId, slot, playerId, isBye);
+    if (!result.success) {
+      showNotification(result.error || 'Could not update match slot.');
+      return result;
+    }
+
+    try {
+      await db.matches.bulkPut(result.updatedMatches);
+    } catch (err) {
+      logger.error('Failed to persist updated match slot to Dexie', err);
+    }
+
     return { success: true };
   }
 
@@ -625,6 +650,7 @@ export const useBracketStore = defineStore('bracket', () => {
     initiateSlotSwap,
     cancelSlotSwap,
     executeSlotSwap,
+    assignMatchSlot,
     substitutePlayer,
     updatePlayerDetails,
     openRosterModal,

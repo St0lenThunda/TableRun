@@ -11,7 +11,7 @@ import type { Match } from '../../types/bracket';
 import CompetitorScoreCard from './CompetitorScoreCard.vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useShotClockStore } from '../../stores/shotClockStore';
-import { X, CheckCircle, Timer } from 'lucide-vue-next';
+import { X, CheckCircle, Timer, Users } from 'lucide-vue-next';
 import './scoreModal.css';
 
 const props = defineProps<{
@@ -37,6 +37,30 @@ const score1 = ref(0);
 const score2 = ref(0);
 const isLiveSaving = ref(false);
 const errorMessage = ref<string | null>(null);
+const isEditingPlayers = ref(false);
+
+const sortedRoster = computed(() =>
+  [...bracketStore.players].sort((a, b) => a.name.localeCompare(b.name))
+);
+
+function getSlotSelectValue(slot: 1 | 2): string {
+  if (!props.match) return '';
+  const p = slot === 1 ? props.match.player1 : props.match.player2;
+  if (p.isBye) return '__BYE__';
+  return p.player?.id ?? '';
+}
+
+async function handleSlotPlayerChange(slot: 1 | 2, event: Event): Promise<void> {
+  if (!props.match) return;
+  const val = (event.target as HTMLSelectElement).value;
+  if (val === '__BYE__') {
+    await bracketStore.assignMatchSlot(props.match.id, slot, null, true);
+  } else if (!val) {
+    await bracketStore.assignMatchSlot(props.match.id, slot, null, false);
+  } else {
+    await bracketStore.assignMatchSlot(props.match.id, slot, val, false);
+  }
+}
 
 // Sync initial scores when modal opens with a match
 watch(
@@ -46,6 +70,7 @@ watch(
       score1.value = newMatch.player1.score;
       score2.value = newMatch.player2.score;
       errorMessage.value = null;
+      isEditingPlayers.value = false;
     }
   },
   { immediate: true }
@@ -154,6 +179,17 @@ function handleSubmit(): void {
 
             <div class="header-right-actions">
               <button
+                v-if="match.status !== 'COMPLETED'"
+                type="button"
+                class="btn-open-clock"
+                :title="isEditingPlayers ? 'Done editing matchup' : 'Edit Slot 1 / Slot 2 players for this match'"
+                @click="isEditingPlayers = !isEditingPlayers"
+              >
+                <Users :size="13" />
+                <span>{{ isEditingPlayers ? 'Done Players' : 'Edit Players' }}</span>
+              </button>
+
+              <button
                 type="button"
                 class="btn-open-clock"
                 title="Launch Official 30s/60s Match Shot Clock"
@@ -172,6 +208,37 @@ function handleSubmit(): void {
                 <X :size="20" />
               </button>
             </div>
+          </div>
+
+          <!-- Optional Matchup Slot Editor (for mirroring Rounds 2+ or fixing draws) -->
+          <div
+            v-if="isEditingPlayers && match.status !== 'COMPLETED'"
+            style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px; margin-bottom: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px;"
+          >
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #94a3b8;">
+              <span>SLOT 1 PLAYER</span>
+              <select
+                :value="getSlotSelectValue(1)"
+                style="min-height: 44px; padding: 6px 10px; border-radius: 8px; background: #020617; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); font-size: 13px; font-weight: 600;"
+                @change="handleSlotPlayerChange(1, $event)"
+              >
+                <option value="">TBD (Waiting...)</option>
+                <option value="__BYE__">BYE</option>
+                <option v-for="p in sortedRoster" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #94a3b8;">
+              <span>SLOT 2 PLAYER</span>
+              <select
+                :value="getSlotSelectValue(2)"
+                style="min-height: 44px; padding: 6px 10px; border-radius: 8px; background: #020617; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); font-size: 13px; font-weight: 600;"
+                @change="handleSlotPlayerChange(2, $event)"
+              >
+                <option value="">TBD (Waiting...)</option>
+                <option value="__BYE__">BYE</option>
+                <option v-for="p in sortedRoster" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </select>
+            </label>
           </div>
 
           <!-- Scoring Arena -->

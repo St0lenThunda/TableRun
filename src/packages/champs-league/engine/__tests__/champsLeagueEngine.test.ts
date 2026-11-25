@@ -124,4 +124,31 @@ describe('champsLeagueEngine', () => {
     expect(evaluated.rounds[0].matchups[0].homeBadges.isTenZero).toBe(true);
     expect(evaluated.rounds[0].matchups[0].awayBadges.isTenZero).toBe(false);
   });
+
+  it('disables 10-0, ERO, and 8-Break badges when scores are adjusted to non-qualifying values', () => {
+    const sheet = createDefaultChampMatchSheet(homeTeam, awayTeam);
+    const rack = sheet.rounds[0].matchups[0];
+    rack.homeScore = 10;
+    rack.awayScore = 0;
+    rack.homeBadges.isERO = true;
+    rack.homeBadges.isEightBallBreak = true;
+
+    let evaluated = recalculateMatchSheet(sheet);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isTenZero).toBe(true);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isERO).toBe(true);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isEightBallBreak).toBe(true);
+
+    // Opponent points adjusted from 0 -> 4: 10-0 disables, winner's ERO/8-Break remain
+    evaluated.rounds[0].matchups[0].awayScore = 4;
+    evaluated = recalculateMatchSheet(evaluated);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isTenZero).toBe(false);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isERO).toBe(true);
+
+    // Home score adjusted below 10: ERO and 8-Break also clear
+    evaluated.rounds[0].matchups[0].homeScore = 7;
+    evaluated.rounds[0].matchups[0].awayScore = 10;
+    evaluated = recalculateMatchSheet(evaluated);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isERO).toBe(false);
+    expect(evaluated.rounds[0].matchups[0].homeBadges.isEightBallBreak).toBe(false);
+  });
 });

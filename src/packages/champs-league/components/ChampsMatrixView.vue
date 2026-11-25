@@ -298,6 +298,8 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       :is-match-finished="isMatchFinished"
       :selected-mobile-round="selectedMobileRound"
       @open-signature="(team) => emit('openSignature', team)"
+      @attest-paper="(team) => store.signSheet(team, 'Verified vs. Paper Sheet')"
+      @submit-match="store.submitOfficialMatch()"
     />
 
     <!-- Printable Scorecard Branding Footer -->

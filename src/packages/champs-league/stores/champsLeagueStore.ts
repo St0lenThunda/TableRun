@@ -136,6 +136,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     scoresheetStore.updateTeamName(team, name);
   const signSheet = (team: 'home' | 'away', signatureData: string): void =>
     scoresheetStore.signSheet(team, signatureData);
+  const submitOfficialMatch = (): void => scoresheetStore.submitOfficialMatch();
   const clearSignatures = (): void => scoresheetStore.clearSignatures();
   const loadDemoSheet = (): void => scoresheetStore.loadDemoSheet();
   const resetSheet = (): void => scoresheetStore.resetSheet();
@@ -247,6 +248,7 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     promoteSubToPermanentRoster,
     updateTeamName,
     signSheet,
+    submitOfficialMatch,
     clearSignatures,
     loadDemoSheet,
     resetSheet,

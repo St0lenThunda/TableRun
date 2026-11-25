@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
 **Current Phase**: Phase 11 — Champ's League Suite Store/Component Modularization, Defensive Sync & League TV Pairing  
-**Current Version**: `v0.21.0`  
-**Last Updated**: 2026-11-22  
+**Current Version**: `v0.22.0`  
+**Last Updated**: 2026-11-25  
 
 ---
 

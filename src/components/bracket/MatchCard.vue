@@ -62,18 +62,30 @@ const isClickable = computed(() => {
 });
 
 /**
- * Checks whether this match is in Round 1 of the Winners bracket and eligible for slot swapping.
+ * Checks whether this match is unstarted and eligible for competitor slot swapping.
+ * When a swap is already in progress, restricts targets to the same bracket lane & round.
  */
 const isRound1Eligible = computed(() => {
-  return (
-    bracketStore.canEditMatches &&
-    props.match.round === 1 &&
-    props.match.bracketType === 'WINNERS' &&
-    props.match.status !== 'IN_PROGRESS' &&
-    props.match.status !== 'COMPLETED' &&
-    props.match.player1.score === 0 &&
-    props.match.player2.score === 0
-  );
+  if (
+    !bracketStore.canEditMatches ||
+    props.match.status === 'IN_PROGRESS' ||
+    props.match.status === 'COMPLETED' ||
+    props.match.player1.score !== 0 ||
+    props.match.player2.score !== 0
+  ) {
+    return false;
+  }
+  const pending = bracketStore.pendingSlotSwap;
+  if (pending) {
+    const sourceMatch = bracketStore.matches.find((m) => m.id === pending.matchId);
+    if (sourceMatch) {
+      return (
+        sourceMatch.bracketType === props.match.bracketType &&
+        sourceMatch.round === props.match.round
+      );
+    }
+  }
+  return true;
 });
 
 /** Whether any slot swap is currently pending in the tournament */

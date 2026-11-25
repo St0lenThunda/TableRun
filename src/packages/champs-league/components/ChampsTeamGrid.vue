@@ -1,17 +1,11 @@
 <script setup lang="ts">
 /**
  * @file ChampsTeamGrid.vue
- * @description Clean, high-contrast grid of all official Champ's League teams.
+ * @description Two-step League Night Picker:
+ * Step 1: Pick or confirm Tonight's Match Date (pre-selected to the closest scheduled date).
+ * Step 2: Pick your Team for that exact date's scheduled fixture & table.
  *
- * Implements the user requirement:
- * "score sheet instantiation should just show the team names and not be geared toward
- * the team given in the example. a player should choose his team..."
- *
- * Each card displays:
- * 1. Official Team Number & Team Name.
- * 2. Tonight's scheduled fixture (Opponent + Assigned Table).
- * 3. Live Captain status indicator (Claimed vs Unclaimed).
- * 4. Touch target >= 44x44px for poolside one-handed operation.
+ * All touch targets adhere to >= 44x44px poolside ergonomics.
  *
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
@@ -35,8 +29,55 @@ const emit = defineEmits<{
 
 const store = useChampsLeagueStore();
 const { isTeamCaptainEstablished, getTeamCaptainName } = useChampsSession();
-const pickingDateForTeam = ref<string | null>(null);
-const selectedDateIso = ref<string>(formatLocalIsoDate());
+
+const todayIso = formatLocalIsoDate();
+const initialSchedule = getChampsSeasonSchedule(store.venueTableCount);
+const closestDateIso = getInitialScheduleStartDate(initialSchedule.weeks, todayIso);
+
+const step = ref<'DATE' | 'TEAM'>('DATE');
+const selectedDateIso = ref<string>(closestDateIso || todayIso);
+
+interface DateWeekOption {
+  weekNumber: number;
+  date: string;
+  dateLabel: string;
+  isClosest: boolean;
+  fixturesSummary: string;
+}
+
+const dateOptions = computed<DateWeekOption[]>(() => {
+  const schedule = getChampsSeasonSchedule(store.venueTableCount);
+  const anchor = getInitialScheduleStartDate(schedule.weeks, todayIso);
+  const todayMs = new Date(`${todayIso}T12:00:00`).getTime();
+
+  return [...schedule.weeks]
+    .map((wk) => {
+      const bye = wk.fixtures.find((f) => f.isBye);
+      const activeCount = wk.fixtures.filter((f) => !f.isBye).length;
+      return {
+        weekNumber: wk.weekNumber,
+        date: wk.date,
+        dateLabel: wk.dateLabel,
+        isClosest: wk.date === anchor,
+        fixturesSummary: bye ? `${activeCount} matches • BYE: ${bye.homeTeamName}` : `${activeCount} matches`,
+      };
+    })
+    .sort((a, b) => {
+      const da = Math.abs(new Date(`${a.date}T12:00:00`).getTime() - todayMs);
+      const db = Math.abs(new Date(`${b.date}T12:00:00`).getTime() - todayMs);
+      return da - db;
+    });
+});
+
+const selectedWeekLabel = computed(() => {
+  const match = dateOptions.value.find((w) => w.date === selectedDateIso.value);
+  return match ? `Week ${match.weekNumber} • ${match.dateLabel}` : selectedDateIso.value;
+});
+
+function confirmDateStep(dateIso: string): void {
+  selectedDateIso.value = dateIso || closestDateIso || todayIso;
+  step.value = 'TEAM';
+}
 
 interface TeamCardDisplay {
   teamNumber: number;
@@ -55,7 +96,7 @@ const teamCards = computed<TeamCardDisplay[]>(() => {
   const allSheets = [store.activeSheet, ...Object.values(store.liveSheets || {})];
 
   return rosters.map((r) => {
-    const matchup = resolveScheduledMatchupForTeam(r.teamName);
+    const matchup = resolveScheduledMatchupForTeam(r.teamName, selectedDateIso.value);
     const opponent = matchup.selectedSide === 'home' ? matchup.awayTeamName : matchup.homeTeamName;
     const isBye = !opponent || opponent.toLowerCase().includes('bye');
 
@@ -65,21 +106,22 @@ const teamCards = computed<TeamCardDisplay[]>(() => {
     const isCurrentlyActiveOnSheet = isHome || isAway;
 
     let captainName: string | null = null;
-    if (isHome && isTeamCaptainEstablished('home')) {
+    const targetFixtureMatch = allSheets.find(
+      (s) =>
+        s.date === selectedDateIso.value &&
+        (normalizeLeagueTeamKey(s.homeTeam?.name || '') === teamKey ||
+          normalizeLeagueTeamKey(s.awayTeam?.name || '') === teamKey),
+    );
+    if (targetFixtureMatch) {
+      if (normalizeLeagueTeamKey(targetFixtureMatch.homeTeam?.name || '') === teamKey) {
+        captainName = targetFixtureMatch.homeCaptain?.name || null;
+      } else {
+        captainName = targetFixtureMatch.awayCaptain?.name || null;
+      }
+    } else if (isHome && isTeamCaptainEstablished('home')) {
       captainName = getTeamCaptainName('home');
     } else if (isAway && isTeamCaptainEstablished('away')) {
       captainName = getTeamCaptainName('away');
-    } else {
-      for (const s of allSheets) {
-        if (normalizeLeagueTeamKey(s.homeTeam?.name || '') === teamKey && s.homeCaptain?.name) {
-          captainName = s.homeCaptain.name;
-          break;
-        }
-        if (normalizeLeagueTeamKey(s.awayTeam?.name || '') === teamKey && s.awayCaptain?.name) {
-          captainName = s.awayCaptain.name;
-          break;
-        }
-      }
     }
 
     return {
@@ -94,84 +136,17 @@ const teamCards = computed<TeamCardDisplay[]>(() => {
   });
 });
 
-interface TeamWeekOption {
-  weekNumber: number;
-  date: string;
-  dateLabel: string;
-  fixtureId: string;
-  opponentName: string;
-  tableLabel: string;
-  isBye: boolean;
-  isAnchorWeek: boolean;
-  connectedCaps: string[];
-}
-
-const teamScheduleOptions = computed<TeamWeekOption[]>(() => {
-  if (!pickingDateForTeam.value) return [];
-  const teamKey = normalizeLeagueTeamKey(pickingDateForTeam.value);
-  const schedule = getChampsSeasonSchedule(store.venueTableCount);
-  const todayIso = formatLocalIsoDate();
-  const anchorDate = getInitialScheduleStartDate(schedule.weeks, todayIso);
-
-  const items: TeamWeekOption[] = [];
-  for (const wk of schedule.weeks) {
-    const fix = wk.fixtures.find(
-      (f) =>
-        normalizeLeagueTeamKey(f.homeTeamName) === teamKey ||
-        normalizeLeagueTeamKey(f.awayTeamName) === teamKey,
-    );
-    if (!fix) continue;
-    const isHome = normalizeLeagueTeamKey(fix.homeTeamName) === teamKey;
-    const opponentName = fix.isBye ? 'BYE Week' : isHome ? fix.awayTeamName : fix.homeTeamName;
-    const liveSheet = store.activeSheet.fixtureId === fix.id ? store.activeSheet : store.liveSheets?.[fix.id];
-    const connectedCaps: string[] = [];
-    if (liveSheet?.homeCaptain?.name) connectedCaps.push(`Home: ${liveSheet.homeCaptain.name}`);
-    if (liveSheet?.awayCaptain?.name) connectedCaps.push(`Away: ${liveSheet.awayCaptain.name}`);
-
-    items.push({
-      weekNumber: wk.weekNumber,
-      date: wk.date,
-      dateLabel: wk.dateLabel,
-      fixtureId: fix.id,
-      opponentName,
-      tableLabel: fix.tableNumber ? `Table ${fix.tableNumber}` : 'No Table',
-      isBye: fix.isBye,
-      isAnchorWeek: wk.date === anchorDate,
-      connectedCaps,
-    });
-  }
-
-  return items.sort((a, b) => {
-    const da = Math.abs(new Date(`${a.date}T12:00:00`).getTime() - new Date(`${todayIso}T12:00:00`).getTime());
-    const db = Math.abs(new Date(`${b.date}T12:00:00`).getTime() - new Date(`${todayIso}T12:00:00`).getTime());
-    return da - db;
-  });
-});
-
 function handleTeamTap(teamName: string): void {
-  pickingDateForTeam.value = teamName;
-  const closest = resolveScheduledMatchupForTeam(teamName);
-  selectedDateIso.value = closest.date || formatLocalIsoDate();
-}
-
-function confirmMatchDate(dateIso: string): void {
-  if (!pickingDateForTeam.value) return;
-  const chosenTeam = pickingDateForTeam.value;
-  pickingDateForTeam.value = null;
-  emit('select-team', chosenTeam, dateIso);
+  emit('select-team', teamName, selectedDateIso.value);
 }
 </script>
 
 <template>
   <div class="champs-team-grid-container">
-    <!-- STAGE 1B: Pick Match Date after selecting Team -->
-    <template v-if="pickingDateForTeam">
-      <div class="date-step-nav">
-        <button type="button" class="btn-back-link" @click="pickingDateForTeam = null">
-          <ArrowLeft :size="13" />
-          <span>Change Team</span>
-        </button>
-        <strong class="date-step-team-title">{{ pickingDateForTeam }} • Select Match Date</strong>
+    <!-- STEP 1: Pick Match Date (closest date assumed by default) -->
+    <template v-if="step === 'DATE'">
+      <div class="team-grid-header-note">
+        <span>Step 1: Confirm match date (closest date selected), then pick your team:</span>
       </div>
 
       <div class="date-confirm-bar">
@@ -184,50 +159,48 @@ function confirmMatchDate(dateIso: string): void {
         <button
           type="button"
           class="btn-confirm-match-date"
-          @click="confirmMatchDate(selectedDateIso)"
+          @click="confirmDateStep(selectedDateIso)"
         >
           <Check :size="15" />
-          <span>Load Scoresheet &amp; Roster</span>
+          <span>Continue ({{ selectedWeekLabel }})</span>
         </button>
       </div>
 
-      <div class="team-weeks-list" role="list" aria-label="Team Match Dates">
+      <div class="team-weeks-list" role="list" aria-label="League Match Dates">
         <button
-          v-for="wk in teamScheduleOptions"
-          :key="wk.fixtureId"
+          v-for="wk in dateOptions"
+          :key="wk.date"
           type="button"
           class="team-week-date-card"
           :class="{
             selected: selectedDateIso === wk.date,
-            'is-anchor': wk.isAnchorWeek,
-            'is-bye': wk.isBye,
+            'is-anchor': wk.isClosest,
           }"
-          :disabled="wk.isBye"
-          @click="confirmMatchDate(wk.date)"
+          @click="confirmDateStep(wk.date)"
         >
           <div class="week-date-lead">
             <span class="week-pill">Wk {{ wk.weekNumber }}</span>
             <div>
               <div class="week-date-text">{{ wk.dateLabel }}</div>
-              <div class="week-opponent-text">
-                {{ wk.isBye ? 'Resting (BYE Week)' : `vs ${wk.opponentName} • ${wk.tableLabel}` }}
-              </div>
+              <div class="week-opponent-text">{{ wk.fixturesSummary }}</div>
             </div>
           </div>
           <div class="week-date-trail">
-            <span v-for="cap in wk.connectedCaps" :key="cap" class="cap-status-pill claimed">
-              <ShieldCheck :size="11" /> {{ cap }}
-            </span>
-            <ChevronRight v-if="!wk.isBye" :size="16" />
+            <span v-if="wk.isClosest" class="cap-status-pill claimed">Closest Date</span>
+            <ChevronRight :size="16" />
           </div>
         </button>
       </div>
     </template>
 
-    <!-- STAGE 1A: Pick Your Team -->
+    <!-- STEP 2: Pick Your Team for the Selected Date -->
     <template v-else>
-      <div class="team-grid-header-note">
-        <span>Step 1: Select your team, then pick tonight's match date:</span>
+      <div class="date-step-nav">
+        <button type="button" class="btn-back-link" @click="step = 'DATE'">
+          <ArrowLeft :size="13" />
+          <span>Change Date</span>
+        </button>
+        <strong class="date-step-team-title">{{ selectedWeekLabel }} • Pick Your Team</strong>
       </div>
 
       <div class="teams-list-grid" role="list" aria-label="Official League Teams">
@@ -260,7 +233,6 @@ function confirmMatchDate(dateIso: string): void {
           </div>
 
           <div class="team-card-trail">
-            <!-- Captain Status Pill -->
             <span v-if="t.captainName" class="cap-status-pill claimed">
               <ShieldCheck :size="12" />
               <span>Cap: {{ t.captainName }}</span>
@@ -279,4 +251,3 @@ function confirmMatchDate(dateIso: string): void {
     </template>
   </div>
 </template>
-

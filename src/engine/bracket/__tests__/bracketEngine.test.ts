@@ -21,6 +21,8 @@ import {
   recordMatchScore,
   updateMatchLiveScore,
   swapRound1Participants,
+  swapMatchParticipants,
+  assignMatchParticipantSlot,
   substituteTournamentPlayer,
   updatePlayerRosterDetails,
 } from '../progression';
@@ -473,6 +475,33 @@ describe('ADR-018: Pre-Match Manual Placement & Roster Management', () => {
     const result = swapRound1Participants(matches, mRound2.id, 1, mRound1.id, 1);
     expect(result.success).toBe(false);
     expect(result.error).toContain('strictly limited to Round 1 matches');
+  });
+
+  it('swaps unstarted Round 2+ slots within the same round and allows direct slot assignment', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('SINGLE_ELIMINATION');
+    const { matches } = generateSingleEliminationBracket(tournament.id, players, 3);
+    const r2Matches = matches.filter((m) => m.round === 2);
+    expect(r2Matches.length).toBe(2);
+
+    // Populate Round 2 slots as if Round 1 completed
+    r2Matches[0].player1.player = players[0];
+    r2Matches[0].player2.player = players[2];
+    r2Matches[0].status = 'READY';
+    r2Matches[1].player1.player = players[4];
+    r2Matches[1].player2.player = players[6];
+    r2Matches[1].status = 'READY';
+
+    const swapRes = swapMatchParticipants(matches, r2Matches[0].id, 2, r2Matches[1].id, 1);
+    expect(swapRes.success).toBe(true);
+    expect(r2Matches[0].player2.player?.id).toBe(players[4].id);
+    expect(r2Matches[1].player1.player?.id).toBe(players[2].id);
+
+    // Direct slot override assigns any roster player into Round 2
+    const assignRes = assignMatchParticipantSlot(matches, players, r2Matches[0].id, 2, players[7].id, false);
+    expect(assignRes.success).toBe(true);
+    expect(r2Matches[0].player2.player?.id).toBe(players[7].id);
+    expect(r2Matches[0].status).toBe('READY');
   });
 
   it('substitutes an unplayed player with a new walk-in competitor', () => {

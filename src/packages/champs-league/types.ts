@@ -140,6 +140,8 @@ export interface ChampMatchSheet {
   homeCaptainSignature: string | null;
   /** Base64 PNG/SVG signature of the Away Team Captain */
   awayCaptainSignature: string | null;
+  /** ISO timestamp when the signed scoresheet was officially submitted */
+  submittedAt?: string | null;
   /** Overall match lifecycle state */
   status: 'in_progress' | 'completed' | 'signed';
   /** Currently connected and claimed Home Team Captain */

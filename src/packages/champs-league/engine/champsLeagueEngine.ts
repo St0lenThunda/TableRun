@@ -242,14 +242,18 @@ export function recalculateMatchSheet(sheet: ChampMatchSheet): ChampMatchSheet {
         awayRaw += m.awayScore;
         roundHasScores = true;
         totalScoredRacks++;
+      }
 
-        // Auto-detect 10-0 shutout
-        if (m.homeScore === 10 && m.awayScore === 0) {
-          m.homeBadges.isTenZero = true;
-        }
-        if (m.awayScore === 10 && m.homeScore === 0) {
-          m.awayBadges.isTenZero = true;
-        }
+      // Feats must strictly reflect the current rack scores
+      m.homeBadges.isTenZero = m.homeScore === 10 && m.awayScore === 0;
+      m.awayBadges.isTenZero = m.awayScore === 10 && m.homeScore === 0;
+      if (m.homeScore !== 10) {
+        m.homeBadges.isERO = false;
+        m.homeBadges.isEightBallBreak = false;
+      }
+      if (m.awayScore !== 10) {
+        m.awayBadges.isERO = false;
+        m.awayBadges.isEightBallBreak = false;
       }
     });
 
@@ -363,6 +367,41 @@ export function autoCompleteOpponentScores(
   })) as [LeagueRound, LeagueRound, LeagueRound, LeagueRound];
 
   return recalculateMatchSheet({ ...sheet, rounds: updatedRounds });
+}
+
+/**
+ * Toggles an achievement badge (10-0, ERO, 8-Break) on a rack matchup while keeping
+ * the rack score consistent with the badge rules.
+ */
+export function toggleRackBadge(
+  matchup: LeagueRackMatchup,
+  team: 'home' | 'away',
+  badgeKey: keyof RackAchievements,
+): void {
+  const badges = team === 'home' ? matchup.homeBadges : matchup.awayBadges;
+  const nextValue = !badges[badgeKey];
+  badges[badgeKey] = nextValue;
+  if (!nextValue) return;
+
+  if (badgeKey === 'isTenZero') {
+    if (matchup.homeScore === null && matchup.awayScore === null) {
+      matchup.homeScore = team === 'home' ? 10 : 0;
+      matchup.awayScore = team === 'away' ? 10 : 0;
+    }
+    return;
+  }
+
+  if (team === 'home' && matchup.homeScore !== 10) {
+    matchup.homeScore = 10;
+    if (matchup.awayScore === null || matchup.awayScore === 10) {
+      matchup.awayScore = inferOpponentRackScore(10, matchup.awayScore);
+    }
+  } else if (team === 'away' && matchup.awayScore !== 10) {
+    matchup.awayScore = 10;
+    if (matchup.homeScore === null || matchup.homeScore === 10) {
+      matchup.homeScore = inferOpponentRackScore(10, matchup.homeScore);
+    }
+  }
 }
 
 /**

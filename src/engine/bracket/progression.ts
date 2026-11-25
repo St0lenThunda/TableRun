@@ -404,25 +404,29 @@ function recalculateRound1Match(
   }
 }
 
+function recalculateMatchReadiness(
+  match: Match,
+  allMatches: Match[],
+  affectedMatches: Set<Match>
+): void {
+  if (match.round === 1 && match.bracketType === 'WINNERS') {
+    recalculateRound1Match(match, allMatches, affectedMatches);
+    return;
+  }
+  const hasP1 = Boolean(match.player1.player) || match.player1.isBye;
+  const hasP2 = Boolean(match.player2.player) || match.player2.isBye;
+  match.status = hasP1 && hasP2 ? 'READY' : 'PENDING';
+  match.winnerId = null;
+  match.loserId = null;
+  match.player1.isWinner = false;
+  match.player2.isWinner = false;
+  affectedMatches.add(match);
+}
+
 /**
- * Swaps two competitor slots in Round 1 before play commences.
- * Allows tournament directors to mirror physical wall brackets, resolve chip draw assignments,
- * or fix accidental pairings without restarting the tournament.
- *
- * Constraints & Invariants:
- * - Restricted strictly to Round 1 in the WINNERS bracket (`round === 1 && bracketType === 'WINNERS'`).
- * - Matches must be unplayed (`status !== 'IN_PROGRESS' && status !== 'COMPLETED'`).
- * - Both slots must have zero rack score (`score === 0`).
- * - If a swap involves a BYE, downstream advancement is recalculated dynamically.
- *
- * @param allMatches - Mutable array of tournament bracket matches
- * @param matchIdA - ID of the first match
- * @param slotA - First match participant slot (1 or 2)
- * @param matchIdB - ID of the second match
- * @param slotB - Second match participant slot (1 or 2)
- * @returns Result object with success flag and array of updated matches
+ * Swaps two competitor slots between any two unstarted matches in the same bracket and round.
  */
-export function swapRound1Participants(
+export function swapMatchParticipants(
   allMatches: Match[],
   matchIdA: string,
   slotA: 1 | 2,
@@ -440,8 +444,12 @@ export function swapRound1Participants(
     return { success: false, error: 'One or both target matches could not be found.', updatedMatches: [] };
   }
 
-  if (matchA.round !== 1 || matchB.round !== 1 || matchA.bracketType !== 'WINNERS' || matchB.bracketType !== 'WINNERS') {
-    return { success: false, error: 'Manual participant placement is strictly limited to Round 1 matches.', updatedMatches: [] };
+  if (matchA.bracketType !== matchB.bracketType || matchA.round !== matchB.round) {
+    return {
+      success: false,
+      error: 'Swapped slots must be in the same bracket lane and round.',
+      updatedMatches: [],
+    };
   }
 
   if (
@@ -464,28 +472,92 @@ export function swapRound1Participants(
   const partA = slotA === 1 ? matchA.player1 : matchA.player2;
   const partB = slotB === 1 ? matchB.player1 : matchB.player2;
 
-  // Swap participant references
   const tempPlayer = partA.player;
   const tempIsBye = partA.isBye;
-
   partA.player = partB.player;
   partA.isBye = partB.isBye;
-
   partB.player = tempPlayer;
   partB.isBye = tempIsBye;
 
   const affectedMatches = new Set<Match>();
-  recalculateRound1Match(matchA, allMatches, affectedMatches);
-  recalculateRound1Match(matchB, allMatches, affectedMatches);
+  recalculateMatchReadiness(matchA, allMatches, affectedMatches);
+  recalculateMatchReadiness(matchB, allMatches, affectedMatches);
 
   logger.info(
-    `[Progression] Swapped Round 1 slots: [${matchA.code} Slot ${slotA}] <-> [${matchB.code} Slot ${slotB}]. ${affectedMatches.size} matches updated.`
+    `[Progression] Swapped ${matchA.bracketType} R${matchA.round} slots: [${matchA.code} Slot ${slotA}] <-> [${matchB.code} Slot ${slotB}]. ${affectedMatches.size} matches updated.`
   );
 
   return {
     success: true,
     updatedMatches: Array.from(affectedMatches),
   };
+}
+
+/**
+ * Directly assigns a player (or BYE / TBD) to a specific slot on any uncompleted match.
+ */
+export function assignMatchParticipantSlot(
+  allMatches: Match[],
+  players: Player[],
+  matchId: string,
+  slot: 1 | 2,
+  playerId: string | null,
+  isBye = false
+): SwapSlotsResult {
+  const match = allMatches.find((m) => m.id === matchId);
+  if (!match) {
+    return { success: false, error: 'Target match could not be found.', updatedMatches: [] };
+  }
+  if (match.status === 'COMPLETED') {
+    return { success: false, error: 'Cannot edit players on a completed match.', updatedMatches: [] };
+  }
+
+  const targetSlot = slot === 1 ? match.player1 : match.player2;
+  if (isBye) {
+    targetSlot.player = null;
+    targetSlot.isBye = true;
+  } else if (playerId) {
+    const found = players.find((p) => p.id === playerId) || null;
+    if (!found) {
+      return { success: false, error: 'Selected player not found in roster.', updatedMatches: [] };
+    }
+    targetSlot.player = found;
+    targetSlot.isBye = false;
+  } else {
+    targetSlot.player = null;
+    targetSlot.isBye = false;
+  }
+
+  const affectedMatches = new Set<Match>();
+  recalculateMatchReadiness(match, allMatches, affectedMatches);
+
+  return {
+    success: true,
+    updatedMatches: Array.from(affectedMatches),
+  };
+}
+
+/**
+ * Swaps two competitor slots in Round 1 before play commences.
+ * Kept for strict Round 1 callers and tests; delegates to {@link swapMatchParticipants}.
+ */
+export function swapRound1Participants(
+  allMatches: Match[],
+  matchIdA: string,
+  slotA: 1 | 2,
+  matchIdB: string,
+  slotB: 1 | 2
+): SwapSlotsResult {
+  const matchA = allMatches.find((m) => m.id === matchIdA);
+  const matchB = allMatches.find((m) => m.id === matchIdB);
+  if (
+    matchA &&
+    matchB &&
+    (matchA.round !== 1 || matchB.round !== 1 || matchA.bracketType !== 'WINNERS' || matchB.bracketType !== 'WINNERS')
+  ) {
+    return { success: false, error: 'Manual participant placement is strictly limited to Round 1 matches.', updatedMatches: [] };
+  }
+  return swapMatchParticipants(allMatches, matchIdA, slotA, matchIdB, slotB);
 }
 
 /**
