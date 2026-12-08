@@ -10,6 +10,7 @@
  */
 
 import { defineStore } from 'pinia';
+import { randomUuid } from '../utils/randomId';
 import { ref, computed } from 'vue';
 import type { VenueSponsor, SponsorZone } from '../types/sponsor';
 
@@ -240,7 +241,7 @@ export const useSponsorStore = defineStore('sponsor', () => {
   function addSponsor(data: Omit<VenueSponsor, 'id' | 'createdAt'>): VenueSponsor {
     const newSponsor: VenueSponsor = {
       ...data,
-      id: `sp_${crypto.randomUUID()}`,
+      id: `sp_${randomUuid()}`,
       createdAt: Date.now(),
     };
     sponsors.value.unshift(newSponsor);

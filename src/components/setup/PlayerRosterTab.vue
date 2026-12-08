@@ -9,6 +9,7 @@
  */
 
 import { ref, computed, watch } from 'vue';
+import { randomUuid } from '../../utils/randomId';
 import type { Player } from '../../types/bracket';
 import { DEFAULT_DEMO_PLAYERS } from '../../stores/bracketStore';
 import { parseRosterText } from '../../engine/bracket';
@@ -88,7 +89,7 @@ watch(
 function addSinglePlayer() {
   if (!newPlayerName.value.trim()) return;
   players.value.push({
-    id: `p-${crypto.randomUUID()}`,
+    id: `p-${randomUuid()}`,
     name: newPlayerName.value.trim(),
     fargoRate: props.isFlatRace ? undefined : newPlayerFargo.value,
     skillLevel: props.isFlatRace ? undefined : newPlayerSkill.value,

@@ -5,6 +5,7 @@
  */
 
 import type { Match, BracketRound, BracketFormat, Tournament, GameDiscipline } from '../../types/bracket';
+import { randomUuid } from '../../utils/randomId';
 
 /**
  * Groups matches belonging strictly to the Winners bracket into sequential BracketRound objects.
@@ -155,7 +156,7 @@ export function buildTournamentModel(fields: {
     championId: null,
     runnerUpId: null,
     thirdPlaceId: null,
-    creatorToken: `creator_${crypto.randomUUID()}`,
+    creatorToken: `creator_${randomUuid()}`,
     creatorPin: fields.creatorPin || '8888',
     trackFinancials: fields.trackFinancials,
     entryFee: fields.entryFee,

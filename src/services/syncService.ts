@@ -12,6 +12,7 @@
  */
 
 import { db, type BilliardTable } from '../db';
+import { randomUuid } from '../utils/randomId';
 import { logger } from '../utils/logger';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
@@ -46,7 +47,7 @@ export interface SyncPayload {
   };
 }
 
-const clientId = `client_${crypto.randomUUID()}`;
+const clientId = `client_${randomUuid()}`;
 let broadcastChannel: BroadcastChannel | null = null;
 let sseSource: EventSource | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;

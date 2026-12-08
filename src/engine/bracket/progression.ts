@@ -6,6 +6,7 @@
  */
 
 import type { Match, Tournament, Player } from '../../types/bracket';
+import { randomUuid } from '../../utils/randomId';
 import { logger } from '../../utils/logger';
 
 /**
@@ -602,7 +603,7 @@ export function substituteTournamentPlayer(
   // Create new player identity retaining seed and payment records
   const newPlayer: Player = {
     ...oldPlayer,
-    id: `player-${crypto.randomUUID()}`,
+    id: `player-${randomUuid()}`,
     name: newDetails.name.trim(),
     nickname: newDetails.nickname?.trim() || undefined,
     fargoRate: newDetails.fargoRate !== undefined ? newDetails.fargoRate : oldPlayer.fargoRate,

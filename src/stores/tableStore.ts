@@ -6,6 +6,7 @@
  */
 
 import { defineStore } from 'pinia';
+import { randomUuid } from '../utils/randomId';
 import { ref, computed, watch } from 'vue';
 import type { BilliardTable } from '../db';
 import { db, DEFAULT_VENUE_TABLES } from '../db';
@@ -361,7 +362,7 @@ export const useTableStore = defineStore('tables', () => {
    */
   async function addTable(tableData: Omit<BilliardTable, 'id' | 'status' | 'currentMatchId'>): Promise<BilliardTable> {
     const newTable: BilliardTable = {
-      id: `tbl-${crypto.randomUUID()}`,
+      id: `tbl-${randomUuid()}`,
       status: 'AVAILABLE',
       currentMatchId: null,
       ...tableData,

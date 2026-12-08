@@ -7,6 +7,7 @@
  */
 
 import type { Player, MatchParticipant } from '../../types/bracket';
+import { randomUuid } from '../../utils/randomId';
 import { logger } from '../../utils/logger';
 
 /**
@@ -236,7 +237,7 @@ export function parseRosterText(rawText: string): Player[] {
     }
 
     parsedPlayers.push({
-      id: `p-${crypto.randomUUID()}`,
+      id: `p-${randomUuid()}`,
       name,
       fargoRate,
       skillLevel,

@@ -21,6 +21,7 @@ import {
   DEFAULT_HARDWARE_DEVICES,
 } from '../db';
 import { logger } from '../utils/logger';
+import { randomUuid } from '../utils/randomId';
 import { randomUrlSafe, generatePairingPin } from '../services/syncChannel';
 import {
   nextStickSerials,
@@ -437,7 +438,7 @@ export const useOwnerStore = defineStore('owner', () => {
     // never cause a duplicate box label.
     const autoSerial = nextStickSerials(hardwareList.value.map((d) => d.serialNumber ?? ''), 1)[0];
     const newDevice: HardwareDevice = {
-      id: data.id || `dev-${crypto.randomUUID()}`,
+      id: data.id || `dev-${randomUuid()}`,
       venueId: isStock ? 'IN_STOCK' : data.venueId || activeVenueId.value,
       name: data.name || (isStock ? `onn. 4K Stock Unit #${nextIndex}` : 'New TV Stick'),
       deviceType: data.deviceType || 'ONN_GOOGLE_TV',
@@ -739,7 +740,7 @@ export const useOwnerStore = defineStore('owner', () => {
    */
   async function createFinancialRecord(data: Partial<OwnerFinancialRecord>): Promise<OwnerFinancialRecord> {
     const newRecord: OwnerFinancialRecord = {
-      id: data.id || `fin-${crypto.randomUUID()}`,
+      id: data.id || `fin-${randomUuid()}`,
       venueId: data.venueId || activeVenueId.value,
       entryType: data.entryType || 'SAAS_SUBSCRIPTION',
       description: data.description || 'Commercial Transaction',

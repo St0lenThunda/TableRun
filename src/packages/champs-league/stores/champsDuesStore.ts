@@ -6,6 +6,7 @@
  */
 
 import { defineStore } from 'pinia';
+import { randomUuid } from '../../../utils/randomId';
 import { ref, computed } from 'vue';
 import type {
   DuesPaymentRecord,
@@ -168,7 +169,7 @@ export const useChampsDuesStore = defineStore('champsDues', () => {
     });
 
     const newRecord: DuesPaymentRecord = {
-      id: `PAY-${crypto.randomUUID()}`,
+      id: `PAY-${randomUuid()}`,
       timestamp: now.toISOString(),
       dateLabel,
       weekNumber: targetWeek,
@@ -212,7 +213,7 @@ export const useChampsDuesStore = defineStore('champsDues', () => {
     });
 
     const newRecord: DuesPaymentRecord = {
-      id: `PAY-IND-${crypto.randomUUID()}`,
+      id: `PAY-IND-${randomUuid()}`,
       timestamp: now.toISOString(),
       dateLabel,
       weekNumber: targetWeek,
