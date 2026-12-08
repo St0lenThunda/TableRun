@@ -155,7 +155,7 @@ export function buildTournamentModel(fields: {
     championId: null,
     runnerUpId: null,
     thirdPlaceId: null,
-    creatorToken: `creator_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+    creatorToken: `creator_${crypto.randomUUID()}`,
     creatorPin: fields.creatorPin || '8888',
     trackFinancials: fields.trackFinancials,
     entryFee: fields.entryFee,

@@ -32,6 +32,8 @@ export interface SyncStorage {
   set(key: string, value: unknown): Promise<void>;
   /** Removes a key (no-op if missing). */
   delete(key: string): Promise<void>;
+  /** Atomically reads, transforms, and writes a key (used for lockout counters). */
+  update?<T>(key: string, updater: (current: T | null) => T): Promise<T>;
 }
 
 /**
@@ -79,6 +81,42 @@ export const MAX_FAILED_CLAIMS = 5;
 
 /** Lockout duration after too many wrong guesses: 15 minutes. */
 export const CLAIM_LOCKOUT_MS = 15 * 60 * 1000;
+
+/** Maximum failed pair-claim attempts before rate-limit lockout. */
+export const MAX_PAIR_FAILS = 10;
+
+/** Rate-limit window for pair-claim after too many failures (5 minutes). */
+export const PAIR_LOCKOUT_MS = 5 * 60 * 1000;
+
+const PAIR_INDEX_KEY = 'pair-index';
+const pairRateKey = (clientKey: string): string => `pair-rl/${clientKey}`;
+
+interface PairIndexEntry {
+  code: string;
+  expiresAt: number;
+}
+
+interface PairRateRecord {
+  failedAttempts: number;
+  lockedUntil: number;
+}
+
+async function cleanupExpiredPairSessions(storage: SyncStorage, now: number): Promise<PairIndexEntry[]> {
+  const index = (await storage.get(PAIR_INDEX_KEY)) as PairIndexEntry[] | null;
+  if (!Array.isArray(index) || index.length === 0) return [];
+  const active: PairIndexEntry[] = [];
+  for (const entry of index) {
+    if (now > entry.expiresAt) {
+      await storage.delete(pairKey(entry.code));
+    } else {
+      active.push(entry);
+    }
+  }
+  if (active.length !== index.length) {
+    await storage.set(PAIR_INDEX_KEY, active);
+  }
+  return active;
+}
 
 /**
  * Largest accepted publish body. A 128-player double-elimination snapshot is ~150 KB,
@@ -326,10 +364,12 @@ export async function handlePublish(
   const channel = payload.channel;
   const dataObj =
     payload.data && typeof payload.data === 'object' ? (payload.data as Record<string, unknown>) : null;
+  const isLeagueChannel = channel === 'champs-billiards-8ball';
   const isLeaguePayload = Boolean(
-    dataObj &&
-      (dataObj.champsSheet || dataObj.liveChampsSheets) &&
-      (channel === 'champs-billiards-8ball' || !payload.tournamentId),
+    isLeagueChannel &&
+      payload.type === 'STATE_UPDATE' &&
+      dataObj &&
+      (dataObj.champsSheet || dataObj.liveChampsSheets),
   );
 
   let auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
@@ -406,41 +446,58 @@ export async function handleClaim(
   }
 
   const channel = body.channel;
-  const auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
-  if (!auth || !auth.pinHash || !auth.creatorToken) {
-    return { status: 404, body: { error: 'No claimable tournament on this channel' } };
-  }
-
-  if (auth.lockedUntil > now) {
-    const retryAfterSec = Math.ceil((auth.lockedUntil - now) / 1000);
-    return { status: 429, body: { error: 'Too many attempts. Try again later.', retryAfterSec } };
-  }
-
   const guessHash = await sha256Hex(`${channel}:${body.pin.trim()}`);
-  if (!timingSafeEqual(guessHash, auth.pinHash)) {
-    auth.failedClaims += 1;
-    if (auth.failedClaims >= MAX_FAILED_CLAIMS) {
-      auth.lockedUntil = now + CLAIM_LOCKOUT_MS;
-      auth.failedClaims = 0;
+
+  let outcome: CoreResponse = { status: 404, body: { error: 'No claimable tournament on this channel' } };
+
+  const applyClaim = (current: ChannelAuth | null): ChannelAuth | null => {
+    if (!current || !current.pinHash || !current.creatorToken) {
+      outcome = { status: 404, body: { error: 'No claimable tournament on this channel' } };
+      return current;
     }
-    await storage.set(authKey(channel), auth);
-    return { status: 403, body: { error: 'Incorrect PIN' } };
+    if (current.lockedUntil > now) {
+      const retryAfterSec = Math.ceil((current.lockedUntil - now) / 1000);
+      outcome = { status: 429, body: { error: 'Too many attempts. Try again later.', retryAfterSec } };
+      return current;
+    }
+
+    const next: ChannelAuth = { ...current };
+    if (!timingSafeEqual(guessHash, next.pinHash!)) {
+      next.failedClaims += 1;
+      if (next.failedClaims >= MAX_FAILED_CLAIMS) {
+        next.lockedUntil = now + CLAIM_LOCKOUT_MS;
+        next.failedClaims = 0;
+      }
+      outcome = { status: 403, body: { error: 'Incorrect PIN' } };
+      return next;
+    }
+
+    // Success: reset the counter and hand out the credentials.
+    next.failedClaims = 0;
+    next.lockedUntil = 0;
+    outcome = {
+      status: 200,
+      body: {
+        ok: true,
+        tournamentId: next.tournamentId,
+        creatorToken: next.creatorToken,
+        channelSecret: next.channelSecret,
+      },
+    };
+    return next;
+  };
+
+  if (storage.update) {
+    await storage.update<ChannelAuth | null>(authKey(channel), applyClaim);
+  } else {
+    const current = (await storage.get(authKey(channel))) as ChannelAuth | null;
+    const next = applyClaim(current);
+    if (next) {
+      await storage.set(authKey(channel), next);
+    }
   }
 
-  // Success: reset the counter and hand out the credentials.
-  auth.failedClaims = 0;
-  auth.lockedUntil = 0;
-  await storage.set(authKey(channel), auth);
-
-  return {
-    status: 200,
-    body: {
-      ok: true,
-      tournamentId: auth.tournamentId,
-      creatorToken: auth.creatorToken,
-      channelSecret: auth.channelSecret,
-    },
-  };
+  return outcome;
 }
 
 /** Storage key for TV screen pairing rendezvous records. */
@@ -474,17 +531,25 @@ function generatePairCode(): string {
  *
  * @param storage - Backend storage adapter
  */
-export async function handlePairRequest(storage: SyncStorage): Promise<CoreResponse> {
+export async function handlePairRequest(
+  storage: SyncStorage,
+  params?: { now?: number }
+): Promise<CoreResponse> {
+  const now = params?.now ?? Date.now();
+  const active = await cleanupExpiredPairSessions(storage, now);
   const code = generatePairCode();
+  const expiresAt = now + PAIR_CODE_EXPIRES_MS;
   const session: PairSession = {
     code,
     channel: null,
     status: 'PENDING',
-    createdAt: new Date().toISOString(),
-    expiresAt: Date.now() + PAIR_CODE_EXPIRES_MS,
+    createdAt: new Date(now).toISOString(),
+    expiresAt,
   };
 
   await storage.set(pairKey(code), session);
+  active.push({ code, expiresAt });
+  await storage.set(PAIR_INDEX_KEY, active);
 
   return {
     status: 200,
@@ -544,8 +609,21 @@ export async function handlePairStatus(
  */
 export async function handlePairClaim(
   storage: SyncStorage,
-  params: { rawBody: string }
+  params: { rawBody: string; bearer?: string | null; clientKey?: string; now?: number }
 ): Promise<CoreResponse> {
+  const now = params.now ?? Date.now();
+  const rlKey = pairRateKey(params.clientKey || 'global');
+  await cleanupExpiredPairSessions(storage, now);
+
+  const rl = ((await storage.get(rlKey)) as PairRateRecord | null) ?? {
+    failedAttempts: 0,
+    lockedUntil: 0,
+  };
+  if (rl.lockedUntil > now) {
+    const retryAfterSec = Math.ceil((rl.lockedUntil - now) / 1000);
+    return { status: 429, body: { error: 'Too many pairing attempts. Try again later.', retryAfterSec } };
+  }
+
   let parsed: {
     code?: string;
     channel?: string;
@@ -580,14 +658,44 @@ export async function handlePairClaim(
     return { status: 400, body: { error: 'Invalid channel ID' } };
   }
 
+  if (!params.bearer || (!hasStickProvision && params.bearer.length < 16)) {
+    return { status: 401, body: { error: 'Missing pairing credentials' } };
+  }
+
+  if (hasStickProvision && sp) {
+    if (!timingSafeEqual(sp.stickKey!.trim(), params.bearer)) {
+      return { status: 403, body: { error: 'Not authorized to provision this stick' } };
+    }
+    const stickRec = (await storage.get(`stick/${sp.stickId!.trim()}`)) as { keyHash?: string } | null;
+    if (stickRec?.keyHash && !timingSafeEqual(stickRec.keyHash, await sha256Hex(params.bearer))) {
+      return { status: 403, body: { error: 'Stick key mismatch' } };
+    }
+  } else if (channel) {
+    const auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
+    if (auth && !timingSafeEqual(auth.channelSecret, params.bearer)) {
+      return { status: 403, body: { error: 'Not authorized to pair this channel' } };
+    }
+  }
+
+  const recordFail = async () => {
+    rl.failedAttempts += 1;
+    if (rl.failedAttempts >= MAX_PAIR_FAILS) {
+      rl.lockedUntil = now + PAIR_LOCKOUT_MS;
+      rl.failedAttempts = 0;
+    }
+    await storage.set(rlKey, rl);
+  };
+
   const raw = await storage.get(pairKey(code));
   if (!raw) {
+    await recordFail();
     return { status: 404, body: { error: 'Pairing code not found or expired' } };
   }
 
   const session = raw as PairSession;
-  if (Date.now() > session.expiresAt) {
+  if (now > session.expiresAt) {
     await storage.delete(pairKey(code));
+    await recordFail();
     return { status: 410, body: { error: 'Pairing code has expired' } };
   }
 
@@ -605,6 +713,7 @@ export async function handlePairClaim(
   }
   session.status = 'PAIRED';
   await storage.set(pairKey(code), session);
+  await storage.delete(rlKey);
 
   return {
     status: 200,
@@ -622,6 +731,7 @@ export async function handlePairClaim(
  */
 export function createMemoryStorage(): SyncStorage {
   const map = new Map<string, unknown>();
+  const locks = new Map<string, Promise<unknown>>();
   return {
     async get(key) {
       return map.has(key) ? map.get(key)! : null;
@@ -631,6 +741,19 @@ export function createMemoryStorage(): SyncStorage {
     },
     async delete(key) {
       map.delete(key);
+    },
+    async update<T>(key: string, updater: (current: T | null) => T): Promise<T> {
+      const prev = locks.get(key) ?? Promise.resolve();
+      const run = prev.then(() => {
+        const current = (map.has(key) ? map.get(key)! : null) as T | null;
+        const next = updater(current);
+        if (next !== null && next !== undefined) {
+          map.set(key, next);
+        }
+        return next;
+      });
+      locks.set(key, run.catch(() => {}));
+      return run;
     },
   };
 }

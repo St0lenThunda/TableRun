@@ -29,3 +29,9 @@ dist-ssr
 debug_*.png
 test_*.png
 screenshot_*.png
+screenshots/
+
+# Local agent symlinks
+.agent
+.agents
+.cursorrules

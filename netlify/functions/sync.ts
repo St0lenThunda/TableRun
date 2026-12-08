@@ -17,7 +17,6 @@
 import type { Config, Context } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
 import {
-  createMemoryStorage,
   handleClaim,
   handleGetState,
   handlePublish,
@@ -34,42 +33,70 @@ import {
   handleStickStatus,
 } from '../../server/stickCore.ts';
 
-/**
- * Fallback used when Netlify Blobs is unavailable (e.g. `netlify dev` without a linked site).
- * Lives at module scope so it survives warm invocations of the same function instance.
- */
-const memoryStorage = createMemoryStorage();
+/** Raised when Netlify Blobs fails so requests fail closed with HTTP 503. */
+export class StorageUnavailableError extends Error {
+  constructor(message = 'Sync storage unavailable', cause?: unknown) {
+    super(message);
+    this.name = 'StorageUnavailableError';
+    if (cause !== undefined) {
+      (this as Error & { cause?: unknown }).cause = cause;
+    }
+  }
+}
 
 /**
- * Wraps Netlify Blobs in the {@link SyncStorage} contract, falling back to memory on error.
+ * Wraps Netlify Blobs in the {@link SyncStorage} contract and fails closed on errors.
  * `consistency: 'strong'` guarantees a read right after a write sees the new value,
  * which matters for the PIN lockout counter.
  */
-function createBlobStorage(): SyncStorage {
+export function createBlobStorage(): SyncStorage {
   const store = () => getStore({ name: 'tablerun_sync', consistency: 'strong' });
   return {
     async get(key) {
       try {
         return (await store().get(key, { type: 'json' })) ?? null;
-      } catch {
-        return memoryStorage.get(key);
+      } catch (err) {
+        throw new StorageUnavailableError('Blob read failed', err);
       }
     },
     async set(key, value) {
-      await memoryStorage.set(key, value);
       try {
         await store().setJSON(key, value);
-      } catch {
-        // Memory copy already written
+      } catch (err) {
+        throw new StorageUnavailableError('Blob write failed', err);
       }
     },
     async delete(key) {
-      await memoryStorage.delete(key);
       try {
         await store().delete(key);
-      } catch {
-        // Ignore
+      } catch (err) {
+        throw new StorageUnavailableError('Blob delete failed', err);
       }
+    },
+    async update<T>(key: string, updater: (current: T | null) => T): Promise<T> {
+      const s = store();
+      for (let attempt = 0; attempt < 6; attempt++) {
+        let meta: { data: unknown; etag?: string } | null;
+        try {
+          meta = await s.getWithMetadata(key, { type: 'json' });
+        } catch (err) {
+          throw new StorageUnavailableError('Blob read failed', err);
+        }
+        const current = (meta?.data ?? null) as T | null;
+        const next = updater(current);
+        if (next === null || next === undefined) return next;
+        try {
+          const writeRes = await s.setJSON(
+            key,
+            next,
+            meta?.etag ? { onlyIfMatch: meta.etag } : { onlyIfNew: true },
+          );
+          if (writeRes.modified) return next;
+        } catch (err) {
+          throw new StorageUnavailableError('Blob atomic write failed', err);
+        }
+      }
+      throw new StorageUnavailableError('Blob atomic update contention limit reached');
     },
   };
 }
@@ -98,8 +125,9 @@ export default async function handler(req: Request, _context: Context): Promise<
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
-  const url = new URL(req.url);
-  const storage = createBlobStorage();
+  try {
+    const url = new URL(req.url);
+    const storage = createBlobStorage();
 
   if (url.pathname.endsWith('/state') && req.method === 'GET') {
     return toResponse(
@@ -134,7 +162,12 @@ export default async function handler(req: Request, _context: Context): Promise<
   }
 
   if (url.pathname.endsWith('/pair-claim') && req.method === 'POST') {
-    return toResponse(await handlePairClaim(storage, { rawBody: await req.text() }));
+    return toResponse(
+      await handlePairClaim(storage, {
+        rawBody: await req.text(),
+        bearer: parseBearer(req.headers.get('authorization')),
+      })
+    );
   }
 
   // Self-aware media stick relay (heartbeat, owner fleet poll, remote control)
@@ -142,8 +175,25 @@ export default async function handler(req: Request, _context: Context): Promise<
     return toResponse(await handleStickCheckin(storage, { rawBody: await req.text() }));
   }
 
+  if (url.pathname.endsWith('/stick-status') && req.method === 'POST') {
+    const body = (await req.json().catch(() => ({}))) as { items?: Array<{ stickId?: unknown; keyHash?: unknown }> };
+    return toResponse(
+      await handleStickStatus(storage, {
+        items: body.items ?? [],
+        bearer: parseBearer(req.headers.get('authorization')),
+        ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+      })
+    );
+  }
+
   if (url.pathname.endsWith('/stick-status') && req.method === 'GET') {
-    return toResponse(await handleStickStatus(storage, { ids: url.searchParams.get('ids') }));
+    return toResponse(
+      await handleStickStatus(storage, {
+        ids: url.searchParams.get('ids'),
+        bearer: parseBearer(req.headers.get('authorization')),
+        ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+      })
+    );
   }
 
   if (url.pathname.endsWith('/stick-control') && req.method === 'POST') {
@@ -151,6 +201,7 @@ export default async function handler(req: Request, _context: Context): Promise<
       await handleStickControl(storage, {
         bearer: parseBearer(req.headers.get('authorization')),
         rawBody: await req.text(),
+        ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
       })
     );
   }
@@ -163,6 +214,12 @@ export default async function handler(req: Request, _context: Context): Promise<
   }
 
   return Response.json({ error: 'Sync endpoint not found' }, { status: 404, headers: CORS_HEADERS });
+  } catch (err) {
+    if (err instanceof StorageUnavailableError) {
+      return toResponse({ status: 503, body: { error: 'Sync storage temporarily unavailable' } });
+    }
+    throw err;
+  }
 }
 
 export const config: Config = {

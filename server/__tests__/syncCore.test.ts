@@ -246,6 +246,26 @@ describe('Sync Core Security & Isolation', () => {
       expect(afterLockout.status).toBe(200);
       expect((afterLockout.body as any).ok).toBe(true);
     });
+
+    it('serializes parallel wrong PIN guesses atomically so lockout cannot be bypassed', async () => {
+      const fixedNow = 1_700_000_000_000;
+      const parallelGuesses = Array.from({ length: MAX_FAILED_CLAIMS }, (_, i) =>
+        handleClaim(storage, {
+          rawBody: JSON.stringify({ channel: channelA, pin: `111${i}` }),
+          now: fixedNow,
+        }),
+      );
+      const results = await Promise.all(parallelGuesses);
+      for (const res of results) {
+        expect(res.status).toBe(403);
+      }
+
+      const lockedAttempt = await handleClaim(storage, {
+        rawBody: JSON.stringify({ channel: channelA, pin: '9876' }),
+        now: fixedNow + 500,
+      });
+      expect(lockedAttempt.status).toBe(429);
+    });
   });
 
   describe('TV Screen Rendezvous Pairing', () => {
@@ -271,8 +291,9 @@ describe('Sync Core Security & Isolation', () => {
       const reqRes = await handlePairRequest(storage);
       const code = (reqRes.body as { code: string }).code;
 
-      // Director submits pairing claim
+      // Director submits pairing claim with channel bearer secret
       const claimRes = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
         rawBody: JSON.stringify({ code, channel: 'chalk-break-run-42' }),
       });
       expect(claimRes.status).toBe(200);
@@ -286,13 +307,68 @@ describe('Sync Core Security & Isolation', () => {
       expect((statusRes.body as any).channel).toBe('chalk-break-run-42');
     });
 
+    it('rejects unauthenticated or wrong-secret pair-claim (401/403)', async () => {
+      const reqRes = await handlePairRequest(storage);
+      const code = (reqRes.body as { code: string }).code;
+
+      await handlePublish(storage, {
+        bearer: 'owner_secret_token_at_least_16_chars',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: 'chalk-break-run-42',
+          tournamentId: 't-1',
+          timestamp: '2026-11-16T20:00:00.000Z',
+          data: {},
+        }),
+      });
+
+      const noAuth = await handlePairClaim(storage, {
+        rawBody: JSON.stringify({ code, channel: 'chalk-break-run-42' }),
+      });
+      expect(noAuth.status).toBe(401);
+
+      const wrongAuth = await handlePairClaim(storage, {
+        bearer: 'wrong_secret_token_at_least_16_chars',
+        rawBody: JSON.stringify({ code, channel: 'chalk-break-run-42' }),
+      });
+      expect(wrongAuth.status).toBe(403);
+    });
+
+    it('rate-limits pair-claim after 10 failed attempts (429) and cleans up expired sessions', async () => {
+      const t0 = 1_700_000_000_000;
+      const oldReq = await handlePairRequest(storage, { now: t0 });
+      const oldCode = (oldReq.body as { code: string }).code;
+
+      for (let i = 0; i < 10; i++) {
+        const res = await handlePairClaim(storage, {
+          bearer: 'channel_secret_token_at_least_16',
+          rawBody: JSON.stringify({ code: '000000', channel: 'my-channel-slug' }),
+          now: t0 + 1000 + i,
+        });
+        expect(res.status).toBe(404);
+      }
+
+      const locked = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
+        rawBody: JSON.stringify({ code: '000000', channel: 'my-channel-slug' }),
+        now: t0 + 2000,
+      });
+      expect(locked.status).toBe(429);
+
+      // Expired session is purged when a new pair-request runs after TTL
+      await handlePairRequest(storage, { now: t0 + 11 * 60 * 1000 });
+      expect(await storage.get(`pair/${oldCode}`)).toBeNull();
+    });
+
     it('returns 400 when claiming with invalid code or invalid channel pattern', async () => {
       const res1 = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
         rawBody: JSON.stringify({ code: 'abc', channel: 'valid-channel-name' }),
       });
       expect(res1.status).toBe(400);
 
       const res2 = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
         rawBody: JSON.stringify({ code: '123456', channel: 'bad/channel!' }),
       });
       expect(res2.status).toBe(400);
@@ -300,6 +376,7 @@ describe('Sync Core Security & Isolation', () => {
 
     it('returns 404 when claiming a non-existent code', async () => {
       const res = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
         rawBody: JSON.stringify({ code: '999999', channel: 'my-channel-slug' }),
       });
       expect(res.status).toBe(404);
@@ -376,6 +453,71 @@ describe('Sync Core Security & Isolation', () => {
       expect(mergedSheet.homeTeam.players.map((p: any) => p.name)).toEqual(['Dan', 'Paul', 'Mike S.']);
       expect(mergedSheet.awayTeam.players.map((p: any) => p.name)).toEqual(['Tony', 'Logan', 'Kyle']);
     });
+
+    it('rejects non-league channel publish even when data.champsSheet is set and tournamentId is omitted (403)', async () => {
+      const ownerSecret = 'owner_secret_token_at_least_16_chars';
+      const attackerSecret = 'attacker_secret_token_at_least_16_chars';
+      const channel = 'venue-private-channel-01';
+
+      const initRes = await handlePublish(storage, {
+        bearer: ownerSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel,
+          tournamentId: 'tourney-1',
+          timestamp: '2026-11-16T20:00:00.000Z',
+          data: { tournament: { id: 'tourney-1' } },
+        }),
+      });
+      expect(initRes.status).toBe(200);
+
+      const spoofRes = await handlePublish(storage, {
+        bearer: attackerSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel,
+          timestamp: '2026-11-16T20:01:00.000Z',
+          data: { champsSheet: { id: 'spoof' } },
+        }),
+      });
+      expect(spoofRes.status).toBe(403);
+    });
+
+    it('rejects RESET_TOURNAMENT with wrong bearer on league channel and preserves PIN/token (403)', async () => {
+      const ownerSecret = 'league_owner_secret_at_least_16_chars';
+      const attackerSecret = 'attacker_secret_token_at_least_16_chars';
+      const leagueChannel = 'champs-billiards-8ball';
+
+      const initRes = await handlePublish(storage, {
+        bearer: ownerSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          tournamentId: 'league-w11',
+          timestamp: '2026-11-16T20:00:00.000Z',
+          data: { tournament: { id: 'league-w11' } },
+          auth: { creatorPin: '4321', creatorToken: 'creator-secret-xyz' },
+        }),
+      });
+      expect(initRes.status).toBe(200);
+
+      const resetRes = await handlePublish(storage, {
+        bearer: attackerSecret,
+        rawBody: JSON.stringify({
+          type: 'RESET_TOURNAMENT',
+          channel: leagueChannel,
+          timestamp: '2026-11-16T20:01:00.000Z',
+          data: { liveChampsSheets: { W11: {} } },
+        }),
+      });
+      expect(resetRes.status).toBe(403);
+
+      const claimRes = await handleClaim(storage, {
+        rawBody: JSON.stringify({ channel: leagueChannel, pin: '4321' }),
+      });
+      expect(claimRes.status).toBe(200);
+      expect((claimRes.body as any).creatorToken).toBe('creator-secret-xyz');
+    });
   });
 
   describe('Label-Free 6-Digit Stick Enrollment', () => {
@@ -385,6 +527,7 @@ describe('Sync Core Security & Isolation', () => {
       const code = (reqRes.body as { code: string }).code;
 
       const claimRes = await handlePairClaim(storage, {
+        bearer: 'secret-key-007',
         rawBody: JSON.stringify({
           code,
           stickProvision: { stickId: 'TR-STICK-007', stickKey: 'secret-key-007' },

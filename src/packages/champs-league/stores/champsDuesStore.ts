@@ -168,7 +168,7 @@ export const useChampsDuesStore = defineStore('champsDues', () => {
     });
 
     const newRecord: DuesPaymentRecord = {
-      id: `PAY-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: `PAY-${crypto.randomUUID()}`,
       timestamp: now.toISOString(),
       dateLabel,
       weekNumber: targetWeek,
@@ -212,7 +212,7 @@ export const useChampsDuesStore = defineStore('champsDues', () => {
     });
 
     const newRecord: DuesPaymentRecord = {
-      id: `PAY-IND-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: `PAY-IND-${crypto.randomUUID()}`,
       timestamp: now.toISOString(),
       dateLabel,
       weekNumber: targetWeek,

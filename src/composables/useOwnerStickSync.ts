@@ -35,10 +35,10 @@ export function useOwnerStickSync(options: { poll?: boolean } = {}) {
 
   /** Fetches heartbeats for every stick in inventory and applies them locally. */
   async function pollOnce(): Promise<void> {
-    const ids = ownerStore.hardwareList
-      .map((d) => d.serialNumber)
-      .filter((s): s is string => !!s);
-    const entries = await fetchStickStatuses(ids);
+    const sticks = ownerStore.hardwareList
+      .filter((d): d is typeof d & { serialNumber: string; stickKey: string } => Boolean(d.serialNumber && d.stickKey))
+      .map((d) => ({ stickId: d.serialNumber, stickKey: d.stickKey }));
+    const entries = await fetchStickStatuses(sticks);
     for (const entry of entries) {
       const device = ownerStore.findHardwareByStickId(entry.stickId);
       if (device && entry.report) await ownerStore.applyStickReport(device.id, entry.report);

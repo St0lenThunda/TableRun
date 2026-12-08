@@ -63,10 +63,22 @@ export async function postStickCheckin(
  * @param stickIds - Stick IDs (serials) to look up
  * @returns Entries for the sticks the relay knows about (empty on failure)
  */
-export async function fetchStickStatuses(stickIds: string[]): Promise<StickStatusEntry[]> {
-  if (stickIds.length === 0) return [];
+export async function fetchStickStatuses(
+  sticks: Array<{ stickId: string; stickKey: string }>
+): Promise<StickStatusEntry[]> {
+  if (sticks.length === 0) return [];
   try {
-    const res = await fetch(`/api/sync/stick-status?ids=${encodeURIComponent(stickIds.join(','))}`);
+    const items = await Promise.all(
+      sticks.map(async (s) => ({
+        stickId: s.stickId,
+        keyHash: await hashStickKey(s.stickKey),
+      })),
+    );
+    const res = await fetch('/api/sync/stick-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items }),
+    });
     if (!res.ok) return [];
     const data = (await res.json()) as { sticks?: StickStatusEntry[] };
     return data.sticks ?? [];
@@ -164,7 +176,10 @@ export async function claimStickEnrollCode(
   try {
     const res = await fetch('/api/sync/pair-claim', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${stickKey}`,
+      },
       body: JSON.stringify({
         code: cleanCode,
         stickProvision: { stickId, stickKey },

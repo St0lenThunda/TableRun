@@ -46,7 +46,7 @@ export interface SyncPayload {
   };
 }
 
-const clientId = `client_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const clientId = `client_${crypto.randomUUID()}`;
 let broadcastChannel: BroadcastChannel | null = null;
 let sseSource: EventSource | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;

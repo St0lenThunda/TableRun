@@ -10,7 +10,7 @@
  */
 
 import { ref, computed, onUnmounted, getCurrentInstance } from 'vue';
-import { getActiveChannelId, setOwnChannelId } from '../services/syncChannel';
+import { getActiveChannelId, getChannelSecret, setOwnChannelId } from '../services/syncChannel';
 import { reconnectSyncChannel, broadcastStateUpdate } from '../services/syncService';
 import { useDisplayStore } from '../stores/displayStore';
 import { useChampsLeagueStore } from '../packages/champs-league';
@@ -150,14 +150,19 @@ export function useTvPairing() {
       }
     }
 
+    const secret = getChannelSecret(channel);
     isClaiming.value = true;
     claimError.value = null;
     claimSuccess.value = false;
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (secret) {
+        headers.Authorization = `Bearer ${secret}`;
+      }
       const res = await fetch('/api/sync/pair-claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           code: cleanCode,
           channel,

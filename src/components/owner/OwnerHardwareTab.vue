@@ -9,6 +9,7 @@
 import { ref, computed } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useOwnerStickSync } from '../../composables/useOwnerStickSync';
+import { generatePairingPin } from '../../services/syncChannel';
 import OwnerStickStatusStrip from './OwnerStickStatusStrip.vue';
 import OwnerStickBatchModal from './OwnerStickBatchModal.vue';
 import OwnerStickLabelSheet from './OwnerStickLabelSheet.vue';
@@ -127,7 +128,7 @@ async function cycleDeviceOverscan(device: HardwareDevice): Promise<void> {
 }
 
 async function regeneratePairingPin(device: HardwareDevice): Promise<void> {
-  const newPin = Math.floor(100000 + Math.random() * 900000).toString();
+  const newPin = generatePairingPin();
   await ownerStore.updateHardwareDevice(device.id, { pairingPin: newPin });
 }
 

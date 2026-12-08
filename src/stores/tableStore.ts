@@ -361,7 +361,7 @@ export const useTableStore = defineStore('tables', () => {
    */
   async function addTable(tableData: Omit<BilliardTable, 'id' | 'status' | 'currentMatchId'>): Promise<BilliardTable> {
     const newTable: BilliardTable = {
-      id: `tbl-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: `tbl-${crypto.randomUUID()}`,
       status: 'AVAILABLE',
       currentMatchId: null,
       ...tableData,

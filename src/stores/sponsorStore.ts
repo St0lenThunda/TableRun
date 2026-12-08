@@ -240,7 +240,7 @@ export const useSponsorStore = defineStore('sponsor', () => {
   function addSponsor(data: Omit<VenueSponsor, 'id' | 'createdAt'>): VenueSponsor {
     const newSponsor: VenueSponsor = {
       ...data,
-      id: `sp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: `sp_${crypto.randomUUID()}`,
       createdAt: Date.now(),
     };
     sponsors.value.unshift(newSponsor);

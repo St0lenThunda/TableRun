@@ -32,6 +32,15 @@ async function checkinBody(overrides: Record<string, unknown> = {}): Promise<str
   });
 }
 
+/** Pre-registers a stick as the owner via handleStickControl. */
+async function registerStick(storage: SyncStorage, stickId = STICK, key = KEY): Promise<void> {
+  const res = await handleStickControl(storage, {
+    bearer: key,
+    rawBody: JSON.stringify({ stickId, control: {} }),
+  });
+  expect(res.status).toBe(200);
+}
+
 describe('Stick relay core', () => {
   let storage: SyncStorage;
 
@@ -40,14 +49,22 @@ describe('Stick relay core', () => {
   });
 
   describe('check-in', () => {
-    it('registers a new stick with an unassigned default control', async () => {
+    it('rejects unregistered sticks (no anonymous TOFU hijacking)', async () => {
+      const res = await handleStickCheckin(storage, { rawBody: await checkinBody() });
+      expect(res.status).toBe(403);
+    });
+
+    it('accepts check-in for an owner-registered stick and returns its control', async () => {
+      await registerStick(storage);
       const res = await handleStickCheckin(storage, { rawBody: await checkinBody() });
       expect(res.status).toBe(200);
       const control = res.body.control as Record<string, unknown>;
       expect(control.suspended).toBe(false);
       expect(control.assignment).toBeNull();
 
-      const status = await handleStickStatus(storage, { ids: STICK });
+      const status = await handleStickStatus(storage, {
+        items: [{ stickId: STICK, keyHash: await sha256Hex(KEY) }],
+      });
       const sticks = status.body.sticks as { report: { resolution: string; bootCount: number } }[];
       expect(sticks).toHaveLength(1);
       expect(sticks[0].report.resolution).toBe('1920x1080');
@@ -61,6 +78,7 @@ describe('Stick relay core', () => {
     });
 
     it('refuses a second device claiming the same ID with a different key', async () => {
+      await registerStick(storage);
       await handleStickCheckin(storage, { rawBody: await checkinBody() });
       const imposter = await checkinBody({ keyHash: await sha256Hex('different_key_different_key_1') });
       expect((await handleStickCheckin(storage, { rawBody: imposter })).status).toBe(403);
@@ -72,12 +90,30 @@ describe('Stick relay core', () => {
       const body = JSON.stringify({ stickId: STICK, control: { suspended: true } });
       expect((await handleStickControl(storage, { bearer: null, rawBody: body })).status).toBe(401);
 
-      await handleStickCheckin(storage, { rawBody: await checkinBody() });
+      await registerStick(storage);
       const wrong = await handleStickControl(storage, { bearer: 'wrong_key_wrong_key_wrong_key', rawBody: body });
       expect(wrong.status).toBe(403);
     });
 
+    it('enforces ownerSecret when configured for new stick registration', async () => {
+      const body = JSON.stringify({ stickId: STICK, control: { suspended: false } });
+      const denied = await handleStickControl(storage, {
+        bearer: KEY,
+        rawBody: body,
+        ownerSecret: 'server_owner_secret_1234',
+      });
+      expect(denied.status).toBe(403);
+
+      const allowed = await handleStickControl(storage, {
+        bearer: KEY,
+        rawBody: JSON.stringify({ stickId: STICK, ownerToken: 'server_owner_secret_1234', control: { suspended: false } }),
+        ownerSecret: 'server_owner_secret_1234',
+      });
+      expect(allowed.status).toBe(200);
+    });
+
     it('suspends and reinstates, and the stick sees it on next check-in', async () => {
+      await registerStick(storage);
       await handleStickCheckin(storage, { rawBody: await checkinBody() });
 
       await handleStickControl(storage, {
@@ -157,16 +193,34 @@ describe('Stick relay core', () => {
   });
 
   describe('status polling', () => {
-    it('ignores invalid and unknown IDs and returns known ones', async () => {
+    it('rejects unauthenticated ids enumeration (401) and returns only keyHash-verified sticks', async () => {
+      await registerStick(storage);
       await handleStickCheckin(storage, { rawBody: await checkinBody() });
-      const res = await handleStickStatus(storage, { ids: `${STICK},../bad,TR-STICK-999` });
+
+      const unauth = await handleStickStatus(storage, { ids: `${STICK},TR-STICK-999` });
+      expect(unauth.status).toBe(401);
+
+      const res = await handleStickStatus(storage, {
+        items: [
+          { stickId: STICK, keyHash: await sha256Hex(KEY) },
+          { stickId: '../bad', keyHash: await sha256Hex(KEY) },
+          { stickId: 'TR-STICK-999', keyHash: await sha256Hex(KEY) },
+        ],
+      });
+      expect(res.status).toBe(200);
       expect((res.body.sticks as unknown[]).length).toBe(1);
-      expect((await handleStickStatus(storage, { ids: null })).body.sticks).toEqual([]);
+
+      const wrongHash = await handleStickStatus(storage, {
+        items: [{ stickId: STICK, keyHash: await sha256Hex('wrong_key_wrong_key_wrong_key') }],
+      });
+      expect(wrongHash.status).toBe(200);
+      expect(wrongHash.body.sticks).toEqual([]);
     });
   });
 
   describe('single-use provisioning & clone detection', () => {
     it('binds first deviceFp and auto-suspends with 403 CLONE_DETECTED on conflicting deviceFp', async () => {
+      await registerStick(storage);
       const hash = await sha256Hex(KEY);
       const first = await handleStickCheckin(storage, {
         rawBody: JSON.stringify({

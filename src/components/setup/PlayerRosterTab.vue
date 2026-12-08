@@ -88,7 +88,7 @@ watch(
 function addSinglePlayer() {
   if (!newPlayerName.value.trim()) return;
   players.value.push({
-    id: `p-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    id: `p-${crypto.randomUUID()}`,
     name: newPlayerName.value.trim(),
     fargoRate: props.isFlatRace ? undefined : newPlayerFargo.value,
     skillLevel: props.isFlatRace ? undefined : newPlayerSkill.value,

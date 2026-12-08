@@ -120,12 +120,14 @@ export async function handleStickCheckin(
   }
 
   const existing = (await storage.get(stickKey(stickId))) as StickRecord | null;
-  // Trust-on-first-use: a mismatching hash means someone else owns this stick ID.
-  if (existing && !timingSafeEqual(existing.keyHash, keyHash)) {
+  if (!existing) {
+    return { status: 403, body: { error: 'Stick not registered' } };
+  }
+  if (!timingSafeEqual(existing.keyHash, keyHash)) {
     return { status: 403, body: { error: 'Stick key mismatch' } };
   }
 
-  const record: StickRecord = existing ?? { keyHash, report: null, control: defaultControl() };
+  const record: StickRecord = existing;
 
   // Single-use hardware binding & clone detection when deviceFp is supplied
   const deviceFp = typeof body.deviceFp === 'string' ? cleanText(body.deviceFp, 64) : '';
@@ -174,8 +176,47 @@ export async function handleStickCheckin(
  */
 export async function handleStickStatus(
   storage: SyncStorage,
-  params: { ids: string | null | undefined }
+  params: {
+    ids?: string | null;
+    items?: Array<{ stickId?: unknown; keyHash?: unknown }>;
+    bearer?: string | null;
+    ownerSecret?: string | null;
+  }
 ): Promise<CoreResponse> {
+  const hasOwnerAuth = Boolean(
+    params.ownerSecret && params.bearer && timingSafeEqual(params.ownerSecret, params.bearer),
+  );
+
+  if (Array.isArray(params.items)) {
+    const validItems = params.items
+      .filter(
+        (item): item is { stickId: string; keyHash: string } =>
+          typeof item?.stickId === 'string' &&
+          STICK_ID_PATTERN.test(item.stickId.trim()) &&
+          typeof item?.keyHash === 'string' &&
+          /^[0-9a-f]{64}$/.test(item.keyHash),
+      )
+      .slice(0, MAX_STATUS_IDS);
+
+    if (validItems.length === 0 && !hasOwnerAuth) {
+      return { status: 401, body: { error: 'Missing stick status credentials' } };
+    }
+
+    const sticks: StickStatusEntry[] = [];
+    for (const item of validItems) {
+      const id = item.stickId.trim();
+      const record = (await storage.get(stickKey(id))) as StickRecord | null;
+      if (record && (hasOwnerAuth || timingSafeEqual(record.keyHash, item.keyHash))) {
+        sticks.push({ stickId: id, report: record.report, control: record.control });
+      }
+    }
+    return { status: 200, body: { sticks } };
+  }
+
+  if (!hasOwnerAuth) {
+    return { status: 401, body: { error: 'Stick status requires owner or per-stick key proof' } };
+  }
+
   const ids = (params.ids ?? '')
     .split(',')
     .map((s) => s.trim())
@@ -205,13 +246,13 @@ export async function handleStickStatus(
  */
 export async function handleStickControl(
   storage: SyncStorage,
-  params: { bearer: string | null; rawBody: string }
+  params: { bearer: string | null; rawBody: string; ownerSecret?: string | null }
 ): Promise<CoreResponse> {
-  if (!params.bearer) {
-    return { status: 401, body: { error: 'Missing stick key' } };
+  if (!params.bearer || params.bearer.length < 16) {
+    return { status: 401, body: { error: 'Missing or short stick key' } };
   }
 
-  let body: { stickId?: unknown; control?: Record<string, unknown> };
+  let body: { stickId?: unknown; ownerToken?: unknown; control?: Record<string, unknown> };
   try {
     body = JSON.parse(params.rawBody);
   } catch {
@@ -229,6 +270,12 @@ export async function handleStickControl(
 
   const bearerHash = await sha256Hex(params.bearer);
   const existing = (await storage.get(stickKey(stickId))) as StickRecord | null;
+  if (!existing && params.ownerSecret) {
+    const ownerToken = typeof body.ownerToken === 'string' ? body.ownerToken : '';
+    if (!ownerToken || !timingSafeEqual(params.ownerSecret, ownerToken)) {
+      return { status: 403, body: { error: 'Owner authorization required to register a new stick' } };
+    }
+  }
   if (existing && !timingSafeEqual(existing.keyHash, bearerHash)) {
     return { status: 403, body: { error: 'Stick key mismatch' } };
   }

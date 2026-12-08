@@ -602,7 +602,7 @@ export function substituteTournamentPlayer(
   // Create new player identity retaining seed and payment records
   const newPlayer: Player = {
     ...oldPlayer,
-    id: `player-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    id: `player-${crypto.randomUUID()}`,
     name: newDetails.name.trim(),
     nickname: newDetails.nickname?.trim() || undefined,
     fargoRate: newDetails.fargoRate !== undefined ? newDetails.fargoRate : oldPlayer.fargoRate,

@@ -72,6 +72,15 @@ export function generateCreatorPin(): string {
   return String(buf[0] % 10000).padStart(4, '0');
 }
 
+/**
+ * Generates a random 6-digit pairing PIN (100000–999999) with a crypto RNG.
+ */
+export function generatePairingPin(): string {
+  const buf = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+
 /** Safe localStorage accessor (undefined in SSR/test environments without DOM). */
 function storage(): Storage | null {
   return typeof localStorage !== 'undefined' ? localStorage : null;

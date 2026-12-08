@@ -236,7 +236,7 @@ export function parseRosterText(rawText: string): Player[] {
     }
 
     parsedPlayers.push({
-      id: `p-${Date.now()}-${parsedPlayers.length + 1}-${Math.floor(Math.random() * 1000)}`,
+      id: `p-${crypto.randomUUID()}`,
       name,
       fargoRate,
       skillLevel,

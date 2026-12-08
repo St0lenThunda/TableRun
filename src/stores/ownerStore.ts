@@ -21,7 +21,7 @@ import {
   DEFAULT_HARDWARE_DEVICES,
 } from '../db';
 import { logger } from '../utils/logger';
-import { randomUrlSafe } from '../services/syncChannel';
+import { randomUrlSafe, generatePairingPin } from '../services/syncChannel';
 import {
   nextStickSerials,
   renewLease,
@@ -437,7 +437,7 @@ export const useOwnerStore = defineStore('owner', () => {
     // never cause a duplicate box label.
     const autoSerial = nextStickSerials(hardwareList.value.map((d) => d.serialNumber ?? ''), 1)[0];
     const newDevice: HardwareDevice = {
-      id: data.id || `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      id: data.id || `dev-${crypto.randomUUID()}`,
       venueId: isStock ? 'IN_STOCK' : data.venueId || activeVenueId.value,
       name: data.name || (isStock ? `onn. 4K Stock Unit #${nextIndex}` : 'New TV Stick'),
       deviceType: data.deviceType || 'ONN_GOOGLE_TV',
@@ -452,7 +452,7 @@ export const useOwnerStore = defineStore('owner', () => {
       leaseExpiresAt: null,
       macAddress: data.macAddress || '',
       ipAddress: data.ipAddress || '',
-      pairingPin: data.pairingPin || Math.floor(100000 + Math.random() * 900000).toString(),
+      pairingPin: data.pairingPin || generatePairingPin(),
       kioskBrowser: data.kioskBrowser || 'TV_BRO',
       defaultFeed: data.defaultFeed || 'TOURNAMENT',
       overscanMode: data.overscanMode || 'MINIMAL',
@@ -739,7 +739,7 @@ export const useOwnerStore = defineStore('owner', () => {
    */
   async function createFinancialRecord(data: Partial<OwnerFinancialRecord>): Promise<OwnerFinancialRecord> {
     const newRecord: OwnerFinancialRecord = {
-      id: data.id || `fin-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      id: data.id || `fin-${crypto.randomUUID()}`,
       venueId: data.venueId || activeVenueId.value,
       entryType: data.entryType || 'SAAS_SUBSCRIPTION',
       description: data.description || 'Commercial Transaction',

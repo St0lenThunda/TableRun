@@ -165,7 +165,10 @@ function tableRunSyncPlugin(): Plugin {
       if (url.pathname === '/api/sync/pair-claim' && req.method === 'POST') {
         return send(
           res,
-          await handlePairClaim(storage, { rawBody: await readBody(req) })
+          await handlePairClaim(storage, {
+            rawBody: await readBody(req),
+            bearer: parseBearer(req.headers.authorization),
+          })
         )
       }
 
@@ -174,8 +177,27 @@ function tableRunSyncPlugin(): Plugin {
         return send(res, await handleStickCheckin(storage, { rawBody: await readBody(req) }))
       }
 
+      if (url.pathname === '/api/sync/stick-status' && req.method === 'POST') {
+        const parsed = JSON.parse((await readBody(req)) || '{}') as { items?: Array<{ stickId?: unknown; keyHash?: unknown }> }
+        return send(
+          res,
+          await handleStickStatus(storage, {
+            items: parsed.items ?? [],
+            bearer: parseBearer(req.headers.authorization),
+            ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+          })
+        )
+      }
+
       if (url.pathname === '/api/sync/stick-status' && req.method === 'GET') {
-        return send(res, await handleStickStatus(storage, { ids: url.searchParams.get('ids') }))
+        return send(
+          res,
+          await handleStickStatus(storage, {
+            ids: url.searchParams.get('ids'),
+            bearer: parseBearer(req.headers.authorization),
+            ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+          })
+        )
       }
 
       if (url.pathname === '/api/sync/stick-control' && req.method === 'POST') {
@@ -184,6 +206,7 @@ function tableRunSyncPlugin(): Plugin {
           await handleStickControl(storage, {
             bearer: parseBearer(req.headers.authorization),
             rawBody: await readBody(req),
+            ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
           })
         )
       }
