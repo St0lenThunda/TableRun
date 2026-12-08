@@ -10,6 +10,7 @@ import { ref, computed } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useOwnerStickSync } from '../../composables/useOwnerStickSync';
 import { generatePairingPin } from '../../services/syncChannel';
+import { getOwnerRelayToken, setOwnerRelayToken } from '../../services/stickService';
 import OwnerStickStatusStrip from './OwnerStickStatusStrip.vue';
 import OwnerStickBatchModal from './OwnerStickBatchModal.vue';
 import OwnerStickLabelSheet from './OwnerStickLabelSheet.vue';
@@ -132,6 +133,12 @@ async function regeneratePairingPin(device: HardwareDevice): Promise<void> {
   await ownerStore.updateHardwareDevice(device.id, { pairingPin: newPin });
 }
 
+const ownerRelayToken = ref(getOwnerRelayToken());
+
+function saveOwnerRelayToken(): void {
+  setOwnerRelayToken(ownerRelayToken.value);
+}
+
 async function removeDevice(deviceId: string): Promise<void> {
   await ownerStore.deleteHardwareDevice(deviceId);
 }
@@ -140,6 +147,19 @@ async function removeDevice(deviceId: string): Promise<void> {
 <template>
   <div>
     <!-- Top Inventory KPI Strip -->
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+      <label style="font-size: 12px; color: #94a3b8; font-weight: 600;">
+        Owner Relay Secret
+        <input
+          v-model="ownerRelayToken"
+          type="password"
+          class="owner-input"
+          placeholder="TABLERUN_OWNER_SECRET (session only)"
+          style="margin-left: 6px; min-width: 240px;"
+          @change="saveOwnerRelayToken"
+        />
+      </label>
+    </div>
     <div class="owner-kpi-grid">
       <div class="owner-kpi-card">
         <span class="owner-kpi-label">In Stock (Unassigned)</span>

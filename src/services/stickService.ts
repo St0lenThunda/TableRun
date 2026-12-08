@@ -17,6 +17,31 @@ import type {
   StickStatusEntry,
 } from '../types/stick';
 
+const OWNER_TOKEN_SESSION_KEY = 'tablerun_owner_token';
+
+/** Reads the runtime owner registration token from sessionStorage (never bundled in VITE_*). */
+export function getOwnerRelayToken(): string {
+  try {
+    return typeof sessionStorage !== 'undefined'
+      ? sessionStorage.getItem(OWNER_TOKEN_SESSION_KEY) ?? ''
+      : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Saves or clears the runtime owner registration token in sessionStorage. */
+export function setOwnerRelayToken(token: string): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    const trimmed = token.trim();
+    if (trimmed) sessionStorage.setItem(OWNER_TOKEN_SESSION_KEY, trimmed);
+    else sessionStorage.removeItem(OWNER_TOKEN_SESSION_KEY);
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 /** Health fields a stick supplies itself; the relay stamps `lastSeenAt`. */
 export type StickCheckinReport = Omit<StickReport, 'lastSeenAt'> & {
   /** Per-device fingerprint used for single-use provisioning & clone detection. */
@@ -104,6 +129,7 @@ export async function pushStickControl(
   options?: { resetProvision?: boolean }
 ): Promise<boolean> {
   try {
+    const ownerToken = getOwnerRelayToken();
     const res = await fetch('/api/sync/stick-control', {
       method: 'POST',
       headers: {
@@ -112,6 +138,7 @@ export async function pushStickControl(
       },
       body: JSON.stringify({
         stickId,
+        ...(ownerToken ? { ownerToken } : {}),
         control: {
           suspended: control.suspended,
           autoRenew: control.autoRenew,
@@ -174,6 +201,7 @@ export async function claimStickEnrollCode(
     return { ok: false, error: 'Enter the 6-digit code shown on the TV screen.' };
   }
   try {
+    const ownerToken = getOwnerRelayToken();
     const res = await fetch('/api/sync/pair-claim', {
       method: 'POST',
       headers: {
@@ -182,6 +210,7 @@ export async function claimStickEnrollCode(
       },
       body: JSON.stringify({
         code: cleanCode,
+        ...(ownerToken ? { ownerToken } : {}),
         stickProvision: { stickId, stickKey },
       }),
     });

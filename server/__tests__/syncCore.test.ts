@@ -342,6 +342,7 @@ describe('Sync Core Security & Isolation', () => {
       for (let i = 0; i < 10; i++) {
         const res = await handlePairClaim(storage, {
           bearer: 'channel_secret_token_at_least_16',
+          clientKey: '203.0.113.10',
           rawBody: JSON.stringify({ code: '000000', channel: 'my-channel-slug' }),
           now: t0 + 1000 + i,
         });
@@ -350,10 +351,20 @@ describe('Sync Core Security & Isolation', () => {
 
       const locked = await handlePairClaim(storage, {
         bearer: 'channel_secret_token_at_least_16',
+        clientKey: '203.0.113.10',
         rawBody: JSON.stringify({ code: '000000', channel: 'my-channel-slug' }),
         now: t0 + 2000,
       });
       expect(locked.status).toBe(429);
+
+      // A different client IP is NOT locked out by the first client's 10 failures
+      const otherClient = await handlePairClaim(storage, {
+        bearer: 'channel_secret_token_at_least_16',
+        clientKey: '203.0.113.99',
+        rawBody: JSON.stringify({ code: oldCode, channel: 'my-channel-slug' }),
+        now: t0 + 2000,
+      });
+      expect(otherClient.status).toBe(200);
 
       // Expired session is purged when a new pair-request runs after TTL
       await handlePairRequest(storage, { now: t0 + 11 * 60 * 1000 });
@@ -526,10 +537,13 @@ describe('Sync Core Security & Isolation', () => {
       expect(reqRes.status).toBe(200);
       const code = (reqRes.body as { code: string }).code;
 
+      const ownerSecret = 'server_owner_secret_1234';
       const claimRes = await handlePairClaim(storage, {
         bearer: 'secret-key-007',
+        ownerSecret,
         rawBody: JSON.stringify({
           code,
+          ownerToken: ownerSecret,
           stickProvision: { stickId: 'TR-STICK-007', stickKey: 'secret-key-007' },
         }),
       });
@@ -547,6 +561,124 @@ describe('Sync Core Security & Isolation', () => {
       const secondPoll = await handlePairStatus(storage, { code });
       expect((secondPoll.body as any).status).toBe('EXPIRED');
       expect((secondPoll.body as any).stickProvision).toBeUndefined();
+    });
+
+    it('rejects stickProvision pair-claim without ownerSecret (503) or valid ownerToken (403)', async () => {
+      const reqRes = await handlePairRequest(storage);
+      const code = (reqRes.body as { code: string }).code;
+
+      const noSecret = await handlePairClaim(storage, {
+        bearer: 'secret-key-007',
+        rawBody: JSON.stringify({
+          code,
+          stickProvision: { stickId: 'TR-STICK-007', stickKey: 'secret-key-007' },
+        }),
+      });
+      expect(noSecret.status).toBe(503);
+
+      const wrongToken = await handlePairClaim(storage, {
+        bearer: 'secret-key-007',
+        ownerSecret: 'server_owner_secret_1234',
+        rawBody: JSON.stringify({
+          code,
+          ownerToken: 'wrong-token',
+          stickProvision: { stickId: 'TR-STICK-007', stickKey: 'secret-key-007' },
+        }),
+      });
+      expect(wrongToken.status).toBe(403);
+    });
+
+    it('rate-limits pair-status after 15 misses from the same client IP (429)', async () => {
+      const t0 = 1_700_000_000_000;
+      for (let i = 0; i < 15; i++) {
+        const res = await handlePairStatus(storage, {
+          code: '000000',
+          clientKey: '203.0.113.55',
+          now: t0 + i,
+        });
+        expect(res.status).toBe(200);
+        expect((res.body as any).status).toBe('EXPIRED');
+      }
+
+      const locked = await handlePairStatus(storage, {
+        code: '000000',
+        clientKey: '203.0.113.55',
+        now: t0 + 100,
+      });
+      expect(locked.status).toBe(429);
+    });
+  });
+
+  describe('Additional Auth Hardening (#5)', () => {
+    it('prevents unauthenticated league publishes from overwriting pinHash or creatorToken', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const ownerSecret = 'league_owner_secret_at_least_16_chars';
+      const coCaptainSecret = 'co_captain_secret_at_least_16_chars';
+
+      await handlePublish(storage, {
+        bearer: ownerSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          tournamentId: 'league-w12',
+          timestamp: '2026-11-16T20:00:00.000Z',
+          data: { champsSheet: { id: 's1' } },
+          auth: { creatorPin: '1234', creatorToken: 'real-creator-token' },
+        }),
+      });
+
+      const coPublish = await handlePublish(storage, {
+        bearer: coCaptainSecret,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          tournamentId: 'spoof-tid',
+          timestamp: '2026-11-16T20:01:00.000Z',
+          data: { champsSheet: { id: 's1' } },
+          auth: { creatorPin: '9999', creatorToken: 'spoofed-token' },
+        }),
+      });
+      expect(coPublish.status).toBe(200);
+
+      const originalClaim = await handleClaim(storage, {
+        rawBody: JSON.stringify({ channel: leagueChannel, pin: '1234' }),
+      });
+      expect(originalClaim.status).toBe(200);
+      expect((originalClaim.body as any).creatorToken).toBe('real-creator-token');
+
+      const spoofClaim = await handleClaim(storage, {
+        rawBody: JSON.stringify({ channel: leagueChannel, pin: '9999' }),
+      });
+      expect(spoofClaim.status).toBe(403);
+    });
+
+    it('serializes concurrent first-publisher channel registration atomically', async () => {
+      const ch = 'race-channel-test-01';
+      const [resA, resB] = await Promise.all([
+        handlePublish(storage, {
+          bearer: 'first_secret_token_at_least_16',
+          rawBody: JSON.stringify({
+            type: 'STATE_UPDATE',
+            channel: ch,
+            tournamentId: 't1',
+            timestamp: '2026-11-16T20:00:00.000Z',
+            data: {},
+          }),
+        }),
+        handlePublish(storage, {
+          bearer: 'second_secret_token_at_least_16',
+          rawBody: JSON.stringify({
+            type: 'STATE_UPDATE',
+            channel: ch,
+            tournamentId: 't1',
+            timestamp: '2026-11-16T20:00:01.000Z',
+            data: {},
+          }),
+        }),
+      ]);
+
+      const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+      expect(statuses).toEqual([200, 403]);
     });
   });
 });

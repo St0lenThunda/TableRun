@@ -1,14 +1,21 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 11 — Champ's League Suite Store/Component Modularization, Defensive Sync & League TV Pairing  
-**Current Version**: `v0.22.0`  
-**Last Updated**: 2026-11-25  
+**Current Phase**: Phase 11 — Security Hardening, Sync Relay Isolation & Repo Hygiene  
+**Current Version**: `v0.22.1`  
+**Last Updated**: 2026-12-08  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Champ's League Suite Modularization, Defensive Remote Sync, Poolside Touch Ergonomics & League TV Pairing Fix (`champsLeagueStore.ts`, `champsScoresheetStore.ts`, `champsFixtureStore.ts`, `champsHistoricalStore.ts`, `useChampsMultiTable.ts`, `useChampsLineupProposals.ts`, `champsSyncEngine.ts`, `BarTvDisplay.vue`, `useTvPairing.ts`, `syncCore.ts`)**:
+1. ✅ **Sync & Stick Relay Security Hardening, Non-HTTPS LAN UUID Fallback & CI (`syncCore.ts`, `stickCore.ts`, `sync.ts`, `randomId.ts`, `.github/workflows/ci.yml`)**:
+   - **League Publish & Auth Isolation**: Restricted `isLeaguePayload` bypass to `champs-billiards-8ball` + `STATE_UPDATE`, gated `privateAuth` updates behind a valid `channelSecret`, and serialized first-publisher channel registration via `storage.update()`.
+   - **Stick Registration & Clone Enforcement**: Removed anonymous TOFU registration from `handleStickCheckin`, failed closed (`503`) when `TABLERUN_OWNER_SECRET` is unset, required `ownerToken` for new stick registration/enrollment, required per-stick `keyHash` proof on `stick-status`, and required `deviceFp` (`403 FINGERPRINT_REQUIRED`) once provisioned.
+   - **Pairing Rate Limits & Fail-Closed Blobs**: Added per-IP + global-backstop rate limiting to `pair-claim` and `pair-status`, expired session cleanup, atomic PIN claim lockouts (`storage.update`), and fail-closed HTTP `503` on Netlify Blobs errors.
+   - **Crypto RNG & LAN Fallback**: Replaced `Math.random()` for PINs, tokens, and IDs with `generatePairingPin()` and `randomUuid()` (`crypto.getRandomValues()` fallback on non-HTTPS LAN URLs).
+   - **Repo Hygiene & CI**: Untracked symlinks and `screenshots/`, moved root notes into `docs/`, documented `TABLERUN_OWNER_SECRET` in `.env.example`, and added GitHub Actions CI.
+
+2. ✅ **Champ's League Suite Modularization, Defensive Remote Sync, Poolside Touch Ergonomics & League TV Pairing Fix (`champsLeagueStore.ts`, `champsScoresheetStore.ts`, `champsFixtureStore.ts`, `champsHistoricalStore.ts`, `useChampsMultiTable.ts`, `useChampsLineupProposals.ts`, `champsSyncEngine.ts`, `BarTvDisplay.vue`, `useTvPairing.ts`, `syncCore.ts`)**:
    - **Store & Composable Decomposition**: Refactored `champsLeagueStore.ts` from 894 lines down to a 259-line backward-compatible facade backed by `champsScoresheetStore.ts` (334 lines), `champsFixtureStore.ts` (76 lines), `champsHistoricalStore.ts` (212 lines), `useChampsLineupProposals.ts` (225 lines), and `useChampsMultiTable.ts` (335 lines).
    - **Defensive Remote Sync & Memory Optimization**: Added monotonic `revision` and `updatedAt` timestamp conflict checking (`champsSyncEngine.ts`) inside `syncRemoteSheet()` so stale remote updates never clobber uncommitted local score edits. Replaced `JSON.parse(JSON.stringify)` cloning with `structuredClone(toRaw(...))` and converted `seasonStats` to `shallowRef`.
    - **Component Sub-Panel Extraction (< 500 Lines)**: Extracted `ChampsCaptainAcceptanceCard.vue`, `ChampsLineupSetupStep.vue`, `ChampsGuardHandoverForm.vue`, `ChampsMatrixRoundCard.vue`, and `ChampsMatrixTeamsStrip.vue`, bringing `ChampsTeamPickerModal.vue` (357 lines), `ChampsChangingOfTheGuardModal.vue` (325 lines), and `ChampsMatrixView.vue` (238 lines) well under the 500-line ceiling.

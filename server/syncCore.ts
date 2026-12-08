@@ -82,8 +82,11 @@ export const MAX_FAILED_CLAIMS = 5;
 /** Lockout duration after too many wrong guesses: 15 minutes. */
 export const CLAIM_LOCKOUT_MS = 15 * 60 * 1000;
 
-/** Maximum failed pair-claim attempts before rate-limit lockout. */
+/** Maximum failed pair-claim attempts per client before rate-limit lockout. */
 export const MAX_PAIR_FAILS = 10;
+
+/** Global backstop threshold across all clients before temporary lockout. */
+export const MAX_GLOBAL_PAIR_FAILS = 100;
 
 /** Rate-limit window for pair-claim after too many failures (5 minutes). */
 export const PAIR_LOCKOUT_MS = 5 * 60 * 1000;
@@ -372,48 +375,74 @@ export async function handlePublish(
       (dataObj.champsSheet || dataObj.liveChampsSheets),
   );
 
-  let auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
-
-  if (!auth) {
-    // Trust-on-first-use: the first device to publish owns this channel.
-    auth = {
-      channelSecret: params.bearer,
-      tournamentId: null,
-      pinHash: null,
-      creatorToken: null,
-      failedClaims: 0,
-      lockedUntil: 0,
-    };
-  } else if (!isLeaguePayload && !timingSafeEqual(auth.channelSecret, params.bearer)) {
-    return { status: 403, body: { error: 'Not authorized to publish to this channel' } };
-  }
-
   // Pull private credentials out BEFORE anything is stored publicly or broadcast.
   const { auth: privateAuth, ...publicPayload } = payload;
+  const newPinHash =
+    privateAuth?.creatorPin && payload.tournamentId
+      ? await sha256Hex(`${channel}:${privateAuth.creatorPin}`)
+      : null;
 
-  if (payload.type === 'RESET_TOURNAMENT') {
-    // Tournament-scoped credentials die with the tournament; the channel secret survives
-    // so the same director (and the same viewer QR code) keeps working for the next event.
-    auth.tournamentId = null;
-    auth.pinHash = null;
-    auth.creatorToken = null;
-  } else {
-    if (isLeaguePayload) {
-      const prevSnapshot = (await storage.get(snapshotKey(channel))) as { timestamp?: string; data?: unknown } | null;
-      mergeLeagueSnapshotOnServer(prevSnapshot, publicPayload);
+  let authError: CoreResponse | null = null;
+  let wasExistingAuth = false;
+
+  const applyPublishAuth = (current: ChannelAuth | null): ChannelAuth | null => {
+    if (!current) {
+      wasExistingAuth = false;
+      const fresh: ChannelAuth = {
+        channelSecret: params.bearer!,
+        tournamentId: null,
+        pinHash: null,
+        creatorToken: null,
+        failedClaims: 0,
+        lockedUntil: 0,
+      };
+      if (payload.type !== 'RESET_TOURNAMENT' && privateAuth && payload.tournamentId) {
+        fresh.tournamentId = payload.tournamentId;
+        if (newPinHash) fresh.pinHash = newPinHash;
+        if (privateAuth.creatorToken) fresh.creatorToken = privateAuth.creatorToken;
+      }
+      return fresh;
     }
-    if (privateAuth && payload.tournamentId) {
-      auth.tournamentId = payload.tournamentId;
-      if (privateAuth.creatorPin) {
-        auth.pinHash = await sha256Hex(`${channel}:${privateAuth.creatorPin}`);
-      }
-      if (privateAuth.creatorToken) {
-        auth.creatorToken = privateAuth.creatorToken;
-      }
+
+    wasExistingAuth = true;
+    const hasValidSecret = timingSafeEqual(current.channelSecret, params.bearer!);
+    if (!isLeaguePayload && !hasValidSecret) {
+      authError = { status: 403, body: { error: 'Not authorized to publish to this channel' } };
+      return current;
+    }
+
+    const next: ChannelAuth = { ...current };
+    if (payload.type === 'RESET_TOURNAMENT') {
+      next.tournamentId = null;
+      next.pinHash = null;
+      next.creatorToken = null;
+    } else if (hasValidSecret && privateAuth && payload.tournamentId) {
+      next.tournamentId = payload.tournamentId;
+      if (newPinHash) next.pinHash = newPinHash;
+      if (privateAuth.creatorToken) next.creatorToken = privateAuth.creatorToken;
+    }
+    return next;
+  };
+
+  if (storage.update) {
+    await storage.update<ChannelAuth | null>(authKey(channel), applyPublishAuth);
+  } else {
+    const current = (await storage.get(authKey(channel))) as ChannelAuth | null;
+    const next = applyPublishAuth(current);
+    if (!authError && next) {
+      await storage.set(authKey(channel), next);
     }
   }
 
-  await storage.set(authKey(channel), auth);
+  if (authError) {
+    return authError;
+  }
+
+  if (wasExistingAuth && payload.type !== 'RESET_TOURNAMENT' && isLeaguePayload) {
+    const prevSnapshot = (await storage.get(snapshotKey(channel))) as { timestamp?: string; data?: unknown } | null;
+    mergeLeagueSnapshotOnServer(prevSnapshot, publicPayload);
+  }
+
   // RESET is stored too (not deleted) so delta pollers notice it and clear their screens.
   await storage.set(snapshotKey(channel), publicPayload);
 
@@ -566,23 +595,47 @@ export async function handlePairRequest(
  * @param storage - Backend storage adapter
  * @param params.code - 6-digit pairing code
  */
+export const MAX_PAIR_STATUS_MISSES = 15;
+
 export async function handlePairStatus(
   storage: SyncStorage,
-  params: { code: string | null | undefined }
+  params: { code: string | null | undefined; clientKey?: string; now?: number }
 ): Promise<CoreResponse> {
+  const now = params.now ?? Date.now();
+  const statusRlKey = `pair-status-rl/${params.clientKey?.trim() || 'global'}`;
+  const rl = ((await storage.get(statusRlKey)) as PairRateRecord | null) ?? {
+    failedAttempts: 0,
+    lockedUntil: 0,
+  };
+  if (rl.lockedUntil > now) {
+    const retryAfterSec = Math.ceil((rl.lockedUntil - now) / 1000);
+    return { status: 429, body: { error: 'Too many status checks. Try again later.', retryAfterSec } };
+  }
+
   const code = params.code?.trim();
   if (!code || !/^\d{6}$/.test(code)) {
     return { status: 400, body: { error: 'Invalid pairing code format' } };
   }
 
+  const recordMiss = async () => {
+    rl.failedAttempts += 1;
+    if (rl.failedAttempts >= MAX_PAIR_STATUS_MISSES) {
+      rl.lockedUntil = now + PAIR_LOCKOUT_MS;
+      rl.failedAttempts = 0;
+    }
+    await storage.set(statusRlKey, rl);
+  };
+
   const raw = await storage.get(pairKey(code));
   if (!raw) {
+    await recordMiss();
     return { status: 200, body: { status: 'EXPIRED' } };
   }
 
   const session = raw as PairSession;
-  if (Date.now() > session.expiresAt) {
+  if (now > session.expiresAt) {
     await storage.delete(pairKey(code));
+    await recordMiss();
     return { status: 200, body: { status: 'EXPIRED' } };
   }
 
@@ -609,10 +662,12 @@ export async function handlePairStatus(
  */
 export async function handlePairClaim(
   storage: SyncStorage,
-  params: { rawBody: string; bearer?: string | null; clientKey?: string; now?: number }
+  params: { rawBody: string; bearer?: string | null; ownerSecret?: string | null; clientKey?: string; now?: number }
 ): Promise<CoreResponse> {
   const now = params.now ?? Date.now();
-  const rlKey = pairRateKey(params.clientKey || 'global');
+  const clientId = params.clientKey?.trim() || 'global';
+  const rlKey = pairRateKey(clientId);
+  const globalRlKey = pairRateKey('global');
   await cleanupExpiredPairSessions(storage, now);
 
   const rl = ((await storage.get(rlKey)) as PairRateRecord | null) ?? {
@@ -623,11 +678,19 @@ export async function handlePairClaim(
     const retryAfterSec = Math.ceil((rl.lockedUntil - now) / 1000);
     return { status: 429, body: { error: 'Too many pairing attempts. Try again later.', retryAfterSec } };
   }
+  if (clientId !== 'global') {
+    const globalRl = (await storage.get(globalRlKey)) as PairRateRecord | null;
+    if (globalRl && globalRl.lockedUntil > now) {
+      const retryAfterSec = Math.ceil((globalRl.lockedUntil - now) / 1000);
+      return { status: 429, body: { error: 'Too many pairing attempts. Try again later.', retryAfterSec } };
+    }
+  }
 
   let parsed: {
     code?: string;
     channel?: string;
     feed?: string;
+    ownerToken?: string;
     stickProvision?: { stickId?: string; stickKey?: string };
   };
   try {
@@ -667,8 +730,19 @@ export async function handlePairClaim(
       return { status: 403, body: { error: 'Not authorized to provision this stick' } };
     }
     const stickRec = (await storage.get(`stick/${sp.stickId!.trim()}`)) as { keyHash?: string } | null;
-    if (stickRec?.keyHash && !timingSafeEqual(stickRec.keyHash, await sha256Hex(params.bearer))) {
-      return { status: 403, body: { error: 'Stick key mismatch' } };
+    if (stickRec?.keyHash) {
+      if (!timingSafeEqual(stickRec.keyHash, await sha256Hex(params.bearer))) {
+        return { status: 403, body: { error: 'Stick key mismatch' } };
+      }
+    } else {
+      const serverOwnerSecret = params.ownerSecret?.trim() || '';
+      if (serverOwnerSecret.length < 16) {
+        return { status: 503, body: { error: 'Stick enrollment requires server owner secret or pre-registered stick' } };
+      }
+      const ownerToken = typeof parsed.ownerToken === 'string' ? parsed.ownerToken : '';
+      if (!ownerToken || !timingSafeEqual(serverOwnerSecret, ownerToken)) {
+        return { status: 403, body: { error: 'Owner authorization required to enroll an unregistered stick' } };
+      }
     }
   } else if (channel) {
     const auth = (await storage.get(authKey(channel))) as ChannelAuth | null;
@@ -684,6 +758,18 @@ export async function handlePairClaim(
       rl.failedAttempts = 0;
     }
     await storage.set(rlKey, rl);
+    if (clientId !== 'global') {
+      const globalRl = ((await storage.get(globalRlKey)) as PairRateRecord | null) ?? {
+        failedAttempts: 0,
+        lockedUntil: 0,
+      };
+      globalRl.failedAttempts += 1;
+      if (globalRl.failedAttempts >= MAX_GLOBAL_PAIR_FAILS) {
+        globalRl.lockedUntil = now + PAIR_LOCKOUT_MS;
+        globalRl.failedAttempts = 0;
+      }
+      await storage.set(globalRlKey, globalRl);
+    }
   };
 
   const raw = await storage.get(pairKey(code));

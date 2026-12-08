@@ -120,7 +120,7 @@ function toResponse(result: CoreResponse): Response {
 /**
  * Main Netlify Function handler.
  */
-export default async function handler(req: Request, _context: Context): Promise<Response> {
+export default async function handler(req: Request, context: Context): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -157,7 +157,10 @@ export default async function handler(req: Request, _context: Context): Promise<
 
   if (url.pathname.endsWith('/pair-status') && req.method === 'GET') {
     return toResponse(
-      await handlePairStatus(storage, { code: url.searchParams.get('code') })
+      await handlePairStatus(storage, {
+        code: url.searchParams.get('code'),
+        clientKey: context.ip || 'global',
+      })
     );
   }
 
@@ -166,6 +169,8 @@ export default async function handler(req: Request, _context: Context): Promise<
       await handlePairClaim(storage, {
         rawBody: await req.text(),
         bearer: parseBearer(req.headers.get('authorization')),
+        ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+        clientKey: context.ip || 'global',
       })
     );
   }

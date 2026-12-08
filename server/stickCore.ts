@@ -129,8 +129,18 @@ export async function handleStickCheckin(
 
   const record: StickRecord = existing;
 
-  // Single-use hardware binding & clone detection when deviceFp is supplied
+  // Single-use hardware binding & clone detection
   const deviceFp = typeof body.deviceFp === 'string' ? cleanText(body.deviceFp, 64) : '';
+  if (record.provisionedFp && !deviceFp) {
+    return {
+      status: 403,
+      body: {
+        error: 'Device fingerprint required for provisioned stick',
+        code: 'FINGERPRINT_REQUIRED',
+        control: record.control,
+      },
+    };
+  }
   if (deviceFp) {
     if (!record.provisionedFp) {
       record.provisionedFp = deviceFp;
@@ -270,9 +280,16 @@ export async function handleStickControl(
 
   const bearerHash = await sha256Hex(params.bearer);
   const existing = (await storage.get(stickKey(stickId))) as StickRecord | null;
-  if (!existing && params.ownerSecret) {
+  if (!existing) {
+    const serverOwnerSecret = params.ownerSecret?.trim() || '';
+    if (serverOwnerSecret.length < 16) {
+      return {
+        status: 503,
+        body: { error: 'Stick registration is disabled (server owner secret not configured)' },
+      };
+    }
     const ownerToken = typeof body.ownerToken === 'string' ? body.ownerToken : '';
-    if (!ownerToken || !timingSafeEqual(params.ownerSecret, ownerToken)) {
+    if (!ownerToken || !timingSafeEqual(serverOwnerSecret, ownerToken)) {
       return { status: 403, body: { error: 'Owner authorization required to register a new stick' } };
     }
   }

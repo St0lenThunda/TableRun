@@ -158,7 +158,10 @@ function tableRunSyncPlugin(): Plugin {
       if (url.pathname === '/api/sync/pair-status' && req.method === 'GET') {
         return send(
           res,
-          await handlePairStatus(storage, { code: url.searchParams.get('code') })
+          await handlePairStatus(storage, {
+            code: url.searchParams.get('code'),
+            clientKey: req.socket?.remoteAddress || 'global',
+          })
         )
       }
 
@@ -168,6 +171,8 @@ function tableRunSyncPlugin(): Plugin {
           await handlePairClaim(storage, {
             rawBody: await readBody(req),
             bearer: parseBearer(req.headers.authorization),
+            ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
+            clientKey: req.socket?.remoteAddress || 'global',
           })
         )
       }

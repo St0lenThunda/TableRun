@@ -32,11 +32,14 @@ async function checkinBody(overrides: Record<string, unknown> = {}): Promise<str
   });
 }
 
+const OWNER_SECRET = 'server_owner_secret_1234';
+
 /** Pre-registers a stick as the owner via handleStickControl. */
 async function registerStick(storage: SyncStorage, stickId = STICK, key = KEY): Promise<void> {
   const res = await handleStickControl(storage, {
     bearer: key,
-    rawBody: JSON.stringify({ stickId, control: {} }),
+    ownerSecret: OWNER_SECRET,
+    rawBody: JSON.stringify({ stickId, ownerToken: OWNER_SECRET, control: {} }),
   });
   expect(res.status).toBe(200);
 }
@@ -95,19 +98,24 @@ describe('Stick relay core', () => {
       expect(wrong.status).toBe(403);
     });
 
-    it('enforces ownerSecret when configured for new stick registration', async () => {
-      const body = JSON.stringify({ stickId: STICK, control: { suspended: false } });
+    it('fails closed (503) when ownerSecret is unset and enforces ownerToken on new sticks', async () => {
+      const noSecret = await handleStickControl(storage, {
+        bearer: KEY,
+        rawBody: JSON.stringify({ stickId: STICK, control: { suspended: false } }),
+      });
+      expect(noSecret.status).toBe(503);
+
       const denied = await handleStickControl(storage, {
         bearer: KEY,
-        rawBody: body,
-        ownerSecret: 'server_owner_secret_1234',
+        rawBody: JSON.stringify({ stickId: STICK, control: { suspended: false } }),
+        ownerSecret: OWNER_SECRET,
       });
       expect(denied.status).toBe(403);
 
       const allowed = await handleStickControl(storage, {
         bearer: KEY,
-        rawBody: JSON.stringify({ stickId: STICK, ownerToken: 'server_owner_secret_1234', control: { suspended: false } }),
-        ownerSecret: 'server_owner_secret_1234',
+        rawBody: JSON.stringify({ stickId: STICK, ownerToken: OWNER_SECRET, control: { suspended: false } }),
+        ownerSecret: OWNER_SECRET,
       });
       expect(allowed.status).toBe(200);
     });
@@ -134,7 +142,8 @@ describe('Stick relay core', () => {
     it('lets the owner pre-register an unseen stick and then accepts its check-in', async () => {
       const write = await handleStickControl(storage, {
         bearer: KEY,
-        rawBody: JSON.stringify({ stickId: STICK, control: { assignment: ASSIGNMENT } }),
+        ownerSecret: OWNER_SECRET,
+        rawBody: JSON.stringify({ stickId: STICK, ownerToken: OWNER_SECRET, control: { assignment: ASSIGNMENT } }),
       });
       expect(write.status).toBe(200);
 
@@ -145,6 +154,7 @@ describe('Stick relay core', () => {
     });
 
     it('validates and can clear assignments', async () => {
+      await registerStick(storage);
       const bad = await handleStickControl(storage, {
         bearer: KEY,
         rawBody: JSON.stringify({ stickId: STICK, control: { assignment: { ...ASSIGNMENT, venueSlug: 'x' } } }),
@@ -165,6 +175,7 @@ describe('Stick relay core', () => {
 
   describe('dead-man lease', () => {
     it('auto-renews the lease on check-in while in good standing', async () => {
+      await registerStick(storage);
       await handleStickControl(storage, {
         bearer: KEY,
         rawBody: JSON.stringify({ stickId: STICK, control: { autoRenew: true, leaseExpiresAt: 1 } }),
@@ -176,6 +187,7 @@ describe('Stick relay core', () => {
     });
 
     it('does not renew when auto-renew is off or the stick is suspended', async () => {
+      await registerStick(storage);
       await handleStickControl(storage, {
         bearer: KEY,
         rawBody: JSON.stringify({ stickId: STICK, control: { autoRenew: false, leaseExpiresAt: 42 } }),
@@ -249,6 +261,19 @@ describe('Stick relay core', () => {
       expect(cloned.status).toBe(403);
       expect(cloned.body.code).toBe('CLONE_DETECTED');
       expect((cloned.body.control as { suspended: boolean }).suspended).toBe(true);
+
+      const omittedFp = await handleStickCheckin(storage, {
+        rawBody: JSON.stringify({
+          stickId: STICK,
+          keyHash: hash,
+          resolution: '1920x1080',
+          appVersion: '0.20.0',
+          bootCount: 1,
+          venueSlug: null,
+        }),
+      });
+      expect(omittedFp.status).toBe(403);
+      expect(omittedFp.body.code).toBe('FINGERPRINT_REQUIRED');
 
       // Owner can resetProvision and unsuspend for legitimate re-flash
       await handleStickControl(storage, {
