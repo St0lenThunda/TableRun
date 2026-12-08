@@ -34,7 +34,11 @@ export const DEFAULT_VENUE_TABLES: BilliardTable[] = [
   { id: 'tbl-6', name: 'Table 6 (Gold Crown 9ft)', tableNumber: 6, size: '9ft', status: 'AVAILABLE', currentMatchId: null },
 ];
 
-/** Standard default venue profile seeded on first offline launch */
+/**
+ * DEMO SEED DATA (non-production fictional defaults seeded on first offline launch).
+ * Phone `(312) 555-0199`, `champsbilliards.com`, `runoutnineball`, `LIC-CHAMPS-88219-PRO`,
+ * and `#4421` are placeholder demo values.
+ */
 export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   id: 'venue-champs-billiards',
   name: "Champ's Billiards & Sports Lounge",

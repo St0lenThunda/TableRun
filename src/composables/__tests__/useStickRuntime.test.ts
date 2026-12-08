@@ -219,6 +219,22 @@ describe('useStickRuntime', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('applies persistent backoff after 3 wrong TV code attempts', async () => {
+    mockRelay(null);
+    setUrl(`/?stick=${STICK_ID}&k=${STICK_KEY}`);
+    initStickRuntime();
+    const codes = await computeOwnerCodes(STICK_KEY, Date.now());
+
+    expect((await submitStickCode('000001')).ok).toBe(false);
+    expect((await submitStickCode('000002')).ok).toBe(false);
+    expect((await submitStickCode('000003')).ok).toBe(false);
+
+    // 4th attempt (even with valid KILL code) is blocked during backoff
+    const blocked = await submitStickCode(codes.KILL);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.message).toMatch(/Too many failed codes/);
+  });
+
   it('authorizes #display only for provisioned sticks, kiosk APK bridge, or owner preview', () => {
     const stick = useStickRuntime();
     expect(stick.isAuthorizedTvDevice.value).toBe(false);

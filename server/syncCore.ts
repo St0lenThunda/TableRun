@@ -155,6 +155,49 @@ export function isValidChannel(channel: unknown): channel is string {
  * @param input - Text to hash
  * @returns Lowercase hex digest
  */
+export const PIN_PBKDF2_ITERATIONS = 100_000;
+
+/**
+ * Hashes a tournament PIN with PBKDF2-HMAC-SHA256 and a random 16-byte salt.
+ * Stored as `pbkdf2$<saltHex>$<hashHex>`.
+ */
+export async function hashPinPbkdf2(channel: string, pin: string, saltHex?: string): Promise<string> {
+  const saltBytes = saltHex
+    ? new Uint8Array(saltHex.match(/.{1,2}/g)!.map((h) => parseInt(h, 16)))
+    : globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const usedSaltHex =
+    saltHex ??
+    Array.from(saltBytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  const keyMaterial = await globalThis.crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(`${channel}:${pin}`),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await globalThis.crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: PIN_PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    256,
+  );
+  const hashHex = Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `pbkdf2$${usedSaltHex}$${hashHex}`;
+}
+
+async function computePinGuessHash(channel: string, pin: string, storedHash: string): Promise<string> {
+  if (storedHash.startsWith('pbkdf2$')) {
+    const parts = storedHash.split('$');
+    if (parts.length === 3 && /^[0-9a-f]{32}$/.test(parts[1])) {
+      return hashPinPbkdf2(channel, pin, parts[1]);
+    }
+  }
+  return sha256Hex(`${channel}:${pin}`);
+}
+
 export async function sha256Hex(input: string): Promise<string> {
   const bytes = new TextEncoder().encode(input);
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
@@ -379,7 +422,7 @@ export async function handlePublish(
   const { auth: privateAuth, ...publicPayload } = payload;
   const newPinHash =
     privateAuth?.creatorPin && payload.tournamentId
-      ? await sha256Hex(`${channel}:${privateAuth.creatorPin}`)
+      ? await hashPinPbkdf2(channel, privateAuth.creatorPin)
       : null;
 
   let authError: CoreResponse | null = null;
@@ -475,7 +518,16 @@ export async function handleClaim(
   }
 
   const channel = body.channel;
-  const guessHash = await sha256Hex(`${channel}:${body.pin.trim()}`);
+  const existingForSalt = (await storage.get(authKey(channel))) as ChannelAuth | null;
+  if (!existingForSalt || !existingForSalt.pinHash || !existingForSalt.creatorToken) {
+    return { status: 404, body: { error: 'No claimable tournament on this channel' } };
+  }
+  if (existingForSalt.lockedUntil > now) {
+    const retryAfterSec = Math.ceil((existingForSalt.lockedUntil - now) / 1000);
+    return { status: 429, body: { error: 'Too many attempts. Try again later.', retryAfterSec } };
+  }
+
+  const guessHash = await computePinGuessHash(channel, body.pin.trim(), existingForSalt.pinHash);
 
   let outcome: CoreResponse = { status: 404, body: { error: 'No claimable tournament on this channel' } };
 

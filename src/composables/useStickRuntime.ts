@@ -40,6 +40,10 @@ const LICENSE_KEY = 'tablerun_stick_license';
 const ASSIGNMENT_KEY = 'tablerun_stick_assignment';
 const DEVICE_FP_KEY = 'tablerun_stick_device_fp';
 const OWNER_PREVIEW_KEY = 'tablerun_owner_tv_preview';
+const CODE_BACKOFF_KEY = 'tablerun_stick_code_backoff';
+const MAX_CODE_FAILURES_BEFORE_BACKOFF = 3;
+const BASE_CODE_BACKOFF_MS = 30_000;
+const MAX_CODE_BACKOFF_MS = 15 * 60_000;
 
 /**
  * Heartbeat cadence. 30 s keeps the owner's "online" dot fresh (they treat < 90 s as online)
@@ -309,9 +313,29 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
   const id = identity.value;
   if (!id) return { ok: false, purpose: null, message: 'This screen is not a TableRun stick.' };
 
-  const purpose = await verifyStickCode(id.stickKey, entered, Date.now());
-  if (!purpose) return { ok: false, purpose: null, message: 'Code not recognised. Check the digits and try again.' };
+  const actionNow = Date.now();
+  const backoff = readJson<{ failures: number; lockedUntil: number }>(CODE_BACKOFF_KEY) ?? {
+    failures: 0,
+    lockedUntil: 0,
+  };
+  if (backoff.lockedUntil > actionNow) {
+    const waitSec = Math.ceil((backoff.lockedUntil - actionNow) / 1000);
+    return { ok: false, purpose: null, message: `Too many failed codes. Wait ${waitSec}s before trying again.` };
+  }
 
+  const purpose = await verifyStickCode(id.stickKey, entered, actionNow);
+  if (!purpose) {
+    const nextFailures = backoff.failures + 1;
+    let nextLockedUntil = 0;
+    if (nextFailures >= MAX_CODE_FAILURES_BEFORE_BACKOFF) {
+      const exp = nextFailures - MAX_CODE_FAILURES_BEFORE_BACKOFF;
+      nextLockedUntil = actionNow + Math.min(MAX_CODE_BACKOFF_MS, BASE_CODE_BACKOFF_MS * Math.pow(2, exp));
+    }
+    writeJson(CODE_BACKOFF_KEY, { failures: nextFailures, lockedUntil: nextLockedUntil });
+    return { ok: false, purpose: null, message: 'Code not recognised. Check the digits and try again.' };
+  }
+
+  writeJson(CODE_BACKOFF_KEY, { failures: 0, lockedUntil: 0 });
   const actionTime = Date.now();
   licenseState.value = applyCodePurpose(licenseState.value, purpose, actionTime);
   writeJson(LICENSE_KEY, licenseState.value);

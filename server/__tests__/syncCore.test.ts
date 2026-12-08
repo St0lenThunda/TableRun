@@ -646,6 +646,9 @@ describe('Sync Core Security & Isolation', () => {
       expect(originalClaim.status).toBe(200);
       expect((originalClaim.body as any).creatorToken).toBe('real-creator-token');
 
+      const storedAuth = (await storage.get(`ch/${leagueChannel}/auth`)) as { pinHash?: string };
+      expect(storedAuth.pinHash).toMatch(/^pbkdf2\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+
       const spoofClaim = await handleClaim(storage, {
         rawBody: JSON.stringify({ channel: leagueChannel, pin: '9999' }),
       });
