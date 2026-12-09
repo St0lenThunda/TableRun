@@ -1,14 +1,19 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 11 — Security Hardening, Sync Relay Isolation & Repo Hygiene  
+**Current Phase**: Phase 12 — Pot Manager, Bracket Progression & Demo Wizard Overhaul  
 **Current Version**: `v0.23.0`  
-**Last Updated**: 2026-12-08  
+**Last Updated**: 2026-12-09  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Sync & Stick Relay Security Hardening, Non-HTTPS LAN UUID Fallback & CI (`syncCore.ts`, `stickCore.ts`, `sync.ts`, `randomId.ts`, `.github/workflows/ci.yml`)**:
+1. ✅ **Pot Manager, Bracket Progression & Demo Wizard Overhaul (`v0.23.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-09-pot-manager-bracket-flow-and-demo-wizard.md))**:
+   - **Demo Wizard**: Added `Demo: ON / OFF` toggle in `PlayerRosterTab.vue`, started `playerList` empty when Demo Mode is `OFF`, and gated `8 / 16 / 30` presets behind `sponsorStore.isDemoMode`.
+   - **Pot Manager**: Renamed `Tournament Financial Ledger` to `Pot Manager`, added 2-column Director Admin Fee (`%` and `$`), added `TOP_3` and `TOP_5` curves filtered by `playerCount`, enabled `POSITION_WEIGHTED` chop for `2+` surviving players, added Winners Finals `Payouts` button + provisional `ledger-table` competitors, auto-opened on completion, and completed tournament on full split payment.
+   - **Bracket Flow & Readability**: Filtered `Edit Players` by active bracket lane and table availability, added `BYE` finalization and `syncCompletedFeeders()`, interleaved `LOSERS`/`WINNERS` in `filterReadyQueue()`, fixed dual-lane SVG connector `z-index`, and removed unfocused lane dimming.
+
+2. ✅ **Sync & Stick Relay Security Hardening, Non-HTTPS LAN UUID Fallback & CI (`syncCore.ts`, `stickCore.ts`, `sync.ts`, `randomId.ts`, `.github/workflows/ci.yml`)**:
    - **League Publish & Auth Isolation**: Restricted `isLeaguePayload` bypass to `champs-billiards-8ball` + `STATE_UPDATE`, gated `privateAuth` updates behind a valid `channelSecret`, and serialized first-publisher channel registration via `storage.update()`.
    - **Stick Registration & Clone Enforcement**: Removed anonymous TOFU registration from `handleStickCheckin`, failed closed (`503`) when `TABLERUN_OWNER_SECRET` is unset, required `ownerToken` for new stick registration/enrollment, required per-stick `keyHash` proof on `stick-status`, and required `deviceFp` (`403 FINGERPRINT_REQUIRED`) once provisioned.
    - **Pairing Rate Limits & Fail-Closed Blobs**: Added per-IP + global-backstop rate limiting to `pair-claim` and `pair-status`, expired session cleanup, atomic PIN claim lockouts (`storage.update`), and fail-closed HTTP `503` on Netlify Blobs errors.
