@@ -16,6 +16,7 @@ const payoutStore = usePayoutStore();
 const summary = computed(() => payoutStore.summary);
 const eligiblePlayers = computed(() => payoutStore.chopEligiblePlayers);
 const chopAgreement = computed(() => payoutStore.chopAgreement);
+const chopPaidPlayerIds = computed(() => payoutStore.chopPaidPlayerIds);
 
 /**
  * Executes a chosen chop model.
@@ -73,7 +74,14 @@ function handleClearChop() {
           </div>
           <div class="p-name">{{ p.playerName }}</div>
           <div class="p-final-amount">${{ p.finalAmount }}</div>
-          <div class="p-sub-text">Cash Out Guaranteed</div>
+          <button
+            type="button"
+            class="btn-apply"
+            style="min-height: 44px; margin-top: 8px; width: 100%;"
+            @click="payoutStore.toggleChopPlayerPaid(p.playerId)"
+          >
+            {{ chopPaidPlayerIds.includes(p.playerId) ? 'PAID OUT' : 'Mark Paid' }}
+          </button>
         </div>
       </div>
     </div>
@@ -129,23 +137,35 @@ function handleClearChop() {
         </div>
 
         <div class="preview-box">
-          <div class="preview-item">
-            <span class="preview-label">Undefeated (Winners):</span>
-            <span class="preview-val text-amber">
-              ${{ Math.round(summary.netPrizePurse * 0.62) }} (62%)
-            </span>
-          </div>
-          <div class="preview-item">
-            <span class="preview-label">Challenger (Losers):</span>
-            <span class="preview-val text-slate">
-              ${{ summary.netPrizePurse - Math.round(summary.netPrizePurse * 0.62) }} (38%)
-            </span>
-          </div>
+          <template v-if="eligiblePlayers.length === 2">
+            <div class="preview-item">
+              <span class="preview-label">Undefeated (Winners):</span>
+              <span class="preview-val text-amber">
+                ${{ Math.round(summary.netPrizePurse * 0.62) }} (62%)
+              </span>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">Challenger (Losers):</span>
+              <span class="preview-val text-slate">
+                ${{ summary.netPrizePurse - Math.round(summary.netPrizePurse * 0.62) }} (38%)
+              </span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="preview-item">
+              <span class="preview-label">Participating:</span>
+              <span class="preview-val">{{ eligiblePlayers.length }} surviving players</span>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">Weighting:</span>
+              <span class="preview-val text-amber">Undefeated 2x • 1-Loss 1x</span>
+            </div>
+          </template>
         </div>
 
         <button
           class="btn-apply weighted"
-          :disabled="eligiblePlayers.length !== 2 || summary.netPrizePurse === 0"
+          :disabled="eligiblePlayers.length < 2 || summary.netPrizePurse === 0"
           @click="handleExecuteChop('POSITION_WEIGHTED')"
         >
           <span>Agree to Position Split</span>

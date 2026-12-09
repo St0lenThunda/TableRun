@@ -11,6 +11,7 @@
  * - TOP_2: 1st (65%), 2nd (35%)
  * - TOP_3: 1st (50%), 2nd (30%), 3rd (20%)
  * - TOP_4: 1st (50%), 2nd (25%), 3rd (15%), 4th (10%)
+ * - TOP_5: 1st (42%), 2nd (25%), 3rd (15%), 4th (10%), 5th (8%)
  * - TOP_8: 1st (40%), 2nd (25%), 3rd (15%), 4th (10%), 5th/6th (5% each)
  * - TOP_16: 1st (35%), 2nd (20%), 3rd (12%), 4th (8%), 5th/6th (5% each), 7th/8th (3% each), 9th-12th (1.75% each)
  * - CUSTOM: Custom director-specified percentage array.
@@ -20,6 +21,7 @@ export type PayoutScheduleType =
   | 'TOP_2'
   | 'TOP_3'
   | 'TOP_4'
+  | 'TOP_5'
   | 'TOP_8'
   | 'TOP_16'
   | 'CUSTOM';

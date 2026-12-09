@@ -39,7 +39,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             </div>
             <div>
               <div class="header-title-row">
-                <h2 class="modal-title">Tournament Financial Ledger</h2>
+                <h2 class="modal-title">Pot Manager</h2>
                 <span class="purse-pill">
                   ${{ summary.netPrizePurse.toLocaleString() }} Net Purse
                 </span>
@@ -63,7 +63,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             @click="setTab('LEDGER')"
           >
             <Layers :size="16" />
-            <span>Live Ledger & Payouts</span>
+            <span>Live Pot &amp; Payouts</span>
           </button>
 
           <button

@@ -16,12 +16,38 @@ const payoutStore = usePayoutStore();
 const summary = computed(() => payoutStore.summary);
 const config = computed(() => payoutStore.config);
 
+const ALL_SCHEDULE_OPTIONS: ReadonlyArray<{
+  value: PayoutScheduleType;
+  label: string;
+  minPlayers: number;
+}> = [
+  { value: 'TOP_2', label: 'Top 2', minPlayers: 2 },
+  { value: 'TOP_3', label: 'Top 3', minPlayers: 3 },
+  { value: 'TOP_4', label: 'Top 4', minPlayers: 4 },
+  { value: 'TOP_5', label: 'Top 5', minPlayers: 5 },
+  { value: 'TOP_8', label: 'Top 8', minPlayers: 8 },
+  { value: 'TOP_16', label: 'Top 16', minPlayers: 16 },
+];
+
+const visibleScheduleOptions = computed(() => {
+  const count = summary.value.playerCount;
+  const filtered = ALL_SCHEDULE_OPTIONS.filter((opt) => count >= opt.minPlayers);
+  return filtered.length > 0 ? filtered : [ALL_SCHEDULE_OPTIONS[0]];
+});
+
 /**
  * Updates a numerical field in configuration safely.
  */
 function handleNumberChange(field: keyof typeof payoutStore.config, val: string | number) {
   const num = Math.max(0, parseFloat(String(val)) || 0);
   payoutStore.updateConfig({ [field]: num });
+}
+
+function handleAdminDollarChange(val: string | number) {
+  const dollars = Math.max(0, parseFloat(String(val)) || 0);
+  const gross = summary.value.grossEntryPot;
+  const pct = gross > 0 ? Math.min(50, Math.round((dollars / gross) * 1000) / 10) : 0;
+  payoutStore.updateConfig({ adminFeePercentage: pct });
 }
 
 /**
@@ -121,21 +147,37 @@ function handleScheduleType(type: PayoutScheduleType) {
         <div class="field-desc">Table rental fee deducted per competitor for the venue.</div>
       </div>
 
-      <!-- Director Admin Fee % -->
+      <!-- Director Admin Fee (% & $) -->
       <div class="field-group">
         <label class="field-label">
           <Percent class="field-icon" :size="16" />
-          <span>Director Admin Fee (%)</span>
+          <span>Director Admin Fee</span>
         </label>
-        <input
-          type="number"
-          min="0"
-          max="50"
-          step="1"
-          class="field-input"
-          :value="config.adminFeePercentage"
-          @input="handleNumberChange('adminFeePercentage', ($event.target as HTMLInputElement).value)"
-        />
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">Percent (%)</span>
+            <input
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              class="field-input"
+              :value="config.adminFeePercentage"
+              @input="handleNumberChange('adminFeePercentage', ($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <div>
+            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">Dollars ($)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              class="field-input"
+              :value="summary.adminFeeDeductions"
+              @input="handleAdminDollarChange(($event.target as HTMLInputElement).value)"
+            />
+          </div>
+        </div>
         <div class="field-desc">Tournament director administrative deduction (if any).</div>
       </div>
     </div>
@@ -148,42 +190,27 @@ function handleScheduleType(type: PayoutScheduleType) {
           <ShieldCheck :size="16" class="text-cyan" />
           <span>Payout Curve Depth</span>
         </div>
-        <div class="btn-group">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
           <button
             class="seg-btn"
+            style="width: 100%; min-height: 44px;"
             :class="{ active: config.scheduleType === 'AUTO' }"
             @click="handleScheduleType('AUTO')"
           >
             Auto (Best Fit)
           </button>
-          <button
-            class="seg-btn"
-            :class="{ active: config.scheduleType === 'TOP_2' }"
-            @click="handleScheduleType('TOP_2')"
-          >
-            Top 2
-          </button>
-          <button
-            class="seg-btn"
-            :class="{ active: config.scheduleType === 'TOP_4' }"
-            @click="handleScheduleType('TOP_4')"
-          >
-            Top 4
-          </button>
-          <button
-            class="seg-btn"
-            :class="{ active: config.scheduleType === 'TOP_8' }"
-            @click="handleScheduleType('TOP_8')"
-          >
-            Top 8
-          </button>
-          <button
-            class="seg-btn"
-            :class="{ active: config.scheduleType === 'TOP_16' }"
-            @click="handleScheduleType('TOP_16')"
-          >
-            Top 16
-          </button>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+            <button
+              v-for="opt in visibleScheduleOptions"
+              :key="opt.value"
+              class="seg-btn"
+              style="min-height: 44px;"
+              :class="{ active: config.scheduleType === opt.value }"
+              @click="handleScheduleType(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
         </div>
       </div>
 

@@ -124,4 +124,56 @@ describe('usePayoutStore', () => {
     payoutStore.closeModal();
     expect(payoutStore.isModalOpen).toBe(false);
   });
+
+  it('marks tournament COMPLETED when all split-pot chop players are marked paid', async () => {
+    const bracketStore = useBracketStore();
+    const payoutStore = usePayoutStore();
+
+    await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 4, '8-BALL', 3);
+    expect(bracketStore.activeTournament?.status).toBe('IN_PROGRESS');
+
+    payoutStore.updateConfig({
+      entryFee: 20,
+      addedMoney: 0,
+      venueGreenFeePerPlayer: 0,
+    });
+    payoutStore.executeChop('EQUAL');
+
+    const chopPlayers = payoutStore.chopAgreement?.players ?? [];
+    expect(chopPlayers.length).toBeGreaterThan(0);
+
+    for (const p of chopPlayers) {
+      await payoutStore.toggleChopPlayerPaid(p.playerId);
+    }
+
+    expect(bracketStore.activeTournament?.status).toBe('COMPLETED');
+  });
+
+  it('populates ledger-table tiers with current surviving players before finals finish', async () => {
+    const bracketStore = useBracketStore();
+    const payoutStore = usePayoutStore();
+
+    await bracketStore.initDemoTournament('DOUBLE_ELIMINATION', 4, '8-BALL', 3);
+    const tier1 = payoutStore.summary.tiers.find((t) => t.place === 1);
+    const tier2 = payoutStore.summary.tiers.find((t) => t.place === 2);
+
+    expect(tier1?.playerNames.length).toBe(1);
+    expect(tier2?.playerNames.length).toBe(1);
+    expect(tier1?.playerNames[0]).not.toBe(tier2?.playerNames[0]);
+  });
+
+  it('excludes eliminated players from chopEligiblePlayers during early splits', async () => {
+    const bracketStore = useBracketStore();
+    const payoutStore = usePayoutStore();
+
+    await bracketStore.initDemoTournament('SINGLE_ELIMINATION', 4, '8-BALL', 3);
+    const semi1 = bracketStore.matches.find((m) => m.round === 1);
+    expect(semi1).toBeDefined();
+
+    await bracketStore.submitMatchScore(semi1!.id, 3, 0);
+    const eliminatedId = semi1!.player2.player!.id;
+
+    expect(payoutStore.chopEligiblePlayers.some((p) => p.playerId === eliminatedId)).toBe(false);
+    expect(payoutStore.chopEligiblePlayers).toHaveLength(3);
+  });
 });

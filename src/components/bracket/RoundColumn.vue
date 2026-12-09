@@ -5,16 +5,31 @@
  * Organizes matches sequentially with structured vertical alignment.
  */
 
+import { computed } from 'vue';
 import type { BracketRound, Match } from '../../types/bracket';
+import { isWinnersPreFinalReached } from '../../engine/bracket';
+import { useBracketStore } from '../../stores/bracketStore';
+import { usePayoutStore } from '../../stores/payoutStore';
 import MatchCard from './MatchCard.vue';
 
-defineProps<{
+const props = defineProps<{
   round: BracketRound;
 }>();
 
 const emit = defineEmits<{
   (e: 'select-match', match: Match): void;
 }>();
+
+const bracketStore = useBracketStore();
+const payoutStore = usePayoutStore();
+
+const showWinnersPayoutsBtn = computed(
+  () => props.round.name === 'Winners Finals' && isWinnersPreFinalReached(bracketStore.matches),
+);
+
+function handleOpenPayouts(): void {
+  payoutStore.openModal('LEDGER');
+}
 </script>
 
 <template>
@@ -24,6 +39,14 @@ const emit = defineEmits<{
       <h4 class="round-title">{{ round.name }}</h4>
       <span class="match-count">{{ round.matches.length }} matches</span>
     </div>
+    <button
+      v-if="showWinnersPayoutsBtn"
+      type="button"
+      class="round-payouts-btn"
+      @click="handleOpenPayouts"
+    >
+      Payouts
+    </button>
 
     <!-- Matches List -->
     <div class="matches-container">
@@ -67,6 +90,28 @@ const emit = defineEmits<{
 
 .round-header.is-losers .round-title {
   color: #fbbf24;
+}
+
+.round-payouts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.round-payouts-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
 }
 
 .round-title {

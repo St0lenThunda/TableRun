@@ -15,6 +15,7 @@ import { useBracketStore, DEFAULT_DEMO_PLAYERS } from '../../stores/bracketStore
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { usePayoutStore } from '../../stores/payoutStore';
+import { useSponsorStore } from '../../stores/sponsorStore';
 import { getOwnChannelId } from '../../services/syncChannel';
 import type { Player, BracketFormat, GameDiscipline } from '../../types/bracket';
 import TournamentRulesTab from './TournamentRulesTab.vue';
@@ -44,6 +45,7 @@ const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const payoutStore = usePayoutStore();
+const sponsorStore = useSponsorStore();
 
 // ==========================================
 // WIZARD STEP NAVIGATION STATE
@@ -102,15 +104,17 @@ watch(tourneyDiscipline, (newDisc) => {
   }
 });
 
-// Seed default demo players with entry fee already collected
+// Start empty for live events; pre-seed 8 demo players only when Demo Mode is active
 const playerList = ref<Player[]>(
-  DEFAULT_DEMO_PLAYERS.slice(0, 8).map((p, i) => ({
-    ...p,
-    id: `p-${Date.now()}-${i}`,
-    seed: i + 1,
-    hasPaid: true,
-    feePaid: tourneyEntryFee.value,
-  }))
+  sponsorStore.isDemoMode
+    ? DEFAULT_DEMO_PLAYERS.slice(0, 8).map((p, i) => ({
+        ...p,
+        id: `p-${Date.now()}-${i}`,
+        seed: i + 1,
+        hasPaid: true,
+        feePaid: tourneyEntryFee.value,
+      }))
+    : []
 );
 
 /**

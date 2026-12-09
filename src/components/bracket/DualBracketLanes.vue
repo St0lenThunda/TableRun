@@ -236,10 +236,10 @@ watch(focusedLane, (val) => {
   opacity: 1;
 }
 
-/* High-Legibility Subdued State: Fully crisp and readable without dark murkiness */
+/* Keep unfocused lane at full opacity for poolside readability while retaining clickable focus switch */
 .bracket-lane.is-dimmed {
-  opacity: 0.88;
-  border-color: rgba(255, 255, 255, 0.12);
+  opacity: 1;
+  border-color: rgba(255, 255, 255, 0.14);
   cursor: pointer;
 }
 

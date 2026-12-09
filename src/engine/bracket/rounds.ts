@@ -98,13 +98,29 @@ export function filterFinalsMatches(matches: Match[]): Match[] {
  * Filters matches ready for table scheduling (both players present, not finished, not on a table).
  */
 export function filterReadyQueue(matches: Match[]): Match[] {
-  return matches.filter(
+  const ready = matches.filter(
     (m) =>
       m.status !== 'COMPLETED' &&
       m.status !== 'BYE' &&
       !(m.tableId && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')) &&
       !!(m.player1.player && m.player2.player)
   );
+
+  const byRoundAndNumber = (a: Match, b: Match) => a.round - b.round || a.matchNumber - b.matchNumber;
+  const losers = ready.filter((m) => m.bracketType === 'LOSERS').sort(byRoundAndNumber);
+  const winners = ready.filter((m) => m.bracketType === 'WINNERS').sort(byRoundAndNumber);
+  const finals = ready
+    .filter((m) => m.bracketType !== 'LOSERS' && m.bracketType !== 'WINNERS')
+    .sort(byRoundAndNumber);
+
+  // Alternate Losers and Winners (Losers first since loser-side matches typically take longer)
+  const interleaved: Match[] = [];
+  const maxLen = Math.max(losers.length, winners.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < losers.length) interleaved.push(losers[i]);
+    if (i < winners.length) interleaved.push(winners[i]);
+  }
+  return [...interleaved, ...finals];
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   shufflePlayers,
   parseRosterText,
 } from '../seeding';
+import { filterReadyQueue } from '../rounds';
 import { generateSingleEliminationBracket } from '../singleElimination';
 import { generateDoubleEliminationBracket } from '../doubleElimination';
 import {
@@ -23,6 +24,10 @@ import {
   swapRound1Participants,
   swapMatchParticipants,
   assignMatchParticipantSlot,
+  syncCompletedFeeders,
+  getEligibleSlotPlayers,
+  isWinnersPreFinalReached,
+  getWinnersBracketStandings,
   substituteTournamentPlayer,
   updatePlayerRosterDetails,
 } from '../progression';
@@ -568,5 +573,104 @@ describe('ADR-018: Pre-Match Manual Placement & Roster Management', () => {
     const participant = match.player1.player?.id === targetPlayer.id ? match.player1.player : match.player2.player;
     expect(participant?.name).toBe('Corrected Name');
     expect(participant?.nickname).toBe('The Ghost');
+  });
+
+  it('filters Edit Players to active bracket lane without table duplicates and detects Winners pre-final standings', () => {
+    const players = createMockPlayers(4);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 3);
+
+    const r1 = matches.filter((m) => m.bracketType === 'WINNERS' && m.round === 1);
+    expect(r1).toHaveLength(2);
+    expect(isWinnersPreFinalReached(matches)).toBe(true);
+
+    // Complete R1-M1 so its loser drops to LOSERS (1 loss)
+    const r1m1 = r1[0];
+    recordMatchScore(matches, r1m1.id, 3, 0, tournament);
+    const loserId = r1m1.player2.player!.id;
+
+    // R1-M2 is still pending; slot 1 cannot pick players assigned to other pending matches or losers
+    const r1m2 = r1[1];
+    const r1m2Slot1Options = getEligibleSlotPlayers(matches, players, r1m2, 1, 'DOUBLE_ELIMINATION');
+    expect(r1m2Slot1Options.map((p) => p.id)).toContain(r1m2.player1.player!.id);
+    expect(r1m2Slot1Options.map((p) => p.id)).not.toContain(loserId);
+    expect(r1m2Slot1Options.map((p) => p.id)).not.toContain(r1m2.player2.player!.id);
+
+    const standings = getWinnersBracketStandings(matches, players);
+    expect(standings.some((s) => s.playerId === loserId)).toBe(false);
+    expect(standings.some((s) => s.playerId === r1m1.player1.player!.id)).toBe(true);
+  });
+
+  it('auto-advances surviving player when a slot is assigned BYE via assignMatchParticipantSlot', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 3);
+
+    // Complete L1-M2 or simulate L2-M2 having player 1 and BYE in slot 2
+    const l2m2 = matches.find((m) => m.code === 'L2-M2')!;
+    const p1 = players[6];
+    assignMatchParticipantSlot(matches, players, l2m2.id, 1, p1.id, false);
+    const res = assignMatchParticipantSlot(matches, players, l2m2.id, 2, null, true);
+    expect(res.success).toBe(true);
+    expect(l2m2.status).toBe('BYE');
+    expect(l2m2.winnerId).toBe(p1.id);
+
+    const nextL = matches.find((m) => m.id === l2m2.nextMatchId)!;
+    expect(nextL.player2.player?.id).toBe(p1.id);
+  });
+
+  it('alternates readyQueue between LOSERS and WINNERS matches (LOSERS first)', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 3);
+
+    // Complete all W1 matches so L1-M1, L1-M2, W2-M1, W2-M2 are all ready at once
+    const w1 = matches.filter((m) => m.bracketType === 'WINNERS' && m.round === 1);
+    for (const m of w1) {
+      recordMatchScore(matches, m.id, 3, 0, tournament);
+    }
+
+    const queue = filterReadyQueue(matches);
+    expect(queue.map((m) => m.bracketType)).toEqual(['LOSERS', 'WINNERS', 'LOSERS', 'WINNERS']);
+  });
+
+  it('allows recordMatchScore to finalize and advance a match with a BYE slot', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 3);
+
+    const l2m2 = matches.find((m) => m.code === 'L2-M2')!;
+    const p1 = players[6];
+    l2m2.player1.player = p1;
+    l2m2.player2.player = null;
+    l2m2.player2.isBye = true;
+    l2m2.status = 'IN_PROGRESS';
+
+    const res = recordMatchScore(matches, l2m2.id, 3, 0, tournament);
+    expect(res.match.status).toBe('COMPLETED');
+    expect(res.match.winnerId).toBe(p1.id);
+
+    const l3m1 = matches.find((m) => m.id === l2m2.nextMatchId)!;
+    expect(l3m1.player2.player?.id).toBe(p1.id);
+  });
+
+  it('syncCompletedFeeders repairs missing Losers Finals slot 2 from completed Winners Finals', () => {
+    const players = createMockPlayers(8);
+    const tournament = createMockTournament('DOUBLE_ELIMINATION');
+    const { matches } = generateDoubleEliminationBracket(tournament.id, players, 3);
+
+    const wf = matches.find((m) => m.bracketType === 'WINNERS' && m.round === 3)!;
+    wf.player1.player = players[0];
+    wf.player2.player = players[1];
+    recordMatchScore(matches, wf.id, 3, 1, tournament);
+
+    // Simulate missing downstream slot on L4-M1
+    const lf = matches.find((m) => m.code === 'L4-M1')!;
+    lf.player2.player = null;
+    lf.status = 'PENDING';
+
+    const repaired = syncCompletedFeeders(matches);
+    expect(repaired.some((m) => m.id === lf.id)).toBe(true);
+    expect((lf.player2.player as Player | null)?.id).toBe(players[1].id);
   });
 });

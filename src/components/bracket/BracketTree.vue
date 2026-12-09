@@ -68,6 +68,7 @@ watch(
 function handleLaneFocus(lane: LaneFocus): void {
   currentLaneFocus.value = lane;
   setTimeout(updatePaths, 40);
+  setTimeout(updatePaths, 380);
 }
 
 /** Smoothly scrolls the bracket canvas horizontally to bring the targeted round into view */

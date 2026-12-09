@@ -7,6 +7,7 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
+import { usePayoutStore } from './payoutStore';
 import type {
   Tournament,
   Player,
@@ -23,6 +24,7 @@ import {
   swapMatchParticipants,
   assignMatchParticipantSlot,
   substituteTournamentPlayer,
+  syncCompletedFeeders,
   updatePlayerRosterDetails,
   shufflePlayers,
   DEFAULT_DEMO_PLAYERS,
@@ -174,6 +176,10 @@ export const useBracketStore = defineStore('bracket', () => {
       const allPlayers = await db.players.toArray();
 
       if (tourneyMatches.length > 0) {
+        const repaired = syncCompletedFeeders(tourneyMatches);
+        if (repaired.length > 0) {
+          await db.matches.bulkPut(repaired);
+        }
         activeTournament.value = tourney;
         matches.value = tourneyMatches;
         players.value = allPlayers;
@@ -350,10 +356,32 @@ export const useBracketStore = defineStore('bracket', () => {
       }
       notificationMessage.value = result.message;
       closeScoreModal();
+      if (activeTournament.value.status === 'COMPLETED') {
+        try {
+          usePayoutStore().openModal('LEDGER');
+        } catch {
+          // Ignore if payout store is not active in isolated unit tests
+        }
+      }
       logger.info(`Match score recorded successfully: ${result.message}`);
     } catch (err) {
       logger.error('Failed to record match score', err);
       throw err;
+    }
+  }
+
+  /**
+   * Marks the active tournament COMPLETED after an early prize-pool split is paid out.
+   */
+  async function completeTournamentFromSplit(): Promise<void> {
+    if (!activeTournament.value || activeTournament.value.status === 'COMPLETED') return;
+    activeTournament.value.status = 'COMPLETED';
+    activeTournament.value.updatedAt = new Date().toISOString();
+    notificationMessage.value = 'Tournament completed via prize pool split.';
+    try {
+      await db.tournaments.put(activeTournament.value);
+    } catch (dbErr) {
+      logger.error('Failed to persist split completion to Dexie', dbErr);
     }
   }
 
@@ -661,6 +689,7 @@ export const useBracketStore = defineStore('bracket', () => {
     closeScoreModal,
     updateLiveScore,
     submitMatchScore,
+    completeTournamentFromSplit,
     claimCreatorWithPin,
     resetTournament,
     loadActiveTournament,

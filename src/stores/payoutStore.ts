@@ -7,6 +7,7 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import { getWinnersBracketStandings, getSurvivingChopPlayers } from '../engine/bracket';
 import type {
   PayoutConfig,
   PayoutSummary,
@@ -18,6 +19,7 @@ import {
   calculatePayoutPurse,
   calculateChop,
   extractPlacementsFromMatches,
+  assignProvisionalTierPlayers,
 } from '../engine/payout/payoutCalculator';
 import { useBracketStore } from './bracketStore';
 import { logger } from '../utils/logger';
@@ -57,6 +59,14 @@ export const usePayoutStore = defineStore('payout', () => {
   /** Active prize pool chop agreement, if negotiated */
   const chopAgreement = ref<ChopAgreement | null>(null);
 
+  /** Player IDs marked paid under an active chop agreement */
+  const chopPaidPlayerIds = ref<string[]>([]);
+
+  /** Current surviving Winners bracket players and their position */
+  const winnersBracketStandings = computed(() =>
+    getWinnersBracketStandings(bracketStore.matches, bracketStore.players),
+  );
+
   // ==========================================
   // COMPUTED PROPERTIES
   // ==========================================
@@ -77,17 +87,21 @@ export const usePayoutStore = defineStore('payout', () => {
   const summary = computed<PayoutSummary>(() => {
     const count = bracketStore.players.length;
     const rawSummary = calculatePayoutPurse(count, config.value);
+    const format = bracketStore.activeTournament?.format || 'DOUBLE_ELIMINATION';
 
-    // Merge live player placements and disbursement status into calculated tiers
-    const liveTiers: PayoutTier[] = rawSummary.tiers.map((tier) => {
-      const placedPlayers = verifiedPlacements.value[tier.place] || [];
-      return {
-        ...tier,
-        playerIds: placedPlayers.map((p) => p.id),
-        playerNames: placedPlayers.map((p) => p.name),
-        isDisbursed: disbursedTierPlaces.value.includes(tier.place),
-      };
-    });
+    const tiersWithPlayers = assignProvisionalTierPlayers(
+      rawSummary.tiers,
+      bracketStore.matches,
+      bracketStore.players,
+      format,
+      verifiedPlacements.value,
+    );
+
+    // Merge disbursement status into populated tiers
+    const liveTiers: PayoutTier[] = tiersWithPlayers.map((tier) => ({
+      ...tier,
+      isDisbursed: disbursedTierPlaces.value.includes(tier.place),
+    }));
 
     return {
       ...rawSummary,
@@ -139,12 +153,8 @@ export const usePayoutStore = defineStore('payout', () => {
       }
     }
 
-    // Default to all registered players if finals haven't formed yet
-    return bracketStore.players.map((p) => ({
-      playerId: p.id,
-      playerName: p.name,
-      bracketLife: 'ALIVE' as const,
-    }));
+    // Fall back to surviving (non-eliminated) players when finals haven't formed yet
+    return getSurvivingChopPlayers(bracketStore.matches, bracketStore.players, format);
   });
 
   // ==========================================
@@ -192,7 +202,29 @@ export const usePayoutStore = defineStore('payout', () => {
     const remainingPot = summary.value.netPrizePurse;
     const agreement = calculateChop(remainingPot, eligible, chopType, config.value.roundToBill);
     chopAgreement.value = agreement;
+    chopPaidPlayerIds.value = [];
     logger.info('[PayoutStore] Chop agreement finalized:', agreement);
+  }
+
+  /**
+   * Toggles payment disbursement for a player in an active chop split.
+   * When all split players are marked paid, marks the tournament COMPLETED.
+   */
+  async function toggleChopPlayerPaid(playerId: string): Promise<void> {
+    if (!chopAgreement.value?.isActive) return;
+    const idx = chopPaidPlayerIds.value.indexOf(playerId);
+    if (idx >= 0) {
+      chopPaidPlayerIds.value.splice(idx, 1);
+    } else {
+      chopPaidPlayerIds.value.push(playerId);
+    }
+
+    const allPaid =
+      chopAgreement.value.players.length > 0 &&
+      chopAgreement.value.players.every((p) => chopPaidPlayerIds.value.includes(p.playerId));
+    if (allPaid) {
+      await bracketStore.completeTournamentFromSplit();
+    }
   }
 
   /**
@@ -200,6 +232,7 @@ export const usePayoutStore = defineStore('payout', () => {
    */
   function clearChop(): void {
     chopAgreement.value = null;
+    chopPaidPlayerIds.value = [];
     logger.info('[PayoutStore] Chop agreement cleared.');
   }
 
@@ -256,13 +289,16 @@ export const usePayoutStore = defineStore('payout', () => {
     activeTab,
     disbursedTierPlaces,
     chopAgreement,
+    chopPaidPlayerIds,
     // Computeds
     summary,
     verifiedPlacements,
     chopEligiblePlayers,
+    winnersBracketStandings,
     // Actions
     updateConfig,
     toggleDisbursed,
+    toggleChopPlayerPaid,
     executeChop,
     clearChop,
     openModal,

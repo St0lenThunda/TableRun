@@ -1,7 +1,7 @@
 # Project Status — TableRun
 
 **Current Phase**: Phase 11 — Security Hardening, Sync Relay Isolation & Repo Hygiene  
-**Current Version**: `v0.22.1`  
+**Current Version**: `v0.23.0`  
 **Last Updated**: 2026-12-08  
 
 ---

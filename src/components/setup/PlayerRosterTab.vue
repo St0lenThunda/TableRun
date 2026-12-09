@@ -15,6 +15,7 @@ import { DEFAULT_DEMO_PLAYERS } from '../../stores/bracketStore';
 import { parseRosterText } from '../../engine/bracket';
 import { Plus, Trash2, ClipboardPaste, Check, DollarSign, CheckCircle2, Clock } from 'lucide-vue-next';
 import { playCashChink } from '../../utils/audioSynthesizer';
+import { useSponsorStore } from '../../stores/sponsorStore';
 import './playerRoster.css';
 import './rosterFinancials.css';
 
@@ -26,6 +27,8 @@ const props = withDefaults(
     isFlatRace: false,
   }
 );
+
+const sponsorStore = useSponsorStore();
 
 const players = defineModel<Player[]>('players', { required: true });
 const trackFinancials = defineModel<boolean>('trackFinancials', { default: false });
@@ -146,6 +149,14 @@ function loadQuickPreset(count: number) {
   }));
 }
 
+function handleToggleDemoMode() {
+  const nextState = !sponsorStore.isDemoMode;
+  sponsorStore.toggleDemoMode(nextState);
+  if (nextState && players.value.length === 0) {
+    loadQuickPreset(8);
+  }
+}
+
 function handleBatchImport() {
   if (!pasteText.value.trim()) return;
   const parsed = parseRosterText(pasteText.value);
@@ -239,9 +250,20 @@ function handleBatchImport() {
           <ClipboardPaste :size="13" />
           <span>{{ isPasteOpen ? 'Close Paste' : 'Paste Sign-up List' }}</span>
         </button>
-        <button type="button" class="btn-chip" @click="loadQuickPreset(8)">8 Names</button>
-        <button type="button" class="btn-chip" @click="loadQuickPreset(16)">16 Names</button>
-        <button type="button" class="btn-chip highlight" @click="loadQuickPreset(30)">30 Names (Default)</button>
+        <button
+          type="button"
+          class="btn-chip"
+          :class="{ highlight: sponsorStore.isDemoMode }"
+          style="min-height: 44px;"
+          @click="handleToggleDemoMode"
+        >
+          <span>Demo: {{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
+        </button>
+        <template v-if="sponsorStore.isDemoMode">
+          <button type="button" class="btn-chip highlight" @click="loadQuickPreset(8)">8 Names (Default)</button>
+          <button type="button" class="btn-chip" @click="loadQuickPreset(16)">16 Names</button>
+          <button type="button" class="btn-chip" @click="loadQuickPreset(30)">30 Names</button>
+        </template>
         <button type="button" class="btn-chip danger" @click="players = []">Clear All</button>
       </div>
     </div>

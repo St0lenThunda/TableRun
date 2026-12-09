@@ -12,7 +12,8 @@ import type {
   ChopType,
   ChopAgreement,
 } from '../../types/payout';
-import type { Match, BracketFormat } from '../../types/bracket';
+import type { Match, BracketFormat, Player } from '../../types/bracket';
+import { getWinnersBracketStandings } from '../bracket/progression';
 
 /**
  * Returns the default recommended payout schedule depth based on player count.
@@ -68,6 +69,14 @@ export function getScheduleTierSpecs(
         { place: 2, label: '2nd Place', percentage: 0.25, recipients: 1 },
         { place: 3, label: '3rd Place', percentage: 0.15, recipients: 1 },
         { place: 4, label: '4th Place', percentage: 0.10, recipients: 1 },
+      ];
+    case 'TOP_5':
+      return [
+        { place: 1, label: '1st Place', percentage: 0.42, recipients: 1 },
+        { place: 2, label: '2nd Place', percentage: 0.25, recipients: 1 },
+        { place: 3, label: '3rd Place', percentage: 0.15, recipients: 1 },
+        { place: 4, label: '4th Place', percentage: 0.10, recipients: 1 },
+        { place: 5, label: '5th Place', percentage: 0.08, recipients: 1 },
       ];
     case 'TOP_8':
       return [
@@ -228,7 +237,7 @@ export function calculateChop(
   }
 
   // 1. EQUAL CHOP
-  if (chopType === 'EQUAL' || count !== 2) {
+  if (chopType === 'EQUAL' || count < 2) {
     const rawEach = remainingPurse / count;
     const baseEach = Math.floor(remainingPurse / count / roundToBill) * roundToBill;
     let remainder = remainingPurse - baseEach * count;
@@ -246,6 +255,33 @@ export function calculateChop(
     return {
       isActive: true,
       chopType: 'EQUAL',
+      remainingPot: remainingPurse,
+      players: resultPlayers,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  // 2. POSITION_WEIGHTED CHOP for >2 surviving players (undefeated Winners = 2x weight, 1-loss = 1x weight)
+  if (count > 2) {
+    const weights = players.map((p) => (p.bracketLife === 'WINNERS_CHAMP' ? 2 : 1));
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    const rawAmounts = weights.map((w) => (remainingPurse * w) / totalWeight);
+    const baseAmounts = rawAmounts.map((raw) => Math.floor(raw / roundToBill) * roundToBill);
+    let remainder = remainingPurse - baseAmounts.reduce((sum, amt) => sum + amt, 0);
+
+    const resultPlayers = players.map((p, idx) => {
+      const bonus = remainder >= roundToBill ? roundToBill : (remainder > 0 ? remainder : 0);
+      remainder -= bonus;
+      return {
+        ...p,
+        calculatedAmount: rawAmounts[idx],
+        finalAmount: baseAmounts[idx] + bonus,
+      };
+    });
+
+    return {
+      isActive: true,
+      chopType: 'POSITION_WEIGHTED',
       remainingPot: remainingPurse,
       players: resultPlayers,
       timestamp: new Date().toISOString(),
@@ -382,4 +418,83 @@ export function extractPlacementsFromMatches(
   }
 
   return placements;
+}
+
+/**
+ * Fills empty payout tiers with current surviving bracket players ordered by position
+ * (Winners standings first, then surviving Losers bracket players) so live Payouts
+ * modals show active competitors before the final match concludes.
+ */
+export function assignProvisionalTierPlayers(
+  tiers: PayoutTier[],
+  matches: Match[],
+  players: Player[],
+  format: BracketFormat,
+  verifiedPlacements: Record<number, { id: string; name: string }[]>,
+): PayoutTier[] {
+  const placedIds = new Set<string>();
+  for (const list of Object.values(verifiedPlacements)) {
+    for (const p of list) placedIds.add(p.id);
+  }
+
+  const lossCount = new Map<string, number>();
+  for (const m of matches) {
+    if (m.status !== 'COMPLETED' || !m.winnerId) continue;
+    const p1 = m.player1.player?.id;
+    const p2 = m.player2.player?.id;
+    if (p1 && p1 !== m.winnerId) lossCount.set(p1, (lossCount.get(p1) ?? 0) + 1);
+    if (p2 && p2 !== m.winnerId) lossCount.set(p2, (lossCount.get(p2) ?? 0) + 1);
+  }
+
+  const maxAllowedLosses = format === 'SINGLE_ELIMINATION' ? 0 : 1;
+  const rankedPool: { id: string; name: string }[] = [];
+  const seenInPool = new Set<string>(placedIds);
+
+  for (const entry of getWinnersBracketStandings(matches, players)) {
+    if (!seenInPool.has(entry.playerId)) {
+      seenInPool.add(entry.playerId);
+      rankedPool.push({ id: entry.playerId, name: entry.playerName });
+    }
+  }
+
+  if (format === 'DOUBLE_ELIMINATION') {
+    const losersRoundByPlayer = new Map<string, number>();
+    for (const m of matches) {
+      if (m.bracketType !== 'LOSERS') continue;
+      for (const p of [m.player1.player, m.player2.player]) {
+        if (!p || seenInPool.has(p.id)) continue;
+        if ((lossCount.get(p.id) ?? 0) > maxAllowedLosses) continue;
+        const prev = losersRoundByPlayer.get(p.id) ?? 0;
+        if (m.round >= prev) losersRoundByPlayer.set(p.id, m.round);
+      }
+    }
+    const playerMap = new Map(players.map((p) => [p.id, p]));
+    const losersSorted = Array.from(losersRoundByPlayer.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => playerMap.get(id))
+      .filter((p): p is Player => Boolean(p));
+    for (const p of losersSorted) {
+      seenInPool.add(p.id);
+      rankedPool.push({ id: p.id, name: p.name });
+    }
+  }
+
+  let cursor = 0;
+  return tiers.map((tier) => {
+    const verified = verifiedPlacements[tier.place] || [];
+    if (verified.length > 0) {
+      return {
+        ...tier,
+        playerIds: verified.map((p) => p.id),
+        playerNames: verified.map((p) => p.name),
+      };
+    }
+    const provisional = rankedPool.slice(cursor, cursor + tier.recipientCount);
+    cursor += provisional.length;
+    return {
+      ...tier,
+      playerIds: provisional.map((p) => p.id),
+      playerNames: provisional.map((p) => p.name),
+    };
+  });
 }

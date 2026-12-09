@@ -11,6 +11,7 @@ import type { Match } from '../../types/bracket';
 import CompetitorScoreCard from './CompetitorScoreCard.vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useShotClockStore } from '../../stores/shotClockStore';
+import { getEligibleSlotPlayers } from '../../engine/bracket';
 import { X, CheckCircle, Timer, Users } from 'lucide-vue-next';
 import './scoreModal.css';
 
@@ -39,8 +40,28 @@ const isLiveSaving = ref(false);
 const errorMessage = ref<string | null>(null);
 const isEditingPlayers = ref(false);
 
-const sortedRoster = computed(() =>
-  [...bracketStore.players].sort((a, b) => a.name.localeCompare(b.name))
+const slot1Options = computed(() =>
+  props.match
+    ? getEligibleSlotPlayers(
+        bracketStore.matches,
+        bracketStore.players,
+        props.match,
+        1,
+        bracketStore.activeTournament?.format,
+      )
+    : [],
+);
+
+const slot2Options = computed(() =>
+  props.match
+    ? getEligibleSlotPlayers(
+        bracketStore.matches,
+        bracketStore.players,
+        props.match,
+        2,
+        bracketStore.activeTournament?.format,
+      )
+    : [],
 );
 
 function getSlotSelectValue(slot: 1 | 2): string {
@@ -70,7 +91,8 @@ watch(
       score1.value = newMatch.player1.score;
       score2.value = newMatch.player2.score;
       errorMessage.value = null;
-      isEditingPlayers.value = false;
+      isEditingPlayers.value =
+        newMatch.status !== 'COMPLETED' && (!newMatch.player1.player || !newMatch.player2.player);
     }
   },
   { immediate: true }
@@ -120,7 +142,11 @@ async function quickWin(slot: 1 | 2): Promise<void> {
  * Validates whether the match can be finalized and concluded.
  */
 function validateFinal(): boolean {
-  if (score1.value === score2.value) {
+  const hasBye = Boolean(
+    (props.match?.player1.player && props.match?.player2.isBye) ||
+      (props.match?.player2.player && props.match?.player1.isBye),
+  );
+  if (!hasBye && score1.value === score2.value) {
     errorMessage.value = 'Match cannot end in a tie. One competitor must be declared winner to advance.';
     return false;
   }
@@ -224,7 +250,7 @@ function handleSubmit(): void {
               >
                 <option value="">TBD (Waiting...)</option>
                 <option value="__BYE__">BYE</option>
-                <option v-for="p in sortedRoster" :key="p.id" :value="p.id">{{ p.name }}</option>
+                <option v-for="p in slot1Options" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
             </label>
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #94a3b8;">
@@ -236,7 +262,7 @@ function handleSubmit(): void {
               >
                 <option value="">TBD (Waiting...)</option>
                 <option value="__BYE__">BYE</option>
-                <option v-for="p in sortedRoster" :key="p.id" :value="p.id">{{ p.name }}</option>
+                <option v-for="p in slot2Options" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
             </label>
           </div>

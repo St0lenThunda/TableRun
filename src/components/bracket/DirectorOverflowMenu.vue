@@ -314,9 +314,9 @@ onUnmounted(() => {
       <!-- Group 3: Financial & League Tools -->
       <div class="dropdown-header">FINANCES & LEAGUE</div>
 
-      <button type="button" class="dropdown-item" title="Open Tournament Financial & Payout Ledger" @click="openPayoutLedger">
+      <button type="button" class="dropdown-item" title="Open Pot Manager" @click="openPayoutLedger">
         <DollarSign :size="13" class="text-emerald" />
-        <span>Financial & Payout Ledger...</span>
+        <span>Pot Manager...</span>
       </button>
 
       <button type="button" class="dropdown-item" title="Open Calcutta Auction Block & Payout Ledger" @click="openCalcutta">

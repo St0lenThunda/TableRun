@@ -244,5 +244,47 @@ describe('payoutCalculator', () => {
       const placements = extractPlacementsFromMatches(mockMatches, 'DOUBLE_ELIMINATION');
       expect(placements[3]).toEqual([{ id: 'p3', name: 'Charlie' }]);
     });
+
+    it('computes position-weighted chop for 3+ surviving players with exact purse conservation', () => {
+      const chop = calculateChop(
+        200,
+        [
+          { playerId: 'p1', playerName: 'Undefeated', bracketLife: 'WINNERS_CHAMP' },
+          { playerId: 'p2', playerName: 'OneLossA', bracketLife: 'LOSERS_CHAMP' },
+          { playerId: 'p3', playerName: 'OneLossB', bracketLife: 'LOSERS_CHAMP' },
+        ],
+        'POSITION_WEIGHTED',
+        5,
+      );
+      expect(chop.isActive).toBe(true);
+      expect(chop.chopType).toBe('POSITION_WEIGHTED');
+      const total = chop.players.reduce((sum, p) => sum + p.finalAmount, 0);
+      expect(total).toBe(200);
+      expect(chop.players[0].finalAmount).toBeGreaterThan(chop.players[1].finalAmount);
+    });
+
+    it('supports TOP_3 and TOP_5 payout curves summing to 100%', () => {
+      const top3 = calculatePayoutPurse(10, {
+        entryFee: 20,
+        addedMoney: 0,
+        venueGreenFeePerPlayer: 0,
+        adminFeePercentage: 0,
+        roundToBill: 5,
+        scheduleType: 'TOP_3',
+      });
+      expect(top3.tiers).toHaveLength(3);
+      expect(top3.tiers.reduce((s, t) => s + t.totalTierAmount, 0)).toBe(200);
+
+      const top5 = calculatePayoutPurse(10, {
+        entryFee: 20,
+        addedMoney: 0,
+        venueGreenFeePerPlayer: 0,
+        adminFeePercentage: 0,
+        roundToBill: 5,
+        scheduleType: 'TOP_5',
+      });
+      expect(top5.tiers).toHaveLength(5);
+      expect(top5.tiers.reduce((s, t) => s + t.totalTierAmount, 0)).toBe(200);
+    });
   });
 });

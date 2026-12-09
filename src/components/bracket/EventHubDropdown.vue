@@ -130,7 +130,7 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">Financials & Payouts</span>
+                <span class="card-title">Pot Manager</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
               <span class="card-desc">Prize purse distribution & late-night chops</span>

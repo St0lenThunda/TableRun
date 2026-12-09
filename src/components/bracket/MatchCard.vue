@@ -54,6 +54,7 @@ const isClickable = computed(() => {
   // If an in-flight slot swap is active, suppress standard score modal click
   if (bracketStore.pendingSlotSwap) return false;
   return (
+    props.match.status === 'PENDING' ||
     props.match.status === 'READY' ||
     props.match.status === 'IN_PROGRESS' ||
     props.match.status === 'ASSIGNED' ||

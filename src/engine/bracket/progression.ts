@@ -111,14 +111,15 @@ export function recordMatchScore(
 
   const p1 = match.player1.player;
   const p2 = match.player2.player;
+  const hasBye = Boolean((p1 && match.player2.isBye) || (p2 && match.player1.isBye));
 
-  if (!p1 || !p2) {
+  if (!hasBye && (!p1 || !p2)) {
     throw new Error(
       `Cannot record score for match "${match.code}": both player slots must be populated.`
     );
   }
 
-  if (score1 === score2) {
+  if (!hasBye && score1 === score2) {
     throw new Error(
       `Ties are not permitted in knockout pool tournaments. A winner must reach their race threshold.`
     );
@@ -133,18 +134,20 @@ export function recordMatchScore(
   match.endTime = new Date().toISOString();
   match.status = 'COMPLETED';
 
-  const isPlayer1Winner = score1 > score2;
-  const winner = isPlayer1Winner ? p1 : p2;
+  const isPlayer1Winner = hasBye ? Boolean(p1) : score1 > score2;
+  const winner = (isPlayer1Winner ? p1 : p2)!;
   const loser = isPlayer1Winner ? p2 : p1;
 
   match.player1.isWinner = isPlayer1Winner;
   match.player2.isWinner = !isPlayer1Winner;
   match.winnerId = winner.id;
-  match.loserId = loser.id;
+  match.loserId = loser?.id ?? null;
 
   updatedMatches.push(match);
 
-  let message = `${winner.name} defeated ${loser.name} (${Math.max(score1, score2)}-${Math.min(score1, score2)}).`;
+  let message = loser
+    ? `${winner.name} defeated ${loser.name} (${Math.max(score1, score2)}-${Math.min(score1, score2)}).`
+    : `${winner.name} advanced via BYE.`;
 
   logger.info(`[Progression] Match ${match.code}: ${message}`);
 
@@ -157,7 +160,7 @@ export function recordMatchScore(
       // Since they never lost, they are crowned undefeated tournament champion!
       tournamentUpdates.status = 'COMPLETED';
       tournamentUpdates.championId = winner.id;
-      tournamentUpdates.runnerUpId = loser.id;
+      tournamentUpdates.runnerUpId = loser?.id ?? null;
       message += ` 🏆 ${winner.name} is the Tournament Champion!`;
     } else {
       // Losers Bracket Champion won Match 1!
@@ -184,7 +187,7 @@ export function recordMatchScore(
     // Winner of the reset match is the undisputed champion
     tournamentUpdates.status = 'COMPLETED';
     tournamentUpdates.championId = winner.id;
-    tournamentUpdates.runnerUpId = loser.id;
+    tournamentUpdates.runnerUpId = loser?.id ?? null;
     message += ` 🏆 ${winner.name} wins the Grand Finals Reset and is the Tournament Champion!`;
     return { match, updatedMatches, tournamentUpdated: tournamentUpdates, message };
   }
@@ -201,7 +204,7 @@ export function recordMatchScore(
     // In Single Elimination, the final match with no nextMatchId is the Championship!
     tournamentUpdates.status = 'COMPLETED';
     tournamentUpdates.championId = winner.id;
-    tournamentUpdates.runnerUpId = loser.id;
+    tournamentUpdates.runnerUpId = loser?.id ?? null;
     message += ` 🏆 ${winner.name} wins the Championship!`;
     return { match, updatedMatches, tournamentUpdated: tournamentUpdates, message };
   }
@@ -209,7 +212,7 @@ export function recordMatchScore(
   // ==========================================
   // 4. ROUTE LOSER TO LOSERS BRACKET (DOUBLE ELIM)
   // ==========================================
-  if (match.loserMatchId && match.loserMatchSlot) {
+  if (loser && match.loserMatchId && match.loserMatchSlot) {
     const loserMatch = allMatches.find((m) => m.id === match.loserMatchId);
     if (loserMatch) {
       routePlayerToMatch(allMatches, loserMatch, match.loserMatchSlot, loser, updatedMatches);
@@ -532,6 +535,30 @@ export function assignMatchParticipantSlot(
   const affectedMatches = new Set<Match>();
   recalculateMatchReadiness(match, allMatches, affectedMatches);
 
+  // If one slot has a real player and the other is explicitly set to BYE, auto-advance the player
+  const p1 = match.player1.player;
+  const p2 = match.player2.player;
+  if ((p1 && match.player2.isBye) || (p2 && match.player1.isBye)) {
+    const byeWinner = p1 ?? p2!;
+    match.status = 'BYE';
+    match.winnerId = byeWinner.id;
+    match.player1.isWinner = Boolean(p1);
+    match.player2.isWinner = Boolean(p2);
+    if (match.nextMatchId && match.nextMatchSlot) {
+      const nextMatch = allMatches.find((m) => m.id === match.nextMatchId);
+      if (nextMatch) {
+        if (match.nextMatchSlot === 1) {
+          nextMatch.player1.player = byeWinner;
+          nextMatch.player1.isBye = false;
+        } else {
+          nextMatch.player2.player = byeWinner;
+          nextMatch.player2.isBye = false;
+        }
+        recalculateMatchReadiness(nextMatch, allMatches, affectedMatches);
+      }
+    }
+  }
+
   return {
     success: true,
     updatedMatches: Array.from(affectedMatches),
@@ -702,5 +729,226 @@ export function updatePlayerRosterDetails(
     updatedPlayers: [...players],
     updatedMatches,
   };
+}
+
+/**
+ * Counts completed-match losses per player across the tournament.
+ */
+function countPlayerLosses(allMatches: Match[]): Map<string, number> {
+  const losses = new Map<string, number>();
+  for (const m of allMatches) {
+    if (m.status !== 'COMPLETED' || !m.winnerId) continue;
+    const p1 = m.player1.player?.id;
+    const p2 = m.player2.player?.id;
+    if (p1 && p1 !== m.winnerId) losses.set(p1, (losses.get(p1) ?? 0) + 1);
+    if (p2 && p2 !== m.winnerId) losses.set(p2, (losses.get(p2) ?? 0) + 1);
+  }
+  return losses;
+}
+
+/**
+ * Returns eligible players for editing a specific match slot:
+ * - Still in the competition (not eliminated for the format)
+ * - In the same bracket lane (WINNERS = 0 losses, LOSERS = 1 loss)
+ * - Not already assigned to another active/upcoming match or the opposite slot
+ */
+export function getEligibleSlotPlayers(
+  allMatches: Match[],
+  players: Player[],
+  targetMatch: Match,
+  slot: 1 | 2,
+  format: 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION' = 'DOUBLE_ELIMINATION'
+): Player[] {
+  const losses = countPlayerLosses(allMatches);
+  const maxAllowedLosses = format === 'SINGLE_ELIMINATION' ? 0 : 1;
+  const currentSlotId = (slot === 1 ? targetMatch.player1.player?.id : targetMatch.player2.player?.id) ?? null;
+  const otherSlotId = (slot === 1 ? targetMatch.player2.player?.id : targetMatch.player1.player?.id) ?? null;
+
+  const assignedElsewhere = new Set<string>();
+  for (const m of allMatches) {
+    if (m.id === targetMatch.id || m.status === 'COMPLETED') continue;
+    if (m.player1.player?.id) assignedElsewhere.add(m.player1.player.id);
+    if (m.player2.player?.id) assignedElsewhere.add(m.player2.player.id);
+  }
+
+  return players
+    .filter((p) => {
+      if (p.id === currentSlotId) return true;
+      if (p.id === otherSlotId || assignedElsewhere.has(p.id)) return false;
+
+      const playerLosses = losses.get(p.id) ?? 0;
+      if (playerLosses > maxAllowedLosses) return false;
+      if (targetMatch.bracketType === 'WINNERS') return playerLosses === 0;
+      if (targetMatch.bracketType === 'LOSERS') return playerLosses === 1;
+      return true;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Returns true when the Winners bracket has reached the round immediately before Winners Finals
+ * (or Winners Finals itself).
+ */
+export function isWinnersPreFinalReached(allMatches: Match[]): boolean {
+  const winnersMatches = allMatches.filter((m) => m.bracketType === 'WINNERS');
+  if (winnersMatches.length === 0) return false;
+
+  const maxRound = Math.max(...winnersMatches.map((m) => m.round));
+  const finalsMatches = winnersMatches.filter((m) => m.round === maxRound);
+  if (finalsMatches.some((m) => m.player1.player || m.player2.player || m.status !== 'PENDING')) {
+    return true;
+  }
+  if (maxRound <= 1) return false;
+
+  const preFinalMatches = winnersMatches.filter((m) => m.round === maxRound - 1);
+  return preFinalMatches.some(
+    (m) => Boolean(m.player1.player && m.player2.player) || m.status !== 'PENDING',
+  );
+}
+
+/**
+ * Surviving player entry in the Winners bracket with their current round position.
+ */
+export interface WinnersStandingEntry {
+  playerId: string;
+  playerName: string;
+  positionLabel: string;
+  round: number;
+}
+
+/**
+ * Returns the surviving (0-loss) players in the Winners bracket and their current position.
+ */
+export function getWinnersBracketStandings(allMatches: Match[], players: Player[]): WinnersStandingEntry[] {
+  const losses = countPlayerLosses(allMatches);
+  const winnersMatches = allMatches.filter((m) => m.bracketType === 'WINNERS');
+  if (winnersMatches.length === 0) return [];
+
+  const maxRound = Math.max(...winnersMatches.map((m) => m.round));
+  const playerMap = new Map(players.map((p) => [p.id, p]));
+  const latestByPlayer = new Map<string, { round: number; label: string }>();
+
+  for (const m of winnersMatches) {
+    const label =
+      m.round === maxRound
+        ? m.status === 'COMPLETED' && m.winnerId
+          ? 'Winners Champion'
+          : 'Winners Finals'
+        : m.round === maxRound - 1
+          ? 'Winners Semifinals'
+          : `Winners Round ${m.round}`;
+
+    for (const p of [m.player1.player, m.player2.player]) {
+      if (!p || (losses.get(p.id) ?? 0) > 0) continue;
+      const prev = latestByPlayer.get(p.id);
+      if (!prev || m.round >= prev.round) {
+        latestByPlayer.set(p.id, { round: m.round, label });
+      }
+    }
+    if (m.status === 'COMPLETED' && m.winnerId && (losses.get(m.winnerId) ?? 0) === 0) {
+      const winner = playerMap.get(m.winnerId);
+      if (winner) {
+        const nextRound = m.round === maxRound ? maxRound + 1 : m.round;
+        const winLabel = m.round === maxRound ? 'Winners Champion' : label;
+        const prev = latestByPlayer.get(winner.id);
+        if (!prev || nextRound >= prev.round) {
+          latestByPlayer.set(winner.id, { round: nextRound, label: winLabel });
+        }
+      }
+    }
+  }
+
+  return Array.from(latestByPlayer.entries())
+    .map(([playerId, info]) => ({
+      playerId,
+      playerName: playerMap.get(playerId)?.name ?? 'Unknown',
+      positionLabel: info.label,
+      round: info.round,
+    }))
+    .sort((a, b) => b.round - a.round || a.playerName.localeCompare(b.playerName));
+}
+
+/**
+ * Returns all surviving (non-eliminated) players eligible for an early chop split.
+ */
+export function getSurvivingChopPlayers(
+  allMatches: Match[],
+  players: Player[],
+  format: 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION' = 'DOUBLE_ELIMINATION',
+): Array<{
+  playerId: string;
+  playerName: string;
+  bracketLife: 'WINNERS_CHAMP' | 'LOSERS_CHAMP' | 'ALIVE';
+}> {
+  const losses = countPlayerLosses(allMatches);
+  const maxAllowedLosses = format === 'SINGLE_ELIMINATION' ? 0 : 1;
+
+  return players
+    .filter((p) => (losses.get(p.id) ?? 0) <= maxAllowedLosses)
+    .map((p) => {
+      const playerLosses = losses.get(p.id) ?? 0;
+      const bracketLife: 'WINNERS_CHAMP' | 'LOSERS_CHAMP' | 'ALIVE' =
+        format === 'DOUBLE_ELIMINATION'
+          ? playerLosses === 0
+            ? 'WINNERS_CHAMP'
+            : 'LOSERS_CHAMP'
+          : 'ALIVE';
+      return {
+        playerId: p.id,
+        playerName: p.name,
+        bracketLife,
+        _losses: playerLosses,
+      };
+    })
+    .sort((a, b) => a._losses - b._losses || a.playerName.localeCompare(b.playerName))
+    .map(({ playerId, playerName, bracketLife }) => ({ playerId, playerName, bracketLife }));
+}
+
+/**
+ * Repairs any missing downstream winner/loser slots from already-completed feeder matches.
+ * Returns the list of downstream matches that were updated.
+ */
+export function syncCompletedFeeders(allMatches: Match[]): Match[] {
+  const updated = new Set<Match>();
+
+  for (const m of allMatches) {
+    if (m.status !== 'COMPLETED') continue;
+
+    if (m.winnerId && m.nextMatchId && m.nextMatchSlot) {
+      const winner =
+        m.player1.player?.id === m.winnerId
+          ? m.player1.player
+          : m.player2.player?.id === m.winnerId
+            ? m.player2.player
+            : null;
+      const nextM = allMatches.find((t) => t.id === m.nextMatchId);
+      if (winner && nextM) {
+        const slotObj = m.nextMatchSlot === 1 ? nextM.player1 : nextM.player2;
+        if (!slotObj.player && !slotObj.isBye) {
+          slotObj.player = winner;
+          recalculateMatchReadiness(nextM, allMatches, updated);
+        }
+      }
+    }
+
+    if (m.loserId && m.loserMatchId && m.loserMatchSlot) {
+      const loser =
+        m.player1.player?.id === m.loserId
+          ? m.player1.player
+          : m.player2.player?.id === m.loserId
+            ? m.player2.player
+            : null;
+      const loserM = allMatches.find((t) => t.id === m.loserMatchId);
+      if (loser && loserM) {
+        const slotObj = m.loserMatchSlot === 1 ? loserM.player1 : loserM.player2;
+        if (!slotObj.player && !slotObj.isBye) {
+          slotObj.player = loser;
+          recalculateMatchReadiness(loserM, allMatches, updated);
+        }
+      }
+    }
+  }
+
+  return Array.from(updated);
 }
 

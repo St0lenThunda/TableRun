@@ -13,6 +13,8 @@ import { Check, Clock, Award, Wallet } from 'lucide-vue-next';
 const payoutStore = usePayoutStore();
 
 const summary = computed(() => payoutStore.summary);
+const winnersBracketStandings = computed(() => payoutStore.winnersBracketStandings);
+const chopPaidPlayerIds = computed(() => payoutStore.chopPaidPlayerIds);
 
 /**
  * Total dollar amount physically disbursed so far.
@@ -61,13 +63,37 @@ function handleToggleDisbursed(place: number) {
         <span class="chop-badge">{{ summary.chopAgreement.chopType }} CHOP</span>
       </div>
       <div class="chop-breakdown-chips">
-        <div
+        <button
           v-for="p in summary.chopAgreement.players"
           :key="p.playerId"
+          type="button"
           class="chop-player-chip"
+          style="min-height: 44px; cursor: pointer;"
+          @click="payoutStore.toggleChopPlayerPaid(p.playerId)"
         >
           <span class="p-name">{{ p.playerName }}:</span>
           <span class="p-val">${{ p.finalAmount }}</span>
+          <span style="margin-left: 6px; font-weight: 800; color: #34d399;">
+            {{ chopPaidPlayerIds.includes(p.playerId) ? 'PAID' : 'Mark Paid' }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Winners Bracket Current Standings -->
+    <div v-if="winnersBracketStandings.length > 0" class="chop-alert" style="border-color: rgba(56, 189, 248, 0.35);">
+      <div class="chop-alert-header">
+        <Award class="text-cyan" :size="18" />
+        <span class="chop-title">Winners Bracket Standings</span>
+      </div>
+      <div class="chop-breakdown-chips">
+        <div
+          v-for="entry in winnersBracketStandings"
+          :key="entry.playerId"
+          class="chop-player-chip"
+        >
+          <span class="p-name">{{ entry.playerName }}</span>
+          <span class="p-val" style="color: #38bdf8;">{{ entry.positionLabel }}</span>
         </div>
       </div>
     </div>
