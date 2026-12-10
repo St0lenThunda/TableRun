@@ -1,5 +1,6 @@
 # TableRun Walkthroughs
 
+- [2026-12-10: Bar TV `#display` League Night Mode](./2026-12-10-display-league-mode.md)
 - [2026-12-10: League Night Two-Phone Sync & Season Data Update (`v0.23.1`)](./2026-12-10-league-night-two-phone-sync-and-season-data.md)
 - [2026-12-09: Pot Manager, Bracket Progression & Demo Wizard Overhaul (`v0.23.0`)](./2026-12-09-pot-manager-bracket-flow-and-demo-wizard.md)
 - [2026-11-16: Autonomous Swarm Simulation](./2026-11-16-autonomous-swarm-simulation.md)
