@@ -16,6 +16,7 @@ import {
   isRoundLineupFullyApproved,
   applyApprovedRoundLineup,
 } from '../engine/champsRoundLineupEngine';
+import { stampSideTimestamp } from '../engine/champsSyncEngine';
 import type { LeagueRackMatchup } from '../types';
 import { createLogger } from '../../../utils/logger';
 
@@ -78,6 +79,7 @@ export function useChampsRoundLineups() {
 
     if (isRoundLineupFullyApproved(updated)) {
       store.activeSheet = applyApprovedRoundLineup(store.activeSheet, updated);
+      stampSideTimestamp(store.activeSheet, 'both');
       store.persistSheet();
       logger.info(`Round ${updated.roundNumber} lineup approved by both captains and applied`);
       return true;

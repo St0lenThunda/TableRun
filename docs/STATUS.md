@@ -1,7 +1,7 @@
 # Project Status — TableRun
 
 **Current Phase**: Phase 12 — Pot Manager, Bracket Progression & Demo Wizard Overhaul  
-**Current Version**: `v0.23.0`  
+**Current Version**: `v0.23.1`  
 **Last Updated**: 2026-12-09  
 
 ---

@@ -357,4 +357,56 @@ describe('useChampsSession Composable', () => {
     expect(phone2Store.activeSheet.rounds[0].matchups[0].awayScore).toBe(10);
     resetCanonicalHistoricalCache();
   });
+
+  it('propagates lineup substitutions and approved lineup proposals across two phones even with clock skew', () => {
+    // Phone 1 claims Home Captain and edits Home lineup after receiving a future-clocked remote snapshot
+    const phone1Store = useChampsLeagueStore();
+    const phone1Session = useChampsSession();
+    phone1Session.selectLeagueTeamAndPopulate("Newby's", '2026-11-12');
+    phone1Session.claimCaptainSession('home', 'Paul', '1-p1', 'W11-T1', 1);
+
+    // Simulate Phone 2 having a clock 60s ahead and touching homeSideUpdatedAt (e.g. auto-fill)
+    const futureSnapshot = JSON.parse(JSON.stringify(phone1Store.activeSheet));
+    futureSnapshot.awayCaptain = {
+      team: 'away',
+      name: 'Tony',
+      playerId: '7-tony',
+      claimedAt: new Date().toISOString(),
+      isConnected: true,
+    };
+    futureSnapshot.homeSideUpdatedAt = Date.now() + 60_000;
+    futureSnapshot.awaySideUpdatedAt = Date.now() + 60_000;
+    futureSnapshot.updatedAt = Date.now() + 60_000;
+    futureSnapshot.revision = (phone1Store.activeSheet.revision || 0) + 1;
+    phone1Store.syncRemoteSheet(futureSnapshot);
+
+    // Phone 1 substitutes a player into Slot 1; monotonic side timestamp must advance past +60s
+    const tsBefore = phone1Store.activeSheet.homeSideUpdatedAt || 0;
+    phone1Store.substitutePlayer('home', 0, { id: '1-bill', name: 'Bill', handicap: 6, isSub: false });
+    expect(phone1Store.activeSheet.homeSideUpdatedAt).toBeGreaterThan(tsBefore);
+    const afterSubSnapshot = JSON.parse(JSON.stringify(phone1Store.activeSheet));
+
+    // Phone 2 receives Phone 1's substitution even though Phone 2's local sheet had +60s timestamps
+    setActivePinia(createPinia());
+    const phone2Store = useChampsLeagueStore();
+    phone2Store.syncRemoteSheet(futureSnapshot);
+    phone2Store.syncRemoteSheet(afterSubSnapshot);
+    expect(phone2Store.activeSheet.homeTeam.players[0].name).toBe('Bill');
+
+    // Dual-captain approved lineup proposal also advances homeSideUpdatedAt and syncs to Phone 2
+    const reordered: [typeof phone1Store.activeSheet.homeTeam.players[0], typeof phone1Store.activeSheet.homeTeam.players[1], typeof phone1Store.activeSheet.homeTeam.players[2]] = [
+      phone1Store.activeSheet.homeTeam.players[1],
+      phone1Store.activeSheet.homeTeam.players[0],
+      phone1Store.activeSheet.homeTeam.players[2],
+    ];
+    const tsBeforeProposal = phone1Store.activeSheet.homeSideUpdatedAt || 0;
+    phone1Store.proposeLineupReorder('home', reordered, 'Paul', 'Swap slots');
+    const approved = phone1Store.approveLineup('away', 'Tony');
+    expect(approved).toBe(true);
+    expect(phone1Store.activeSheet.homeSideUpdatedAt).toBeGreaterThan(tsBeforeProposal);
+
+    const afterApprovalSnapshot = JSON.parse(JSON.stringify(phone1Store.activeSheet));
+    phone2Store.syncRemoteSheet(afterApprovalSnapshot);
+    expect(phone2Store.activeSheet.homeTeam.players[0].name).toBe(reordered[0].name);
+  });
 });

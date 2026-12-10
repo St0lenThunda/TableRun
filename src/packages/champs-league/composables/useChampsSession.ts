@@ -19,6 +19,7 @@ import {
   normalizeLeagueTeamKey,
   resolveScheduledMatchupForTeam,
 } from '../engine/champsRosterPopulationEngine';
+import { stampSideTimestamp } from '../engine/champsSyncEngine';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsSession');
@@ -275,10 +276,10 @@ export function useChampsSession() {
       const team = currentSession.value.team;
       if (team === 'home' && store.activeSheet.homeCaptain?.name === currentSession.value.playerName) {
         store.activeSheet.homeCaptain = null;
-        store.activeSheet.homeSideUpdatedAt = Date.now();
+        stampSideTimestamp(store.activeSheet, 'home');
       } else if (team === 'away' && store.activeSheet.awayCaptain?.name === currentSession.value.playerName) {
         store.activeSheet.awayCaptain = null;
-        store.activeSheet.awaySideUpdatedAt = Date.now();
+        stampSideTimestamp(store.activeSheet, 'away');
       }
       store.flushPersistImmediately();
     }

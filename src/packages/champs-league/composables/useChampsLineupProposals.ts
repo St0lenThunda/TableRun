@@ -19,12 +19,8 @@ import type {
   LineupChangeProposal,
   LineupAuditLogEntry,
 } from '../types';
-import {
-  createLineupProposal,
-  recordCaptainApproval,
-  isProposalFullyApproved,
-  applyApprovedLineup,
-} from '../engine/champsLineupEngine';
+import { isProposalFullyApproved, recordCaptainApproval, createLineupProposal, applyApprovedLineup } from '../engine/champsLineupEngine';
+import { stampSideTimestamp } from '../engine/champsSyncEngine';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsLineupProposals');
@@ -154,6 +150,7 @@ export function useChampsLineupProposals(
     if (isProposalFullyApproved(updatedProposal)) {
       // Both captains approved: execute pure engine lineup reorder and clear proposal
       activeSheetRef.value = applyApprovedLineup(activeSheetRef.value, updatedProposal);
+      stampSideTimestamp(activeSheetRef.value, updatedProposal.targetTeam);
       pendingLineupProposal.value = null;
       activeSheetRef.value.pendingLineupProposal = null;
       onCommit?.(true); // immediate persist on final approval commit

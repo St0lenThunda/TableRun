@@ -22,6 +22,7 @@ import {
 } from '../engine/champsRosterPopulationEngine';
 import { reorderPlayerList } from '../engine/champsLineupEngine';
 import { recalculateMatchSheet } from '../engine/champsLeagueEngine';
+import { stampSideTimestamp } from '../engine/champsSyncEngine';
 import type { LeaguePlayer } from '../types';
 import { ChevronUp, ChevronDown, Users, Sparkles, ArrowRightLeft, User, Clock, UserCheck, Check, CheckCircle2 } from 'lucide-vue-next';
 import { useChampsSession } from '../composables/useChampsSession';
@@ -94,15 +95,13 @@ function togglePlayerStatus(
     }
     if (targetTeam?.players?.[starterSlotIdx]) {
       targetTeam.players[starterSlotIdx].isSub = status === 'sub';
-      if (props.teamSide === 'home') store.activeSheet.homeSideUpdatedAt = Date.now();
-      else store.activeSheet.awaySideUpdatedAt = Date.now();
+      stampSideTimestamp(store.activeSheet, props.teamSide);
       store.flushPersistImmediately();
     }
   } else if (status === 'roster') {
     const targetSlot = targetedSlotIndex.value ?? 2;
     store.substitutePlayer(props.teamSide, targetSlot, { id: id || `roster-${Date.now()}`, name, handicap, isSub: false });
-    if (props.teamSide === 'home') store.activeSheet.homeSideUpdatedAt = Date.now();
-    else store.activeSheet.awaySideUpdatedAt = Date.now();
+    stampSideTimestamp(store.activeSheet, props.teamSide);
     store.flushPersistImmediately();
     targetedSlotIndex.value = null;
   }
@@ -153,8 +152,7 @@ function swapSlots(fromIndex: number, toIndex: number): void {
   } else {
     const targetTeam = props.teamSide === 'home' ? store.activeSheet.homeTeam : store.activeSheet.awayTeam;
     targetTeam.players = reordered;
-    if (props.teamSide === 'home') store.activeSheet.homeSideUpdatedAt = Date.now();
-    else store.activeSheet.awaySideUpdatedAt = Date.now();
+    stampSideTimestamp(store.activeSheet, props.teamSide);
     store.activeSheet = recalculateMatchSheet(store.activeSheet);
     store.flushPersistImmediately();
   }

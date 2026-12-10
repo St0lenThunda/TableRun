@@ -743,14 +743,14 @@ describe("Champ's 8-Ball League Suite — Comprehensive E2E Specification Suite"
 
     it('T2.5.3: Switching fixture updates both former and newly selected liveSheets', async () => {
       const store = useChampsLeagueStore();
-      await store.switchActiveFixture('W10-T1');
+      await store.switchActiveFixture('W10-T2');
       store.updateRackScore(0, 0, 10, 8);
 
-      await store.switchActiveFixture('W10-T2');
+      await store.switchActiveFixture('W10-T3');
       store.updateRackScore(0, 0, 9, 10);
 
-      expect(store.liveSheets['W10-T1'].rounds[0].matchups[0].homeScore).toBe(10);
-      expect(store.liveSheets['W10-T2'].rounds[0].matchups[0].homeScore).toBe(9);
+      expect(store.liveSheets['W10-T2'].rounds[0].matchups[0].homeScore).toBe(10);
+      expect(store.liveSheets['W10-T3'].rounds[0].matchups[0].homeScore).toBe(9);
     });
 
     it('T2.5.4: Signing match sheet triggers persistence serialization', () => {
@@ -1109,8 +1109,8 @@ describe("Champ's 8-Ball League Suite — Comprehensive E2E Specification Suite"
       store.setVenueTableCount(4);
       expect(store.venueTableCount).toBe(4);
 
-      // 1. Initiate Table 1 and score rack
-      await store.switchActiveFixture('W10-T1');
+      // 1. Initiate Table 2 and score rack
+      await store.switchActiveFixture('W10-T2');
       store.updateRackScore(0, 0, 10, 5);
 
       // 2. Roving director moves to Table 3
@@ -1127,7 +1127,7 @@ describe("Champ's 8-Ball League Suite — Comprehensive E2E Specification Suite"
       expect(store.activeSheet.fixtureId).toBe('W10-T5');
 
       // 5. Verify all tables maintain their respective independent state
-      expect(store.liveSheets['W10-T1'].rounds[0].matchups[0].homeScore).toBe(10);
+      expect(store.liveSheets['W10-T2'].rounds[0].matchups[0].homeScore).toBe(10);
       expect(store.liveSheets['W10-T3'].rounds[0].matchups[0].homeScore).toBe(10);
       expect(store.liveSheets['W10-T5'].rounds[0].matchups[0].homeScore).toBe(7);
     });

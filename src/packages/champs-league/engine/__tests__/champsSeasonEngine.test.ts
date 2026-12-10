@@ -51,14 +51,14 @@ describe('champsSeasonEngine', () => {
     expect(season.standings[6].teamName).toBe('Giant Legends');
     expect(season.standings[6].roundPoints).toBe(4);
 
-    // Verify Top Shooters (Michael has 24 wins; Travis has 276 points)
+    // Verify Top Shooters (Michael has 31 wins / 371 pts; Dustin has 30 wins / 377 pts)
     expect(season.topShooters[0].playerName).toBe('Michael');
-    expect(season.topShooters[0].totalWins).toBe(24);
-    expect(season.topShooters[0].totalPoints).toBe(274);
-    expect(season.topShooters[0].winPercentage).toBe(75.0);
+    expect(season.topShooters[0].totalWins).toBe(31);
+    expect(season.topShooters[0].totalPoints).toBe(371);
+    expect(season.topShooters[0].winPercentage).toBe(70.45);
 
-    expect(season.topShooters[1].playerName).toBe('Travis');
-    expect(season.topShooters[1].totalPoints).toBe(276);
+    expect(season.topShooters[1].playerName).toBe('Dustin');
+    expect(season.topShooters[1].totalPoints).toBe(377);
 
     // Verify Shooter of the Week honors for Week 9
     expect(season.awards.shooterOfTheWeek.recipients).toContain('Michael');

@@ -77,3 +77,33 @@ export function isRemoteSheetStale(
 
   return false;
 }
+
+/**
+ * Computes a strictly monotonic side timestamp that advances past any existing
+ * side timestamp even when another device's clock is ahead or edits occur within
+ * the same millisecond.
+ *
+ * @param currentTs - Existing homeSideUpdatedAt or awaySideUpdatedAt value
+ * @returns number - Strictly greater epoch timestamp
+ */
+export function nextSideTimestamp(currentTs?: number): number {
+  return Math.max(Date.now(), (currentTs || 0) + 1);
+}
+
+/**
+ * Stamps homeSideUpdatedAt and/or awaySideUpdatedAt monotonically on a sheet.
+ *
+ * @param sheet - Target match sheet to stamp in-place
+ * @param side - 'home', 'away', or 'both'
+ */
+export function stampSideTimestamp(
+  sheet: ChampMatchSheet,
+  side: 'home' | 'away' | 'both',
+): void {
+  if (side === 'home' || side === 'both') {
+    sheet.homeSideUpdatedAt = nextSideTimestamp(sheet.homeSideUpdatedAt);
+  }
+  if (side === 'away' || side === 'both') {
+    sheet.awaySideUpdatedAt = nextSideTimestamp(sheet.awaySideUpdatedAt);
+  }
+}

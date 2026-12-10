@@ -16,6 +16,7 @@ import type {
   ChangingOfTheGuardProposal,
   GuardAuditLogEntry,
 } from '../types';
+import { nextSideTimestamp } from './champsSyncEngine';
 
 /**
  * Claims the captaincy for either the Home or Away team.
@@ -41,13 +42,12 @@ export function claimCaptain(
     isConnected: true,
   };
 
-  const nowMs = Date.now();
   return {
     ...sheet,
     homeCaptain: team === 'home' ? captain : sheet.homeCaptain ?? null,
     awayCaptain: team === 'away' ? captain : sheet.awayCaptain ?? null,
-    homeSideUpdatedAt: team === 'home' ? nowMs : sheet.homeSideUpdatedAt,
-    awaySideUpdatedAt: team === 'away' ? nowMs : sheet.awaySideUpdatedAt,
+    homeSideUpdatedAt: team === 'home' ? nextSideTimestamp(sheet.homeSideUpdatedAt) : sheet.homeSideUpdatedAt,
+    awaySideUpdatedAt: team === 'away' ? nextSideTimestamp(sheet.awaySideUpdatedAt) : sheet.awaySideUpdatedAt,
   };
 }
 
@@ -211,13 +211,12 @@ export function applyApprovedGuardChange(
     awayApprovedBy: proposal.awayApproval.captainName,
   };
 
-  const nowMs = Date.now();
   return {
     ...sheet,
     homeCaptain: proposal.targetTeam === 'home' ? newCaptain : sheet.homeCaptain ?? null,
     awayCaptain: proposal.targetTeam === 'away' ? newCaptain : sheet.awayCaptain ?? null,
-    homeSideUpdatedAt: proposal.targetTeam === 'home' ? nowMs : sheet.homeSideUpdatedAt,
-    awaySideUpdatedAt: proposal.targetTeam === 'away' ? nowMs : sheet.awaySideUpdatedAt,
+    homeSideUpdatedAt: proposal.targetTeam === 'home' ? nextSideTimestamp(sheet.homeSideUpdatedAt) : sheet.homeSideUpdatedAt,
+    awaySideUpdatedAt: proposal.targetTeam === 'away' ? nextSideTimestamp(sheet.awaySideUpdatedAt) : sheet.awaySideUpdatedAt,
     pendingGuardProposal: null,
     guardAuditLog: [...(sheet.guardAuditLog || []), auditEntry],
   };
