@@ -144,6 +144,12 @@
   color: #c084fc;
 }
 
+.completed-badge {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
 .header-center {
   display: flex;
   align-items: center;

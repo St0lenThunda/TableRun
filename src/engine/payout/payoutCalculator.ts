@@ -357,19 +357,22 @@ export function extractPlacementsFromMatches(
       }
     }
 
-    // 3rd Place: Loser of Losers Finals (LF)
-    const lf = matches.find((m) => m.code === 'LF');
+    const losersMatches = matches.filter((m) => m.bracketType === 'LOSERS');
+    const maxLosersRound = losersMatches.reduce((max, m) => {
+      const rNum = parseInt(m.code.replace(/^L(\d+)-.*$/, '$1'), 10) || 0;
+      return Math.max(max, rNum);
+    }, 0);
+
+    // 3rd Place: Loser of Losers Finals (LF or final Losers round L{max}-M1)
+    const lf = matches.find(
+      (m) => m.code === 'LF' || (maxLosersRound > 0 && m.code === `L${maxLosersRound}-M1`),
+    );
     if (lf && lf.status === 'COMPLETED' && lf.loserId) {
       const loser = lf.player1.player?.id === lf.loserId ? lf.player1.player : lf.player2.player;
       if (loser) placements[3] = [{ id: loser.id, name: loser.name }];
     }
 
     // 4th Place: Loser of the match feeding LF (penultimate Losers round)
-    const losersMatches = matches.filter((m) => m.bracketType === 'LOSERS');
-    const maxLosersRound = losersMatches.reduce((max, m) => {
-      const rNum = parseInt(m.code.replace(/^L(\d+)-.*$/, '$1'), 10) || 0;
-      return Math.max(max, rNum);
-    }, 0);
 
     if (maxLosersRound > 1) {
       // The round immediately before LF (e.g. L4 in 8-player)

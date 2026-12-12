@@ -108,6 +108,13 @@ async function handleAutoAssign() {
           >
             {{ bracketStore.activeTournament?.handicapType === 'FARGO' ? 'Fargo' : 'APA' }}
           </span>
+
+          <span
+            v-if="bracketStore.activeTournament?.status === 'COMPLETED'"
+            class="badge completed-badge"
+          >
+            COMPLETED
+          </span>
         </div>
       </div>
     </div>

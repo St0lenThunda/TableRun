@@ -8,6 +8,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { usePayoutStore } from './payoutStore';
+import { useTableStore } from './tableStore';
 import type {
   Tournament,
   Player,
@@ -37,7 +38,7 @@ import {
   buildTournamentModel,
   type GeneratedBracketResult,
 } from '../engine/bracket';
-import { db } from '../db';
+import { db, toPlainRecord } from '../db';
 import { logger } from '../utils/logger';
 import { claimChannelWithPin, generateCreatorPin, regenerateOwnChannelId, setOwnChannelId } from '../services/syncChannel';
 
@@ -236,9 +237,9 @@ export const useBracketStore = defineStore('bracket', () => {
     notificationMessage.value = bannerMsg;
 
     try {
-      await db.tournaments.put(newTournament);
-      await db.players.bulkPut(roster);
-      await db.matches.bulkPut(bracketResult.matches);
+      await db.tournaments.put(toPlainRecord(newTournament));
+      await db.players.bulkPut(toPlainRecord(roster));
+      await db.matches.bulkPut(toPlainRecord(bracketResult.matches));
       logger.info(`Committed tournament "${newTournament.name}" to Dexie.`);
     } catch (err) {
       logger.error('Failed to persist tournament to Dexie', err);
@@ -349,8 +350,8 @@ export const useBracketStore = defineStore('bracket', () => {
     try {
       const result = recordMatchScore(matches.value, matchId, score1, score2, activeTournament.value);
       try {
-        if (result.tournamentUpdated) await db.tournaments.put(activeTournament.value);
-        await db.matches.bulkPut(result.updatedMatches);
+        if (result.tournamentUpdated) await db.tournaments.put(toPlainRecord(activeTournament.value));
+        await db.matches.bulkPut(toPlainRecord(result.updatedMatches));
       } catch (dbErr) {
         logger.error('Failed to persist match scores to Dexie', dbErr);
       }
@@ -378,8 +379,30 @@ export const useBracketStore = defineStore('bracket', () => {
     activeTournament.value.status = 'COMPLETED';
     activeTournament.value.updatedAt = new Date().toISOString();
     notificationMessage.value = 'Tournament completed via prize pool split.';
+
+    const updatedOpenMatches: Match[] = [];
+    for (const m of matches.value) {
+      if (m.status !== 'COMPLETED' && m.tableId) {
+        m.tableId = null;
+        updatedOpenMatches.push(m);
+      }
+    }
     try {
-      await db.tournaments.put(activeTournament.value);
+      const tableStore = useTableStore();
+      for (const tbl of tableStore.tables) {
+        if (tbl.currentMatchId) {
+          await tableStore.unassignTable(tbl.id);
+        }
+      }
+    } catch {
+      // Ignore if table store is unavailable in isolated unit tests
+    }
+
+    try {
+      await db.tournaments.put(toPlainRecord(activeTournament.value));
+      if (updatedOpenMatches.length > 0) {
+        await db.matches.bulkPut(toPlainRecord(updatedOpenMatches));
+      }
     } catch (dbErr) {
       logger.error('Failed to persist split completion to Dexie', dbErr);
     }
@@ -392,7 +415,7 @@ export const useBracketStore = defineStore('bracket', () => {
     try {
       const updatedMatch = updateMatchLiveScore(matches.value, matchId, score1, score2);
       try {
-        await db.matches.put(updatedMatch);
+        await db.matches.put(toPlainRecord(updatedMatch));
       } catch (dbErr) {
         logger.error('Failed to persist live score to Dexie', dbErr);
       }
@@ -499,8 +522,8 @@ export const useBracketStore = defineStore('bracket', () => {
 
     // Persist to Dexie
     try {
-      await db.players.bulkPut(randomized);
-      await db.matches.bulkPut(bracketResult.matches);
+      await db.players.bulkPut(toPlainRecord(randomized));
+      await db.matches.bulkPut(toPlainRecord(bracketResult.matches));
       logger.info('Tournament draw randomized and saved to Dexie.');
     } catch (err) {
       logger.error('Failed to save randomized draw to Dexie', err);
@@ -537,7 +560,7 @@ export const useBracketStore = defineStore('bracket', () => {
     }
 
     try {
-      await db.matches.bulkPut(result.updatedMatches);
+      await db.matches.bulkPut(toPlainRecord(result.updatedMatches));
       logger.info(`Persisted ${result.updatedMatches.length} swapped matches to Dexie.`);
     } catch (err) {
       logger.error('Failed to persist swapped matches to Dexie', err);
@@ -564,7 +587,7 @@ export const useBracketStore = defineStore('bracket', () => {
     }
 
     try {
-      await db.matches.bulkPut(result.updatedMatches);
+      await db.matches.bulkPut(toPlainRecord(result.updatedMatches));
     } catch (err) {
       logger.error('Failed to persist updated match slot to Dexie', err);
     }
@@ -587,8 +610,8 @@ export const useBracketStore = defineStore('bracket', () => {
 
     players.value = result.updatedPlayers;
     try {
-      await db.players.bulkPut(result.updatedPlayers);
-      await db.matches.bulkPut(result.updatedMatches);
+      await db.players.bulkPut(toPlainRecord(result.updatedPlayers));
+      await db.matches.bulkPut(toPlainRecord(result.updatedMatches));
       logger.info(`Substituted player ${oldPlayerId} and persisted to Dexie.`);
     } catch (err) {
       logger.error('Failed to persist substituted player to Dexie', err);

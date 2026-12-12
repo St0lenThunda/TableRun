@@ -73,9 +73,10 @@ describe('Champs tourney 11/29/26 Simulation & Pot Split', () => {
       discipline: '8-BALL',
       defaultRaceTo: 3,
       trackFinancials: true,
-      entryFee: 20,
+      entryFee: 14,
       customPlayers,
     });
+    payoutStore.updateConfig({ entryFee: 14 });
 
     // Winners Round 1
     await scoreByNames(bracketStore, 'Travis', 'Dustin', 3, 2);
@@ -144,18 +145,21 @@ describe('Champs tourney 11/29/26 Simulation & Pot Split', () => {
 
     expect(gf1?.player1.player?.name).toBe('Mic');
     expect(gf1?.player2.player?.name).toBe('Bud');
+    expect(payoutStore.verifiedPlacements[3]?.[0]?.name).toBe('Travis');
     expect(payoutStore.chopEligiblePlayers.map((p) => p.playerName)).toEqual(['Mic', 'Bud']);
 
-    // Mic & Bud split the $200 net pot via Position Weighted chop (62/38 -> $125 / $75 rounded to $5)
+    // Mic & Bud split the $140 net pot via Position Weighted chop (62/38 -> $85 / $55 rounded to $5)
     payoutStore.executeChop('POSITION_WEIGHTED');
     expect(payoutStore.chopAgreement?.isActive).toBe(true);
-    expect(payoutStore.chopAgreement?.remainingPot).toBe(200);
+    expect(payoutStore.chopAgreement?.remainingPot).toBe(140);
     expect(payoutStore.chopAgreement?.players.map((p) => p.playerName)).toEqual(['Mic', 'Bud']);
+    expect(payoutStore.chopAgreement?.players.map((p) => p.finalAmount)).toEqual([85, 55]);
 
     for (const entry of payoutStore.chopAgreement?.players ?? []) {
       await payoutStore.toggleChopPlayerPaid(entry.playerId);
     }
 
     expect(bracketStore.activeTournament?.status).toBe('COMPLETED');
+    expect(gf1?.tableId).toBeNull();
   });
 });

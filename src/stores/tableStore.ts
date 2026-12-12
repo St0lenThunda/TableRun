@@ -9,7 +9,7 @@ import { defineStore } from 'pinia';
 import { randomUuid } from '../utils/randomId';
 import { ref, computed, watch } from 'vue';
 import type { BilliardTable } from '../db';
-import { db, DEFAULT_VENUE_TABLES } from '../db';
+import { db, DEFAULT_VENUE_TABLES, toPlainRecord } from '../db';
 import { useBracketStore } from './bracketStore';
 import { logger } from '../utils/logger';
 
@@ -160,8 +160,8 @@ export const useTableStore = defineStore('tables', () => {
 
     // Persist to Dexie
     try {
-      await db.billiardTables.put(table);
-      await db.matches.put(match);
+      await db.billiardTables.put(toPlainRecord(table));
+      await db.matches.put(toPlainRecord(match));
     } catch (err) {
       logger.error('Failed to persist table assignment to Dexie', err);
     }
@@ -191,7 +191,7 @@ export const useTableStore = defineStore('tables', () => {
           match.status = 'READY';
         }
         try {
-          await db.matches.put(match);
+          await db.matches.put(toPlainRecord(match));
         } catch (err) {
           logger.error('Failed to update match on table release', err);
         }
@@ -202,7 +202,7 @@ export const useTableStore = defineStore('tables', () => {
     table.currentMatchId = null;
 
     try {
-      await db.billiardTables.put(table);
+      await db.billiardTables.put(toPlainRecord(table));
     } catch (err) {
       logger.error('Failed to update table in Dexie', err);
     }
@@ -438,8 +438,8 @@ export const useTableStore = defineStore('tables', () => {
     selectedTableId.value = toTable.id;
 
     try {
-      await db.billiardTables.bulkPut([fromTable, toTable]);
-      await db.matches.put(match);
+      await db.billiardTables.bulkPut(toPlainRecord([fromTable, toTable]));
+      await db.matches.put(toPlainRecord(match));
     } catch (err) {
       logger.error('Failed to persist table relocation to Dexie', err);
     }

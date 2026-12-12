@@ -268,6 +268,16 @@ export class TableRunDB extends Dexie {
 /** Central database singleton */
 export const db = new TableRunDB();
 
+/**
+ * Strips Vue reactive Proxies so IndexedDB structured-clone writes succeed cleanly.
+ *
+ * @param value - Reactive object or array to serialize
+ * @returns Plain JSON-cloned value safe for Dexie put/bulkPut
+ */
+export function toPlainRecord<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 // Log database connection
 db.open()
   .then(() => {
