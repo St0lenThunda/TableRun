@@ -1,7 +1,7 @@
 # 📌 Pinned Context
 
 > Brand: ⚡ **ASTP - Another Stolen Thunda Product**  
-> Last pinned: 2026-11-04T00:50:00-05:00  
+> Last pinned: 2026-12-12T15:37:24-05:00  
 > Session: ADR-018 Pre-Match Manual Placement, Mid-Flight Roster Substitutions & Tablet Touch Viewport Calibration + Pre-Flight Draw Review Sheet
 
 ## What Was Done
@@ -69,6 +69,10 @@
   - Parameterize 14-week schedule engine for variable team counts (4, 6, 8, 10, 12 teams) with automatic BYE calculations.
   - Multi-table division scheduling across simultaneous matches (e.g. Division 1 on Tables 1–3, Division 2 on Tables 4–6).
   - Division switcher tab in `ChampsLeagueModal.vue` allowing players and captains to navigate between active divisions.
+- [ ] **[P2] [Features] Onsite Tournament Archive System**:
+  - Store completed tournament brackets, match scores, and Pot Manager payout/chop records for onsite review.
+  - Brainstormed options: (1) Dexie Local Binder + read-only review drawer (Low), (2) Dexie + Netlify Blobs Venue Vault (Medium), (3) Local Binder + JSON/Print export (Low), (4) Netlify DB Postgres ledger (High).
+  - Reference simulation test: `tests/e2e/sundayTourney112926.test.ts` (`Champs tourney 11/29/26` + Mic & Bud pot split).
 - [ ] **[P2] [Sports] Second Sport Pack Implementation (Darts or Table Tennis)** to prove the plug-and-play contract.
 - [ ] **[P2] [Performance] Performance Boosts**: Add O(1) `matchById` computed Map index and replace deep watchers on `matches` with numeric revision counters.
 - [ ] **[P3] [Print] Printable Bracket & Clipboards**: High-contrast 1-page print stylesheet / SVG export for physical paper clipboards.
