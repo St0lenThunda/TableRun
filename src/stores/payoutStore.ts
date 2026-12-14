@@ -237,6 +237,16 @@ export const usePayoutStore = defineStore('payout', () => {
   }
 
   /**
+   * Applies a remote chop agreement snapshot received via syncService.
+   *
+   * @param agreement - Synced chop agreement or null
+   */
+  function applyRemoteChopAgreement(agreement: ChopAgreement | null | undefined): void {
+    if (agreement === undefined) return;
+    chopAgreement.value = agreement;
+  }
+
+  /**
    * Opens the payout modal dialog.
    *
    * @param tab - Optional specific tab to focus on open
@@ -301,6 +311,7 @@ export const usePayoutStore = defineStore('payout', () => {
     toggleChopPlayerPaid,
     executeChop,
     clearChop,
+    applyRemoteChopAgreement,
     openModal,
     closeModal,
     loadFromStorage,

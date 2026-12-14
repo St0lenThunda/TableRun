@@ -10,7 +10,10 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { usePayoutStore } from '../../stores/payoutStore';
 import { useChampsLeagueStore } from '../../packages/champs-league';
+import { buildTournamentVictorySummary } from '../../engine/payout/victorySummary';
+import TvChampionSpotlight from './TvChampionSpotlight.vue';
 import { useTvViewport } from '../../composables/useTvViewport';
 import { useStickRuntime } from '../../composables/useStickRuntime';
 import TvTableCard from './TvTableCard.vue';
@@ -42,7 +45,17 @@ const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
+const payoutStore = usePayoutStore();
 const champsStore = useChampsLeagueStore();
+const isSpotlightDismissed = ref(false);
+const victorySummary = computed(() =>
+  buildTournamentVictorySummary({
+    tournament: bracketStore.activeTournament,
+    matches: bracketStore.matches,
+    players: bracketStore.players,
+    payoutSummary: payoutStore.summary,
+  }),
+);
 const { isCompactTv, is4kTv } = useTvViewport();
 const stick = useStickRuntime();
 const carousel = useTvTableCarousel(computed(() => tableStore.tables));
@@ -340,6 +353,11 @@ async function handleScreenPaired(channel: string): Promise<void> {
       <TvLeagueScoreboard v-if="displayStore.effectiveTvFeed === 'LEAGUE'" />
 
       <!-- TOURNAMENT BRACKET OVERHEAD SIGNAGE FEED -->
+      <TvChampionSpotlight
+        v-else-if="victorySummary.isCompleted && !isSpotlightDismissed"
+        :summary="victorySummary"
+        @dismiss="isSpotlightDismissed = true"
+      />
       <template v-else>
         <!-- Optional Champion Announcement Banner -->
         <div v-if="championName" class="champion-banner">

@@ -11,6 +11,9 @@ import { Tv, Clock, Trophy, CheckCircle2, Zap } from 'lucide-vue-next'
 import { useBracketStore } from '../../stores/bracketStore'
 import { useTableStore } from '../../stores/tableStore'
 import { useDisplayStore } from '../../stores/displayStore'
+import { usePayoutStore } from '../../stores/payoutStore'
+import { buildTournamentVictorySummary } from '../../engine/payout/victorySummary'
+import VictoryCardButton from '../payout/VictoryCardButton.vue'
 import PlayerHeader from './PlayerHeader.vue'
 import PlayerFinderCard from './PlayerFinderCard.vue'
 import PlayerSponsorBanner from './PlayerSponsorBanner.vue'
@@ -23,6 +26,16 @@ import type { BilliardTable } from '../../db'
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 const displayStore = useDisplayStore()
+const payoutStore = usePayoutStore()
+
+const victorySummary = computed(() =>
+  buildTournamentVictorySummary({
+    tournament: bracketStore.activeTournament,
+    matches: bracketStore.matches,
+    players: bracketStore.players,
+    payoutSummary: payoutStore.summary,
+  }),
+)
 
 function openLandingOverview() {
   if (typeof window !== 'undefined') {
@@ -66,6 +79,22 @@ function findMatch(matchId: string | null): Match | undefined {
       <PlayerChannelConnectCard v-if="!hasActiveTournament" />
 
       <template v-else>
+        <!-- Completed Tournament Victory Card Banner -->
+        <div
+          v-if="victorySummary.isCompleted"
+          style="margin: 0 0 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(250, 204, 21, 0.45); background: rgba(15, 23, 42, 0.92); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;"
+        >
+          <div>
+            <div style="font-size: 0.75rem; font-weight: 800; color: #facc15; letter-spacing: 0.06em;">
+              {{ victorySummary.headline }}
+            </div>
+            <div style="font-size: 1rem; font-weight: 800; color: #f8fafc;">
+              {{ victorySummary.honorees.map((h) => h.amount ? `${h.playerName} ($${h.amount})` : h.playerName).join(' • ') }}
+            </div>
+          </div>
+          <VictoryCardButton />
+        </div>
+
         <!-- 1. "Find Your Match" Player Lookup Hero -->
         <PlayerFinderCard />
 

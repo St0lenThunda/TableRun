@@ -7,12 +7,15 @@
 
 import { computed } from 'vue';
 import { usePayoutStore } from '../../stores/payoutStore';
+import { useBracketStore } from '../../stores/bracketStore';
 import PayoutLedgerTab from './tabs/PayoutLedgerTab.vue';
 import PayoutSetupTab from './tabs/PayoutSetupTab.vue';
 import PayoutChopTab from './tabs/PayoutChopTab.vue';
+import VictoryCardButton from './VictoryCardButton.vue';
 import { DollarSign, X, Layers, Settings, Scale } from 'lucide-vue-next';
 
 const payoutStore = usePayoutStore();
+const bracketStore = useBracketStore();
 
 const isOpen = computed(() => payoutStore.isModalOpen);
 const activeTab = computed(() => payoutStore.activeTab);
@@ -92,6 +95,13 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
           <PayoutSetupTab v-else-if="activeTab === 'SETUP'" />
           <PayoutChopTab v-else-if="activeTab === 'CHOP'" />
         </main>
+
+        <footer
+          v-if="summary.chopAgreement?.isActive || bracketStore.activeTournament?.status === 'COMPLETED'"
+          style="padding: 12px 24px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; justify-content: flex-end;"
+        >
+          <VictoryCardButton />
+        </footer>
       </div>
     </div>
   </Transition>

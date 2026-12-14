@@ -17,9 +17,11 @@ import { logger } from '../utils/logger';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import { useDisplayStore } from '../stores/displayStore';
+import { usePayoutStore } from '../stores/payoutStore';
 import { useChampsLeagueStore } from '../packages/champs-league';
 import type { ChampMatchSheet } from '../packages/champs-league/types';
 import type { Tournament, Match, Player } from '../types/bracket';
+import type { ChopAgreement } from '../types/payout';
 import {
   getActiveChannelId, getChannelSecret, setOwnChannelId,
   setLeagueModeChannelActive, toPublicTournament, CHANNEL_QUERY_PARAM,
@@ -38,6 +40,8 @@ export interface SyncPayload {
     matches: Match[];
     players: Player[];
     tables: BilliardTable[];
+    chopAgreement?: ChopAgreement | null;
+    netPrizePurse?: number;
     champsSheet?: ChampMatchSheet;
     liveChampsSheets?: ChampMatchSheet[];
   };
@@ -153,9 +157,11 @@ export function initSyncService(): void {
   try {
     const bracketStore = useBracketStore();
     const tableStore = useTableStore();
+    const payoutStore = usePayoutStore();
     const champsStore = useChampsLeagueStore();
     bracketStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     tableStore.$subscribe(() => { triggerDebouncedBroadcast(); });
+    payoutStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     champsStore.$subscribe(() => { triggerDebouncedBroadcast(); });
   } catch (storeErr) {
     logger.warn('[SyncHub] Store subscription skipped (test/ssr environment)', storeErr);
@@ -222,6 +228,13 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
       if (tables) {
         tableStore.applyRemoteTables(tables);
       }
+      if (payload.data.chopAgreement !== undefined) {
+        try {
+          usePayoutStore().applyRemoteChopAgreement(payload.data.chopAgreement);
+        } catch {
+          // Ignore if payoutStore is unavailable in isolated tests
+        }
+      }
       if (payload.data.champsSheet) {
         const champsStore = useChampsLeagueStore();
         if (typeof champsStore.syncRemoteSheet === 'function') {
@@ -272,6 +285,7 @@ export async function broadcastStateUpdate(): Promise<void> {
 
   const bracketStore = useBracketStore();
   const tableStore = useTableStore();
+  const payoutStore = usePayoutStore();
   const champsStore = useChampsLeagueStore();
   const channel = getActiveChannelId();
   const isReset = !bracketStore.activeTournament && !champsStore.activeSheet;
@@ -293,6 +307,8 @@ export async function broadcastStateUpdate(): Promise<void> {
           matches: bracketStore.matches,
           players: bracketStore.players,
           tables: tableStore.tables,
+          chopAgreement: payoutStore.chopAgreement,
+          netPrizePurse: payoutStore.summary.netPrizePurse,
           champsSheet: champsStore.activeSheet,
           liveChampsSheets: Object.values(champsStore.liveSheets || {}),
         },
