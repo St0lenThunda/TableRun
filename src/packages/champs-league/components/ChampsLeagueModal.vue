@@ -21,6 +21,7 @@ import ChampsPlayerMatchView from './ChampsPlayerMatchView.vue';
 import ChampsTeamPickerModal from './ChampsTeamPickerModal.vue';
 import ChampsMultiTableLiveBar from './ChampsMultiTableLiveBar.vue';
 import ConfirmModal from '../../../components/common/ConfirmModal.vue';
+import OrnateFiligreeFrame from '../../../components/common/OrnateFiligreeFrame.vue';
 import type { LeagueScheduleFixture } from '../types';
 import {
   X,
@@ -126,6 +127,7 @@ function handleCloseModal(): void {
 <template>
   <div v-if="store.isOpen" class="champs-modal-backdrop" @click.self="handleCloseModal">
     <div class="champs-modal-dialog">
+      <OrnateFiligreeFrame variant="subtle" />
       <!-- Top Bar: 2-Row Responsive Layout (Always Accessible Close Button) -->
       <div class="modal-top-bar">
         <!-- Row 1: Brand & Window Actions -->

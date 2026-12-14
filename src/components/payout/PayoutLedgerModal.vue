@@ -12,6 +12,7 @@ import PayoutLedgerTab from './tabs/PayoutLedgerTab.vue';
 import PayoutSetupTab from './tabs/PayoutSetupTab.vue';
 import PayoutChopTab from './tabs/PayoutChopTab.vue';
 import VictoryCardButton from './VictoryCardButton.vue';
+import OrnateFiligreeFrame from '../common/OrnateFiligreeFrame.vue';
 import { DollarSign, X, Layers, Settings, Scale } from 'lucide-vue-next';
 
 const payoutStore = usePayoutStore();
@@ -34,6 +35,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
   <Transition name="modal-fade">
     <div v-if="isOpen" class="modal-overlay" @click.self="handleClose">
       <div class="modal-container">
+        <OrnateFiligreeFrame variant="subtle" />
         <!-- Header -->
         <header class="modal-header">
           <div class="header-left">
@@ -121,15 +123,16 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
 }
 
 .modal-container {
+  position: relative;
   width: 100%;
   max-width: 860px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: rgba(15, 23, 42, 0.96);
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 }
 
@@ -137,7 +140,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 20px 24px 16px;
+  padding: 22px 28px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 

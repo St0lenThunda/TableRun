@@ -3,11 +3,19 @@
  * @file OrnateFiligreeFrame.vue
  * @description Reusable flowery baroque gold filigree border overlay with multi-petal
  * corner blooms, curling botanical vines, and top/bottom floral vine crests.
+ * Supports `ornate` (full celebratory framing) and `subtle` (understated theme accent).
  */
+
+withDefaults(
+  defineProps<{
+    variant?: 'ornate' | 'subtle';
+  }>(),
+  { variant: 'ornate' },
+);
 </script>
 
 <template>
-  <div class="filigree-frame-overlay" aria-hidden="true">
+  <div class="filigree-frame-overlay" :class="{ 'is-subtle': variant === 'subtle' }" aria-hidden="true">
     <div class="filigree-outer-line" />
     <div class="filigree-inner-line" />
 
@@ -67,14 +75,15 @@
       <circle cx="10" cy="90" r="2.2" fill="#38bdf8" />
     </svg>
 
-    <!-- Top & Bottom Centered Flowery Vine Crests -->
-    <svg
-      v-for="edge in (['top', 'bottom'] as const)"
-      :key="edge"
-      class="filigree-crest-svg"
-      :class="edge"
-      viewBox="0 0 220 40"
-    >
+    <!-- Top & Bottom Centered Flowery Vine Crests (ornate mode only) -->
+    <template v-if="variant !== 'subtle'">
+      <svg
+        v-for="edge in (['top', 'bottom'] as const)"
+        :key="edge"
+        class="filigree-crest-svg"
+        :class="edge"
+        viewBox="0 0 220 40"
+      >
       <!-- Symmetrical vine tendrils -->
       <path
         d="M110 20 C90 20, 74 12, 54 16 C38 19, 24 20, 8 20"
@@ -104,7 +113,8 @@
       </g>
       <circle cx="42" cy="18" r="2.2" fill="#38bdf8" />
       <circle cx="178" cy="18" r="2.2" fill="#38bdf8" />
-    </svg>
+      </svg>
+    </template>
   </div>
 </template>
 
@@ -175,5 +185,43 @@
 .filigree-crest-svg.bottom {
   bottom: -16px;
   transform: translateX(-50%) scaleY(-1);
+}
+
+/* Subtle Theme Variant (understated accent for Pot Manager & League Modal) */
+.is-subtle .filigree-outer-line {
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  box-shadow: none;
+}
+
+.is-subtle .filigree-inner-line {
+  inset: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+
+.is-subtle .filigree-corner-svg {
+  width: 38px;
+  height: 38px;
+  opacity: 0.42;
+  filter: none;
+}
+
+.is-subtle .filigree-corner-svg.tl {
+  top: -2px;
+  left: -2px;
+}
+
+.is-subtle .filigree-corner-svg.tr {
+  top: -2px;
+  right: -2px;
+}
+
+.is-subtle .filigree-corner-svg.bl {
+  bottom: -2px;
+  left: -2px;
+}
+
+.is-subtle .filigree-corner-svg.br {
+  bottom: -2px;
+  right: -2px;
 }
 </style>
