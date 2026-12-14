@@ -1,5 +1,6 @@
 # TableRun Walkthroughs
 
+- [2026-12-14: End-of-Tournament Podium, Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1`)](./2026-12-14-ornate-filigree-and-podium-fanfare.md)
 - [2026-12-12: End-of-Tournament Fanfare & Sunday Tourney Simulation](./2026-12-12-tournament-fanfare-and-dexie-fixes.md)
 - [2026-12-10: Bar TV `#display` League Night Mode](./2026-12-10-display-league-mode.md)
 - [2026-12-10: League Night Two-Phone Sync & Season Data Update (`v0.23.1`)](./2026-12-10-league-night-two-phone-sync-and-season-data.md)

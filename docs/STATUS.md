@@ -1,14 +1,20 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 12 — Pot Manager, Bracket Progression & Demo Wizard Overhaul  
+**Current Phase**: Phase 13 — End-of-Tournament Fanfare, Podium & Filigree Theme  
 **Current Version**: `v0.24.1`  
-**Last Updated**: 2026-12-09  
+**Last Updated**: 2026-12-14  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Pot Manager, Bracket Progression & Demo Wizard Overhaul (`v0.23.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-09-pot-manager-bracket-flow-and-demo-wizard.md))**:
+1. ✅ **End-of-Tournament Fanfare, 2·1·3 Podium, Square Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-14-ornate-filigree-and-podium-fanfare.md) & `ADR-027`)**:
+   - **Bar TV Spotlight (`#display`)**: Added `TvChampionSpotlight.vue` with a 2 · 1 · 3 glossy black and metallic cylindrical podium (`1st` gold + laurel wreath, `2nd` silver, `3rd` bronze), scoreline/purse pills, confetti, and `View Tables` dismiss.
+   - **Shareable `1080×1080` Victory Card (`#bracket`, `#player`)**: Added `victorySummary.ts` (`renderVictoryCardPng`, `shareOrDownloadVictoryCard`), `VictoryCardPreviewModal.vue`, and `VictoryCardButton.vue`, with touch-aware Web Share and instant desktop PNG download.
+   - **Flowery Gold Filigree Theme**: Created `OrnateFiligreeFrame.vue` (`ornate` variant on victory spotlight & preview modal; `subtle` variant on `PayoutLedgerModal.vue` and `ChampsLeagueModal.vue`).
+   - **Real-Time Chop Sync & Dexie Fixes (`v0.23.1`–`v0.23.2`)**: Synced `chopAgreement` and `netPrizePurse` across `#display` and `#player`, fixed 2-phone League Night lineup sync (`ADR-022`), added `toPlainRecord` for Dexie structured cloning, and added `sundayTourney112926.test.ts`.
+
+2. ✅ **Pot Manager, Bracket Progression & Demo Wizard Overhaul (`v0.23.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-09-pot-manager-bracket-flow-and-demo-wizard.md))**:
    - **Demo Wizard**: Added `Demo: ON / OFF` toggle in `PlayerRosterTab.vue`, started `playerList` empty when Demo Mode is `OFF`, and gated `8 / 16 / 30` presets behind `sponsorStore.isDemoMode`.
    - **Pot Manager**: Renamed `Tournament Financial Ledger` to `Pot Manager`, added 2-column Director Admin Fee (`%` and `$`), added `TOP_3` and `TOP_5` curves filtered by `playerCount`, enabled `POSITION_WEIGHTED` chop for `2+` surviving players, added Winners Finals `Payouts` button + provisional `ledger-table` competitors, auto-opened on completion, and completed tournament on full split payment.
    - **Bracket Flow & Readability**: Filtered `Edit Players` by active bracket lane and table availability, added `BYE` finalization and `syncCompletedFeeders()`, interleaved `LOSERS`/`WINNERS` in `filterReadyQueue()`, fixed dual-lane SVG connector `z-index`, and removed unfocused lane dimming.
