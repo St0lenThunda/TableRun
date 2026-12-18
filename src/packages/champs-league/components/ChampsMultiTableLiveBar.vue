@@ -196,22 +196,30 @@ function returnToMyTable(): void {
         </div>
 
         <div class="header-right">
-          <!-- Venue Tables Capacity Adjuster (3, 4, 5 tables) -->
-          <div class="tables-capacity-dock" title="Set number of venue tables in use tonight (most times 3, up to 5)">
+          <!-- Venue Tables Capacity Stepper (3 to 8 tables) -->
+          <div class="tables-capacity-dock" title="Add or remove venue tables in use tonight (3 to 8 tables)">
             <span class="capacity-label">Tables:</span>
-            <div class="capacity-pill-group" role="radiogroup" aria-label="Venue Table Count">
+            <div class="capacity-pill-group" role="group" aria-label="Venue Table Count">
               <button
-                v-for="count in [3, 4, 5]"
-                :key="count"
                 type="button"
-                role="radio"
-                :aria-checked="venueTableCount === count"
-                class="capacity-pill-btn"
-                :class="{ active: venueTableCount === count }"
-                :title="`Set ${count} tables for tonight's league matches`"
-                @click.stop="store.setVenueTableCount(count)"
+                class="capacity-pill-btn capacity-stepper-btn"
+                :disabled="venueTableCount <= 3"
+                aria-label="Remove venue table"
+                title="Remove a table (rebalances assigned matches)"
+                @click.stop="store.removeLeagueTable()"
               >
-                {{ count }}
+                -
+              </button>
+              <span class="capacity-count-readout" aria-live="polite">{{ venueTableCount }}</span>
+              <button
+                type="button"
+                class="capacity-pill-btn capacity-stepper-btn"
+                :disabled="venueTableCount >= 8"
+                aria-label="Add venue table"
+                title="Add a table (up to 8 tables)"
+                @click.stop="store.addLeagueTable()"
+              >
+                +
               </button>
             </div>
           </div>
@@ -281,4 +289,29 @@ function returnToMyTable(): void {
     </template>
   </div>
 </template>
+
+<style scoped>
+.capacity-stepper-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.capacity-stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.capacity-count-readout {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #f8fafc;
+}
+</style>
 

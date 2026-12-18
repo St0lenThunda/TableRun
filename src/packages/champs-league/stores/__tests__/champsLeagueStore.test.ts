@@ -141,4 +141,22 @@ describe('champsLeagueStore', () => {
     expect(store.activeSheet.fixtureId).toBe('W10-T5');
     expect(store.liveSheets['W10-T5']).toBeDefined();
   });
+
+  it('adds and removes league tables and rebalances displaced liveSheets onto active tables', () => {
+    const store = useChampsLeagueStore();
+    store.setVenueTableCount(3);
+    store.addLeagueTable();
+    expect(store.venueTableCount).toBe(4);
+
+    store.activeSheet.weekNumber = 10;
+    store.setSheetTableNumber(4);
+    expect(store.liveSheets['W10-T4']).toBeDefined();
+
+    store.removeLeagueTable();
+    expect(store.venueTableCount).toBe(3);
+    expect(store.activeSheet.tableNumber).toBe(1);
+    expect(store.activeSheet.fixtureId).toBe('W10-T1');
+    expect(store.liveSheets['W10-T4']).toBeUndefined();
+    expect(store.liveSheets['W10-T1']).toBeDefined();
+  });
 });

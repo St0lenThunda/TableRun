@@ -73,6 +73,8 @@ export interface ChampsMultiTableComposable {
   liveSheets: Ref<Record<string, ChampMatchSheet>>;
   registerLiveSheet: (sheet: ChampMatchSheet) => void;
   setVenueTableCount: (count: number) => void;
+  addLeagueTable: () => number;
+  removeLeagueTable: () => number;
   setSheetTableNumber: (tableNum: number | null) => void;
   reassignFixtureTable: (fixtureId: string, newTable: number) => boolean;
   startNewScoresheet: (
@@ -136,7 +138,7 @@ export function useChampsMultiTable(
   }
   void hydrateLiveSheetsFromDb();
 
-  /** Sets the venue table capacity (clamped between 3 and 8). */
+  /** Sets the venue table capacity (clamped between 3 and 8) and rebalances displaced sheets. */
   function setVenueTableCount(count: number): void {
     const validCount = Math.max(MIN_VENUE_TABLES, Math.min(MAX_VENUE_TABLES, Math.round(count)));
     venueTableCount.value = validCount;
@@ -147,11 +149,40 @@ export function useChampsMultiTable(
         // Safe fallback
       }
     }
-    if (deps.activeSheet.value.tableNumber && deps.activeSheet.value.tableNumber > validCount) {
-      deps.activeSheet.value.tableNumber = validCount;
-      deps.persistSheet(true);
+
+    // Rebalance any liveSheets assigned to removed tables (> validCount) onto active tables (1..validCount)
+    const displacedEntries = new Map<string, number>();
+    for (const sheet of Object.values(liveSheets.value)) {
+      if (sheet?.tableNumber && sheet.tableNumber > validCount) {
+        const key = sheet.fixtureId || sheet.id;
+        if (key && !displacedEntries.has(key)) {
+          const targetTable = ((sheet.tableNumber - 1) % validCount) + 1;
+          displacedEntries.set(key, targetTable);
+        }
+      }
     }
+    for (const [fixtureId, targetTable] of displacedEntries) {
+      reassignFixtureTable(fixtureId, targetTable);
+    }
+
+    if (deps.activeSheet.value.tableNumber && deps.activeSheet.value.tableNumber > validCount) {
+      const targetTable = ((deps.activeSheet.value.tableNumber - 1) % validCount) + 1;
+      setSheetTableNumber(targetTable);
+    }
+
     logger.info(`Venue table capacity updated to ${validCount} tables.`);
+  }
+
+  /** Adds one venue table to the active league night (up to MAX_VENUE_TABLES). */
+  function addLeagueTable(): number {
+    setVenueTableCount(venueTableCount.value + 1);
+    return venueTableCount.value;
+  }
+
+  /** Removes one venue table from the active league night (down to MIN_VENUE_TABLES) and rebalances live sheets. */
+  function removeLeagueTable(): number {
+    setVenueTableCount(venueTableCount.value - 1);
+    return venueTableCount.value;
   }
 
   /** Reassigns the active match sheet to a specific table (e.g. Table 1 to 5). */
@@ -503,6 +534,8 @@ export function useChampsMultiTable(
     liveSheets,
     registerLiveSheet,
     setVenueTableCount,
+    addLeagueTable,
+    removeLeagueTable,
     setSheetTableNumber,
     reassignFixtureTable,
     startNewScoresheet,

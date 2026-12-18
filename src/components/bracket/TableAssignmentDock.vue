@@ -15,6 +15,8 @@ import {
   XCircle,
   Zap,
   X,
+  Plus,
+  Trash2,
 } from 'lucide-vue-next';
 import TableQuickView from './TableQuickView.vue';
 
@@ -155,6 +157,18 @@ function getMatchCodeForTable(matchId: string | null): string {
             </div>
 
             <div class="header-right">
+              <!-- Quick Add Table Button -->
+              <button
+                v-if="bracketStore.canEditMatches"
+                type="button"
+                class="btn-add-table"
+                title="Add another pool table to this competition"
+                @click="tableStore.addNextTable()"
+              >
+                <Plus :size="14" />
+                <span>Add Table</span>
+              </button>
+
               <!-- Quick Auto-Assign Button -->
               <button
                 type="button"
@@ -221,9 +235,21 @@ function getMatchCodeForTable(matchId: string | null): string {
                   <span class="table-name">{{ table.size }}</span>
                 </div>
 
-                <span class="table-status-pill">
-                  {{ table.status === 'IN_MATCH' ? getMatchCodeForTable(table.currentMatchId) : 'OPEN' }}
-                </span>
+                <div class="table-card-actions-right">
+                  <span class="table-status-pill">
+                    {{ table.status === 'IN_MATCH' ? getMatchCodeForTable(table.currentMatchId) : 'OPEN' }}
+                  </span>
+                  <button
+                    v-if="bracketStore.canEditMatches && tableStore.tables.length > 1"
+                    type="button"
+                    class="btn-remove-table"
+                    :title="`Remove Table #${table.tableNumber}`"
+                    :aria-label="`Remove Table #${table.tableNumber}`"
+                    @click.stop="tableStore.removeTable(table.id)"
+                  >
+                    <Trash2 :size="13" />
+                  </button>
+                </div>
               </div>
 
               <!-- Card Body -->
@@ -315,6 +341,38 @@ function getMatchCodeForTable(matchId: string | null): string {
 .metric-badge.active { background: rgba(6, 182, 212, 0.15); color: #38bdf8; }
 
 .header-right { display: flex; align-items: center; gap: 8px; }
+
+.btn-add-table {
+  min-width: 44px;
+  min-height: 44px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.btn-add-table:hover { background: rgba(56, 189, 248, 0.25); }
+
+.table-card-actions-right { display: inline-flex; align-items: center; gap: 4px; }
+.btn-remove-table {
+  min-width: 44px;
+  min-height: 44px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-remove-table:hover { background: rgba(239, 68, 68, 0.25); }
 
 .btn-auto-assign {
   background: rgba(16, 185, 129, 0.15);

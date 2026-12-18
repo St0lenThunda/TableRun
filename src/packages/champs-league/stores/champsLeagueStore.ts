@@ -188,6 +188,8 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
   // 5. Delegated Actions: Multi-Table Fixtures & Sync
   // ==========================================
   const setVenueTableCount = (count: number): void => fixtureStore.setVenueTableCount(count);
+  const addLeagueTable = (): number => fixtureStore.addLeagueTable();
+  const removeLeagueTable = (): number => fixtureStore.removeLeagueTable();
   const setSheetTableNumber = (tableNum: number | null): void =>
     fixtureStore.setSheetTableNumber(tableNum);
   const startNewScoresheet = (
@@ -224,6 +226,8 @@ export const useChampsLeagueStore = defineStore('champsLeague', () => {
     activeViewTab,
     venueTableCount,
     setVenueTableCount,
+    addLeagueTable,
+    removeLeagueTable,
     setSheetTableNumber,
     reassignFixtureTable,
     activeSheet,

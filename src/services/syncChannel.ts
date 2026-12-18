@@ -18,6 +18,8 @@ import { generateRandomChannelSlug } from '../utils/channelSlug';
 
 /** localStorage key holding this device's own channel ID. */
 const OWN_CHANNEL_KEY = 'tablerun_channel_id';
+/** localStorage key holding this device's selected #league room channel ID. */
+const LEAGUE_CHANNEL_KEY = 'tablerun_league_channel_id';
 /** localStorage key prefix for per-channel write secrets. */
 const SECRET_KEY_PREFIX = 'tablerun_channel_secret_';
 /** URL query parameter carrying a channel ID in shared viewer links. */
@@ -152,6 +154,49 @@ export function setOwnChannelId(channelId: string): boolean {
 }
 
 /**
+ * Returns the active #league room channel ID saved on this device,
+ * defaulting to `CHAMPS_LEAGUE_DEFAULT_CHANNEL` when none is selected.
+ */
+export function getLeagueChannelId(): string {
+  const saved = storage()?.getItem(LEAGUE_CHANNEL_KEY);
+  if (saved && CHANNEL_ID_PATTERN.test(saved)) return saved;
+  return CHAMPS_LEAGUE_DEFAULT_CHANNEL;
+}
+
+/**
+ * Sets the active #league room channel ID for multi-venue or simultaneous-event isolation.
+ * Persists to localStorage, syncs `?channel=` in the URL when in browser, and notifies listeners.
+ *
+ * @param rawChannelId - Target channel slug (`8..64` chars of `[A-Za-z0-9_-]`)
+ */
+export function setLeagueChannelId(rawChannelId: string): { ok: boolean; channelId: string; error?: string } {
+  const normalized = rawChannelId.trim().toLowerCase().replace(/\s+/g, '-');
+  if (!CHANNEL_ID_PATTERN.test(normalized)) {
+    return {
+      ok: false,
+      channelId: getLeagueChannelId(),
+      error: 'Channel slug must be 8 to 64 characters (letters, numbers, hyphens, or underscores).',
+    };
+  }
+  storage()?.setItem(LEAGUE_CHANNEL_KEY, normalized);
+
+  if (typeof window !== 'undefined' && window.location) {
+    const url = new URL(window.location.href);
+    if (normalized === CHAMPS_LEAGUE_DEFAULT_CHANNEL) {
+      url.searchParams.delete(CHANNEL_QUERY_PARAM);
+    } else {
+      url.searchParams.set(CHANNEL_QUERY_PARAM, normalized);
+    }
+    window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+    if (typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('tablerun:channel-changed', { detail: { channelId: normalized } }));
+    }
+  }
+
+  return { ok: true, channelId: normalized };
+}
+
+/**
  * Returns the channel this device should follow:
  * a `?channel=` from a scanned QR link wins; in #league mode defaults to the shared
  * league room channel so co-captains on separate phones meet automatically; otherwise
@@ -162,23 +207,31 @@ export function getActiveChannelId(): string {
     const fromUrl = new URLSearchParams(window.location.search).get(CHANNEL_QUERY_PARAM);
     if (fromUrl && CHANNEL_ID_PATTERN.test(fromUrl)) return fromUrl;
     if (leagueModeChannelActive || window.location.hash.startsWith('#league')) {
-      return CHAMPS_LEAGUE_DEFAULT_CHANNEL;
+      return getLeagueChannelId();
     }
   } else if (leagueModeChannelActive) {
-    return CHAMPS_LEAGUE_DEFAULT_CHANNEL;
+    return getLeagueChannelId();
   }
   return getOwnChannelId();
 }
 
 /**
  * Returns the stored write secret for a channel, or null if this device may only read it.
- * For the shared League Night channel returns the shared league secret so both captains
- * can write; for the device's OWN channel a secret is created on demand (trust-on-first-use).
+ * For #league channels returns the shared league secret so co-captains on the same venue
+ * channel can write; for the device's OWN channel a secret is created on demand.
  *
  * @param channelId - Channel to look up
  */
 export function getChannelSecret(channelId: string): string | null {
-  if (channelId === CHAMPS_LEAGUE_DEFAULT_CHANNEL) {
+  const isLeagueSession =
+    leagueModeChannelActive ||
+    (typeof window !== 'undefined' && window.location.hash.startsWith('#league'));
+  const savedLeagueChannel = storage()?.getItem(LEAGUE_CHANNEL_KEY);
+  if (
+    channelId === CHAMPS_LEAGUE_DEFAULT_CHANNEL ||
+    channelId === savedLeagueChannel ||
+    (isLeagueSession && channelId !== getOwnChannelId())
+  ) {
     return CHAMPS_LEAGUE_SHARED_SECRET;
   }
   const ls = storage();

@@ -46,7 +46,7 @@ describe('Milestone 3 Challenger: Line Counts & Component Contracts', () => {
   describe('Adversarial Line Count Audit across 100% of Vue Components', () => {
     it('empirically verifies that NOT A SINGLE .vue file in champs-league/components exceeds 399 lines', () => {
       const files = fs.readdirSync(COMPONENTS_DIR).filter((f) => f.endsWith('.vue'));
-      expect(files.length).toBe(41);
+      expect(files.length).toBe(42);
 
       const report: { file: string; totalLines: number; trimmedLines: number }[] = [];
       const violations: { file: string; lines: number }[] = [];

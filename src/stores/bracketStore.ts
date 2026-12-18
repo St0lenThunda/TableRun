@@ -349,6 +349,9 @@ export const useBracketStore = defineStore('bracket', () => {
     if (!activeTournament.value) return;
     try {
       const result = recordMatchScore(matches.value, matchId, score1, score2, activeTournament.value);
+      if (result.tournamentUpdated) {
+        Object.assign(activeTournament.value, result.tournamentUpdated);
+      }
       try {
         if (result.tournamentUpdated) await db.tournaments.put(toPlainRecord(activeTournament.value));
         await db.matches.bulkPut(toPlainRecord(result.updatedMatches));

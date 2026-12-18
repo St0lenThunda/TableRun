@@ -358,7 +358,7 @@ export const useTableStore = defineStore('tables', () => {
   }
 
   /**
-   * Adds a new physical table to the venue pool.
+   * Adds a new physical table to the venue pool and coordinates with auto-assign.
    */
   async function addTable(tableData: Omit<BilliardTable, 'id' | 'status' | 'currentMatchId'>): Promise<BilliardTable> {
     const newTable: BilliardTable = {
@@ -369,24 +369,76 @@ export const useTableStore = defineStore('tables', () => {
     };
     tables.value.push(newTable);
     try {
-      await db.billiardTables.put(newTable);
+      await db.billiardTables.put(toPlainRecord(newTable));
     } catch (err) {
       logger.error('Failed to save added table to Dexie', err);
     }
+
+    if (bracketStore.canEditMatches && bracketStore.readyQueue.length > 0 && !isAutoAssigning) {
+      if (autoAssignEnabled.value) {
+        isAutoAssigning = true;
+        try {
+          await autoAssignReadyMatches();
+        } finally {
+          isAutoAssigning = false;
+        }
+      } else {
+        openPrompt(newTable.id);
+      }
+    }
+
     return newTable;
   }
 
   /**
-   * Removes a table from the venue pool.
+   * Adds the next numbered physical table (e.g. Table 5) in one tap during competition.
+   *
+   * @param size - Optional table size (defaults to '9ft')
+   */
+  async function addNextTable(size: BilliardTable['size'] = '9ft'): Promise<BilliardTable> {
+    const nextNum = tables.value.reduce((max, t) => Math.max(max, t.tableNumber), 0) + 1;
+    return await addTable({
+      tableNumber: nextNum,
+      name: `Table ${nextNum} (${size})`,
+      size,
+    });
+  }
+
+  /**
+   * Removes a table from the venue pool, safely releasing any active match back to READY
+   * and re-assigning it to another open table when auto-assign is enabled.
    */
   async function removeTable(tableId: string): Promise<void> {
     const idx = tables.value.findIndex((t) => t.id === tableId);
-    if (idx !== -1) {
-      tables.value.splice(idx, 1);
+    if (idx === -1) return;
+
+    const target = tables.value[idx];
+    if (target.currentMatchId) {
+      await unassignTable(tableId);
+    }
+    if (selectedTableId.value === tableId) {
+      closeTableQuickView();
+    }
+
+    tables.value.splice(idx, 1);
+    try {
+      await db.billiardTables.delete(tableId);
+    } catch (err) {
+      logger.error('Failed to remove table from Dexie', err);
+    }
+
+    if (
+      bracketStore.canEditMatches &&
+      autoAssignEnabled.value &&
+      bracketStore.readyQueue.length > 0 &&
+      availableTables.value.length > 0 &&
+      !isAutoAssigning
+    ) {
+      isAutoAssigning = true;
       try {
-        await db.billiardTables.delete(tableId);
-      } catch (err) {
-        logger.error('Failed to remove table from Dexie', err);
+        await autoAssignReadyMatches();
+      } finally {
+        isAutoAssigning = false;
       }
     }
   }
@@ -485,6 +537,7 @@ export const useTableStore = defineStore('tables', () => {
     openPrompt,
     closePrompt,
     addTable,
+    addNextTable,
     removeTable,
     openTableQuickView,
     closeTableQuickView,

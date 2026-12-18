@@ -271,6 +271,57 @@ describe('Table Allocation Store', () => {
     expect(tableStore.isPromptOpen).toBe(true);
     expect(tableStore.promptTableId).toBe(targetTable.id);
   });
+
+  it('auto-assigns a queued ready match when addNextTable is called with autoAssignEnabled', async () => {
+    const bracketStore = useBracketStore();
+    const tableStore = useTableStore();
+    tableStore.autoAssignEnabled = true;
+
+    await bracketStore.initDemoTournament('SINGLE_ELIMINATION', 16, '9-BALL', 5);
+    await settle();
+
+    // All initial tables should be occupied while ready matches still remain in queue
+    const initialCount = tableStore.tables.length;
+    expect(bracketStore.readyQueue.length).toBeGreaterThan(0);
+
+    const newTable = await tableStore.addNextTable();
+    await settle();
+
+    expect(tableStore.tables.length).toBe(initialCount + 1);
+    expect(newTable.status).toBe('IN_MATCH');
+    expect(newTable.currentMatchId).toBeTruthy();
+  });
+
+  it('releases an active match and re-assigns it to another open table when removeTable is called', async () => {
+    const bracketStore = useBracketStore();
+    const tableStore = useTableStore();
+    tableStore.autoAssignEnabled = true;
+
+    await bracketStore.initDemoTournament('SINGLE_ELIMINATION', 4, '9-BALL', 5);
+    await settle();
+
+    // Ensure at least 2 tables exist and 1 match is running on table 0
+    const firstTable = tableStore.tables[0];
+    const displacedMatchId = firstTable.currentMatchId;
+    expect(displacedMatchId).toBeTruthy();
+
+    // Free table 1 if it is occupied, or add a fresh open table so an open table exists
+    const extraTable = await tableStore.addNextTable();
+    await settle();
+    if (extraTable.status === 'IN_MATCH') {
+      tableStore.autoAssignEnabled = false;
+      await tableStore.unassignTable(extraTable.id);
+      tableStore.autoAssignEnabled = true;
+    }
+
+    await tableStore.removeTable(firstTable.id);
+    await settle();
+
+    expect(tableStore.tables.some((t) => t.id === firstTable.id)).toBe(false);
+    const reassigned = tableStore.tables.find((t) => t.currentMatchId === displacedMatchId);
+    expect(reassigned).toBeDefined();
+    expect(reassigned?.status).toBe('IN_MATCH');
+  });
 });
 
 

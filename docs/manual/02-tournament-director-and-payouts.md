@@ -139,4 +139,13 @@ Manage bar specials, cue-maker banners, and added-money sponsors inside `Sponsor
 
 ---
 
+## 9. Bracket Pinch-Zoom & Dynamic Table Scaling (`v0.25.0`)
+
+- **Pinch-Zoom & Pan (`#bracket`)**: Pinch with two fingers (or hold `Ctrl`/`Cmd` + scroll on desktop) to zoom between **`40%`** and **`200%`**, drag with one finger to pan across large 16–32+ player brackets, and tap **`-`**, **`%` (Reset)**, or **`+`** in the floating `BracketZoomControls` bar.
+- **Mid-Tournament Table Add & Remove (`TableAssignmentDock`)**:
+  - Tap **`+ Add Table`** at any point during competition to add the next numbered physical table (`Table 4`, `Table 5`, etc.). When **`Auto-Assign`** is `ON`, TableRun immediately dispatches the next queued `READY` match; when `OFF`, it opens the assignment prompt.
+  - Tap the trash icon on an unneeded table (minimum 1 table) to remove it. Any active match on that table safely returns to `READY` and auto-assigns to another open table if available.
+
+---
+
 **Previous:** [01 · Getting Started & Offline Sync](./01-getting-started-and-offline-sync.md) · **Next:** [03 · Champ's 8-Ball League: Captains & Scorebook](./03-champs-league-captains-and-scorebook.md)

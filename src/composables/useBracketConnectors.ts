@@ -27,7 +27,9 @@ export interface BracketPath {
  */
 export function useBracketConnectors(
   containerRef: Ref<HTMLElement | null>,
-  matches: Ref<Match[]>
+  matches: Ref<Match[]>,
+  scaleRef?: Ref<number>,
+  stageRef?: Ref<HTMLElement | null>,
 ) {
   const paths = ref<BracketPath[]>([]);
   const svgWidth = ref(1200);
@@ -42,15 +44,18 @@ export function useBracketConnectors(
     const container = containerRef.value;
     if (!container) return;
 
-    // Update SVG viewBox dimensions to match the full scrollable area of the bracket canvas
-    const scrollW = container.scrollWidth;
-    const scrollH = container.scrollHeight;
+    const stage = stageRef?.value ?? container;
+    const scale = scaleRef?.value || 1;
+
+    // Update SVG viewBox dimensions to match the unscaled layout area of the bracket stage
+    const scrollW = stage.scrollWidth;
+    const scrollH = stage.scrollHeight;
     svgWidth.value = Math.max(scrollW, 1000);
     svgHeight.value = Math.max(scrollH, 600);
 
-    const containerRect = container.getBoundingClientRect();
-    const scrollLeft = container.scrollLeft;
-    const scrollTop = container.scrollTop;
+    const refRect = stage.getBoundingClientRect();
+    const scrollLeft = stage === container ? container.scrollLeft : 0;
+    const scrollTop = stage === container ? container.scrollTop : 0;
 
     const calculated: BracketPath[] = [];
 
@@ -67,15 +72,15 @@ export function useBracketConnectors(
       const targetRect = targetEl.getBoundingClientRect();
 
       // Start point: right edge, vertical center of source match card
-      const x1 = sourceRect.right - containerRect.left + scrollLeft;
-      const y1 = sourceRect.top + sourceRect.height / 2 - containerRect.top + scrollTop;
+      const x1 = (sourceRect.right - refRect.left + scrollLeft) / scale;
+      const y1 = (sourceRect.top + sourceRect.height / 2 - refRect.top + scrollTop) / scale;
 
       // End point: left edge of target match card
-      const x2 = targetRect.left - containerRect.left + scrollLeft;
+      const x2 = (targetRect.left - refRect.left + scrollLeft) / scale;
 
       // Slot-aware vertical landing: slot 1 is top half, slot 2 is bottom half
       const slotOffset = match.nextMatchSlot === 1 ? 0.35 : 0.65;
-      const y2 = targetRect.top + (targetRect.height * slotOffset) - containerRect.top + scrollTop;
+      const y2 = (targetRect.top + targetRect.height * slotOffset - refRect.top + scrollTop) / scale;
 
       // Smooth horizontal cubic Bezier curve for modern eSports bracket aesthetics
       const deltaX = x2 - x1;

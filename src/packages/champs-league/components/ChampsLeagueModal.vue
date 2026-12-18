@@ -20,8 +20,10 @@ import ChampsDuesManagerTab from './ChampsDuesManagerTab.vue';
 import ChampsPlayerMatchView from './ChampsPlayerMatchView.vue';
 import ChampsTeamPickerModal from './ChampsTeamPickerModal.vue';
 import ChampsMultiTableLiveBar from './ChampsMultiTableLiveBar.vue';
+import ChampsChannelPickerModal from './ChampsChannelPickerModal.vue';
 import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import OrnateFiligreeFrame from '../../../components/common/OrnateFiligreeFrame.vue';
+import { getActiveChannelId } from '../../../services/syncChannel';
 import type { LeagueScheduleFixture } from '../types';
 import {
   X,
@@ -36,6 +38,7 @@ import {
   Smartphone,
   Tv,
   LogOut,
+  Radio,
 } from 'lucide-vue-next';
 
 const store = useChampsLeagueStore();
@@ -57,6 +60,8 @@ const showCaptainPlayerPreview = ref<boolean>(false);
 const isResetModalOpen = ref<boolean>(false);
 const isDemoConfirmOpen = ref<boolean>(false);
 const isSignOutModalOpen = ref<boolean>(false);
+const isChannelPickerOpen = ref<boolean>(false);
+const activeRoomChannel = ref<string>(getActiveChannelId());
 
 import './champsLeagueModal.css';
 
@@ -140,6 +145,16 @@ function handleCloseModal(): void {
           </div>
 
           <div class="modal-actions">
+            <!-- Venue Room Channel Picker Button -->
+            <button
+              class="action-btn room-picker-btn"
+              :title="`Active League Room: ${activeRoomChannel} (Tap to switch venue or event room)`"
+              @click="isChannelPickerOpen = true"
+            >
+              <Radio :size="14" class="text-emerald-400" />
+              <span>Room</span>
+            </button>
+
             <!-- TV Screen Pairing Button -->
             <button
               class="action-btn tv-pair-btn"
@@ -370,6 +385,12 @@ function handleCloseModal(): void {
         :is-destructive="true"
         @confirm="handleConfirmSignOut"
         @cancel="isSignOutModalOpen = false"
+      />
+      <!-- Venue League Room Channel Picker Modal -->
+      <ChampsChannelPickerModal
+        :is-open="isChannelPickerOpen"
+        @close="isChannelPickerOpen = false"
+        @channel-changed="(ch) => (activeRoomChannel = ch)"
       />
     </div>
   </div>

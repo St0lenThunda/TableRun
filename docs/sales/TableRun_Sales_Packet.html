@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TableRun — Commercial Venue &amp; League Sales Packet</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --surface: #f8fafc;
+      --dark: #090e17;
+      --gold: #eab308;
+      --cyan: #0284c7;
+      --emerald: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 0 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      line-height: 1.45;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+      width: min(8.5in, 94vw);
+      margin: 0 auto 20px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
+    }
+
+    .print-toolbar strong {
+      font-size: 0.95rem;
+    }
+
+    .print-toolbar span {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .btn-print {
+      padding: 10px 18px;
+      border: 1px solid #facc15;
+      border-radius: 8px;
+      background: #facc15;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .page {
+      width: 8.5in;
+      min-height: 11in;
+      margin: 0 auto 24px;
+      padding: 0.45in 0.5in;
+      background: #ffffff;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .page:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #0f172a;
+      margin-bottom: 16px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+    }
+
+    .brand-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #facc15;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .page-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2.05rem;
+      line-height: 1.15;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    p.lead {
+      margin: 0 0 14px;
+      font-size: 0.98rem;
+      color: var(--muted);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pillar-card {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .pillar-card p {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .shot-frame {
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      background: #090e17;
+      padding: 6px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    .shot-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 4.4in;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .shot-caption {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .feature-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-box {
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .info-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .info-box li {
+      margin-bottom: 4px;
+    }
+
+    .roi-highlight {
+      padding: 12px 14px;
+      border: 2px solid var(--emerald);
+      border-radius: 10px;
+      background: #ecfdf5;
+    }
+
+    .roi-highlight strong {
+      color: #065f46;
+    }
+
+    table.pricing {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 8px;
+    }
+
+    table.pricing th,
+    table.pricing td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.pricing th {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    table.pricing tr:nth-child(even) td {
+      background: var(--surface);
+    }
+
+    .highlight-col {
+      background: #fefce8 !important;
+      font-weight: 700;
+    }
+
+    .kit-banner {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .kit-banner h3 {
+      color: #facc15;
+      font-size: 1.08rem;
+    }
+
+    .kit-banner p,
+    .kit-banner li {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    .kit-price-box {
+      padding: 12px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      border-radius: 8px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .kit-price-box .big {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1.1;
+    }
+
+    .placard-box {
+      flex: 1;
+      margin: 10px 0;
+      padding: 28px;
+      border: 3px dashed #0f172a;
+      border-radius: 16px;
+      background: #090e17;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .placard-qr-placeholder {
+      width: 210px;
+      height: 210px;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border: 4px solid #facc15;
+    }
+
+    .page-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    @page {
+      size: letter;
+      margin: 0.35in;
+    }
+
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+      }
+
+      .print-toolbar {
+        display: none !important;
+      }
+
+      .page {
+        width: 100%;
+        height: 10.1in;
+        max-height: 10.1in;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0;
+        padding: 0.1in 0.15in;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div>
+      <strong>TableRun Commercial Sales Packet (6 Pages • 2× Retina)</strong><br />
+      <span>Use Chrome Print → Destination: Save as PDF (Background graphics ON, Margins: Default)</span>
+    </div>
+    <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <!-- PAGE 1: COVER & PITCH -->
+  <section class="page">
+    <div>
+      <header class="page-header">
+        <div class="brand-mark">
+          <span>TABLERUN</span>
+          <span class="brand-pill">ASTP • CUE SPORTS</span>
+        </div>
+        <span class="page-tag">Page 1 • Overview</span>
+      </header>
+
+      <h1>Turn Every Tournament Night Into a Broadcast-Grade Event</h1>
+      <p class="lead">
+        Built for pool halls, sports bars, and traveling tournament directors. Run 8-ball, 9-ball, 10-ball,
+        Calcuttas, and weekly leagues from one offline-first console synced to your overhead TVs and player phones.
+      </p>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <h3>100% Offline-First</h3>
+          <p>Runs locally in IndexedDB with zero cloud lockouts. Weak bar Wi-Fi never stops your bracket.</p>
+        </div>
+        <div class="pillar-card">
+          <h3>Zero App Store Install</h3>
+          <p>Players scan a table QR code in any phone browser to check match calls, tables, and brackets.</p>
+        </div>
+        <div class="pillar-card">
+          <h3>Anti-Subscription</h3>
+          <p>No per-player tax or mid-match paywalls. Honest one-time venue kits or simple flat passes.</p>
+        </div>
+      </div>
+
+      <div class="shot-frame">
+        <img src="assets/01_hero_2x.png" alt="TableRun Hero and Interactive Playground" />
+      </div>
+      <div class="shot-caption">TableRun Venue Ecosystem — Live Bracket Console, Overhead Bar TV, and Mobile Player Portal</div>
+    </div>
+
+    <footer class="page-footer">
+      <span>TableRun Commercial Venue Suite (v0.24.1)</span>
+      <span>100% Offline-First • Zero 3rd-Party Ads</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 2: TOURNAMENT NIGHT & POT MANAGER -->
+  <section class="page">
+    <div>
+      <header class="page-header">
+        <div class="brand-mark"><span>TABLERUN</span></div>
+        <span class="page-tag">Page 2 • Brackets &amp; Pot Manager</span>
+      </header>
+
+      <h2>Faster Brackets, Fair Table Queues &amp; Exact Cash Payouts</h2>
+      <p class="lead">
+        Eliminate shouting over the jukebox and late-night payout math errors. TableRun alternates table
+        assignments between Losers and Winners brackets so events finish up to an hour faster.
+      </p>
+
+      <div class="shot-frame" style="margin-bottom: 12px;">
+        <img src="assets/02_bracket_2x.png" alt="TableRun Dual-Lane Double Elimination Bracket" style="max-height: 3.15in;" />
+      </div>
+
+      <div class="two-col">
+        <div class="shot-frame">
+          <img src="assets/03_pot_manager_2x.png" alt="TableRun Pot Manager Live Payouts" style="max-height: 2.35in;" />
+        </div>
+        <div class="feature-stack">
+          <div class="info-box">
+            <h3>Pot Manager &amp; Late-Night Chop</h3>
+            <ul>
+              <li><strong>Physical Bill Rounding</strong>: Rounds payouts to exact $1, $5, or $10 bills on hand.</li>
+              <li><strong>Director Admin Fee</strong>: Tracks both % and exact $ fee beside the net purse.</li>
+              <li><strong>Position-Weighted Splits</strong>: Fair 62/38 (or multi-player) chop math with one-tap Paid tracking.</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3>Built-In Calcutta, Shot Clock &amp; Live Scaling</h3>
+            <ul>
+              <li>Live Calcutta auction block with automatic buyer/player 50/50 split tracking.</li>
+              <li>WPA/BCA audio shot clock timer built right into the match drawer.</li>
+              <li>Mobile pinch-zoom brackets and 1-tap mid-event table add/remove with auto-assign.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span>Bracket Engine &amp; Pot Manager</span>
+      <span>Page 2 of 6</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 3: BAR TV FANFARE & SPONSOR REVENUE -->
+  <section class="page">
+    <div>
+      <header class="page-header">
+        <div class="brand-mark"><span>TABLERUN</span></div>
+        <span class="page-tag">Page 3 • Overhead TV &amp; Sponsor ROI</span>
+      </header>
+
+      <h2>Turn Overhead TVs Into a Profit Center &amp; Celebration Stage</h2>
+      <p class="lead">
+        Keep players off the tournament desk and build FOMO for next week. Sell rotating local sponsor slots
+        on the bottom ticker so TableRun pays for itself every month.
+      </p>
+
+      <div class="two-col">
+        <div>
+          <div class="shot-frame" style="max-width: 340px; margin: 0 auto;">
+            <img src="assets/04_victory_card_2x.png" alt="TableRun 1080x1080 Ornate Victory Card Poster" />
+          </div>
+          <div class="shot-caption">One-Tap 1080×1080 Victory Card &amp; 2·1·3 Podium Spotlight</div>
+        </div>
+        <div class="feature-stack">
+          <div class="info-box">
+            <h3>End-of-Night Fanfare (#display &amp; #player)</h3>
+            <ul>
+              <li><strong>Bar TV Champion Spotlight</strong>: Automatic gold takeover with 2·1·3 cylindrical podium or Co-Champions split cards.</li>
+              <li><strong>Shareable Social Poster</strong>: Players save or share their win straight to Facebook and group chats—free word-of-mouth for your room.</li>
+            </ul>
+          </div>
+          <div class="roi-highlight">
+            <h3>Local Sponsor Revenue Math</h3>
+            <p style="margin: 4px 0 0; font-size: 0.84rem; color: #064e3b;">
+              Sell just <strong>3–6 rotating TV slots at $45–$65/month</strong> to local cue repairmen, pizza shops,
+              or auto shops to generate <strong>$130 to $390+/month</strong>—more than covering your entire TableRun setup.
+            </p>
+          </div>
+          <div class="info-box">
+            <h3>Zero 3rd-Party Ad Clutter</h3>
+            <ul>
+              <li>100% of your screen space belongs to your venue and your local sponsors.</li>
+              <li>Supports 2-Up Jumbo TV view, All-Table Grid, and Multi-Table League Board.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span>Bar TV Signage (#display) &amp; Victory Card (1080×1080)</span>
+      <span>Page 3 of 6</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 4: LEAGUE NIGHT & PLAYER PORTAL -->
+  <section class="page">
+    <div>
+      <header class="page-header">
+        <div class="brand-mark"><span>TABLERUN</span></div>
+        <span class="page-tag">Page 4 • League Night &amp; Mobile</span>
+      </header>
+
+      <h2>Two-Phone League Night Scoring &amp; Mobile Player Portal</h2>
+      <p class="lead">
+        Both team captains connect on their own phones, set lineups side-by-side, score racks with automatic
+        handicap math, and sign off digitally at the end of the night.
+      </p>
+
+      <div class="two-col" style="grid-template-columns: 1.55fr 0.75fr; align-items: start;">
+        <div>
+          <div class="shot-frame">
+            <img src="assets/05_league_matrix_2x.png" alt="Champ's 8-Ball League 4-Round Matrix" />
+          </div>
+          <div class="shot-caption">4-Round League Scoresheet Matrix with Automatic Handicap Differential</div>
+          <div class="info-box" style="margin-top: 10px;">
+            <h3>League Night Highlights (#league)</h3>
+            <ul>
+              <li><strong>Two-Phone Co-Captain Sync</strong>: Home &amp; Away captains update lineups independently without overwriting each other.</li>
+              <li><strong>Multi-Venue &amp; Simultaneous Rooms</strong>: Isolated venue room slugs let multiple bars—or two simultaneous league divisions—run concurrently with 3–8 live table scaling.</li>
+              <li><strong>All-Cash Dues &amp; Stats</strong>: Tracks weekly dues, 10-0 shutouts, EROs, 8-on-breaks, and season standings.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <div class="shot-frame" style="max-width: 215px; margin: 0 auto;">
+            <img src="assets/06_player_mobile_2x.png" alt="Mobile Player Portal (#player)" />
+          </div>
+          <div class="shot-caption">Mobile Player Portal (#player)</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span>Champ's League Suite (#league) &amp; Player Portal (#player)</span>
+      <span>Page 4 of 6</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 5: PRICING & TURNKEY HARDWARE KIT -->
+  <section class="page">
+    <div>
+      <header class="page-header">
+        <div class="brand-mark"><span>TABLERUN</span></div>
+        <span class="page-tag">Page 5 • Commercial Tiers &amp; Hardware</span>
+      </header>
+
+      <h2>Simple, Transparent Venue Pricing (No Cloud Tax)</h2>
+      <p class="lead">
+        Pick the license that fits your room. No .99 retail gimmicks, no surprise per-player surcharges,
+        and no internet required once activated.
+      </p>
+
+      <table class="pricing">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Community<br />($0 Free)</th>
+            <th>Event Pass<br />($18 / weekend)</th>
+            <th>Commercial Room<br />($42/mo or $185/yr)</th>
+            <th>Turnkey Venue Kit<br />($385 One-Time)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Best For</strong></td>
+            <td>Small bar games</td>
+            <td>Weekend opens</td>
+            <td>Pool halls (up to 8 tables)</td>
+            <td class="highlight-col">Commercial bars &amp; halls</td>
+          </tr>
+          <tr>
+            <td><strong>Field Size</strong></td>
+            <td>Up to 16 players</td>
+            <td>Up to 128+ players</td>
+            <td>Unlimited</td>
+            <td class="highlight-col">Unlimited</td>
+          </tr>
+          <tr>
+            <td><strong>Table Auto-Assign</strong></td>
+            <td>Manual (up to 4)</td>
+            <td>Unlimited continuous</td>
+            <td>Unlimited continuous</td>
+            <td class="highlight-col">Unlimited continuous</td>
+          </tr>
+          <tr>
+            <td><strong>Pot Manager &amp; Chops</strong></td>
+            <td>Basic payouts</td>
+            <td>$1/$5/$10 rounding</td>
+            <td>Full Chops + Calcutta</td>
+            <td class="highlight-col">Full Chops + Calcutta</td>
+          </tr>
+          <tr>
+            <td><strong>Bar TV Display (#display)</strong></td>
+            <td>Watermarked</td>
+            <td>Full 4K/1080p</td>
+            <td>Full 4K/1080p + Sponsors</td>
+            <td class="highlight-col">Pre-configured 4K TV Stick</td>
+          </tr>
+          <tr>
+            <td><strong>Offline License Key</strong></td>
+            <td>None needed</td>
+            <td>48-hour token</td>
+            <td>365-day offline token</td>
+            <td class="highlight-col">Lifetime offline key</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="kit-banner">
+        <div>
+          <h3>Turnkey Venue Hardware Kit — Plug In &amp; Play Tonight</h3>
+          <ul style="margin: 6px 0 0; padding-left: 18px;">
+            <li><strong>Pre-Configured 4K Media Stick</strong>: Boots straight into #display overhead scoreboard mode.</li>
+            <li><strong>10× Laminated Tabletop QR Stands + 100 Coasters</strong>: Ready for players to scan at every table.</li>
+            <li><strong>Permanent Offline Venue License Card</strong>: Zero monthly bills, plus 60-minute onsite setup.</li>
+          </ul>
+        </div>
+        <div class="kit-price-box">
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #cbd5e1;">Complete Kit</div>
+          <div class="big">$385</div>
+          <div style="font-size: 0.78rem; color: #34d399; font-weight: 700;">One-Time • Includes Hardware</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span>Commercial Room ($185/yr) • Tournament Pro 8–24 Tables ($68/mo) • Enterprise Multi-Venue ($115/mo)</span>
+      <span>Page 5 of 6</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 6: LEAVE-BEHIND COUNTER QR PLACARD -->
+  <section class="page">
+    <header class="page-header">
+      <div class="brand-mark"><span>TABLERUN</span></div>
+      <span class="page-tag">Page 6 • Sample Counter QR Placard</span>
+    </header>
+
+    <div class="placard-box">
+      <div class="brand-pill" style="font-size: 0.85rem; padding: 5px 14px;">TONIGHT'S TOURNAMENT DESK</div>
+      <h2 style="color: #ffffff; font-size: 2rem; margin: 0;">SCAN FOR LIVE BRACKET &amp; TABLE CALLS</h2>
+      <p style="color: #cbd5e1; max-width: 500px; margin: 0; font-size: 0.95rem;">
+        No app download required. Point your phone camera here to find your next opponent, assigned table,
+        and live scores from your seat.
+      </p>
+
+      <div class="placard-qr-placeholder">
+        <svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 31 31" shape-rendering="crispEdges" aria-label="TableRun Player Portal QR Code"><path fill="#ffffff" d="M0 0h31v31H0z"/><path stroke="#0f172a" d="M1 1.5h7m1 0h3m2 0h1m1 0h1m2 0h3m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m2 0h1m4 0h1m3 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h1m1 0h1m3 0h2m2 0h1m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h4m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m4 0h1m2 0h3m1 0h2m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m1 0h1m5 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h4m4 0h3M1 9.5h1m1 0h2m1 0h3m1 0h1m2 0h2m2 0h2m4 0h1m2 0h1m1 0h2M1 10.5h1m3 0h1m2 0h3m1 0h1m1 0h2m1 0h9m3 0h1M1 11.5h1m2 0h1m2 0h2m5 0h1m2 0h1m1 0h1m1 0h2m1 0h1m2 0h2M6 12.5h1m4 0h3m3 0h1m2 0h6m3 0h1M3 13.5h1m1 0h1m1 0h1m3 0h1m3 0h1m1 0h2m2 0h1m4 0h2M2 14.5h1m1 0h2m5 0h1m3 0h4m1 0h1m1 0h2m3 0h3M5 15.5h1m1 0h4m2 0h2m5 0h2m1 0h1m1 0h1m1 0h3M1 16.5h2m1 0h2m2 0h1m1 0h2m3 0h2m4 0h3m1 0h1m2 0h1M4 17.5h1m2 0h4m4 0h1m3 0h1m1 0h2m1 0h3m1 0h1M3 18.5h2m1 0h1m3 0h1m1 0h2m1 0h2m2 0h1m1 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m1 0h1m1 0h2m1 0h3m2 0h1m4 0h2m1 0h1M3 20.5h1m1 0h1m2 0h2m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1M2 21.5h1m2 0h1m1 0h2m2 0h1m1 0h7m1 0h7M9 22.5h1m1 0h1m1 0h1m3 0h1m3 0h1m3 0h5M1 23.5h7m1 0h1m3 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h4m1 0h2m1 0h1m3 0h1m3 0h2m2 0h1M1 25.5h1m1 0h3m1 0h1m4 0h1m3 0h4m1 0h5m1 0h1M1 26.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m4 0h1m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m5 0h1m2 0h2m1 0h1m2 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m2 0h1m1 0h1m5 0h1m1 0h1m1 0h2m1 0h1M1 29.5h7m1 0h1m5 0h1m5 0h1m1 0h1m2 0h1m1 0h1"/></svg>
+        <div style="font-size: 0.72rem; font-weight: 800; margin-top: 6px; letter-spacing: 0.05em;">
+          TABLERUN PLAYER PORTAL
+        </div>
+      </div>
+
+      <div style="font-size: 0.85rem; color: #facc15; font-weight: 700;">
+        Live Brackets • Automatic Table Calls • Instant Payouts
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span>Custom-printed with your venue's permanent slug &amp; QR code in every Turnkey Kit</span>
+      <span>Page 6 of 6</span>
+    </footer>
+  </section>
+</body>
+</html>

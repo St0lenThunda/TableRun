@@ -59,6 +59,8 @@ export const useChampsFixtureStore = defineStore('champsFixture', () => {
     liveSheets: multiTable.liveSheets,
     registerLiveSheet: multiTable.registerLiveSheet,
     setVenueTableCount: multiTable.setVenueTableCount,
+    addLeagueTable: multiTable.addLeagueTable,
+    removeLeagueTable: multiTable.removeLeagueTable,
     setSheetTableNumber: multiTable.setSheetTableNumber,
     reassignFixtureTable: multiTable.reassignFixtureTable,
     startNewScoresheet: multiTable.startNewScoresheet,

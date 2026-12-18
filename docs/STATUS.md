@@ -1,14 +1,20 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 13 — End-of-Tournament Fanfare, Podium & Filigree Theme  
-**Current Version**: `v0.24.1`  
-**Last Updated**: 2026-12-14  
+**Current Phase**: Phase 14 — Bracket Pinch-Zoom, Dynamic Table Scaling & Multi-Venue League Rooms  
+**Current Version**: `v0.25.0`  
+**Last Updated**: 2026-12-18  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **End-of-Tournament Fanfare, 2·1·3 Podium, Square Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-14-ornate-filigree-and-podium-fanfare.md) & `ADR-027`)**:
+1. ✅ **Bracket Pinch-Zoom, Dynamic Table Controls, Multi-Venue League Rooms & Sales Packet (`v0.25.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md), `ADR-028`, `ADR-029`, `ADR-030`)**:
+   - **Pinch-Zoom & Pan Viewport (`#bracket`)**: Added `usePinchZoom.ts`, `BracketZoomControls.vue`, and transform-aware `useBracketConnectors.ts` SVG path scaling (`0.4x`–`2.0x`).
+   - **Mid-Competition Table Add/Remove (`#bracket`, `#league`)**: Added `+ Add Table` (`addNextTable`), `removeTable` match release & re-assign, `bracketStore` `result.tournamentUpdated` completion merge, and `ChampsMultiTableLiveBar.vue` `3`–`8` stepper with displaced `liveSheets` rebalancing.
+   - **Multi-Venue League Room Picker (`#league`)**: Added `getLeagueChannelId`, `setLeagueChannelId`, and `ChampsChannelPickerModal.vue` for isolated venue and simultaneous league-event rooms.
+   - **Commercial Sales Packet & E2E Replication**: Built `docs/sales/TableRun_Sales_Packet.html` (6 Letter pages + QR code) and `tests/e2e/doubleElim14TableExpansion.test.ts`.
+
+2. ✅ **End-of-Tournament Fanfare, 2·1·3 Podium, Square Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-14-ornate-filigree-and-podium-fanfare.md) & `ADR-027`)**:
    - **Bar TV Spotlight (`#display`)**: Added `TvChampionSpotlight.vue` with a 2 · 1 · 3 glossy black and metallic cylindrical podium (`1st` gold + laurel wreath, `2nd` silver, `3rd` bronze), scoreline/purse pills, confetti, and `View Tables` dismiss.
    - **Shareable `1080×1080` Victory Card (`#bracket`, `#player`)**: Added `victorySummary.ts` (`renderVictoryCardPng`, `shareOrDownloadVictoryCard`), `VictoryCardPreviewModal.vue`, and `VictoryCardButton.vue`, with touch-aware Web Share and instant desktop PNG download.
    - **Flowery Gold Filigree Theme**: Created `OrnateFiligreeFrame.vue` (`ornate` variant on victory spotlight & preview modal; `subtle` variant on `PayoutLedgerModal.vue` and `ChampsLeagueModal.vue`).

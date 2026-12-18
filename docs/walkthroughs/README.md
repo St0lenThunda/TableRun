@@ -1,5 +1,6 @@
 # TableRun Walkthroughs
 
+- [2026-12-18: Bracket Pinch-Zoom, Dynamic Table Controls & Multi-Venue League Rooms (`v0.25.0`)](./2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md)
 - [2026-12-14: End-of-Tournament Podium, Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1`)](./2026-12-14-ornate-filigree-and-podium-fanfare.md)
 - [2026-12-12: End-of-Tournament Fanfare & Sunday Tourney Simulation](./2026-12-12-tournament-fanfare-and-dexie-fixes.md)
 - [2026-12-10: Bar TV `#display` League Night Mode](./2026-12-10-display-league-mode.md)

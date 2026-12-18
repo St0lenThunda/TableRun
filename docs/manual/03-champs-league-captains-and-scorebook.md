@@ -158,4 +158,14 @@ Champ's League enforces a **`💵 Strictly Cash Policy`** (`💵 Cash in Hand` a
 
 ---
 
+## 10. Dynamic `3`–`8` Table Stepper & Multi-Venue Room Picker (`v0.25.0`)
+
+- **Live Table Scaling (`ChampsMultiTableLiveBar`)**: Use the **`-`** and **`+`** stepper buttons (`Tables: 3..8`) to add or remove venue tables mid-night. Removing a table automatically rebalances any active `liveSheets` or `activeSheet` from the closed table onto active tables (`1..validCount`).
+- **Multi-Venue & Simultaneous Event Rooms (`Room` Button)**:
+  - Tap **`Room`** in the `#league` header to open `ChampsChannelPickerModal`.
+  - Enter a custom slug (8–64 chars, e.g. `joes-bar-8ball` or `joes-bar-9ball`) or tap **`New Random Room`** to isolate a bar or run two simultaneous league divisions in the same venue without colliding on the default `champs-billiards-8ball` channel.
+  - Tap **`Copy`** on the **`Co-Captain & TV Invite Link`** (`?channel=<slug>#league`) so home/away captains and Bar TVs join the exact same room. *(Run each simultaneous league division on separate devices or browser profiles so local IndexedDB sheets stay separate.)*
+
+---
+
 **Previous:** [02 · Tournament Director & Payouts](./02-tournament-director-and-payouts.md) · **Next:** [04 · Players, Haptics & Bar TVs](./04-players-haptics-and-bar-tvs.md)
