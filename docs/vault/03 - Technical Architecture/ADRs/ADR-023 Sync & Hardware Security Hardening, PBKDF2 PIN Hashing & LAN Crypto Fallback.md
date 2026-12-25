@@ -20,7 +20,7 @@ TableRun exposes public serverless endpoints (`/api/sync/*`, `/api/stick/*`) for
 
 ## Rationale
 - Closing the league payload bypass prevents arbitrary channel overwrites and resets via leaked QR channel IDs.
-- Fail-closed storage and atomic updates prevent race-condition PIN brute force and split-brain stick claims.
+- Fail-closed storage and atomic updates prevent race-condition PIN brute force and split-brain stick claims. Client-side PIN and stick-code backoff stored in `localStorage` remains a **deterrent, not DRM** (clearing storage resets client backoff, whereas server-side lockouts in `syncCore.ts` and `pairCore.ts` are authoritative).
 - `randomUuid()` restores mobile LAN testing without weakening cryptographic randomness.
 
 ## Alternatives Considered

@@ -89,6 +89,16 @@ export const CLAIM_LOCKOUT_MS = 15 * 60 * 1000;
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
 /**
+ * Largest accepted public league-channel publish body (256 KB) to block storage abuse
+ * on the shared #league room.
+ */
+export const MAX_LEAGUE_PAYLOAD_BYTES = 256_000;
+
+/** Maximum league publishes per client per 60-second window. */
+export const MAX_LEAGUE_PUBLISH_PER_MIN = 30;
+const LEAGUE_RATE_WINDOW_MS = 60_000;
+
+/**
  * Channel IDs are random, URL-safe strings. Restricting the alphabet prevents
  * path-traversal style keys like `../other`.
  */
@@ -336,16 +346,42 @@ function mergeLeagueSnapshotOnServer(
   }
 }
 
+function isValidLeagueSheetShape(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const sheet = raw as Record<string, unknown>;
+  const hasId =
+    (typeof sheet.id === 'string' && sheet.id.length > 0 && sheet.id.length <= 64) ||
+    (typeof sheet.fixtureId === 'string' && sheet.fixtureId.length > 0 && sheet.fixtureId.length <= 64);
+  if (!hasId) return false;
+  if (sheet.rounds !== undefined && (!Array.isArray(sheet.rounds) || sheet.rounds.length > 12)) return false;
+  return true;
+}
+
+function isValidLeagueDataShape(dataObj: Record<string, unknown>): boolean {
+  if (dataObj.champsSheet !== undefined && !isValidLeagueSheetShape(dataObj.champsSheet)) {
+    return false;
+  }
+  if (dataObj.liveChampsSheets !== undefined) {
+    if (!Array.isArray(dataObj.liveChampsSheets) || dataObj.liveChampsSheets.length > 16) return false;
+    for (const s of dataObj.liveChampsSheets) {
+      if (!isValidLeagueSheetShape(s)) return false;
+    }
+  }
+  return true;
+}
+
 /**
  * POST publish — authenticated write of a STATE_UPDATE or RESET_TOURNAMENT.
  *
  * @param storage - Backend storage adapter
  * @param params.bearer - Write secret from the Authorization header
  * @param params.rawBody - Unparsed request body (size-checked before parsing)
+ * @param params.clientKey - Optional caller IP/key for league publish rate limiting
+ * @param params.now - Current epoch ms (injectable for tests)
  */
 export async function handlePublish(
   storage: SyncStorage,
-  params: { bearer: string | null; rawBody: string }
+  params: { bearer: string | null; rawBody: string; clientKey?: string; now?: number }
 ): Promise<CoreResponse> {
   if (params.rawBody.length > MAX_PAYLOAD_BYTES) {
     return { status: 413, body: { error: 'Payload too large' } };
@@ -378,6 +414,39 @@ export async function handlePublish(
       dataObj &&
       (dataObj.champsSheet || dataObj.liveChampsSheets),
   );
+
+  if (isLeaguePayload) {
+    if (params.rawBody.length > MAX_LEAGUE_PAYLOAD_BYTES) {
+      return { status: 413, body: { error: 'League payload too large' } };
+    }
+    if (!dataObj || !isValidLeagueDataShape(dataObj)) {
+      return { status: 400, body: { error: 'Invalid league sheet payload shape' } };
+    }
+    const now = params.now ?? Date.now();
+    const rlSubject = params.clientKey?.trim() || params.bearer!.slice(0, 16);
+    const rlKey = `league-rl/${rlSubject}`;
+    let rateLimited = false;
+    const bumpRate = (current: { count: number; windowStart: number } | null) => {
+      if (!current || now - current.windowStart >= LEAGUE_RATE_WINDOW_MS) {
+        return { count: 1, windowStart: now };
+      }
+      if (current.count >= MAX_LEAGUE_PUBLISH_PER_MIN) {
+        rateLimited = true;
+        return current;
+      }
+      return { count: current.count + 1, windowStart: current.windowStart };
+    };
+    if (storage.update) {
+      await storage.update<{ count: number; windowStart: number }>(rlKey, bumpRate);
+    } else {
+      const cur = (await storage.get(rlKey)) as { count: number; windowStart: number } | null;
+      const next = bumpRate(cur);
+      if (!rateLimited) await storage.set(rlKey, next);
+    }
+    if (rateLimited) {
+      return { status: 429, body: { error: 'Too many league updates. Please slow down.' } };
+    }
+  }
 
   // Pull private credentials out BEFORE anything is stored publicly or broadcast.
   const { auth: privateAuth, ...publicPayload } = payload;
@@ -442,15 +511,32 @@ export async function handlePublish(
     return authError;
   }
 
+  let finalSnapshot: Record<string, unknown> = publicPayload;
   if (wasExistingAuth && payload.type !== 'RESET_TOURNAMENT' && isLeaguePayload) {
-    const prevSnapshot = (await storage.get(snapshotKey(channel))) as { timestamp?: string; data?: unknown } | null;
-    mergeLeagueSnapshotOnServer(prevSnapshot, publicPayload);
+    const applyLeagueMerge = (prevSnapshot: { timestamp?: string; data?: unknown } | null) => {
+      const mergedPayload: { timestamp?: string; data?: unknown } = {
+        ...publicPayload,
+        data: publicPayload.data ? JSON.parse(JSON.stringify(publicPayload.data)) : publicPayload.data,
+      };
+      mergeLeagueSnapshotOnServer(prevSnapshot, mergedPayload);
+      return mergedPayload;
+    };
+    if (storage.update) {
+      finalSnapshot = (await storage.update<{ timestamp?: string; data?: unknown } | null>(
+        snapshotKey(channel),
+        applyLeagueMerge,
+      )) as Record<string, unknown>;
+    } else {
+      const prevSnapshot = (await storage.get(snapshotKey(channel))) as { timestamp?: string; data?: unknown } | null;
+      finalSnapshot = applyLeagueMerge(prevSnapshot) as Record<string, unknown>;
+      await storage.set(snapshotKey(channel), finalSnapshot);
+    }
+  } else {
+    // RESET is stored too (not deleted) so delta pollers notice it and clear their screens.
+    await storage.set(snapshotKey(channel), publicPayload);
   }
 
-  // RESET is stored too (not deleted) so delta pollers notice it and clear their screens.
-  await storage.set(snapshotKey(channel), publicPayload);
-
-  return { status: 200, body: { ok: true }, broadcast: publicPayload };
+  return { status: 200, body: { ok: true }, broadcast: finalSnapshot };
 }
 
 /**

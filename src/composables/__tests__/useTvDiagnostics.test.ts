@@ -14,7 +14,7 @@ import { useTableStore } from '../../stores/tableStore';
 describe('useTvDiagnostics Composable', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    vi.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
   afterEach(() => {

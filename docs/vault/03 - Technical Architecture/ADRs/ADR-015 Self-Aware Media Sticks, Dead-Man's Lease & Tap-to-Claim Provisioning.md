@@ -15,7 +15,7 @@ As TableRun expands across multi-venue commercial networks and operators deploy 
 2. **"Dumb" Hardware Display Blindness**: When sticks run in kiosk mode on overhead bar TVs, operators and technicians cannot tell which physical stick is plugged into which screen, what resolution it is rendering (`1080p` vs `4K`), what software version it is running, or whether it is online.
 3. **Wi-Fi Unplugging & Billing Evasion**: In SaaS billing models ($42–$68/mo), delinquent or non-paying venues can simply disconnect the venue Wi-Fi router to evade cloud kill switches, keeping the software running indefinitely for free.
 4. **Ladder Ergonomics & Remote Typing Friction**: Installing or replacing a stick on an 11-foot sports bar ceiling requires balancing on a ladder while using a cheap plastic remote to type long venue URLs and Wi-Fi credentials into an on-screen browser.
-5. **Offline-First Non-Payment Protection**: Operators need deterministic, 100% offline-verifiable authorization codes (KILL, UNLOCK, RENEWAL) that work without cloud dependencies or central server round-trips.
+5. **Offline-First Non-Payment Protection**: Operators need deterministic, 100% offline-verifiable authorization codes (KILL, UNLOCK, RENEWAL) that work without cloud dependencies or central server round-trips. Note: Client-side stick-code and PIN backoff stored in `localStorage` is a **deterrent, not DRM** — clearing browser storage resets client backoff, while server-side lockouts remain authoritative when online.
 
 ---
 

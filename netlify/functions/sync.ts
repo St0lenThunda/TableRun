@@ -117,6 +117,12 @@ function toResponse(result: CoreResponse): Response {
   return Response.json(result.body, { status: result.status, headers: CORS_HEADERS });
 }
 
+function resolveClientIp(req: Request, context: Context): string {
+  const nfIp = req.headers.get('x-nf-client-connection-ip')?.trim();
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return context.ip || nfIp || forwarded || 'anon';
+}
+
 /**
  * Main Netlify Function handler.
  */
@@ -143,6 +149,7 @@ export default async function handler(req: Request, context: Context): Promise<R
       await handlePublish(storage, {
         bearer: parseBearer(req.headers.get('authorization')),
         rawBody: await req.text(),
+        clientKey: resolveClientIp(req, context),
       })
     );
   }
@@ -159,7 +166,7 @@ export default async function handler(req: Request, context: Context): Promise<R
     return toResponse(
       await handlePairStatus(storage, {
         code: url.searchParams.get('code'),
-        clientKey: context.ip || 'global',
+        clientKey: resolveClientIp(req, context),
       })
     );
   }
@@ -170,7 +177,7 @@ export default async function handler(req: Request, context: Context): Promise<R
         rawBody: await req.text(),
         bearer: parseBearer(req.headers.get('authorization')),
         ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
-        clientKey: context.ip || 'global',
+        clientKey: resolveClientIp(req, context),
       })
     );
   }

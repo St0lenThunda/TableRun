@@ -68,7 +68,7 @@ describe('useSwarmStore Reactive Bridge & Persistence Suite', () => {
     });
 
     it('orchestrates real-time playback transitions and frame ticks', async () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useSwarmStore();
       await store.initSimulation({ seed: 42 });
 

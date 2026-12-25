@@ -262,7 +262,7 @@ describe('Milestone 6 Challenger Empirical Stress Suite', () => {
 
   describe('4. Inline Reset Confirmation Timing', () => {
     it('reverts confirming state after 3.5s timeout without resetting simulation', async () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useSwarmStore();
       await store.initSimulation({ seed: 999, format: 'rotation_9ball' });
       store.step(1);
@@ -302,7 +302,7 @@ describe('Milestone 6 Challenger Empirical Stress Suite', () => {
     });
 
     it('executes simulation reset and re-initialization on double-tap within 3.5s window', async () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useSwarmStore();
       await store.initSimulation({ seed: 555, format: 'champs_8ball' });
       store.step(1);

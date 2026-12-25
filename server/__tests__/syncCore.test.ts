@@ -683,5 +683,115 @@ describe('Sync Core Security & Isolation', () => {
       const statuses = [resA.status, resB.status].sort((a, b) => a - b);
       expect(statuses).toEqual([200, 403]);
     });
+
+    it('merges league snapshots atomically via storage.update and preserves concurrent captain edits', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const updateKeys: string[] = [];
+      const origUpdate = storage.update!.bind(storage);
+      storage.update = async <T>(key: string, updater: (cur: T | null) => T): Promise<T> => {
+        updateKeys.push(key);
+        return origUpdate(key, updater);
+      };
+
+      await handlePublish(storage, {
+        bearer: 'captain_home_secret_16chars',
+        clientKey: '203.0.113.1',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-12-25T18:00:00.000Z',
+          data: {
+            champsSheet: {
+              id: 'sheet-W12-T1',
+              fixtureId: 'W12-T1',
+              homeCaptain: { team: 'home', name: 'Paul', isConnected: true },
+              awayCaptain: null,
+              homeTeam: { name: 'Newby', players: [{ name: 'Dan' }, { name: 'Paul' }] },
+              homeSideUpdatedAt: 1000,
+              updatedAt: 1000,
+            },
+          },
+        }),
+      });
+
+      await handlePublish(storage, {
+        bearer: 'captain_away_secret_16chars',
+        clientKey: '203.0.113.2',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-12-25T18:00:01.000Z',
+          data: {
+            champsSheet: {
+              id: 'sheet-W12-T1',
+              fixtureId: 'W12-T1',
+              homeCaptain: null,
+              awayCaptain: { team: 'away', name: 'Tony', isConnected: true },
+              awayTeam: { name: 'Alpha Cues', players: [{ name: 'Tony' }, { name: 'Kyle' }] },
+              awaySideUpdatedAt: 2000,
+              updatedAt: 2000,
+            },
+          },
+        }),
+      });
+
+      expect(updateKeys).toContain(`ch/${leagueChannel}/snapshot`);
+      const stateRes = await handleGetState(storage, { channel: leagueChannel, since: null });
+      const sheet = (stateRes.body as any).snapshot.data.champsSheet;
+      expect(sheet.homeCaptain?.name).toBe('Paul');
+      expect(sheet.awayCaptain?.name).toBe('Tony');
+    });
+
+    it('rejects malformed league sheet payloads (400) and oversized league payloads (413)', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const badShape = await handlePublish(storage, {
+        bearer: 'league_test_secret_16chars',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          data: { champsSheet: { rounds: new Array(20).fill({}) } },
+        }),
+      });
+      expect(badShape.status).toBe(400);
+
+      const hugeNotes = 'x'.repeat(260_000);
+      const tooBig = await handlePublish(storage, {
+        bearer: 'league_test_secret_16chars',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          data: { champsSheet: { id: 'sheet-1', notes: hugeNotes } },
+        }),
+      });
+      expect(tooBig.status).toBe(413);
+    });
+
+    it('rate limits excessive league publishes per client within 60 seconds (429)', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const now = 1_766_000_000_000;
+      const body = JSON.stringify({
+        type: 'STATE_UPDATE',
+        channel: leagueChannel,
+        data: { champsSheet: { id: 'sheet-rl-1' } },
+      });
+
+      for (let i = 0; i < 30; i++) {
+        const res = await handlePublish(storage, {
+          bearer: 'league_rl_secret_16chars',
+          clientKey: '198.51.100.77',
+          now,
+          rawBody: body,
+        });
+        expect(res.status).toBe(200);
+      }
+
+      const throttled = await handlePublish(storage, {
+        bearer: 'league_rl_secret_16chars',
+        clientKey: '198.51.100.77',
+        now: now + 5_000,
+        rawBody: body,
+      });
+      expect(throttled.status).toBe(429);
+    });
   });
 });

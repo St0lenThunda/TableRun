@@ -135,7 +135,7 @@ describe('Milestone 1 Store Decomposition — Empirical Stress Harness', () => {
     });
 
     it('preserves uncommitted in-flight debounce mutations when switching fixtures', async () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useChampsLeagueStore();
 
       store.startNewScoresheet('Home Squad', 'Away Squad', '2026-11-05', undefined, undefined, 'W10-T1', 10, 1);
@@ -192,7 +192,7 @@ describe('Milestone 1 Store Decomposition — Empirical Stress Harness', () => {
   // =========================================================================
   describe('Challenge 2: Rapid Burst Mutations (50 Sequential Updates)', () => {
     it('coalesces 50 rapid sequential updateRackScore calls into a single debounced persistence write without state inconsistency', async () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useChampsLeagueStore();
 
       store.startNewScoresheet('Burst Home', 'Burst Away', '2026-11-05', undefined, undefined, 'W10-T1', 10, 1);
@@ -259,7 +259,7 @@ describe('Milestone 1 Store Decomposition — Empirical Stress Harness', () => {
   // =========================================================================
   describe('Challenge 3: Immediate Flush Persistence Guarantees', () => {
     it('flushPersistImmediately guarantees synchronous persistence without waiting for 400ms debounce', () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useChampsLeagueStore();
       const setItemSpy = vi.spyOn(mockStorage, 'setItem');
 
@@ -284,7 +284,7 @@ describe('Milestone 1 Store Decomposition — Empirical Stress Harness', () => {
     });
 
     it('signSheet immediately flushes without waiting for debounce', () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useChampsLeagueStore();
       const setItemSpy = vi.spyOn(mockStorage, 'setItem');
 
@@ -300,7 +300,7 @@ describe('Milestone 1 Store Decomposition — Empirical Stress Harness', () => {
     });
 
     it('closeModal and closeDrawer immediately flush any pending mutations', () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const store = useChampsLeagueStore();
       const setItemSpy = vi.spyOn(mockStorage, 'setItem');
 

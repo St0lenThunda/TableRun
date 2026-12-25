@@ -34,7 +34,7 @@ describe('Milestone 5 Challenger Suite: Realtime Pacing, Timers & SSOT Resilienc
      1. Pacing & Time Multiplier Fidelity
      ========================================================================== */
   describe('1. Pacing & Multiplier Fidelity (0.25x to 100x)', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
     afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
     const multipliers = [0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0] as const;
@@ -109,7 +109,7 @@ describe('Milestone 5 Challenger Suite: Realtime Pacing, Timers & SSOT Resilienc
      2. Tick Budget Throttling (Frame Yielding under Bursts)
      ========================================================================== */
   describe('2. Tick Budget Throttling & Burst Resilience', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
     afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
     it('throttles execution of a 5,000-event burst at same millisecond to frame budget and yields', () => {
@@ -183,7 +183,7 @@ describe('Milestone 5 Challenger Suite: Realtime Pacing, Timers & SSOT Resilienc
      3. Rapid State Transitions & Chaotic Permutations
      ========================================================================== */
   describe('3. Playback State Machine Chaotic Stress', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
     afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
     it('executes chaotic sequence start -> pause -> speed -> seek -> step -> resume -> destroy', async () => {
@@ -255,7 +255,7 @@ describe('Milestone 5 Challenger Suite: Realtime Pacing, Timers & SSOT Resilienc
      4. Memory Leak & Teardown Verification
      ========================================================================== */
   describe('4. Memory Leak & Clean Teardown Verification', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
     afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
     it('completely detaches all listeners and active timers upon destroy()', () => {

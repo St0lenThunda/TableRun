@@ -1,8 +1,8 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 15 — Owner Sales Kit, Multi-Venue Ledger & Printable Field Collateral  
-**Current Version**: `v0.26.0`  
-**Last Updated**: 2026-12-24  
+**Current Phase**: Phase 15 — Owner Sales Kit, Multi-Venue Ledger & Security Hardening  
+**Current Version**: `v0.26.1`  
+**Last Updated**: 2026-12-25  
 
 ---
 

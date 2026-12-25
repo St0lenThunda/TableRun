@@ -310,7 +310,7 @@ describe('Bracket Store — Creator Security & Permissions', () => {
   });
 
   it('auto-dismisses notificationMessage after timeout and supports clearNotification', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const store = useBracketStore();
 
     expect(store.notificationMessage).toBeNull();

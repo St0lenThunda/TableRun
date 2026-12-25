@@ -36,8 +36,8 @@ export const DEFAULT_VENUE_TABLES: BilliardTable[] = [
 
 /**
  * DEMO SEED DATA (non-production fictional defaults seeded on first offline launch).
- * Phone `(312) 555-0199`, `champsbilliards.com`, `runoutnineball`, `LIC-CHAMPS-88219-PRO`,
- * and `#4421` are placeholder demo values.
+ * Phone `(312) 555-0199`, `champsbilliards.com`, and `LIC-CHAMPS-88219-PRO`
+ * are placeholder demo values; Wi-Fi password is intentionally left blank.
  */
 export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   id: 'venue-champs-billiards',
@@ -47,8 +47,8 @@ export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   contactName: 'Dave Kowalski (General Manager)',
   contactPhone: '(312) 555-0199',
   contactEmail: 'gm@champsbilliards.com',
-  wifiSsid: 'Champs_Guest_5G',
-  wifiPassword: 'runoutnineball',
+  wifiSsid: 'Venue_Guest_WiFi',
+  wifiPassword: '',
   tableInventory: [
     { id: 'tbl-inv-1', tableNumber: 1, name: 'Table 1', size: '9ft', model: 'Diamond Pro-Am', isAvailable: true },
     { id: 'tbl-inv-2', tableNumber: 2, name: 'Table 2', size: '9ft', model: 'Diamond Pro-Am', isAvailable: true },
@@ -66,7 +66,7 @@ export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   tdAdminFeeDefault: 5,
   adRevSharePercent: 50,
   isPrimary: true,
-  notes: 'Door access code: #4421. Bartender shift change occurs at 5:00 PM.',
+  notes: '[DEMO SEED] Replace with your venue door code and shift notes.',
   createdAt: 1761600000000,
   updatedAt: 1761600000000,
 };

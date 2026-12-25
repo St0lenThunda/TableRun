@@ -51,23 +51,12 @@
     - **Tier 3 (`tier3_interactions.test.ts`)**: Multi-agent protocols (changing of the guard, dual-captain dispute arbitration, open-cry Calcutta bidding war).
     - **Tier 4 (`tier4_workloads.test.ts`)**: Full 18-week league seasons, 128-player double-elimination brackets, 10,000 Monte Carlo sweeps under 1 second.
     - **Tier 5 (`tier5_adversarial.test.ts`)**: Out-of-order DES event injection, invalid state transitions, memory leak checks, and bit-exact deterministic replay.
-- [ ] **[P0] [Documentation] Network Prerequisites & Poolside Connection Guide**:
-  - **Why it matters**: Bar owners and traveling TDs need a 1-page field sheet explaining how to keep phones and overhead TVs synced when bar Wi-Fi is flaky or cell service is dead.
-  - **Deliverables**:
-    - Add a field-ready guide in `docs/vault/10 - Operations & Stewardship/` and update the quick-start card comparing **Venue Wi-Fi**, **Direct Laptop HDMI**, and **Mobile Hotspot**.
-    - Document Android TV captive-portal probing ("Connected, No Internet" socket drops) and why cellular carrier AP isolation blocks local device-to-device routing.
-    - Include a 30-second pre-tournament connectivity checklist for TDs.
-- [ ] **[P0] [Strategy/Hardware] Autonomous Zero-Cell Travel Router Specification**:
-  - **Why it matters**: Basement pool halls often have 0 cell bars and guest Wi-Fi with client isolation enabled, which breaks wireless phone-to-TV pairing.
-  - **Deliverables**:
-    - Specify a ~$25 pocket travel router add-on (e.g. GL.iNet / TP-Link Nano) for the $385 Turnkey Venue Kit.
-    - Define the autonomous local LAN setup: broadcasts private SSID `TableRun-Local` with DHCP and zero internet dependency so both the TD tablet and Onn TV stick join the same subnet.
-    - Add setup & troubleshooting steps to `docs/vault/04 - Billiards & Pool League Operations/Hardware & Displays/`.
-- [ ] **[P0] [Architecture] ADR-017: Multi-Device Sync Architecture & Network Topology**:
-  - **Why it matters**: Formalizes how TableRun recovers when links degrade mid-tournament so data never diverges between TD tablets, co-captain phones, and `#display` TVs.
-  - **Deliverables**:
-    - Document trade-offs across the 3 sync layers: (1) Cloud Relay (`Netlify Blobs` + SSE/HTTP polling), (2) Local tab/LAN (`BroadcastChannel` / local subnet), and (3) Direct Physical HDMI Mirroring.
-    - Define automatic failover paths, exponential backoff, and stale-timestamp merge heuristics (`syncCore.ts`, `syncService.ts`).
+- [x] **[P0] [Documentation] Network Prerequisites & Poolside Connection Guide** *(Completed 2026-12-24 → `docs/vault/10 - Operations & Stewardship/Network Prerequisites & Poolside Connection Guide.md`)*:
+  - Documented Venue Wi-Fi + Cloud Relay, Direct Laptop HDMI, and Autonomous Travel Router LAN, Android TV captive-portal probing, carrier AP isolation, and 30-second pre-event checklist.
+- [x] **[P0] [Strategy/Hardware] Autonomous Zero-Cell Travel Router Specification** *(Completed 2026-12-24 → `docs/vault/04 - Billiards & Pool League Operations/Hardware & Displays/Autonomous Zero-Cell Travel Router Specification.md`)*:
+  - Specified `~$25` GL.iNet / TP-Link Nano pocket router (`TableRun-Local` SSID, DHCP `192.168.8.100–200`, Client Isolation OFF, WAN Ethernet bridge fallback).
+- [x] **[P0] [Architecture] ADR-017: Multi-Device Sync Architecture & Network Topology** *(Completed 2026-12-24 → `docs/vault/03 - Technical Architecture/ADRs/ADR-017 Multi-Device Sync Architecture & Network Topology.md`)*:
+  - Formalized the 3-layer offline-first sync topology (Netlify Blobs SSE/HTTP, `BroadcastChannel`, Direct HDMI / `TableRun-Local`) and defensive timestamp convergence heuristics.
 - [ ] **[P1] [Owner Admin] Cross-Device Ledger Sync — Option 1 (Portable JSON Backup & Merge) & Option 2 (Private Owner Blob Sync)**:
   - **Why it matters**: Right now `venues`, `hardwareDevices`, and `ownerFinancials` live in one browser's Dexie IndexedDB. Switching from your desktop to your phone or tablet leaves the other device's ledger out of sync.
   - **Option 1 (Low Cost, Zero Server)**: Add `Export Backup (.json)` and `Import & Merge` in `OwnerFinancialsTab.vue` / `ownerStore.ts` to move `venues`, `hardwareDevices`, and `ownerFinancials` across browsers via AirDrop/Drive.
