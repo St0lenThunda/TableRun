@@ -43,42 +43,55 @@
 
 ## What's Next
 - [ ] **[P0] [Swarm Sim] Milestone 7 — Comprehensive 5-Tier E2E Test Suite & Adversarial Hardening (`tests/e2e/swarm/`)**:
-  - **Milestone 1 Complete & Gate 1 Ratified**: Core DES Engine, PRNG stream forking, decomposed contracts (`core/contracts/*`), snapshot toolchain (`snapshotCodec`, `snapshotTimeline`, `useSimulationSnapshots`, `SimulationSnapshotPanel.vue`).
-  - **Milestone 2 Complete & Gate 2 Ratified**: 8 autonomous agent modules (`baseAgent`, `playerMath`, `playerAgent`, `captainAgent`, `directorAgent`, `venueOperatorAgent`, `spectatorAgent`, `index`) + 9 test suites.
-  - **Milestone 3 Complete & Gate 3 Ratified**: Multi-venue topology & routing (`tableEntity.ts`, `venueEnvironment.ts`, `venueRouter.ts`, `index.ts` - all <400L).
-  - **Milestone 4 Complete & Gate 4 Ratified**: All 6 format adapters (`leagueAdapter.ts`, `bracketAdapter.ts`, `champsLeagueAdapter.ts`, `rotationPoolAdapter.ts`, `calcuttaAdapter.ts`, `scotchDoublesAdapter.ts`, `index.ts` - all <400L).
-  - **Milestone 5 Complete & Gate 5 Ratified**: All 3 simulation runners (`monteCarloRunner.ts`, `stepRunner.ts`, `realtimeRunner.ts`), `src/stores/swarmStore.ts`, Dexie v4 persistence, and master public barrel `src/engine/swarm/index.ts` (all $\le 395$ lines).
-  - **Milestone 6 Complete & Gate 6 Ratified (2026-11-09)**: Touch-First Swarm UI & Floorplan (`SwarmControlDeck.vue`, `SwarmFloorVisualizer.vue`, `SwarmStatsInspector.vue`, `SwarmPlaygroundView.vue`, `#swarm` route integration - all `.vue` $\le 390$ lines). 1,446 / 1,446 tests passing across 114 test files; 0 TypeScript errors.
-  - **Next**: Dispatch Milestone 7 Comprehensive E2E Testing & Hardening across Tiers 1–5:
-    - Tier 1 (`tier1_features.test.ts`): Baseline feature & happy-path tests across all 6 league/tournament formats, venue topology, and runners.
-    - Tier 2 (`tier2_boundaries.test.ts`): Extreme scale and boundary tests (0-table venues, 1,000-player brackets, cloth wear degradation asymptotes, ambient noise ceiling $85+\text{ dB}$).
-    - Tier 3 (`tier3_interactions.test.ts`): Multi-agent interaction protocols (changing of the guard, dual-captain dispute arbitration, open-cry Calcutta bidding war).
-    - Tier 4 (`tier4_workloads.test.ts`): Realistic venue workloads (full 18-week league seasons, 128-player double-elimination brackets, 10,000 Monte Carlo sweeps under 1 second).
-    - Tier 5 (`tier5_adversarial.test.ts`): White-box adversarial hardening, out-of-order DES event injection, state machine invalid transitions, memory leak detection, and bit-exact deterministic replay validation.
-    - Final Victory Audit across the entire Swarm Simulation subsystem.
+  - **Why it matters**: Proves the Discrete-Event Swarm Simulator (Milestones 1–6) holds up under extreme bracket sizes, noisy venues, and out-of-order events before scaling to 100+ player simulations.
+  - **Milestones 1–6 Complete**: Core DES Engine, 8 autonomous agents, multi-venue topology, 6 format adapters, 3 runners (`monteCarloRunner`, `stepRunner`, `realtimeRunner`), and touch-first `#swarm` UI (all `.vue` $\le 390$ lines).
+  - **Next (Tier 1–5 Suites to Build)**:
+    - **Tier 1 (`tier1_features.test.ts`)**: Happy-path baselines across all 6 formats, venue topology, and runners.
+    - **Tier 2 (`tier2_boundaries.test.ts`)**: Extreme scale & boundaries (0-table venues, 1,000-player brackets, cloth wear asymptotes, $85+\text{ dB}$ noise ceiling).
+    - **Tier 3 (`tier3_interactions.test.ts`)**: Multi-agent protocols (changing of the guard, dual-captain dispute arbitration, open-cry Calcutta bidding war).
+    - **Tier 4 (`tier4_workloads.test.ts`)**: Full 18-week league seasons, 128-player double-elimination brackets, 10,000 Monte Carlo sweeps under 1 second.
+    - **Tier 5 (`tier5_adversarial.test.ts`)**: Out-of-order DES event injection, invalid state transitions, memory leak checks, and bit-exact deterministic replay.
 - [ ] **[P0] [Documentation] Network Prerequisites & Poolside Connection Guide**:
-  - Add a field-ready operational guide to the Turnkey Venue Kit documentation (`docs/vault/10 - Operations & Stewardship/` and quick-start card) detailing Venue Wi-Fi vs. Laptop HDMI vs. Mobile Hotspot.
-  - Clarify the Android TV captive portal probing behavior and how carrier client isolation affects wireless sync when cell service is dead.
+  - **Why it matters**: Bar owners and traveling TDs need a 1-page field sheet explaining how to keep phones and overhead TVs synced when bar Wi-Fi is flaky or cell service is dead.
+  - **Deliverables**:
+    - Add a field-ready guide in `docs/vault/10 - Operations & Stewardship/` and update the quick-start card comparing **Venue Wi-Fi**, **Direct Laptop HDMI**, and **Mobile Hotspot**.
+    - Document Android TV captive-portal probing ("Connected, No Internet" socket drops) and why cellular carrier AP isolation blocks local device-to-device routing.
+    - Include a 30-second pre-tournament connectivity checklist for TDs.
 - [ ] **[P0] [Strategy/Hardware] Autonomous Zero-Cell Travel Router Specification**:
-  - Formulate a $25 pocket travel router add-on specification (e.g. GL.iNet / TP-Link Nano) for the Turnkey Venue Kit.
-  - Spec an autonomous local LAN setup broadcasting a private SSID (`TableRun-Local`) that enables phone-to-TV wireless sync even in basement venues with zero cellular and zero venue Wi-Fi.
+  - **Why it matters**: Basement pool halls often have 0 cell bars and guest Wi-Fi with client isolation enabled, which breaks wireless phone-to-TV pairing.
+  - **Deliverables**:
+    - Specify a ~$25 pocket travel router add-on (e.g. GL.iNet / TP-Link Nano) for the $385 Turnkey Venue Kit.
+    - Define the autonomous local LAN setup: broadcasts private SSID `TableRun-Local` with DHCP and zero internet dependency so both the TD tablet and Onn TV stick join the same subnet.
+    - Add setup & troubleshooting steps to `docs/vault/04 - Billiards & Pool League Operations/Hardware & Displays/`.
 - [ ] **[P0] [Architecture] ADR-017: Multi-Device Sync Architecture & Network Topology**:
-  - Document the architectural trade-offs between Cloud Relay Synchronization (Netlify Blobs over HTTPS), Local Subnet P2P / SSE over LAN, and Direct Physical HDMI Mirroring.
-  - Define failover paths and recovery heuristics when network links degrade mid-tournament.
+  - **Why it matters**: Formalizes how TableRun recovers when links degrade mid-tournament so data never diverges between TD tablets, co-captain phones, and `#display` TVs.
+  - **Deliverables**:
+    - Document trade-offs across the 3 sync layers: (1) Cloud Relay (`Netlify Blobs` + SSE/HTTP polling), (2) Local tab/LAN (`BroadcastChannel` / local subnet), and (3) Direct Physical HDMI Mirroring.
+    - Define automatic failover paths, exponential backoff, and stale-timestamp merge heuristics (`syncCore.ts`, `syncService.ts`).
 - [ ] **[P1] [Owner Admin] Cross-Device Ledger Sync — Option 1 (Portable JSON Backup & Merge) & Option 2 (Private Owner Blob Sync)**:
+  - **Why it matters**: Right now `venues`, `hardwareDevices`, and `ownerFinancials` live in one browser's Dexie IndexedDB. Switching from your desktop to your phone or tablet leaves the other device's ledger out of sync.
   - **Option 1 (Low Cost, Zero Server)**: Add `Export Backup (.json)` and `Import & Merge` in `OwnerFinancialsTab.vue` / `ownerStore.ts` to move `venues`, `hardwareDevices`, and `ownerFinancials` across browsers via AirDrop/Drive.
   - **Option 2 (Medium Cost, Automatic)**: Sync `venues`, `ownerFinancials`, and `hardwareDevices` to a private Netlify Blob (`owner-vault`) authenticated by `TABLERUN_OWNER_SECRET` with offline-first merge in `ownerStore.ts`.
 - [ ] **[P1] [Features] Multi-Division League Support (Step 2 — Pinned)**:
-  - Parameterize 14-week schedule engine for variable team counts (4, 6, 8, 10, 12 teams) with automatic BYE calculations.
-  - Multi-table division scheduling across simultaneous matches (e.g. Division 1 on Tables 1–3, Division 2 on Tables 4–6).
-  - Division switcher tab in `ChampsLeagueModal.vue` allowing players and captains to navigate between active divisions.
+  - **Why it matters**: Larger pool halls run multiple divisions on the same night (e.g. Open 8-Ball on Tables 1–3 and Masters 9-Ball on Tables 4–6) and need one unified secretary view.
+  - **Status note**: `v0.25.0` (`ADR-030`) already added the `#league` **Room** channel picker so separate simultaneous divisions on separate devices stay isolated. Full single-device multi-division scheduling remains here.
+  - **Deliverables**:
+    - Parameterize the 14-week schedule engine (`ChampsScheduleEngine.ts`) for variable team counts (`4, 6, 8, 10, 12` teams) with automatic BYE rotation.
+    - Support multi-table division table ranges (Division 1 on Tables 1–3, Division 2 on Tables 4–6).
+    - Add a Division Switcher tab inside `ChampsLeagueModal.vue` so captains and secretaries switch divisions without changing rooms.
 - [ ] **[P2] [Features] Onsite Tournament Archive System**:
-  - Store completed tournament brackets, match scores, and Pot Manager payout/chop records for onsite review.
-  - Brainstormed options: (1) Dexie Local Binder + read-only review drawer (Low), (2) Dexie + Netlify Blobs Venue Vault (Medium), (3) Local Binder + JSON/Print export (Low), (4) Netlify DB Postgres ledger (High).
-  - Reference simulation test: `tests/e2e/sundayTourney112926.test.ts` (`Champs tourney 11/29/26` + Mic & Bud pot split).
-- [ ] **[P2] [Sports] Second Sport Pack Implementation (Darts or Table Tennis)** to prove the plug-and-play contract.
-- [ ] **[P2] [Performance] Performance Boosts**: Add O(1) `matchById` computed Map index and replace deep watchers on `matches` with numeric revision counters.
-- [ ] **[P3] [Print] Printable Bracket & Clipboards**: High-contrast 1-page print stylesheet / SVG export for physical paper clipboards.
+  - **Why it matters**: TDs and venue owners want to pull up past Sunday brackets, final payouts, and chop splits onsite for player disputes or tax/ledger review.
+  - **Brainstormed options**: (1) Dexie Local Binder + read-only review drawer *(Low)*, (2) Dexie + Netlify Blobs Venue Vault *(Medium)*, (3) Local Binder + JSON/Print export *(Low)*, (4) Netlify DB Postgres ledger *(High)*.
+  - **Reference tests**: `tests/e2e/sundayTourney112926.test.ts` (`Champs tourney 11/29/26` + Mic & Bud chop) and `tests/e2e/doubleElim14TableExpansion.test.ts` (`3 -> 4` tables + `GF-RESET`).
+- [ ] **[P2] [Sports] Second Sport Pack Implementation (Darts or Table Tennis)**:
+  - **Why it matters**: Proves the plug-and-play `src/sports/` registry contract is genuinely sport-agnostic and unlocks adjacent bar markets (steel-tip/soft-tip darts, ping-pong nights).
+  - **Deliverables**: Implement a second sport pack (scoring rules, race/leg model, bracket label adapter, and unit tests) registered in `src/sports/registry.ts`.
+- [ ] **[P2] [Performance] Performance Boosts**:
+  - **Why it matters**: Keeps bracket scoring and table auto-assignment sub-frame (<16ms) on older budget Android tablets during 64–128 player tournaments.
+  - **Deliverables**: Add an O(1) `matchById` computed `Map` index in `bracketStore.ts` and replace deep reactive watchers on `matches` with lightweight numeric revision counters.
+- [ ] **[P3] [Print] Printable Bracket & Clipboards**:
+  - **Why it matters**: Some players and TDs still want a physical wall bracket posted by the tournament desk or a paper clipboard backup.
+  - **Deliverables**: Add a high-contrast 1-page `@media print` bracket stylesheet and SVG/PDF export button in `#bracket`.
 
 ## Known Issues
 - **Dead-Cell Mobile Hotspot Multi-Device Wireless Sync**: When a mobile phone has 0 bars of cell service, using it as a hotspot for an untethered Android TV stick causes Android TV to flag the network as "No Internet" and drop sockets, while cellular AP isolation blocks local routing. Workaround: Use venue Wi-Fi, direct laptop HDMI, or a dedicated local travel router.
