@@ -13,6 +13,7 @@ import { reconnectSyncChannel } from '../../services/syncService';
 import type { VenueTableItem, CommercialLicenseTier, VenueSubscriptionStatus } from '../../types/owner';
 import { Building2, Wifi, Copy, Plus, Trash2, CheckCircle2 } from 'lucide-vue-next';
 import OwnerVenueLicenseCard from './OwnerVenueLicenseCard.vue';
+import OwnerAllVenuesTable from './OwnerAllVenuesTable.vue';
 
 const ownerStore = useOwnerStore();
 
@@ -150,6 +151,15 @@ async function handleCreateVenue(): Promise<void> {
 
 <template>
   <div>
+    <!-- Multi-Venue Side-by-Side Comparison Table -->
+    <OwnerAllVenuesTable
+      :venues="ownerStore.venues"
+      :hardware-list="ownerStore.hardwareList"
+      :active-venue-id="ownerStore.activeVenueId"
+      @select-venue="ownerStore.setActiveVenue"
+      @seed-samples="ownerStore.seedSampleVenuesAndLedger"
+    />
+
     <!-- Top Action Row -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
       <div>

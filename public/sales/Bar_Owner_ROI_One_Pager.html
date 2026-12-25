@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TableRun — Bar Owner Tournament ROI &amp; Dwell Time Calculator</title>
+  <style>
+    @page { size: letter portrait; margin: 0.45in; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #0f172a;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet {
+      max-width: 8.5in;
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 0.5in;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid #10b981;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .brand { font-weight: 900; font-size: 1.25rem; letter-spacing: 0.04em; color: #0f172a; }
+    .tag { font-size: 0.78rem; font-weight: 700; color: #047857; background: #d1fae5; padding: 4px 10px; border-radius: 999px; }
+    h1 { font-size: 1.45rem; margin: 0 0 6px; color: #0f172a; }
+    .sub { margin: 0 0 16px; font-size: 0.9rem; color: #475569; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .ctrl label { display: block; font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .ctrl input[type="range"] { width: 100%; accent-color: #10b981; }
+    .ctrl .val { font-size: 1.05rem; font-weight: 800; color: #0f172a; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .k-label { font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+    .kpi .k-val { font-size: 1.35rem; font-weight: 900; color: #34d399; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 16px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f1f5f9; font-size: 0.75rem; text-transform: uppercase; color: #475569; }
+    .total-row td { font-weight: 900; background: #ecfdf5; color: #065f46; border-top: 2px solid #10b981; }
+    .cta-box {
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .print-bar { text-align: center; margin: 12px 0 0; }
+    .print-btn {
+      background: #10b981; color: #022c22; border: none; border-radius: 8px;
+      padding: 10px 18px; font-weight: 800; cursor: pointer; font-size: 0.9rem;
+    }
+    @media print {
+      body { background: #ffffff; }
+      .sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar no-print">
+    <button class="print-btn" onclick="window.print()">Print / Save 1-Page ROI PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header class="header">
+      <div class="brand">TABLERUN • VENUE ECONOMICS</div>
+      <span class="tag">1-Page Bar Owner ROI Calculator</span>
+    </header>
+
+    <h1>Turn Off-Peak Pool Nights Into Reliable High-Margin Bar Tabs</h1>
+    <p class="sub">
+      Automatic table calls and Bar TV brackets keep eliminated players seated, socializing, and ordering longer.
+    </p>
+
+    <section class="controls">
+      <div class="ctrl">
+        <label for="players">Weekly Tournament Players</label>
+        <input id="players" type="range" min="12" max="48" step="2" value="24" />
+        <div class="val" id="playersVal">24 players</div>
+      </div>
+      <div class="ctrl">
+        <label for="avgTab">Avg. Bar + Food Spend / Player</label>
+        <input id="avgTab" type="range" min="15" max="45" step="1" value="28" />
+        <div class="val" id="avgTabVal">$28 / player</div>
+      </div>
+      <div class="ctrl">
+        <label for="nights">Tournament + League Nights / Mo</label>
+        <input id="nights" type="range" min="2" max="12" step="1" value="4" />
+        <div class="val" id="nightsVal">4 nights / mo</div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">Nightly Bar Ring</div>
+        <div class="k-val" id="nightlyRing">$672</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Monthly Bar Lift</div>
+        <div class="k-val" id="monthlyRing">$2,688</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Sponsor Ad Potential</div>
+        <div class="k-val">$300–$600/mo</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Pilot Upfront Cost</div>
+        <div class="k-val">$0</div>
+      </div>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Revenue Stream</th>
+          <th>Conservative Formula</th>
+          <th>Per Night</th>
+          <th>Per Month</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Draft Beer, Cocktails &amp; Kitchen Tabs</strong></td>
+          <td id="formulaBar">24 players × $28 avg. tab (3.5 hr dwell)</td>
+          <td id="nightBar">$672</td>
+          <td id="monthBar">$2,688</td>
+        </tr>
+        <tr>
+          <td><strong>Bar TV Local Sponsor Slots (50/50 Split)</strong></td>
+          <td>2–4 local sponsors × $150/mo × 50% venue share</td>
+          <td>$75</td>
+          <td>$300</td>
+        </tr>
+        <tr>
+          <td><strong>TableRun Venue Pro Software Cost</strong></td>
+          <td>$42/mo flat (or $0 with Turnkey TD Pilot)</td>
+          <td>-$10</td>
+          <td>-$42</td>
+        </tr>
+        <tr class="total-row">
+          <td>Estimated Net Venue Gain</td>
+          <td>Bar Tabs + Ad Share − Software</td>
+          <td id="netNight">$737</td>
+          <td id="netMonth">$2,946</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <section class="cta-box">
+      <div>
+        <div style="font-weight: 800; font-size: 1rem;">Zero-Risk 1-Night Pilot Guarantee</div>
+        <div style="font-size: 0.82rem; color: #cbd5e1; margin-top: 2px;">
+          Run one Tuesday or Thursday pilot at $0 upfront. You keep 100% of bar, draft, and kitchen sales.
+        </div>
+      </div>
+      <div style="text-align: right; font-size: 0.8rem; color: #34d399; font-weight: 800; white-space: nowrap;">
+        tablerun.netlify.app
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const playersEl = document.getElementById('players');
+    const avgTabEl = document.getElementById('avgTab');
+    const nightsEl = document.getElementById('nights');
+
+    function recalc() {
+      const p = Number(playersEl.value);
+      const t = Number(avgTabEl.value);
+      const n = Number(nightsEl.value);
+      const nightBar = p * t;
+      const monthBar = nightBar * n;
+      const netNight = nightBar + 75 - Math.round(42 / n);
+      const netMonth = monthBar + 300 - 42;
+
+      document.getElementById('playersVal').textContent = `${p} players`;
+      document.getElementById('avgTabVal').textContent = `$${t} / player`;
+      document.getElementById('nightsVal').textContent = `${n} nights / mo`;
+      document.getElementById('nightlyRing').textContent = `$${nightBar.toLocaleString()}`;
+      document.getElementById('monthlyRing').textContent = `$${monthBar.toLocaleString()}`;
+      document.getElementById('formulaBar').textContent = `${p} players × $${t} avg. tab (3.5 hr dwell)`;
+      document.getElementById('nightBar').textContent = `$${nightBar.toLocaleString()}`;
+      document.getElementById('monthBar').textContent = `$${monthBar.toLocaleString()}`;
+      document.getElementById('netNight').textContent = `$${netNight.toLocaleString()}`;
+      document.getElementById('netMonth').textContent = `$${netMonth.toLocaleString()}`;
+    }
+
+    [playersEl, avgTabEl, nightsEl].forEach((el) => el.addEventListener('input', recalc));
+    recalc();
+  </script>
+</body>
+</html>

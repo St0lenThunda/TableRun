@@ -14,9 +14,10 @@ import OwnerPinModal from './OwnerPinModal.vue';
 import OwnerVenuesTab from './OwnerVenuesTab.vue';
 import OwnerHardwareTab from './OwnerHardwareTab.vue';
 import OwnerFinancialsTab from './OwnerFinancialsTab.vue';
+import OwnerSalesKitTab from './OwnerSalesKitTab.vue';
 import OwnerSecurityTab from './OwnerSecurityTab.vue';
 import OwnerStickClaimModal from './OwnerStickClaimModal.vue';
-import { Building2, Tv, DollarSign, Shield, Lock, ArrowLeft } from 'lucide-vue-next';
+import { Building2, Tv, DollarSign, Shield, Lock, ArrowLeft, Briefcase } from 'lucide-vue-next';
 import './ownerAdmin.css';
 
 const ownerStore = useOwnerStore();
@@ -148,6 +149,15 @@ function handleVenueChange(event: Event): void {
         <button
           type="button"
           class="owner-tab-btn"
+          :class="{ active: ownerStore.activeOwnerTab === 'SALES' }"
+          @click="ownerStore.activeOwnerTab = 'SALES'"
+        >
+          <Briefcase :size="16" /> 💼 Sales Kit
+        </button>
+
+        <button
+          type="button"
+          class="owner-tab-btn"
           :class="{ active: ownerStore.activeOwnerTab === 'SECURITY' }"
           @click="ownerStore.activeOwnerTab = 'SECURITY'"
         >
@@ -160,6 +170,7 @@ function handleVenueChange(event: Event): void {
         <OwnerVenuesTab v-if="ownerStore.activeOwnerTab === 'VENUES'" />
         <OwnerHardwareTab v-else-if="ownerStore.activeOwnerTab === 'HARDWARE'" />
         <OwnerFinancialsTab v-else-if="ownerStore.activeOwnerTab === 'BILLING'" />
+        <OwnerSalesKitTab v-else-if="ownerStore.activeOwnerTab === 'SALES'" />
         <OwnerSecurityTab v-else-if="ownerStore.activeOwnerTab === 'SECURITY'" />
       </main>
 

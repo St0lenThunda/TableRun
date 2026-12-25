@@ -1,14 +1,19 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 14 — Bracket Pinch-Zoom, Dynamic Table Scaling & Multi-Venue League Rooms  
-**Current Version**: `v0.25.0`  
-**Last Updated**: 2026-12-18  
+**Current Phase**: Phase 15 — Owner Sales Kit, Multi-Venue Ledger & Printable Field Collateral  
+**Current Version**: `v0.26.0`  
+**Last Updated**: 2026-12-24  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Bracket Pinch-Zoom, Dynamic Table Controls, Multi-Venue League Rooms & Sales Packet (`v0.25.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md), `ADR-028`, `ADR-029`, `ADR-030`)**:
+1. ✅ **Owner Sales Kit, Multi-Venue Ledger, Receipt PDF Fix & PIN `0415` (`v0.26.0`)**:
+   - **Printable Commercial Sales Collateral (`docs/sales/`, `public/sales/`, `OwnerSalesKitTab.vue`)**: Added `💼 Sales Kit` tab in `#owner` linking to 8 print-ready HTML/SVG packets, ROI calculator, TD agreement, sponsor media kit, battle card, QR table tents/coasters, and cold walk-in scripts.
+   - **Multi-Venue Ledger & Overview (`OwnerFinancialsTab.vue`, `OwnerAllVenuesTable.vue`, `ownerFinancialsHelpers.ts`)**: Added **Venue** column, search/category/status/venue filters, dynamic summary cards, editable uniform description auto-fill, 3 sample venues generator, and side-by-side venue table.
+   - **Official Receipt PDF Fix & PIN (`OwnerReceiptModal.vue`, `ownerStore.ts`)**: Fixed blank PDF print CSS (`@media print`) with formal receipt copy and updated default Owner Master PIN to `0415`.
+
+2. ✅ **Bracket Pinch-Zoom, Dynamic Table Controls, Multi-Venue League Rooms & Sales Packet (`v0.25.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md), `ADR-028`, `ADR-029`, `ADR-030`)**:
    - **Pinch-Zoom & Pan Viewport (`#bracket`)**: Added `usePinchZoom.ts`, `BracketZoomControls.vue`, and transform-aware `useBracketConnectors.ts` SVG path scaling (`0.4x`–`2.0x`).
    - **Mid-Competition Table Add/Remove (`#bracket`, `#league`)**: Added `+ Add Table` (`addNextTable`), `removeTable` match release & re-assign, `bracketStore` `result.tournamentUpdated` completion merge, and `ChampsMultiTableLiveBar.vue` `3`–`8` stepper with displaced `liveSheets` rebalancing.
    - **Multi-Venue League Room Picker (`#league`)**: Added `getLeagueChannelId`, `setLeagueChannelId`, and `ChampsChannelPickerModal.vue` for isolated venue and simultaneous league-event rooms.

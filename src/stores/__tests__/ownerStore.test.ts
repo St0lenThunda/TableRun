@@ -22,9 +22,9 @@ describe('Owner Admin Store (useOwnerStore)', () => {
   });
 
   describe('Security & Master PIN Authentication', () => {
-    it('initializes with default PIN 9999 and unauthenticated status', () => {
+    it('initializes with default PIN 0415 and unauthenticated status', () => {
       const store = useOwnerStore();
-      expect(store.ownerPin).toBe('9999');
+      expect(store.ownerPin).toBe('0415');
       expect(store.isOwnerAuthenticated).toBe(false);
     });
 
@@ -35,16 +35,16 @@ describe('Owner Admin Store (useOwnerStore)', () => {
       expect(store.isOwnerAuthenticated).toBe(false);
     });
 
-    it('unlocks with the correct Master PIN 9999', () => {
+    it('unlocks with the correct Master PIN 0415', () => {
       const store = useOwnerStore();
-      const result = store.unlockOwner('9999');
+      const result = store.unlockOwner('0415');
       expect(result).toBe(true);
       expect(store.isOwnerAuthenticated).toBe(true);
     });
 
     it('locks the session on lockOwner()', () => {
       const store = useOwnerStore();
-      store.unlockOwner('9999');
+      store.unlockOwner('0415');
       expect(store.isOwnerAuthenticated).toBe(true);
       store.lockOwner();
       expect(store.isOwnerAuthenticated).toBe(false);
@@ -55,15 +55,15 @@ describe('Owner Admin Store (useOwnerStore)', () => {
       // Failed verification
       const fail = store.updateOwnerPin('0000', '5555');
       expect(fail).toBe(false);
-      expect(store.ownerPin).toBe('9999');
+      expect(store.ownerPin).toBe('0415');
 
       // Successful update
-      const success = store.updateOwnerPin('9999', '5555');
+      const success = store.updateOwnerPin('0415', '5555');
       expect(success).toBe(true);
       expect(store.ownerPin).toBe('5555');
 
       // Re-test unlock with new PIN
-      expect(store.unlockOwner('9999')).toBe(false);
+      expect(store.unlockOwner('0415')).toBe(false);
       expect(store.unlockOwner('5555')).toBe(true);
     });
   });
@@ -407,6 +407,19 @@ describe('Owner Admin Store (useOwnerStore)', () => {
       expect(store.pendingClaimStickId).toBe('TR-STICK-009');
       store.clearStickClaim();
       expect(store.pendingClaimStickId).toBeNull();
+    });
+
+    it('seeds 3 sample venues and matching random ledger entries', async () => {
+      const store = useOwnerStore();
+      const initialVenueCount = store.venues.length;
+      const res = await store.seedSampleVenuesAndLedger();
+
+      expect(res.venuesAdded).toBe(3);
+      expect(res.recordsAdded).toBeGreaterThanOrEqual(6);
+      expect(store.venues.length).toBe(initialVenueCount + 3);
+      expect(store.venues.some((v) => v.slug === 'cue-and-cushion')).toBe(true);
+      expect(store.venues.some((v) => v.slug === 'rack-em-up')).toBe(true);
+      expect(store.venues.some((v) => v.slug === 'breaktime-billiards')).toBe(true);
     });
   });
 });

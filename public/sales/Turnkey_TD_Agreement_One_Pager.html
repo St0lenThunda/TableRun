@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TableRun — Turnkey TD-in-a-Box Agreement &amp; Checklist</title>
+  <style>
+    @page { size: letter portrait; margin: 0.45in; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b1120; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet { max-width: 8.5in; margin: 20px auto; background: #fff; padding: 0.48in; border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 8px; margin-bottom: 14px; }
+    .brand { font-weight: 900; font-size: 1.2rem; }
+    .tag { font-size: 0.76rem; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 4px 10px; border-radius: 999px; }
+    h1 { font-size: 1.3rem; margin: 0 0 8px; }
+    h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: #0369a1; margin: 14px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .field { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; font-size: 0.82rem; color: #475569; }
+    .field strong { display: block; color: #0f172a; font-size: 0.74rem; text-transform: uppercase; margin-bottom: 6px; }
+    ul { margin: 6px 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.45; }
+    .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+    .sig-line { border-top: 1.5px solid #0f172a; padding-top: 6px; font-size: 0.78rem; color: #475569; }
+    .no-print { text-align: center; margin-top: 12px; }
+    .print-btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 800; cursor: pointer; }
+    @media print { body { background: #fff; } .sheet { margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button class="print-btn" onclick="window.print()">Print / Save 1-Page Agreement PDF</button></div>
+  <main class="sheet">
+    <header class="header">
+      <div class="brand">TABLERUN • TURNKEY TOURNAMENT NIGHT</div>
+      <span class="tag">1-Page Venue Pilot &amp; TD Agreement</span>
+    </header>
+
+    <h1>Weekly Pool Night Operating Agreement &amp; Setup Checklist</h1>
+
+    <div class="grid">
+      <div class="field"><strong>Venue Name &amp; Address</strong>_______________________________</div>
+      <div class="field"><strong>Tournament Director / Rep</strong>_______________________________</div>
+      <div class="field"><strong>Weekly Event Night &amp; Start Time</strong>_______________________________</div>
+      <div class="field"><strong>Assigned Pool Tables (e.g. Tables 1–4)</strong>_______________________________</div>
+    </div>
+
+    <h2>1. Venue &amp; Operator Responsibilities</h2>
+    <ul>
+      <li><strong>Venue Provides</strong>: Dedicated pool tables during event hours, open HDMI port (or Bar TV channel) for `#display`, and standard bar/kitchen service.</li>
+      <li><strong>100% Bar Tab Retention</strong>: Venue keeps 100% of all food, draft beer, and liquor sales generated during the tournament.</li>
+      <li><strong>Operator / TD Provides</strong>: TableRun software setup, bracket seeding, cash pot collection/payouts, and live player table calls.</li>
+      <li><strong>Cash &amp; Prize Integrity</strong>: Entry fees are collected in cash and paid out transparently via TableRun Pot Manager (`$1 / $5 / $10` rounding).</li>
+      <li><strong>Local TV Sponsorships</strong>: Approved local sponsor banners on `#display` split <strong>50% Venue / 50% Operator</strong> unless otherwise agreed.</li>
+    </ul>
+
+    <h2>2. Pilot &amp; Cancellation Terms</h2>
+    <ul>
+      <li><strong>Zero Upfront Pilot</strong>: First event night carries `$0` setup fee. Either party may cancel future nights with 7 days notice.</li>
+      <li><strong>Liability</strong>: Venue maintains premises liability and alcohol service compliance; Operator acts as an independent event coordinator.</li>
+    </ul>
+
+    <h2>3. 5-Minute Pre-Event Floor Checklist</h2>
+    <ul>
+      <li>[ ] Open <code>tablerun.netlify.app</code> on Director tablet (verified offline cache ready).</li>
+      <li>[ ] Pair Bar TV (`#display` or HDMI stick) and confirm legible bracket view from bar stools.</li>
+      <li>[ ] Place QR table tents at tables &amp; check-in desk (`#player`).</li>
+      <li>[ ] Confirm table count in Table Assignment Dock (`3–8` tables) and enable Auto-Assign.</li>
+      <li>[ ] Collect cash entries in Pot Manager and announce 1st round breaks.</li>
+    </ul>
+
+    <div class="sigs">
+      <div class="sig-line">Venue Owner / General Manager Signature &amp; Date</div>
+      <div class="sig-line">TableRun Operator / Tournament Director Signature &amp; Date</div>
+    </div>
+  </main>
+</body>
+</html>

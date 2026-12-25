@@ -131,7 +131,7 @@ async function handleFileSelected(event: Event): Promise<void> {
             type="password"
             maxlength="8"
             class="owner-input"
-            placeholder="Default is 9999"
+            placeholder="Default is 0415"
           />
         </div>
 

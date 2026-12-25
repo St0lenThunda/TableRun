@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TableRun — Competitor Battle Card (TableRun vs Challonge vs Paper)</title>
+  <style>
+    @page { size: letter portrait; margin: 0.4in; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b1120; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet { max-width: 8.5in; margin: 20px auto; background: #fff; padding: 0.45in; border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #6366f1; padding-bottom: 8px; margin-bottom: 12px; }
+    .brand { font-weight: 900; font-size: 1.2rem; }
+    .tag { font-size: 0.76rem; font-weight: 700; color: #4338ca; background: #e0e7ff; padding: 4px 10px; border-radius: 999px; }
+    h1 { font-size: 1.38rem; margin: 0 0 6px; }
+    .sub { margin: 0 0 12px; font-size: 0.88rem; color: #475569; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 14px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: #0f172a; color: #f8fafc; font-size: 0.74rem; text-transform: uppercase; }
+    th.win { background: #065f46; color: #ecfdf5; }
+    td.win { background: #f0fdf4; font-weight: 700; color: #065f46; }
+    .no-print { text-align: center; margin-top: 12px; }
+    .print-btn { background: #6366f1; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 800; cursor: pointer; }
+    @media print { body { background: #fff; } .sheet { margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button class="print-btn" onclick="window.print()">Print / Save Battle Card PDF</button></div>
+  <main class="sheet">
+    <header class="header">
+      <div class="brand">TABLERUN • COMPETITOR BATTLE CARD</div>
+      <span class="tag">TableRun vs. Challonge vs. Paper</span>
+    </header>
+
+    <h1>Why Pool Halls Switch From Challonge &amp; Paper Clipboards</h1>
+    <p class="sub">Generic esports bracket sites do not know your tables, cash payouts, or basement Wi-Fi dead zones.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th class="win">TableRun</th>
+          <th>Challonge</th>
+          <th>Paper / Whiteboard</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>100% Offline Resilience</strong></td>
+          <td class="win">Yes — IndexedDB local SSOT; zero Wi-Fi needed</td>
+          <td>No — freezes when bar Wi-Fi drops</td>
+          <td>Yes — but no remote sync</td>
+        </tr>
+        <tr>
+          <td><strong>Physical Pool Table Auto-Assign</strong></td>
+          <td class="win">Yes — 3 to 8+ tables, alternating L/W queue, mid-event +/-</td>
+          <td>No — zero concept of physical tables</td>
+          <td>Manual shouting across bar</td>
+        </tr>
+        <tr>
+          <td><strong>4K Bar TV Scoreboard (`#display`)</strong></td>
+          <td class="win">Yes — 30-ft readable dark UI + Champion Podium</td>
+          <td>No — tiny desktop webpage on TV</td>
+          <td>Illegible from booths</td>
+        </tr>
+        <tr>
+          <td><strong>Pot Manager &amp; Bill Rounding</strong></td>
+          <td class="win">Yes — $1/$5/$10 bill rounding &amp; Position-Weighted Chops</td>
+          <td>No — napkin &amp; phone calculator</td>
+          <td>Manual math errors at 1 AM</td>
+        </tr>
+        <tr>
+          <td><strong>Calcutta Auction Block</strong></td>
+          <td class="win">Yes — live bidding &amp; 50% player buyback splits</td>
+          <td>No</td>
+          <td>Separate messy spreadsheet</td>
+        </tr>
+        <tr>
+          <td><strong>WPA/BCA Audio Shot Clock</strong></td>
+          <td class="win">Yes — 2-tap rail-side clock with audio tones</td>
+          <td>No</td>
+          <td>Phone stopwatch</td>
+        </tr>
+        <tr>
+          <td><strong>League Night Two-Phone Sync</strong></td>
+          <td class="win">Yes — isolated venue rooms, 4-round matrix &amp; dues</td>
+          <td>No league scorebook</td>
+          <td>45 min midnight math</td>
+        </tr>
+        <tr>
+          <td><strong>Ads on Your Screens</strong></td>
+          <td class="win">Your own local sponsors (50/50 revenue)</td>
+          <td>3rd-party banner ads</td>
+          <td>None</td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

@@ -13,8 +13,12 @@ import type {
   VenueProfile,
   HardwareDevice,
   OwnerFinancialRecord,
+  OwnerFinancialCategory,
+  OwnerPaymentMethod,
+  OwnerTransactionStatus,
   OwnerExportData,
 } from '../types/owner';
+import { CATEGORY_DEFAULT_DESCRIPTIONS } from '../utils/ownerFinancialsHelpers';
 import {
   db,
   DEFAULT_PRIMARY_VENUE,
@@ -37,7 +41,7 @@ const STICK_KEY_BYTES = 16;
 const STORAGE_KEY_OWNER_PIN = 'tablerun_owner_pin';
 const STORAGE_KEY_OWNER_AUTH = 'tablerun_owner_authenticated';
 const STORAGE_KEY_ACTIVE_VENUE = 'tablerun_active_venue_id';
-const DEFAULT_OWNER_PIN = '9999';
+const DEFAULT_OWNER_PIN = '0415';
 
 export const useOwnerStore = defineStore('owner', () => {
   // ==========================================
@@ -55,8 +59,8 @@ export const useOwnerStore = defineStore('owner', () => {
       : false
   );
 
-  // Active navigation tab within the Owner Admin Suite: 'VENUES' | 'HARDWARE' | 'BILLING' | 'SECURITY'
-  const activeOwnerTab = ref<'VENUES' | 'HARDWARE' | 'BILLING' | 'SECURITY'>('VENUES');
+  // Active navigation tab within the Owner Admin Suite: 'VENUES' | 'HARDWARE' | 'BILLING' | 'SALES' | 'SECURITY'
+  const activeOwnerTab = ref<'VENUES' | 'HARDWARE' | 'BILLING' | 'SALES' | 'SECURITY'>('VENUES');
 
   // Stick ID scanned from an unassigned TV's claim QR (`?claim=TR-STICK-005#owner`).
   // While set, the Owner Admin shell shows the "assign this stick" sheet after PIN unlock.
@@ -520,6 +524,99 @@ export const useOwnerStore = defineStore('owner', () => {
   // ACTIONS: PORTABLE BACKUP & RESTORE
   // ==========================================
   /**
+   * Seeds 3 sample commercial venues and random matching ledger entries for testing and demos.
+   */
+  async function seedSampleVenuesAndLedger(): Promise<{ venuesAdded: number; recordsAdded: number }> {
+    const sampleSpecs: Array<{
+      name: string;
+      slug: string;
+      licenseTier: VenueProfile['licenseTier'];
+      monthlyFee: number;
+      subscriptionStatus: VenueProfile['subscriptionStatus'];
+      leagueEnabled: boolean;
+    }> = [
+      {
+        name: 'Cue & Cushion Lounge',
+        slug: 'cue-and-cushion',
+        licenseTier: 'COMMERCIAL_ROOM',
+        monthlyFee: 42,
+        subscriptionStatus: 'ACTIVE',
+        leagueEnabled: true,
+      },
+      {
+        name: "Rack 'Em Up Sports Bar",
+        slug: 'rack-em-up',
+        licenseTier: 'TOURNAMENT_PRO',
+        monthlyFee: 68,
+        subscriptionStatus: 'DUE',
+        leagueEnabled: true,
+      },
+      {
+        name: 'Breaktime Billiards',
+        slug: 'breaktime-billiards',
+        licenseTier: 'ENTERPRISE_MULTI',
+        monthlyFee: 115,
+        subscriptionStatus: 'LIFETIME',
+        leagueEnabled: false,
+      },
+    ];
+
+    const categories: Array<{ type: OwnerFinancialCategory; amounts: number[] }> = [
+      { type: 'HARDWARE_KIT_SALE', amounts: [385, 399] },
+      { type: 'SAAS_SUBSCRIPTION', amounts: [42, 68, 115] },
+      { type: 'TD_ADMIN_FEE', amounts: [120, 150, 180] },
+      { type: 'LEAGUE_ADMIN_FEE', amounts: [50, 75] },
+      { type: 'AD_SPONSOR_SPLIT', amounts: [110, 130, 160] },
+    ];
+    const methods: OwnerPaymentMethod[] = ['CASH', 'CASH_ENVELOPE', 'ZELLE', 'VENMO', 'SQUARE'];
+    const statuses: OwnerTransactionStatus[] = ['PAID', 'PAID', 'PENDING', 'OVERDUE'];
+
+    let venuesAdded = 0;
+    let recordsAdded = 0;
+    const prevActive = activeVenueId.value;
+
+    for (const spec of sampleSpecs) {
+      let venue = venues.value.find((v) => v.slug === spec.slug);
+      if (!venue) {
+        venue = await createVenue({
+          name: spec.name,
+          slug: spec.slug,
+          isPrimary: false,
+          tableInventory: [],
+          licenseTier: spec.licenseTier,
+          monthlyFee: spec.monthlyFee,
+          subscriptionStatus: spec.subscriptionStatus,
+          leagueEnabled: spec.leagueEnabled,
+        });
+        venuesAdded += 1;
+      }
+
+      setActiveVenue(venue.id);
+      const entryCount = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < entryCount; i++) {
+        const cat = categories[Math.floor(Math.random() * categories.length)];
+        const amount = cat.amounts[Math.floor(Math.random() * cat.amounts.length)];
+        const paymentMethod = methods[Math.floor(Math.random() * methods.length)];
+        const status = statuses[Math.floor(Math.random() * statuses.length)];
+        const suffix = String(Math.floor(1000 + Math.random() * 9000));
+        await createFinancialRecord({
+          entryType: cat.type,
+          description: CATEGORY_DEFAULT_DESCRIPTIONS[cat.type],
+          amount,
+          paymentMethod,
+          status,
+          referenceNumber: `REC-${spec.slug.slice(0, 3).toUpperCase()}-${suffix}`,
+          notes: `Sample ledger entry for ${spec.name}`,
+        });
+        recordsAdded += 1;
+      }
+    }
+
+    setActiveVenue(prevActive);
+    return { venuesAdded, recordsAdded };
+  }
+
+  /**
    * Generates a complete JSON backup of the Owner Admin Suite data.
    */
   function exportOwnerBackup(): OwnerExportData {
@@ -621,6 +718,7 @@ export const useOwnerStore = defineStore('owner', () => {
     createFinancialRecord,
     updateFinancialRecord,
     deleteFinancialRecord,
+    seedSampleVenuesAndLedger,
 
     // Lifecycle & Backup
     initOwnerStore,

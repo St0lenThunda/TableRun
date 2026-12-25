@@ -199,9 +199,12 @@ export type OwnerPaymentMethod =
   | 'CASH'
   | 'CASH_ENVELOPE'
   | 'CHECK'
-  | 'STRIPE'
+  | 'ZELLE'
   | 'VENMO'
-  | 'ZELLE';
+  | 'CASH_APP'
+  | 'SQUARE'
+  | 'PAYPAL'
+  | 'STRIPE';
 
 /**
  * Settlement status of a financial ledger entry.
