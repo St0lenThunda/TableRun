@@ -78,6 +78,10 @@ export interface VenueProfile {
   subscriptionStatus: VenueSubscriptionStatus;
   /** Whether the paid League Night Suite (#league) is enabled for this venue (Champ's North is permanently exempt) */
   leagueEnabled?: boolean;
+  /** Associated LeagueRuleKit ID for this venue (e.g. 'champs-8ball-10pt', 'bca-8ball-standard') */
+  leagueKitId?: string;
+  /** Whether the separately purchased Calcutta Auction addon is enabled for this venue */
+  calcuttaEnabled?: boolean;
   /** Default director admin deduction per player (e.g. $5) */
   tdAdminFeeDefault?: number;
   /** Local TV sponsor ad revenue share percentage (e.g., 50 for 50/50 split) */

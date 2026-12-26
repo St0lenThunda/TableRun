@@ -489,6 +489,7 @@ export interface LeagueEntitlementVenueInput {
   id?: string;
   slug?: string;
   leagueEnabled?: boolean;
+  calcuttaEnabled?: boolean;
   subscriptionStatus?: string;
 }
 
@@ -546,6 +547,43 @@ export function evaluateVenueLeagueEntitlement(params: {
   if (channelSlug && channelSlug.trim().length > 0) {
     const cleanSlug = channelSlug.trim().toLowerCase();
     if (isChampsSanctuaryVenue(cleanSlug)) return true;
+    const matchedVenue =
+      allVenues.find((v) => v.slug?.trim().toLowerCase() === cleanSlug) ||
+      (activeVenue?.slug?.trim().toLowerCase() === cleanSlug ? activeVenue : null);
+    return isVenueEntitled(matchedVenue);
+  }
+
+  return isVenueEntitled(activeVenue);
+}
+
+/**
+ * Pure gatekeeper determining whether the current session is entitled to use the
+ * separately purchased Calcutta Auction addon.
+ *
+ * Rules:
+ * 1. Operator sessions (`isOwnerAuthenticated === true`) are always entitled.
+ * 2. Venues must have `calcuttaEnabled === true` AND an active standing
+ *    (`ACTIVE`, `TRIAL`, or `LIFETIME`). Never free by default.
+ */
+export function evaluateVenueCalcuttaEntitlement(params: {
+  activeVenue?: LeagueEntitlementVenueInput | null;
+  allVenues?: LeagueEntitlementVenueInput[];
+  channelSlug?: string | null;
+  isOwnerAuthenticated?: boolean;
+}): boolean {
+  const { activeVenue, allVenues = [], channelSlug, isOwnerAuthenticated } = params;
+
+  if (isOwnerAuthenticated) return true;
+
+  const validStatuses = new Set(['ACTIVE', 'TRIAL', 'LIFETIME']);
+  const isVenueEntitled = (v: LeagueEntitlementVenueInput | null | undefined): boolean => {
+    if (!v) return false;
+    const status = v.subscriptionStatus || 'ACTIVE';
+    return v.calcuttaEnabled === true && validStatuses.has(status);
+  };
+
+  if (channelSlug && channelSlug.trim().length > 0) {
+    const cleanSlug = channelSlug.trim().toLowerCase();
     const matchedVenue =
       allVenues.find((v) => v.slug?.trim().toLowerCase() === cleanSlug) ||
       (activeVenue?.slug?.trim().toLowerCase() === cleanSlug ? activeVenue : null);

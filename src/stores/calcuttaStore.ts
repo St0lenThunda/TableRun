@@ -16,6 +16,7 @@ import type {
 import { calculateCalcuttaPurse } from '../engine/calcutta/calcuttaCalculator';
 import { useBracketStore } from './bracketStore';
 import { usePayoutStore } from './payoutStore';
+import { useOwnerStore } from './ownerStore';
 import { logger } from '../utils/logger';
 
 const STORAGE_KEY = 'tablerun_calcutta_state';
@@ -42,6 +43,12 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
 
   /** Index of the lot currently on the auction block */
   const activeLotIndex = ref<number>(0);
+
+  /** Interactive sandbox demo mode (allows trying Calcutta without purchasing the addon) */
+  const isDemoMode = ref<boolean>(false);
+
+  const isEntitled = computed<boolean>(() => useOwnerStore().isCalcuttaEntitled);
+  const canOperate = computed<boolean>(() => isEntitled.value || isDemoMode.value);
 
   /** Calcutta dialog visibility */
   const isModalOpen = ref<boolean>(false);
@@ -241,6 +248,7 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
    * Saves state to localStorage.
    */
   function saveToStorage(): void {
+    if (isDemoMode.value) return;
     try {
       const payload = {
         config: config.value,
@@ -270,6 +278,31 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
     }
   }
 
+  /**
+   * Toggles interactive sandbox Demo Mode for the Calcutta Auction addon.
+   * Entering demo mode seeds sample auction lots without overwriting real persisted data.
+   */
+  function toggleDemoMode(forced?: boolean): void {
+    const next = typeof forced === 'boolean' ? forced : !isDemoMode.value;
+    isDemoMode.value = next;
+    if (next) {
+      lots.value = [
+        { playerId: 'demo-1', playerName: 'Shane Van Boening', rating: 785, seed: 1, highestBid: 180, highestBidderName: 'Mike D.', playerEquity: 0.5, status: 'SOLD' },
+        { playerId: 'demo-2', playerName: 'Joshua Filler', rating: 770, seed: 2, highestBid: 150, highestBidderName: 'Sarah K.', playerEquity: 0, status: 'SOLD' },
+        { playerId: 'demo-3', playerName: 'Fedor Gorst', rating: 765, seed: 3, highestBid: 140, highestBidderName: 'Self-Bought', playerEquity: 1, status: 'SOLD' },
+        { playerId: 'demo-4', playerName: 'Jayson Shaw', rating: 750, seed: 4, highestBid: 0, highestBidderName: '', playerEquity: 0, status: 'UPCOMING' },
+        { playerId: 'demo-5', playerName: 'Tyler Styer', rating: 710, seed: 5, highestBid: 0, highestBidderName: '', playerEquity: 0, status: 'UPCOMING' },
+        { playerId: 'demo-6', playerName: 'Skyler Woodward', rating: 725, seed: 6, highestBid: 0, highestBidderName: '', playerEquity: 0, status: 'UPCOMING' },
+      ];
+      activeLotIndex.value = 3;
+    } else {
+      lots.value = [];
+      activeLotIndex.value = 0;
+      disbursedTierPlaces.value = [];
+      loadFromStorage();
+    }
+  }
+
   // Load configuration on initialization
   loadFromStorage();
 
@@ -281,9 +314,12 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
     isModalOpen,
     activeTab,
     disbursedTierPlaces,
+    isDemoMode,
     // Computeds
     activeLot,
     summary,
+    isEntitled,
+    canOperate,
     // Actions
     syncFromRoster,
     recordWinningBid,
@@ -295,6 +331,7 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
     updateConfig,
     openModal,
     closeModal,
+    toggleDemoMode,
     saveToStorage,
     loadFromStorage,
   };

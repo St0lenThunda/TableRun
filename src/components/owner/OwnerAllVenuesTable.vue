@@ -1,27 +1,61 @@
 <script setup lang="ts">
 /**
  * @file OwnerAllVenuesTable.vue
- * @description Side-by-side multi-venue comparison table inside the Owner Admin Venues tab.
- * Shows license tier, monthly fee, subscription status, league access, table count,
- * and deployed TV sticks for every registered venue, with 1-tap switching.
+ * @description Searchable, filterable, paginated multi-venue directory with pinned favorites
+ * and O(1) stick counts for scaling to hundreds of venues.
  */
 
+import { ref, computed, watch } from 'vue';
 import type { HardwareDevice, VenueProfile } from '../../types/owner';
-import { Building2, Sparkles } from 'lucide-vue-next';
+import { listLeagueKits } from '../../leagues';
+import {
+  buildStickCountMap,
+  filterAndSortVenues,
+  paginateVenues,
+} from '../../utils/ownerVenuesHelpers';
+import { Building2, Sparkles, Search, Star, ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
 const props = defineProps<{
   venues: VenueProfile[];
   hardwareList: HardwareDevice[];
   activeVenueId: string;
+  pinnedIds: string[];
 }>();
 
 const emit = defineEmits<{
   (e: 'selectVenue', venueId: string): void;
+  (e: 'togglePin', venueId: string): void;
   (e: 'seedSamples'): void;
 }>();
 
-function getStickCount(venueId: string): number {
-  return props.hardwareList.filter((d) => d.venueId === venueId).length;
+const searchQuery = ref('');
+const tierFilter = ref('ALL');
+const statusFilter = ref('ALL');
+const kitFilter = ref('ALL');
+const currentPage = ref(1);
+const PAGE_SIZE = 25;
+
+const availableKits = computed(() => listLeagueKits());
+const stickCounts = computed(() => buildStickCountMap(props.hardwareList));
+
+const filteredVenues = computed(() =>
+  filterAndSortVenues(props.venues, {
+    query: searchQuery.value,
+    tier: tierFilter.value,
+    status: statusFilter.value,
+    kitId: kitFilter.value,
+    pinnedIds: props.pinnedIds,
+  }),
+);
+
+const paginated = computed(() => paginateVenues(filteredVenues.value, currentPage.value, PAGE_SIZE));
+
+watch([searchQuery, tierFilter, statusFilter, kitFilter], () => {
+  currentPage.value = 1;
+});
+
+function isPinned(venueId: string): boolean {
+  return props.pinnedIds.includes(venueId);
 }
 </script>
 
@@ -29,7 +63,7 @@ function getStickCount(venueId: string): number {
   <div class="owner-card" style="margin-bottom: 20px;">
     <div class="owner-card-header" style="flex-wrap: wrap; gap: 10px;">
       <h3 class="owner-card-title">
-        <Building2 :size="18" /> All Registered Venues ({{ venues.length }})
+        <Building2 :size="18" /> Venue Directory ({{ filteredVenues.length }} of {{ venues.length }})
       </h3>
       <button
         type="button"
@@ -41,10 +75,47 @@ function getStickCount(venueId: string): number {
       </button>
     </div>
 
+    <!-- Search & Filter Bar -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;">
+      <div style="position: relative;">
+        <Search :size="14" color="#94a3b8" style="position: absolute; left: 12px; top: 15px;" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="owner-input"
+          style="padding-left: 34px; width: 100%;"
+          placeholder="Search name, slug, city..."
+          aria-label="Search venues"
+        />
+      </div>
+      <select v-model="tierFilter" class="owner-input" aria-label="Filter by tier">
+        <option value="ALL">All Tiers</option>
+        <option value="COMMUNITY">COMMUNITY</option>
+        <option value="COMMERCIAL_ROOM">COMMERCIAL_ROOM</option>
+        <option value="TOURNAMENT_PRO">TOURNAMENT_PRO</option>
+        <option value="ENTERPRISE_MULTI">ENTERPRISE_MULTI</option>
+      </select>
+      <select v-model="statusFilter" class="owner-input" aria-label="Filter by status">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="TRIAL">TRIAL</option>
+        <option value="DUE">DUE</option>
+        <option value="PAST_DUE">PAST_DUE</option>
+        <option value="LIFETIME">LIFETIME</option>
+      </select>
+      <select v-model="kitFilter" class="owner-input" aria-label="Filter by league kit">
+        <option value="ALL">All League Kits</option>
+        <option v-for="kit in availableKits" :key="kit.id" :value="kit.id">
+          {{ kit.shortLabel }}
+        </option>
+      </select>
+    </div>
+
     <div style="overflow-x: auto;">
       <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
         <thead>
           <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
+            <th style="padding: 10px 8px;">Pin</th>
             <th style="padding: 10px 12px;">Venue</th>
             <th style="padding: 10px 12px;">Tier / Fee</th>
             <th style="padding: 10px 12px;">Status</th>
@@ -56,11 +127,26 @@ function getStickCount(venueId: string): number {
         </thead>
         <tbody>
           <tr
-            v-for="v in venues"
+            v-for="v in paginated.items"
             :key="v.id"
             style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);"
             :style="v.id === activeVenueId ? { background: 'rgba(56, 189, 248, 0.08)' } : undefined"
           >
+            <td style="padding: 8px;">
+              <button
+                type="button"
+                class="owner-tab-btn"
+                style="min-width: 44px; min-height: 44px; padding: 0;"
+                :aria-label="isPinned(v.id) ? 'Unpin venue' : 'Pin venue'"
+                @click="emit('togglePin', v.id)"
+              >
+                <Star
+                  :size="16"
+                  :color="isPinned(v.id) ? '#fbbf24' : '#64748b'"
+                  :fill="isPinned(v.id) ? '#fbbf24' : 'none'"
+                />
+              </button>
+            </td>
             <td style="padding: 12px; font-weight: 700; color: #f8fafc;">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span>{{ v.name }}</span>
@@ -99,7 +185,7 @@ function getStickCount(venueId: string): number {
               {{ v.tableInventory?.length || 0 }}
             </td>
             <td style="padding: 12px; color: #cbd5e1; font-weight: 700;">
-              {{ getStickCount(v.id) }}
+              {{ stickCounts.get(v.id) ?? 0 }}
             </td>
             <td style="padding: 12px; text-align: right; white-space: nowrap;">
               <button
@@ -115,6 +201,38 @@ function getStickCount(venueId: string): number {
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Pagination Bar -->
+    <div
+      v-if="paginated.totalPages > 1"
+      style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);"
+    >
+      <span style="font-size: 12px; color: #94a3b8;">
+        Page {{ paginated.currentPage }} of {{ paginated.totalPages }}
+      </span>
+      <div style="display: flex; gap: 8px;">
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="min-width: 44px; min-height: 44px; padding: 0 12px;"
+          :disabled="paginated.currentPage <= 1"
+          aria-label="Previous page"
+          @click="currentPage = paginated.currentPage - 1"
+        >
+          <ChevronLeft :size="16" />
+        </button>
+        <button
+          type="button"
+          class="owner-btn owner-btn-secondary"
+          style="min-width: 44px; min-height: 44px; padding: 0 12px;"
+          :disabled="paginated.currentPage >= paginated.totalPages"
+          aria-label="Next page"
+          @click="currentPage = paginated.currentPage + 1"
+        >
+          <ChevronRight :size="16" />
+        </button>
+      </div>
     </div>
   </div>
 </template>

@@ -27,7 +27,9 @@ import { createOwnerStickActions } from './ownerStickActions';
 import {
   isChampsSanctuaryVenue,
   evaluateVenueLeagueEntitlement,
+  evaluateVenueCalcuttaEntitlement,
 } from '../engine/license/licenseGuard';
+import { useLeagueStore } from './leagueStore';
 
 /** Most sticks one "Batch Mint" click may create (a trunk-load; keeps label sheets printable). */
 export const MAX_BATCH_MINT = 20;
@@ -128,6 +130,23 @@ export const useOwnerStore = defineStore('owner', () => {
       channelSlug = new URLSearchParams(window.location.search).get('channel');
     }
     return evaluateVenueLeagueEntitlement({
+      activeVenue: activeVenue.value,
+      allVenues: venues.value,
+      channelSlug,
+      isOwnerAuthenticated: isOwnerAuthenticated.value,
+    });
+  });
+
+  /**
+   * Determines whether the current session is entitled to use the separately
+   * purchased Calcutta Auction addon.
+   */
+  const isCalcuttaEntitled = computed<boolean>(() => {
+    let channelSlug: string | null = null;
+    if (typeof window !== 'undefined') {
+      channelSlug = new URLSearchParams(window.location.search).get('channel');
+    }
+    return evaluateVenueCalcuttaEntitlement({
       activeVenue: activeVenue.value,
       allVenues: venues.value,
       channelSlug,
@@ -322,16 +341,26 @@ export const useOwnerStore = defineStore('owner', () => {
   // ==========================================
   // ACTIONS: VENUES MANAGEMENT
   // ==========================================
+  function syncVenueLeagueKit(venue: VenueProfile | null | undefined): void {
+    if (!venue?.leagueKitId) return;
+    try {
+      useLeagueStore().setLeagueKit(venue.leagueKitId);
+    } catch {
+      // Ignore if Pinia context is not active
+    }
+  }
+
   /**
    * Switches the active venue in focus.
    */
   function setActiveVenue(venueId: string): void {
-    const exists = venues.value.some((v) => v.id === venueId);
-    if (!exists) return;
+    const target = venues.value.find((v) => v.id === venueId);
+    if (!target) return;
     activeVenueId.value = venueId;
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY_ACTIVE_VENUE, venueId);
     }
+    syncVenueLeagueKit(target);
   }
 
   /**
@@ -361,6 +390,7 @@ export const useOwnerStore = defineStore('owner', () => {
         isChampsSanctuaryVenue({ id: data.id, slug: data.slug })
           ? true
           : (data.leagueEnabled ?? false),
+      leagueKitId: data.leagueKitId || 'champs-8ball-10pt',
       tdAdminFeeDefault: data.tdAdminFeeDefault ?? 5,
       adRevSharePercent: data.adRevSharePercent ?? 50,
       isPrimary: data.isPrimary ?? false,
@@ -394,6 +424,9 @@ export const useOwnerStore = defineStore('owner', () => {
       ...updates,
       updatedAt: Date.now(),
     };
+    if (venueId === activeVenueId.value && updates.leagueKitId) {
+      syncVenueLeagueKit(venues.value[index]);
+    }
 
     try {
       if (db.venues) {
@@ -600,6 +633,7 @@ export const useOwnerStore = defineStore('owner', () => {
     activeVenueId,
     activeVenue,
     isLeagueEntitled,
+    isCalcuttaEntitled,
     setActiveVenue,
     createVenue,
     updateVenue,

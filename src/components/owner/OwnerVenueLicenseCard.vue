@@ -33,6 +33,15 @@ async function toggleLeagueAccess() {
     leagueEnabled: !venue.leagueEnabled,
   })
 }
+
+/** Toggles `calcuttaEnabled` for separately purchased Calcutta addon */
+async function toggleCalcuttaAccess() {
+  const venue = activeVenue.value
+  if (!venue) return
+  await ownerStore.updateVenue(venue.id, {
+    calcuttaEnabled: !venue.calcuttaEnabled,
+  })
+}
 </script>
 
 <template>
@@ -126,6 +135,23 @@ async function toggleLeagueAccess() {
                   activeVenue?.leagueEnabled
                     ? 'League Enabled (Paid)'
                     : 'Tournament Only (Click to Enable League)'
+                }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="owner-btn"
+              :class="activeVenue?.calcuttaEnabled ? 'owner-btn-primary' : 'owner-btn-secondary'"
+              style="min-height: 44px; padding: 6px 12px; font-size: 12px;"
+              @click="toggleCalcuttaAccess"
+            >
+              <DollarSign :size="14" />
+              <span>
+                {{
+                  activeVenue?.calcuttaEnabled
+                    ? 'Calcutta Addon Purchased'
+                    : 'Calcutta Locked (Click to Enable Addon)'
                 }}
               </span>
             </button>

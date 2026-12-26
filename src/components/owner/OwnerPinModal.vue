@@ -178,10 +178,6 @@ onUnmounted(() => {
           <Delete :size="20" />
         </button>
       </div>
-
-      <div style="margin-top: 20px; font-size: 11px; color: #64748b;">
-        Default factory PIN is <strong style="color: #cbd5e1;">0415</strong>
-      </div>
     </div>
   </div>
 </template>

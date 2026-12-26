@@ -14,8 +14,16 @@ import {
   stopPolling,
   getLastKnownTimestamp,
   resetSyncServiceForTesting,
+  initSyncService,
+  broadcastStateUpdate,
+  broadcastReset,
+  fetchRemoteTournamentState,
+  reconnectSyncChannel,
+  getSyncTelemetry,
   type SyncPayload,
 } from '../syncService';
+import { useDisplayStore } from '../../stores/displayStore';
+import { createDefaultChampMatchSheet } from '../../packages/champs-league/engine/champsLeagueEngine';
 import type { Tournament, Match, Player } from '../../types/bracket';
 
 describe('Real-Time Sync Service', () => {
@@ -280,6 +288,116 @@ describe('Real-Time Sync Service', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
 
       vi.useRealTimers();
+    });
+
+    it('initializes BroadcastChannel & EventSource, broadcasts updates/resets, and reconnects channels', async () => {
+      resetSyncServiceForTesting();
+      const postMessageSpy = vi.fn();
+      const closeBcSpy = vi.fn();
+      class MockBroadcastChannel {
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        postMessage = postMessageSpy;
+        close = closeBcSpy;
+      }
+      const closeSseSpy = vi.fn();
+      class MockEventSource {
+        static OPEN = 1;
+        readyState = 1;
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: (() => void) | null = null;
+        close = closeSseSpy;
+      }
+      vi.stubGlobal('BroadcastChannel', MockBroadcastChannel);
+      vi.stubGlobal('EventSource', MockEventSource);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ ok: true, modified: false }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      initSyncService();
+      const telemetry = getSyncTelemetry();
+      expect(telemetry.isInitialized).toBe(true);
+      expect(telemetry.hasSseConnection).toBe(true);
+
+      await broadcastStateUpdate();
+      expect(postMessageSpy).toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/sync/publish',
+        expect.objectContaining({ method: 'POST' }),
+      );
+
+      await broadcastReset();
+      expect(postMessageSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'RESET_TOURNAMENT' }),
+      );
+
+      const bracketStore = useBracketStore();
+      const displayStore = useDisplayStore();
+      displayStore.setTvDisplayFeed('AUTO');
+
+      const sheet = createDefaultChampMatchSheet(
+        {
+          name: 'Home',
+          players: [
+            { id: 'hp1', name: 'H1', handicap: 7, isSub: false },
+            { id: 'hp2', name: 'H2', handicap: 6, isSub: false },
+            { id: 'hp3', name: 'H3', handicap: 6, isSub: false },
+          ],
+        },
+        {
+          name: 'Away',
+          players: [
+            { id: 'ap1', name: 'A1', handicap: 7, isSub: false },
+            { id: 'ap2', name: 'A2', handicap: 6, isSub: false },
+            { id: 'ap3', name: 'A3', handicap: 6, isSub: false },
+          ],
+        },
+      );
+
+      await handleIncomingMessage({
+        type: 'STATE_UPDATE',
+        senderId: 'other-client',
+        timestamp: '2026-12-25T21:00:00.000Z',
+        data: {
+          tournament: null,
+          matches: [],
+          players: [],
+          tables: [],
+          chopAgreement: null,
+          champsSheet: sheet,
+          liveChampsSheets: [sheet],
+        },
+      });
+      expect(displayStore.tvDisplayFeed).toBe('LEAGUE');
+
+      await handleIncomingMessage({
+        type: 'RESET_TOURNAMENT',
+        senderId: 'other-client',
+        timestamp: '2026-12-25T21:01:00.000Z',
+      });
+      expect(bracketStore.activeTournament).toBeNull();
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ modified: false }),
+      }).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          snapshot: {
+            type: 'STATE_UPDATE',
+            senderId: 'other-client',
+            timestamp: '2026-12-25T21:02:00.000Z',
+            data: { tournament: null, matches: [], players: [], tables: [] },
+          },
+        }),
+      });
+      expect(await fetchRemoteTournamentState()).toBe(true);
+
+      await reconnectSyncChannel('new-venue-room');
+      expect(closeSseSpy).toHaveBeenCalled();
+      expect(closeBcSpy).toHaveBeenCalled();
+      resetSyncServiceForTesting();
     });
   });
 });

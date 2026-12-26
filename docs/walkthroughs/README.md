@@ -1,5 +1,8 @@
 # TableRun Walkthroughs
 
+- [2026-12-25: Calcutta Auction Addon Gate & Interactive Demo](./2026-12-25-calcutta-addon-gate-and-demo.md)
+- [2026-12-25: TypeScript Coverage Policy & Engine Branch Hardening](./2026-12-25-typescript-coverage-policy-and-hardening.md)
+- [2026-12-25: Agnostic League Extraction & Multi-Venue Isolation (`v0.28.0`)](./2026-12-25-agnostic-league-extraction.md)
 - [2026-12-25: Launch Readiness — Security, Ops Monitoring, Full Backups & Legal Notices (`v0.27.0`)](./2026-12-25-launch-readiness-security-ops-and-backups.md)
 - [2026-12-18: Bracket Pinch-Zoom, Dynamic Table Controls & Multi-Venue League Rooms (`v0.25.0`)](./2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md)
 - [2026-12-14: End-of-Tournament Podium, Victory Card & Filigree Theme (`v0.24.0`–`v0.24.1`)](./2026-12-14-ornate-filigree-and-podium-fanfare.md)

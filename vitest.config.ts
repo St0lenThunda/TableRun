@@ -9,11 +9,13 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         reporter: ['text', 'lcov'],
-        include: ['src/**/*.{ts,vue}', 'server/**/*.ts'],
+        include: ['src/**/*.ts', 'server/**/*.ts'],
         exclude: ['**/__tests__/**', '**/*.test.ts', 'src/main.ts'],
         thresholds: {
-          lines: 50,
-          functions: 48,
+          lines: 90,
+          functions: 90,
+          statements: 88,
+          branches: 76,
         },
       },
     },

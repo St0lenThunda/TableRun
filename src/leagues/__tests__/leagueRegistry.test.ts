@@ -1,3 +1,15 @@
+/**
+ * @file leagueRegistry.test.ts
+ * @description Unit tests for the pluggable LeagueRuleKit registry and Champ's North preset.
+ *
+ * Mocked Dependencies: None (pure in-memory registry).
+ * Key Fixtures: Built-in cue-sports kits and a synthetic pub Darts 501 League kit.
+ * Verified Invariants:
+ * - Pre-registration of all 4 built-in LeagueRuleKit definitions.
+ * - Runtime registration and lookup of third-party sport league kits.
+ * - Clean isolation of the optional CHAMPS_NORTH_PRESET bundle.
+ */
+
 import { describe, it, expect } from 'vitest';
 import {
   listLeagueKits,
