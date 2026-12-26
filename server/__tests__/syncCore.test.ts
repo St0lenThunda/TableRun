@@ -891,5 +891,72 @@ describe('Sync Core Security & Isolation', () => {
       expect(failRes.status).toBe(503);
       expect(failRes.body.status).toBe('degraded');
     });
+
+    it('supports co-captain merging on any custom league room initialized with leagueKitId, while blocking tournament hijack', async () => {
+      const customLeagueRoom = 'bca-thursday-downtown';
+      const captainASecret = 'captain-a-secret-16chars';
+      const captainBSecret = 'captain-b-secret-16chars';
+
+      // Captain A initializes custom league room
+      const initRes = await handlePublish(storage, {
+        bearer: captainASecret,
+        clientKey: '203.0.113.10',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: customLeagueRoom,
+          timestamp: '2026-12-01T19:00:00.000Z',
+          data: {
+            leagueKitId: 'bca-8ball-standard',
+            isLeagueRoom: true,
+            liveChampsSheets: [
+              { id: 'W1-T1', fixtureId: 'W1-T1', updatedAt: '2026-12-01T19:00:00.000Z', homeTeam: { name: 'Sharks' } },
+            ],
+          },
+        }),
+      });
+      expect(initRes.status).toBe(200);
+
+      // Co-Captain B publishes another table sheet to the same custom league room
+      const coCaptainRes = await handlePublish(storage, {
+        bearer: captainBSecret,
+        clientKey: '203.0.113.11',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: customLeagueRoom,
+          timestamp: '2026-12-01T19:01:00.000Z',
+          data: {
+            liveChampsSheets: [
+              { id: 'W1-T2', fixtureId: 'W1-T2', updatedAt: '2026-12-01T19:01:00.000Z', homeTeam: { name: 'Breakers' } },
+            ],
+          },
+        }),
+      });
+      expect(coCaptainRes.status).toBe(200);
+
+      const stateRes = await handleGetState(storage, { channel: customLeagueRoom, since: null });
+      const liveSheets = (stateRes.body as any).snapshot.data.liveChampsSheets as Array<{ fixtureId: string }>;
+      expect(liveSheets.map((s) => s.fixtureId).sort()).toEqual(['W1-T1', 'W1-T2']);
+
+      // Tournament room cannot be hijacked by sending champsSheet without secret
+      const tourneyChannel = 'friday-open-8ball';
+      await handlePublish(storage, {
+        bearer: 'tourney-owner-secret-16',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: tourneyChannel,
+          tournamentId: 't-1',
+          data: { tournament: { id: 't-1', name: 'Friday Open' } },
+        }),
+      });
+      const hijackRes = await handlePublish(storage, {
+        bearer: 'attacker-secret-16chars',
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: tourneyChannel,
+          data: { leagueKitId: 'bca-8ball-standard', champsSheet: { id: 'fake', fixtureId: 'W1-T1' } },
+        }),
+      });
+      expect(hijackRes.status).toBe(403);
+    });
   });
 });

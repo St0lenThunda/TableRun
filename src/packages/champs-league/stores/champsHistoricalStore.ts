@@ -13,6 +13,8 @@
 
 import { defineStore } from 'pinia';
 import { ref, shallowRef, triggerRef } from 'vue';
+import { getActiveChannelId } from '../../../services/syncChannel';
+import { getNamespacedSheetKey, sheetBelongsToChannel } from '../../../leagues/storageKey';
 import type { ChampMatchSheet, LeagueSeasonStats } from '../types';
 import { createChampsPhotoSeasonDemo } from '../engine/champsSeasonEngine';
 import {
@@ -77,9 +79,15 @@ export const useChampsHistoricalStore = defineStore('champsHistorical', () => {
     // 1. Check local Dexie IndexedDB with dual-key query
     try {
       if (db?.leagueMatchSheets) {
-        let fromDb = await db.leagueMatchSheets.get(fixtureOrMatchId);
+        const channel = getActiveChannelId();
+        let fromDb = await db.leagueMatchSheets.get(getNamespacedSheetKey(channel, fixtureOrMatchId));
         if (!fromDb) {
-          fromDb = await db.leagueMatchSheets.where('fixtureId').equals(fixtureOrMatchId).first();
+          const legacy = await db.leagueMatchSheets.get(fixtureOrMatchId);
+          if (legacy && sheetBelongsToChannel(legacy, channel)) fromDb = legacy;
+        }
+        if (!fromDb) {
+          const byFixture = await db.leagueMatchSheets.where('fixtureId').equals(fixtureOrMatchId).toArray();
+          fromDb = byFixture.find((s) => sheetBelongsToChannel(s, channel));
         }
         if (fromDb) {
           if (!isHistoricalView.value) {

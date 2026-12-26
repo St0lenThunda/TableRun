@@ -60,6 +60,8 @@ export interface ChannelAuth {
   failedClaims: number;
   /** Epoch ms until which claims are refused (0 = not locked). */
   lockedUntil: number;
+  /** Whether this channel is an active league room supporting co-captain snapshot merging. */
+  isLeagueRoom?: boolean;
 }
 
 /** Publish body sent by the director client. */
@@ -452,13 +454,27 @@ export async function handlePublish(
   const channel = payload.channel;
   const dataObj =
     payload.data && typeof payload.data === 'object' ? (payload.data as Record<string, unknown>) : null;
-  const isLeagueChannel = channel === 'champs-billiards-8ball';
-  const isLeaguePayload = Boolean(
-    isLeagueChannel &&
-      payload.type === 'STATE_UPDATE' &&
+  const hasLeagueSheetData = Boolean(
+    payload.type === 'STATE_UPDATE' &&
       dataObj &&
       (dataObj.champsSheet || dataObj.liveChampsSheets),
   );
+  const requestsLeagueRoom = Boolean(
+    dataObj && (typeof dataObj.leagueKitId === 'string' || dataObj.isLeagueRoom === true),
+  );
+
+  let isLeagueChannel = channel === 'champs-billiards-8ball';
+  if (!isLeagueChannel && hasLeagueSheetData) {
+    const existingAuth = (await storage.get(authKey(channel))) as ChannelAuth | null;
+    if (!existingAuth) {
+      isLeagueChannel = requestsLeagueRoom;
+    } else if (existingAuth.isLeagueRoom) {
+      isLeagueChannel = true;
+    } else if (timingSafeEqual(existingAuth.channelSecret, params.bearer!) && requestsLeagueRoom) {
+      isLeagueChannel = true;
+    }
+  }
+  const isLeaguePayload = Boolean(isLeagueChannel && hasLeagueSheetData);
 
   if (isLeaguePayload) {
     if (params.requireClientKey && !params.clientKey?.trim()) {
@@ -516,6 +532,7 @@ export async function handlePublish(
         creatorToken: null,
         failedClaims: 0,
         lockedUntil: 0,
+        ...(isLeaguePayload ? { isLeagueRoom: true } : {}),
       };
       if (payload.type !== 'RESET_TOURNAMENT' && privateAuth && payload.tournamentId) {
         fresh.tournamentId = payload.tournamentId;
@@ -533,6 +550,9 @@ export async function handlePublish(
     }
 
     const next: ChannelAuth = { ...current };
+    if (isLeaguePayload && hasValidSecret) {
+      next.isLeagueRoom = true;
+    }
     if (payload.type === 'RESET_TOURNAMENT') {
       next.tournamentId = null;
       next.pinHash = null;

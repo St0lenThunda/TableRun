@@ -13,7 +13,7 @@ import { ref, computed, onUnmounted, getCurrentInstance } from 'vue';
 import { getActiveChannelId, getChannelSecret, setOwnChannelId } from '../services/syncChannel';
 import { reconnectSyncChannel, broadcastStateUpdate } from '../services/syncService';
 import { useDisplayStore } from '../stores/displayStore';
-import { useChampsLeagueStore } from '../packages/champs-league';
+import { useLeagueStore } from '../stores/leagueStore';
 import { logger } from '../utils/logger';
 
 // Shared Singleton State (SSOT) across Director modals and TV kiosk screens
@@ -141,7 +141,7 @@ export function useTvPairing() {
     let resolvedFeed = targetFeed || preferredFeed.value || undefined;
     if (!resolvedFeed) {
       try {
-        const champsStore = useChampsLeagueStore();
+        const champsStore = useLeagueStore();
         if (champsStore.isOpen) {
           resolvedFeed = 'LEAGUE';
         }

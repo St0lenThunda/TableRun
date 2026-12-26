@@ -9,7 +9,7 @@
 
 import { ref, computed, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import { useSponsorStore, PRESET_DEMO_SPONSORS } from '../stores/sponsorStore';
-import { useChampsLeagueStore } from '../packages/champs-league/stores/champsLeagueStore';
+import { useLeagueStore } from '../stores/leagueStore';
 import type { VenueSponsor } from '../types/sponsor';
 
 /**
@@ -57,7 +57,7 @@ export interface UseTvShowcaseOptions {
 export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
   const context = options.context ?? 'TV';
   const sponsorStore = useSponsorStore();
-  const champsStore = useChampsLeagueStore();
+  const champsStore = useLeagueStore();
 
   const currentIndex = ref<number>(0);
   const isPaused = ref<boolean>(false);

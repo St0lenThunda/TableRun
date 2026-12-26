@@ -39,7 +39,9 @@ import PreFlightDrawModal from './components/bracket/PreFlightDrawModal.vue'
 import OwnerAdminView from './components/owner/OwnerAdminView.vue'
 import StickGuardOverlay from './components/display/StickGuardOverlay.vue'
 import { Check, X } from 'lucide-vue-next'
-import { ChampsLeagueModal, useChampsLeagueStore } from './packages/champs-league'
+import { ChampsLeagueModal } from './packages/champs-league'
+import { useLeagueStore } from './stores/leagueStore'
+import LeagueSetupModal from './components/league/LeagueSetupModal.vue'
 import { useTvPairing } from './composables/useTvPairing'
 import { initStickRuntime } from './composables/useStickRuntime'
 import { useOwnerStore } from './stores/ownerStore'
@@ -49,7 +51,7 @@ const bracketStore = useBracketStore()
 const tableStore = useTableStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
-const champsLeagueStore = useChampsLeagueStore()
+const champsLeagueStore = useLeagueStore()
 const ownerStore = useOwnerStore()
 
 // Swarm simulation route mode tracking
@@ -95,6 +97,10 @@ onMounted(async () => {
   // Auto-open Champ's League modal if URL contains #league and venue is entitled
   if (typeof window !== 'undefined') {
     const tryOpenLeagueFromHash = () => {
+      if (window.location.hash.startsWith('#league-setup')) {
+        champsLeagueStore.openSetupModal()
+        return
+      }
       if (!window.location.hash.startsWith('#league')) return
       if (ownerStore.isLeagueEntitled) {
         champsLeagueStore.openModal()
@@ -200,6 +206,7 @@ onMounted(async () => {
     <CalcuttaAuctionModal />
     <SponsorManagerModal />
     <ChampsLeagueModal />
+    <LeagueSetupModal />
     <MobileNavDrawer />
     <TvPairingModal />
     <StickGuardOverlay />

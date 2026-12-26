@@ -28,7 +28,7 @@ import { useDisplayStore } from '../../stores/displayStore'
 import { useHelpStore } from '../../stores/helpStore'
 import { useQrStore } from '../../stores/qrStore'
 import { useTvPairing } from '../../composables/useTvPairing'
-import { useChampsLeagueStore } from '../../packages/champs-league'
+import { useLeagueStore } from '../../stores/leagueStore'
 import {
   isHapticsEnabled,
   toggleHaptics,
@@ -40,7 +40,7 @@ const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const helpStore = useHelpStore()
 const qrStore = useQrStore()
-const champsLeagueStore = useChampsLeagueStore()
+const champsLeagueStore = useLeagueStore()
 const { openPairModal } = useTvPairing()
 
 const showPinModal = ref(false)

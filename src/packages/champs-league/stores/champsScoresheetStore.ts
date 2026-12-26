@@ -8,6 +8,8 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import { getActiveChannelId } from '../../../services/syncChannel';
+import { getNamespacedSheetKey } from '../../../leagues/storageKey';
 import type {
   ChampMatchSheet,
   LeagueTeam,
@@ -120,7 +122,11 @@ export const useChampsScoresheetStore = defineStore('champsScoresheet', () => {
     }
     try {
       if (db?.leagueMatchSheets && activeSheet.value?.id) {
-        db.leagueMatchSheets.put(JSON.parse(JSON.stringify(activeSheet.value))).catch(() => {});
+        const channel = getActiveChannelId();
+        const cloned = JSON.parse(JSON.stringify(activeSheet.value)) as ChampMatchSheet;
+        cloned.channelId = channel;
+        cloned.id = getNamespacedSheetKey(channel, cloned.fixtureId || cloned.id);
+        db.leagueMatchSheets.put(cloned).catch(() => {});
       }
     } catch {
       // In-memory fallback

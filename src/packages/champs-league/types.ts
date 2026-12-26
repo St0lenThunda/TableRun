@@ -105,6 +105,10 @@ export interface LeagueRound {
 export interface ChampMatchSheet {
   /** Unique match identifier */
   id: string;
+  /** Optional sync channel slug isolating multi-venue/multi-league Dexie rows */
+  channelId?: string;
+  /** Optional LeagueRuleKit ID governing this sheet */
+  leagueKitId?: string;
   /** Associated schedule fixture identifier (e.g. "W10-T1") */
   fixtureId?: string;
   /** Schedule week number (1..14) */

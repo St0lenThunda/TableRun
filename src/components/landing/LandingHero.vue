@@ -9,7 +9,7 @@
 
 import { useSetupStore } from '../../stores/setupStore'
 import { useOwnerStore } from '../../stores/ownerStore'
-import { useChampsLeagueStore } from '../../packages/champs-league'
+import { useLeagueStore } from '../../stores/leagueStore'
 import {
   Sparkles,
   Zap,
@@ -22,7 +22,7 @@ import LandingPlaygroundWidget from './LandingPlaygroundWidget.vue'
 
 const setupStore = useSetupStore()
 const ownerStore = useOwnerStore()
-const champsLeagueStore = useChampsLeagueStore()
+const champsLeagueStore = useLeagueStore()
 
 /**
  * Opens the comprehensive tournament creation modal.

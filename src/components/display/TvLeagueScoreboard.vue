@@ -9,7 +9,7 @@
  */
 
 import { computed } from 'vue';
-import { useChampsLeagueStore } from '../../packages/champs-league/stores/champsLeagueStore';
+import { useLeagueStore } from '../../stores/leagueStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { getChampsSeasonSchedule } from '../../packages/champs-league/engine/champsScheduleEngine';
 import { computeScheduleCalendarStatus } from '../../packages/champs-league/engine/champsScheduleCalendarEngine';
@@ -26,7 +26,7 @@ import {
 
 import './tvLeagueScoreboard.css';
 
-const leagueStore = useChampsLeagueStore();
+const leagueStore = useLeagueStore();
 const displayStore = useDisplayStore();
 
 const targetWeek = computed(() => {

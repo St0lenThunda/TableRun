@@ -18,12 +18,12 @@ import {
 } from 'lucide-vue-next';
 import { usePayoutStore } from '../../stores/payoutStore';
 import { useCalcuttaStore } from '../../stores/calcuttaStore';
-import { useChampsLeagueStore } from '../../packages/champs-league';
+import { useLeagueStore } from '../../stores/leagueStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
 
 const payoutStore = usePayoutStore();
 const calcuttaStore = useCalcuttaStore();
-const champsLeagueStore = useChampsLeagueStore();
+const champsLeagueStore = useLeagueStore();
 const sponsorStore = useSponsorStore();
 
 /** Dropdown open state */
@@ -55,6 +55,11 @@ function handleOpenCalcutta() {
 
 function handleOpenLeague() {
   champsLeagueStore.openModal();
+  closeDropdown();
+}
+
+function handleOpenLeagueWizard() {
+  champsLeagueStore.openSetupModal();
   closeDropdown();
 }
 
@@ -156,7 +161,7 @@ onUnmounted(() => {
             </div>
           </button>
 
-          <!-- 3. Champ's 8-Ball League Suite -->
+          <!-- 3. League Suite & New League Wizard -->
           <button
             type="button"
             class="hub-card"
@@ -168,10 +173,28 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">Champ's League Suite</span>
+                <span class="card-title">{{ champsLeagueStore.activeLeagueName }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">Scoresheets, 14-wk schedule & cash dues</span>
+              <span class="card-desc">Scoresheets, schedule & cash dues ({{ champsLeagueStore.activeKit.shortLabel }})</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="hub-card"
+            role="menuitem"
+            @click="handleOpenLeagueWizard"
+          >
+            <div class="card-icon cyan">
+              <Sparkles :size="15" />
+            </div>
+            <div class="card-content">
+              <div class="card-title-row">
+                <span class="card-title">New League Wizard</span>
+                <ArrowUpRight :size="12" class="arrow-icon" />
+              </div>
+              <span class="card-desc">Switch rule kit, teams, tables & room slug</span>
             </div>
           </button>
 

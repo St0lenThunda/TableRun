@@ -11,7 +11,7 @@ import { useTableStore } from '../../stores/tableStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
 import { usePayoutStore } from '../../stores/payoutStore';
-import { useChampsLeagueStore } from '../../packages/champs-league';
+import { useLeagueStore } from '../../stores/leagueStore';
 import { buildTournamentVictorySummary } from '../../engine/payout/victorySummary';
 import TvChampionSpotlight from './TvChampionSpotlight.vue';
 import { useTvViewport } from '../../composables/useTvViewport';
@@ -46,7 +46,7 @@ const tableStore = useTableStore();
 const displayStore = useDisplayStore();
 const sponsorStore = useSponsorStore();
 const payoutStore = usePayoutStore();
-const champsStore = useChampsLeagueStore();
+const champsStore = useLeagueStore();
 const isSpotlightDismissed = ref(false);
 const victorySummary = computed(() =>
   buildTournamentVictorySummary({

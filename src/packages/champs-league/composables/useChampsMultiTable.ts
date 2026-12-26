@@ -21,6 +21,8 @@ import { upsertCanonicalHistoricalSheet } from '../engine/champsHistoricalSheets
 import { recalculateMatchSheet } from '../engine/champsLeagueEngine';
 import { normalizeSheetTimestamp, isRemoteSheetStale } from '../engine/champsSyncEngine';
 import { db } from '../../../db';
+import { getActiveChannelId } from '../../../services/syncChannel';
+import { getNamespacedSheetKey, sheetBelongsToChannel } from '../../../leagues/storageKey';
 import { useBracketStore } from '../../../stores/bracketStore';
 import { createLogger } from '../../../utils/logger';
 
@@ -123,8 +125,10 @@ export function useChampsMultiTable(
     try {
       if (!db?.leagueMatchSheets) return;
       const storedSheets = await db.leagueMatchSheets.toArray();
+      const channel = getActiveChannelId();
       for (const raw of storedSheets) {
         if (!raw || !raw.rounds) continue;
+        if (!sheetBelongsToChannel(raw, channel)) continue;
         const recalculated = recalculateMatchSheet(raw);
         const existing =
           liveSheets.value[recalculated.fixtureId || recalculated.id];
@@ -302,9 +306,16 @@ export function useChampsMultiTable(
     // 4. Check Dexie with dual-key lookup
     try {
       if (db?.leagueMatchSheets) {
-        let fromDb = await db.leagueMatchSheets.get(fixtureId);
+        const channel = getActiveChannelId();
+        const namespacedKey = getNamespacedSheetKey(channel, fixtureId);
+        let fromDb = await db.leagueMatchSheets.get(namespacedKey);
         if (!fromDb) {
-          fromDb = await db.leagueMatchSheets.where('fixtureId').equals(fixtureId).first();
+          const legacy = await db.leagueMatchSheets.get(fixtureId);
+          if (legacy && sheetBelongsToChannel(legacy, channel)) fromDb = legacy;
+        }
+        if (!fromDb) {
+          const byFixture = await db.leagueMatchSheets.where('fixtureId').equals(fixtureId).toArray();
+          fromDb = byFixture.find((s) => sheetBelongsToChannel(s, channel));
         }
         if (fromDb) {
           const sheet = recalculateMatchSheet(fromDb);
@@ -426,7 +437,11 @@ export function useChampsMultiTable(
       registerLiveSheet(toStore);
       try {
         if (db?.leagueMatchSheets && toStore.id) {
-          db.leagueMatchSheets.put(JSON.parse(JSON.stringify(toStore))).catch(() => {});
+          const channel = getActiveChannelId();
+          const cloned = JSON.parse(JSON.stringify(toStore)) as ChampMatchSheet;
+          cloned.channelId = channel;
+          cloned.id = getNamespacedSheetKey(channel, cloned.fixtureId || cloned.id);
+          db.leagueMatchSheets.put(cloned).catch(() => {});
         }
       } catch {
         // In-memory fallback
@@ -497,7 +512,11 @@ export function useChampsMultiTable(
     // 5. Persist to Dexie for offline-first SSOT using deep serialization
     try {
       if (db?.leagueMatchSheets && recalculated.id) {
-        db.leagueMatchSheets.put(JSON.parse(JSON.stringify(recalculated))).catch(() => {});
+        const channel = getActiveChannelId();
+        const cloned = JSON.parse(JSON.stringify(recalculated)) as ChampMatchSheet;
+        cloned.channelId = channel;
+        cloned.id = getNamespacedSheetKey(channel, cloned.fixtureId || cloned.id);
+        db.leagueMatchSheets.put(cloned).catch(() => {});
       }
     } catch {
       // In-memory fallback

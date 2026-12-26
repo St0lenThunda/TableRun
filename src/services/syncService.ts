@@ -18,7 +18,7 @@ import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import { useDisplayStore } from '../stores/displayStore';
 import { usePayoutStore } from '../stores/payoutStore';
-import { useChampsLeagueStore } from '../packages/champs-league';
+import { useLeagueStore } from '../stores/leagueStore';
 import type { ChampMatchSheet } from '../packages/champs-league/types';
 import type { Tournament, Match, Player } from '../types/bracket';
 import type { ChopAgreement } from '../types/payout';
@@ -44,6 +44,8 @@ export interface SyncPayload {
     netPrizePurse?: number;
     champsSheet?: ChampMatchSheet;
     liveChampsSheets?: ChampMatchSheet[];
+    leagueKitId?: string;
+    isLeagueRoom?: boolean;
   };
   auth?: {
     creatorPin?: string;
@@ -158,7 +160,7 @@ export function initSyncService(): void {
     const bracketStore = useBracketStore();
     const tableStore = useTableStore();
     const payoutStore = usePayoutStore();
-    const champsStore = useChampsLeagueStore();
+    const champsStore = useLeagueStore();
     bracketStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     tableStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     payoutStore.$subscribe(() => { triggerDebouncedBroadcast(); });
@@ -236,7 +238,7 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
         }
       }
       if (payload.data.champsSheet) {
-        const champsStore = useChampsLeagueStore();
+        const champsStore = useLeagueStore();
         if (typeof champsStore.syncRemoteSheet === 'function') {
           champsStore.syncRemoteSheet(payload.data.champsSheet);
         }
@@ -252,7 +254,7 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
         }
       }
       if (payload.data.liveChampsSheets && Array.isArray(payload.data.liveChampsSheets)) {
-        const champsStore = useChampsLeagueStore();
+        const champsStore = useLeagueStore();
         if (typeof champsStore.syncRemoteSheet === 'function') {
           for (const s of payload.data.liveChampsSheets) {
             champsStore.syncRemoteSheet(s);
@@ -286,7 +288,7 @@ export async function broadcastStateUpdate(): Promise<void> {
   const bracketStore = useBracketStore();
   const tableStore = useTableStore();
   const payoutStore = usePayoutStore();
-  const champsStore = useChampsLeagueStore();
+  const champsStore = useLeagueStore();
   const channel = getActiveChannelId();
   const isReset = !bracketStore.activeTournament && !champsStore.activeSheet;
 
@@ -311,6 +313,10 @@ export async function broadcastStateUpdate(): Promise<void> {
           netPrizePurse: payoutStore.summary.netPrizePurse,
           champsSheet: champsStore.activeSheet,
           liveChampsSheets: Object.values(champsStore.liveSheets || {}),
+          leagueKitId: champsStore.activeKitId,
+          isLeagueRoom: Boolean(
+            champsStore.activeSheet || Object.keys(champsStore.liveSheets || {}).length > 0,
+          ),
         },
   };
 

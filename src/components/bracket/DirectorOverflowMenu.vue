@@ -18,7 +18,7 @@ import { useCalcuttaStore } from '../../stores/calcuttaStore'
 import { useSponsorStore } from '../../stores/sponsorStore'
 import { useSetupStore } from '../../stores/setupStore'
 import { useShotClockStore } from '../../stores/shotClockStore'
-import { useChampsLeagueStore } from '../../packages/champs-league'
+import { useLeagueStore } from '../../stores/leagueStore'
 import { useTvPairing } from '../../composables/useTvPairing'
 import type { BracketFormat, GameDiscipline } from '../../types/bracket'
 import {
@@ -45,7 +45,7 @@ const calcuttaStore = useCalcuttaStore()
 const sponsorStore = useSponsorStore()
 const setupStore = useSetupStore()
 const shotClockStore = useShotClockStore()
-const champsLeagueStore = useChampsLeagueStore()
+const champsLeagueStore = useLeagueStore()
 const { openPairModal } = useTvPairing()
 const isOpen = ref(false)
 

@@ -18,7 +18,7 @@ import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import { useOwnerStore } from '../stores/ownerStore';
 import { useDisplayStore } from '../stores/displayStore';
-import { useChampsLeagueStore } from '../packages/champs-league';
+import { useLeagueStore } from '../stores/leagueStore';
 import type { BracketFormat, GameDiscipline } from '../types/bracket';
 
 /** Options for initializing a watchable live swarm simulation. */
@@ -63,7 +63,7 @@ export function useLiveVenueSwarm() {
   const tableStore = useTableStore();
   const ownerStore = useOwnerStore();
   const displayStore = useDisplayStore();
-  const champsStore = useChampsLeagueStore();
+  const champsStore = useLeagueStore();
 
   function pushLog(ctx: SimulationContext, text: string, type: string): void {
     const id = `log_${ctx.currentTimestamp}_${Math.random().toString(36).slice(2, 6)}`;

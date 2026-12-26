@@ -13,7 +13,7 @@ import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useSetupStore } from '../../stores/setupStore'
 import { useOwnerStore } from '../../stores/ownerStore'
-import { useChampsLeagueStore } from '../../packages/champs-league'
+import { useLeagueStore } from '../../stores/leagueStore'
 import LandingHero from './LandingHero.vue'
 import LandingFeatureGrid from './LandingFeatureGrid.vue'
 import LandingWorkflowSection from './LandingWorkflowSection.vue'
@@ -29,7 +29,7 @@ const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const setupStore = useSetupStore()
 const ownerStore = useOwnerStore()
-const champsLeagueStore = useChampsLeagueStore()
+const champsLeagueStore = useLeagueStore()
 
 function handleCreateTournament() {
   setupStore.openModal()
