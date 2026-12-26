@@ -6,6 +6,9 @@
  */
 
 import type { BracketRound } from '../../types/bracket';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   rounds: BracketRound[];
@@ -20,12 +23,15 @@ defineEmits<{
  * E.g. "Round 1" -> "R1", "Winners Round 3" -> "W3", "Losers Round 4" -> "L4"
  */
 function formatRoundLabel(name: string): string {
+  const w = t('bracket.mobileNav.winnersShort');
+  const l = t('bracket.mobileNav.losersShort');
+  const r = t('bracket.mobileNav.roundShort');
   return name
-    .replace(/Winners\s*Round\s*/i, 'W')
-    .replace(/Losers\s*Round\s*/i, 'L')
-    .replace(/Round\s*/i, 'R')
-    .replace(/Winners\s*/i, 'W ')
-    .replace(/Losers\s*/i, 'L ');
+    .replace(/Winners\s*Round\s*/i, w)
+    .replace(/Losers\s*Round\s*/i, l)
+    .replace(/Round\s*/i, r)
+    .replace(/Winners\s*/i, `${w} `)
+    .replace(/Losers\s*/i, `${l} `);
 }
 </script>
 
@@ -34,7 +40,7 @@ function formatRoundLabel(name: string): string {
     v-if="rounds.length > 2"
     class="mobile-round-bar"
     role="navigation"
-    aria-label="Quick jump between bracket rounds"
+    :aria-label="t('bracket.mobileNav.ariaLabel')"
   >
     <button
       v-for="(round, idx) in rounds"

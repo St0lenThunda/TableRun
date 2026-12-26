@@ -8,6 +8,7 @@
 import { ref, computed } from 'vue';
 import { AlertTriangle, Lock, ShieldCheck, X } from 'lucide-vue-next';
 import { useBracketStore } from '../../stores/bracketStore';
+import { useAppI18n } from '../../i18n';
 
 defineProps<{
   isOpen: boolean;
@@ -17,6 +18,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const pinInput = ref('');
 const errorMessage = ref<string | null>(null);
@@ -34,7 +36,7 @@ async function handleConfirmReset() {
       emit('close');
     } else {
       if (!pinInput.value.trim()) {
-        errorMessage.value = 'Please enter the 4-digit Creator PIN to authorize reset.';
+        errorMessage.value = t('bracket.resetModal.pinRequiredError');
         isResetting.value = false;
         return;
       }
@@ -43,7 +45,7 @@ async function handleConfirmReset() {
         pinInput.value = '';
         emit('close');
       } else {
-        errorMessage.value = 'Incorrect Creator PIN. Reset is restricted to the tournament creator.';
+        errorMessage.value = t('bracket.resetModal.incorrectPinError');
       }
     }
   } finally {
@@ -77,21 +79,21 @@ function handleClose() {
             </div>
             <div class="header-titles">
               <h3 class="modal-title">
-                {{ isCreator ? 'Reset Tournament?' : 'Reset Restricted — Creator Only' }}
+                {{ isCreator ? t('bracket.resetModal.resetTitle') : t('bracket.resetModal.restrictedTitle') }}
               </h3>
               <div v-if="isCreator" class="creator-badge">
                 <ShieldCheck :size="12" />
-                <span>Verified Tournament Creator</span>
+                <span>{{ t('bracket.resetModal.verifiedCreator') }}</span>
               </div>
               <div v-else class="creator-badge locked-badge">
                 <Lock :size="12" />
-                <span>Creator Device Required</span>
+                <span>{{ t('bracket.resetModal.creatorRequired') }}</span>
               </div>
             </div>
             <button
               class="close-button"
               type="button"
-              aria-label="Close dialog"
+              :aria-label="t('bracket.resetModal.closeDialog')"
               @click="handleClose"
             >
               <X :size="18" />
@@ -101,23 +103,21 @@ function handleClose() {
           <!-- Body -->
           <div class="modal-body">
             <p v-if="isCreator" class="modal-desc">
-              This will clear all bracket scores, participant advancements, and table allocations.
-              A fresh tournament draw will be started. This action cannot be undone.
+              {{ t('bracket.resetModal.creatorWarning') }}
             </p>
             <div v-else class="locked-container">
               <p class="modal-desc">
-                Only the person who created this tournament has reset capabilities.
-                To authorize a reset from this viewer device, enter the <strong>Creator PIN</strong> below:
+                {{ t('bracket.resetModal.lockedDescPre') }}<strong>{{ t('bracket.resetModal.lockedDescStrong') }}</strong>{{ t('bracket.resetModal.lockedDescPost') }}
               </p>
 
               <div class="pin-input-group">
-                <label for="creator-pin-input" class="pin-label">4-Digit Creator PIN</label>
+                <label for="creator-pin-input" class="pin-label">{{ t('bracket.resetModal.pinLabel') }}</label>
                 <input
                   id="creator-pin-input"
                   v-model="pinInput"
                   type="password"
                   maxlength="8"
-                  placeholder="Enter 4-digit Creator PIN"
+                  :placeholder="t('bracket.resetModal.pinPlaceholder')"
                   class="pin-field"
                   @keyup.enter="handleConfirmReset"
                 />
@@ -136,7 +136,7 @@ function handleClose() {
               class="btn btn-secondary"
               @click="handleClose"
             >
-              Cancel
+              {{ t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -145,7 +145,7 @@ function handleClose() {
               :disabled="isResetting"
               @click="handleConfirmReset"
             >
-              {{ isCreator ? 'Reset Tournament' : 'Authorize & Reset' }}
+              {{ isCreator ? t('bracket.resetModal.resetBtn') : t('bracket.resetModal.authorizeBtn') }}
             </button>
           </div>
         </div>

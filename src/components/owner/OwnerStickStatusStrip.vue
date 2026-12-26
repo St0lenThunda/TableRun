@@ -10,6 +10,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { KeyRound, QrCode } from 'lucide-vue-next';
 import type { HardwareDevice } from '../../types/owner';
 import { evaluateLicense, getStickPresence } from '../../engine/license/licenseGuard';
+import { useAppI18n } from '../../i18n';
 import './ownerStick.css';
 
 const props = defineProps<{ device: HardwareDevice }>();
@@ -17,6 +18,8 @@ const emit = defineEmits<{
   (e: 'security', device: HardwareDevice): void;
   (e: 'label', device: HardwareDevice): void;
 }>();
+
+const { t } = useAppI18n();
 
 /** Ticks every 10 s so "ONLINE" fades to "RECENT"/"OFFLINE" without a store update. */
 const now = ref(Date.now());
@@ -41,22 +44,27 @@ const presence = computed(() =>
 const presenceText = computed(() => {
   switch (presence.value) {
     case 'ONLINE':
-      return 'ONLINE';
+      return t('owner.stickStrip.online');
     case 'RECENT':
-      return 'Seen recently';
+      return t('owner.stickStrip.recent');
     case 'OFFLINE':
-      return 'OFFLINE';
+      return t('owner.stickStrip.offline');
     default:
-      return 'Never checked in';
+      return t('owner.stickStrip.neverCheckedIn');
   }
 });
 
 const lastCheckinText = computed(() => {
   if (props.device.reportedBootCount === undefined || !props.device.lastSeenAt) {
-    return 'No check-in yet';
+    return t('owner.stickStrip.noCheckinYet');
   }
   const sec = Math.max(0, Math.round((now.value - props.device.lastSeenAt) / 1000));
-  const rel = sec < 60 ? `${sec}s ago` : sec < 3600 ? `${Math.round(sec / 60)}m ago` : `${Math.round(sec / 3600)}h ago`;
+  const rel =
+    sec < 60
+      ? t('owner.stickStrip.secAgo', { count: sec })
+      : sec < 3600
+        ? t('owner.stickStrip.minAgo', { count: Math.round(sec / 60) })
+        : t('owner.stickStrip.hrAgo', { count: Math.round(sec / 3600) });
   const clock = new Date(props.device.lastSeenAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return `${rel} (${clock})`;
 });
@@ -65,9 +73,10 @@ const lastCheckinText = computed(() => {
 const lease = computed(() => {
   if (props.device.leaseExpiresAt == null) return null;
   const ev = evaluateLicense({ lockedReason: null, leaseExpiresAt: props.device.leaseExpiresAt }, now.value);
-  if (ev.status === 'LOCKED') return { text: 'Lease expired', cls: 'is-danger' };
+  if (ev.status === 'LOCKED') return { text: t('owner.stickStrip.leaseExpired'), cls: 'is-danger' };
   const cls = ev.status === 'EXPIRING' ? 'is-warn' : 'is-ok';
-  return { text: `${ev.daysRemaining}d lease${props.device.autoRenew ? ' • auto-renew' : ''}`, cls };
+  const base = t('owner.stickStrip.leaseDays', { days: ev.daysRemaining });
+  return { text: props.device.autoRenew ? `${base}${t('owner.stickStrip.leaseAutoRenew')}` : base, cls };
 });
 </script>
 
@@ -88,22 +97,22 @@ const lease = computed(() => {
       <span style="color: #cbd5e1; font-size: 12px;">
         <template v-if="device.reportedResolution">{{ device.reportedResolution }} • </template>
         <template v-if="device.reportedAppVersion">v{{ device.reportedAppVersion }} • </template>
-        Boot #{{ device.reportedBootCount ?? 0 }} • Last check-in: <strong>{{ lastCheckinText }}</strong>
+        {{ t('owner.stickStrip.bootCount', { count: device.reportedBootCount ?? 0 }) }} • {{ t('owner.stickStrip.lastCheckin') }} <strong>{{ lastCheckinText }}</strong>
       </span>
     </div>
 
     <div class="stick-strip-row">
-      <span v-if="device.suspended" class="stick-pill is-danger">SUSPENDED</span>
+      <span v-if="device.suspended" class="stick-pill is-danger">{{ t('owner.stickStrip.suspended') }}</span>
       <span v-else-if="lease" class="stick-pill" :class="lease.cls">{{ lease.text }}</span>
-      <span v-else class="stick-pill is-ok">LIFETIME / NO EXPIRY</span>
+      <span v-else class="stick-pill is-ok">{{ t('owner.stickStrip.lifetime') }}</span>
     </div>
 
     <div class="stick-strip-actions">
       <button type="button" class="owner-btn owner-btn-secondary" @click="emit('security', device)">
-        <KeyRound :size="14" /> Codes &amp; Lock
+        <KeyRound :size="14" /> {{ t('owner.stickStrip.codesAndLock') }}
       </button>
       <button type="button" class="owner-btn owner-btn-secondary" @click="emit('label', device)">
-        <QrCode :size="14" /> Box QR
+        <QrCode :size="14" /> {{ t('owner.stickStrip.boxQr') }}
       </button>
     </div>
   </div>

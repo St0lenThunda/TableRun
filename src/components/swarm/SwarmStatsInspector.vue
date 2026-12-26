@@ -2,7 +2,7 @@
   ⚡ ASTP • Another Stolen Thunda Product
   File: src/components/swarm/SwarmStatsInspector.vue
   Description: Modal/Drawer drill-down inspector for Swarm entities (Agent, Table, Format, Monte Carlo).
-  Adheres strictly to Anti-God Component Rule (< 400 lines), Zero Component Math, and Poolside Touch Ergonomics (>=44x44px).
+  Adheres strictly to Anti-God Component Rule (< 400 lines), Zero Component Math, and Touch Ergonomics (>=44x44px).
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
@@ -10,72 +10,37 @@ import { useSwarmStore, type InspectorTab } from '../../stores/swarmStore';
 import { createSimulationContext } from '../../engine/swarm/core/simulationContext';
 import { createTableEntity } from '../../engine/swarm/environment/tableEntity';
 import { createPlayerAgent } from '../../engine/swarm/agents';
-import {
-  X,
-  User,
-  LayoutGrid,
-  Trophy,
-  BarChart3,
-  Zap,
-  Activity,
-  Flame,
-  Clock,
-} from 'lucide-vue-next';
-import {
-  formatFargoTier,
-  formatUsd,
-  formatDurationMs,
-  formatPercentage,
-  formatStaminaStatus,
-  formatTiltStatus,
-} from './swarmFormatting';
+import { useAppI18n } from '../../i18n';
+import { X, User, LayoutGrid, Trophy, BarChart3, Zap, Activity, Flame, Clock } from 'lucide-vue-next';
+import { formatFargoTier, formatUsd, formatDurationMs, formatPercentage, formatStaminaStatus, formatTiltStatus, formatSwarmRole, formatSwarmStatus } from './swarmFormatting';
 import './swarmStatsInspector.css';
 
+const { t } = useAppI18n();
 const store = useSwarmStore();
 
 const isOpen = computed<boolean>(() => store.isInspectorOpen);
 const currentTab = computed<InspectorTab>(() => store.selectedInspectorTab);
 
-// Inspected agent snapshot (selected or first available)
 const inspectedAgent = computed(() => {
-  if (!store.selectedEntityId && store.activeAgents.length > 0) {
-    return store.activeAgents[0];
-  }
+  if (!store.selectedEntityId && store.activeAgents.length > 0) return store.activeAgents[0];
   return store.activeAgents.find((a) => a.id === store.selectedEntityId) ?? store.activeAgents[0] ?? null;
 });
 
-// Inspected table snapshot (selected or first available)
 const inspectedTable = computed(() => {
-  if (!store.selectedEntityId && store.activeTables.length > 0) {
-    return store.activeTables[0];
-  }
+  if (!store.selectedEntityId && store.activeTables.length > 0) return store.activeTables[0];
   return store.activeTables.find((t) => t.id === store.selectedEntityId) ?? store.activeTables[0] ?? null;
 });
 
-// Active Monte Carlo summary from reactive SSOT store
 const mcSummary = computed(() => store.monteCarloResults);
 
-/**
- * Switches the active drawer tab.
- *
- * @param tab - Target tab
- */
 function switchTab(tab: InspectorTab): void {
   store.selectedInspectorTab = tab;
 }
 
-/**
- * Closes the inspector drawer.
- */
 function handleClose(): void {
   store.closeInspector();
 }
 
-/**
- * Dispatches a batch Monte Carlo sweep with specified iteration count.
- *
- * @param iterations - Number of iterations to execute
- */
 function handleRunMonteCarlo(iterations: number): void {
   store.runMonteCarlo({
     iterations,
@@ -101,63 +66,35 @@ function handleRunMonteCarlo(iterations: number): void {
         class="swarm-inspector-overlay"
         role="dialog"
         aria-modal="true"
-        aria-label="Swarm Stats Inspector"
+        :aria-label="t('swarm.inspector.dialogAria')"
         @click.self="handleClose"
       >
         <aside class="swarm-inspector-card">
-          <!-- Header Bar -->
           <header class="inspector-header">
             <div class="inspector-header-left">
-              <span class="inspector-badge">⚡ ASTP • Swarm Inspector</span>
-              <h2 class="inspector-title">Simulation Entity Telemetry</h2>
+              <span class="inspector-badge">{{ t('swarm.inspector.badge') }}</span>
+              <h2 class="inspector-title">{{ t('swarm.inspector.title') }}</h2>
             </div>
-            <button
-              type="button"
-              class="inspector-close-btn"
-              aria-label="Close Inspector"
-              @click="handleClose"
-            >
+            <button type="button" class="inspector-close-btn" :aria-label="t('swarm.inspector.closeAria')" @click="handleClose">
               <X :size="20" />
             </button>
           </header>
 
-          <!-- Navigation Segmented Tabs (>=44x44px touch targets) -->
-          <nav class="inspector-tabs" role="tablist" aria-label="Inspector Views">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="currentTab === 'AGENT'"
-              class="inspector-tab-btn"
-              :class="{ 'inspector-tab-btn--active': currentTab === 'AGENT' }"
-              @click="switchTab('AGENT')"
-            ><User :size="16" /><span>Agent</span></button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="currentTab === 'TABLE'"
-              class="inspector-tab-btn"
-              :class="{ 'inspector-tab-btn--active': currentTab === 'TABLE' }"
-              @click="switchTab('TABLE')"
-            ><LayoutGrid :size="16" /><span>Table</span></button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="currentTab === 'FORMAT'"
-              class="inspector-tab-btn"
-              :class="{ 'inspector-tab-btn--active': currentTab === 'FORMAT' }"
-              @click="switchTab('FORMAT')"
-            ><Trophy :size="16" /><span>Format</span></button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="currentTab === 'MONTE_CARLO'"
-              class="inspector-tab-btn"
-              :class="{ 'inspector-tab-btn--active': currentTab === 'MONTE_CARLO' }"
-              @click="switchTab('MONTE_CARLO')"
-            ><BarChart3 :size="16" /><span>Monte Carlo</span></button>
+          <nav class="inspector-tabs" role="tablist" :aria-label="t('swarm.inspector.tabsAria')">
+            <button type="button" role="tab" :aria-selected="currentTab === 'AGENT'" class="inspector-tab-btn" :class="{ 'inspector-tab-btn--active': currentTab === 'AGENT' }" @click="switchTab('AGENT')">
+              <User :size="16" /><span>{{ t('swarm.inspector.tabAgent') }}</span>
+            </button>
+            <button type="button" role="tab" :aria-selected="currentTab === 'TABLE'" class="inspector-tab-btn" :class="{ 'inspector-tab-btn--active': currentTab === 'TABLE' }" @click="switchTab('TABLE')">
+              <LayoutGrid :size="16" /><span>{{ t('swarm.inspector.tabTable') }}</span>
+            </button>
+            <button type="button" role="tab" :aria-selected="currentTab === 'FORMAT'" class="inspector-tab-btn" :class="{ 'inspector-tab-btn--active': currentTab === 'FORMAT' }" @click="switchTab('FORMAT')">
+              <Trophy :size="16" /><span>{{ t('swarm.inspector.tabFormat') }}</span>
+            </button>
+            <button type="button" role="tab" :aria-selected="currentTab === 'MONTE_CARLO'" class="inspector-tab-btn" :class="{ 'inspector-tab-btn--active': currentTab === 'MONTE_CARLO' }" @click="switchTab('MONTE_CARLO')">
+              <BarChart3 :size="16" /><span>{{ t('swarm.inspector.tabMonteCarlo') }}</span>
+            </button>
           </nav>
 
-          <!-- Drawer Content Body -->
           <main class="inspector-body">
             <!-- 1. AGENT VIEW -->
             <section v-if="currentTab === 'AGENT'" class="view-agent">
@@ -166,106 +103,91 @@ function handleRunMonteCarlo(iterations: number): void {
                   <div class="agent-avatar">{{ inspectedAgent.name.charAt(0) }}</div>
                   <div class="agent-meta">
                     <h3 class="agent-name">{{ inspectedAgent.name }}</h3>
-                    <span class="agent-role-pill">{{ inspectedAgent.role }} • {{ inspectedAgent.status }}</span>
+                    <span class="agent-role-pill">{{ formatSwarmRole(inspectedAgent.role, t) }} • {{ formatSwarmStatus(inspectedAgent.status, t) }}</span>
                   </div>
                 </div>
 
-                <!-- FargoRate Rating Box -->
                 <div class="stat-box fargo-box">
                   <div class="stat-label-group">
-                    <span class="stat-label">FargoRate Rating</span>
-                    <span class="tier-pill">{{ formatFargoTier(inspectedAgent.fargoRate ?? 500) }}</span>
+                    <span class="stat-label">{{ t('swarm.inspector.fargoLabel') }}</span>
+                    <span class="tier-pill">{{ formatFargoTier(inspectedAgent.fargoRate ?? 500, t) }}</span>
                   </div>
                   <div class="fargo-score-display">{{ inspectedAgent.fargoRate ?? 500 }}</div>
-                  <div class="fargo-subtext">APA Skill Level: {{ inspectedAgent.apaLevel ?? 5 }}</div>
+                  <div class="fargo-subtext">{{ t('swarm.inspector.apaSkill', { level: inspectedAgent.apaLevel ?? 5 }) }}</div>
                 </div>
 
-                <!-- Stamina Meter -->
                 <div class="stat-box stamina-box">
                   <div class="stat-label-group">
-                    <span class="stat-label"><Activity :size="14" /> Stamina Meter</span>
+                    <span class="stat-label"><Activity :size="14" /> {{ t('swarm.inspector.staminaMeter') }}</span>
                     <span class="stat-value">{{ formatPercentage(inspectedAgent.stamina ?? 1) }}</span>
                   </div>
                   <div class="meter-bar-track">
-                    <div
-                      class="meter-bar-fill meter-bar-fill--stamina"
-                      :style="{ width: `${Math.round((inspectedAgent.stamina ?? 1) * 100)}%` }"
-                    ></div>
+                    <div class="meter-bar-fill meter-bar-fill--stamina" :style="{ width: `${Math.round((inspectedAgent.stamina ?? 1) * 100)}%` }"></div>
                   </div>
-                  <span class="status-caption">{{ formatStaminaStatus(inspectedAgent.stamina ?? 1) }}</span>
+                  <span class="status-caption">{{ formatStaminaStatus(inspectedAgent.stamina ?? 1, t) }}</span>
                 </div>
 
-                <!-- Tilt Gauge -->
                 <div class="stat-box tilt-box">
                   <div class="stat-label-group">
-                    <span class="stat-label"><Flame :size="14" /> Psychological Tilt Gauge</span>
+                    <span class="stat-label"><Flame :size="14" /> {{ t('swarm.inspector.tiltGauge') }}</span>
                     <span class="stat-value">{{ formatPercentage(inspectedAgent.tilt ?? 0) }}</span>
                   </div>
                   <div class="meter-bar-track">
-                    <div
-                      class="meter-bar-fill meter-bar-fill--tilt"
-                      :style="{ width: `${Math.round((inspectedAgent.tilt ?? 0) * 100)}%` }"
-                    ></div>
+                    <div class="meter-bar-fill meter-bar-fill--tilt" :style="{ width: `${Math.round((inspectedAgent.tilt ?? 0) * 100)}%` }"></div>
                   </div>
-                  <span class="status-caption">{{ formatTiltStatus(inspectedAgent.tilt ?? 0) }}</span>
+                  <span class="status-caption">{{ formatTiltStatus(inspectedAgent.tilt ?? 0, t) }}</span>
                 </div>
 
-                <!-- Shot Pace -->
                 <div class="stat-row">
                   <div class="stat-tile">
                     <Clock :size="16" />
                     <span class="tile-val">{{ inspectedAgent.shotSpeedSec ?? 25 }}s</span>
-                    <span class="tile-desc">Shot Deliberation</span>
+                    <span class="tile-desc">{{ t('swarm.inspector.shotDeliberation') }}</span>
                   </div>
                   <div class="stat-tile">
                     <Zap :size="16" />
-                    <span class="tile-val">{{ inspectedAgent.currentTableId ? 'At Table' : 'Standby' }}</span>
-                    <span class="tile-desc">Current Location</span>
+                    <span class="tile-val">{{ inspectedAgent.currentTableId ? t('swarm.inspector.atTable') : t('swarm.inspector.standby') }}</span>
+                    <span class="tile-desc">{{ t('swarm.inspector.currentLocation') }}</span>
                   </div>
                 </div>
               </div>
-              <div v-else class="inspector-empty-state">No agents currently registered in simulation.</div>
+              <div v-else class="inspector-empty-state">{{ t('swarm.inspector.noAgents') }}</div>
             </section>
 
             <!-- 2. TABLE VIEW -->
             <section v-else-if="currentTab === 'TABLE'" class="view-table">
               <div v-if="inspectedTable" class="table-details-card">
                 <div class="table-card-head">
-                  <h3 class="table-name">Table {{ inspectedTable.tableNumber }}</h3>
+                  <h3 class="table-name">{{ t('swarm.inspector.tableTitle', { number: inspectedTable.tableNumber }) }}</h3>
                   <span class="table-status-pill" :class="`table-status--${(inspectedTable.status ?? 'available').toLowerCase()}`">
-                    {{ inspectedTable.status ?? 'AVAILABLE' }}
+                    {{ formatSwarmStatus(inspectedTable.status ?? 'AVAILABLE', t) }}
                   </span>
                 </div>
                 <div class="table-specs-row">
-                  <span class="spec-tag">Dimensions: {{ inspectedTable.size }}</span>
-                  <span class="spec-tag">Venue: {{ inspectedTable.venueId }}</span>
+                  <span class="spec-tag">{{ t('swarm.inspector.dimensions', { size: inspectedTable.size }) }}</span>
+                  <span class="spec-tag">{{ t('swarm.inspector.venue', { venueId: inspectedTable.venueId }) }}</span>
                 </div>
 
-                <!-- Cloth Wear Progress Bar -->
                 <div class="stat-box">
                   <div class="stat-label-group">
-                    <span class="stat-label">Cloth Degradation</span>
+                    <span class="stat-label">{{ t('swarm.inspector.clothDegradation') }}</span>
                     <span class="stat-value">{{ formatPercentage(inspectedTable.clothWear ?? 0) }}</span>
                   </div>
                   <div class="meter-bar-track">
-                    <div
-                      class="meter-bar-fill meter-bar-fill--cloth"
-                      :style="{ width: `${Math.round((inspectedTable.clothWear ?? 0) * 100)}%` }"
-                    ></div>
+                    <div class="meter-bar-fill meter-bar-fill--cloth" :style="{ width: `${Math.round((inspectedTable.clothWear ?? 0) * 100)}%` }"></div>
                   </div>
-                  <span class="status-caption">Cloth Speed: {{ inspectedTable.clothSpeed ?? 0.95 }}</span>
+                  <span class="status-caption">{{ t('swarm.inspector.clothSpeed', { speed: inspectedTable.clothSpeed ?? 0.95 }) }}</span>
                 </div>
 
-                <!-- Match In Progress -->
                 <div class="match-info-card">
-                  <h4 class="match-heading">Active Fixture</h4>
+                  <h4 class="match-heading">{{ t('swarm.inspector.activeFixture') }}</h4>
                   <div v-if="inspectedTable.currentMatchId" class="match-content">
-                    <span class="match-id">Match ID: {{ inspectedTable.currentMatchId }}</span>
+                    <span class="match-id">{{ t('swarm.inspector.matchId', { id: inspectedTable.currentMatchId }) }}</span>
                   </div>
-                  <div v-else class="match-empty">No active match currently assigned to Table {{ inspectedTable.tableNumber }}.</div>
+                  <div v-else class="match-empty">{{ t('swarm.inspector.noMatchAssigned', { number: inspectedTable.tableNumber }) }}</div>
                 </div>
               </div>
-              <div v-else class="inspector-empty-state">No tables currently registered in simulation.</div>
+              <div v-else class="inspector-empty-state">{{ t('swarm.inspector.noTables') }}</div>
             </section>
 
             <!-- 3. FORMAT VIEW -->
@@ -273,36 +195,35 @@ function handleRunMonteCarlo(iterations: number): void {
               <div class="format-card">
                 <div class="format-header">
                   <h3 class="format-title">{{ store.simulationFormat.toUpperCase() }}</h3>
-                  <span class="format-pill">Rounds / Brackets Active</span>
+                  <span class="format-pill">{{ t('swarm.inspector.roundsBracketsActive') }}</span>
                 </div>
 
-                <!-- Format Specific Render -->
                 <div v-if="store.simulationFormat.includes('champs')" class="champs-scorecard-preview">
-                  <h4>Champ's 8-Ball 12-Rack Match Sheet Preview</h4>
+                  <h4>{{ t('swarm.inspector.champsPreviewTitle', { eightBall: t('glossary.eightBall'), rack: t('glossary.rack') }) }}</h4>
                   <div class="champs-grid">
                     <div v-for="r in 12" :key="r" class="rack-cell">
-                      <span class="cell-num">R{{ r }}</span>
+                      <span class="cell-num">{{ t('swarm.inspector.rackShort', { num: r }) }}</span>
                       <span class="cell-pts">10 - 7</span>
                     </div>
                   </div>
                   <div class="feats-row">
-                    <span class="feat-badge">🏆 ERO: 2</span>
-                    <span class="feat-badge">🎯 10-0 Shutout: 1</span>
-                    <span class="feat-badge">⚡ 8OB: 0</span>
+                    <span class="feat-badge">{{ t('swarm.inspector.eroBadge', { count: 2 }) }}</span>
+                    <span class="feat-badge">{{ t('swarm.inspector.shutoutBadge', { count: 1 }) }}</span>
+                    <span class="feat-badge">{{ t('swarm.inspector.eightObBadge', { count: 0 }) }}</span>
                   </div>
                 </div>
 
                 <div v-else class="bracket-preview">
-                  <h4>Knockout Elimination Tree Progression</h4>
+                  <h4>{{ t('swarm.inspector.knockoutPreviewTitle') }}</h4>
                   <div class="bracket-tree-mock">
                     <div class="bracket-round">
-                      <span class="round-label">Semifinals</span>
-                      <div class="mock-match"><span>Match 1</span><span>W: P1</span></div>
-                      <div class="mock-match"><span>Match 2</span><span>W: P3</span></div>
+                      <span class="round-label">{{ t('swarm.inspector.semifinals') }}</span>
+                      <div class="mock-match"><span>{{ t('swarm.inspector.matchNum', { num: 1 }) }}</span><span>{{ t('swarm.inspector.winnerP1') }}</span></div>
+                      <div class="mock-match"><span>{{ t('swarm.inspector.matchNum', { num: 2 }) }}</span><span>{{ t('swarm.inspector.winnerP3') }}</span></div>
                     </div>
                     <div class="bracket-round">
-                      <span class="round-label">Championship</span>
-                      <div class="mock-match mock-match--gold"><span>Finals</span><span>P1 vs P3</span></div>
+                      <span class="round-label">{{ t('swarm.inspector.championship') }}</span>
+                      <div class="mock-match mock-match--gold"><span>{{ t('swarm.inspector.finals') }}</span><span>{{ t('swarm.inspector.finalsSample') }}</span></div>
                     </div>
                   </div>
                 </div>
@@ -313,75 +234,67 @@ function handleRunMonteCarlo(iterations: number): void {
             <section v-else-if="currentTab === 'MONTE_CARLO'" class="view-monte-carlo">
               <div v-if="mcSummary" class="mc-summary-card">
                 <div class="mc-head">
-                  <div class="mc-metric-pill">Runs: {{ mcSummary.successfulIterations }} / {{ mcSummary.totalIterations }}</div>
-                  <div class="mc-time-pill">Wall-clock: {{ mcSummary.wallClockDurationMs }}ms</div>
+                  <div class="mc-metric-pill">{{ t('swarm.inspector.mcRuns', { success: mcSummary.successfulIterations, total: mcSummary.totalIterations }) }}</div>
+                  <div class="mc-time-pill">{{ t('swarm.inspector.mcWallClock', { ms: mcSummary.wallClockDurationMs }) }}</div>
                 </div>
 
-                <!-- 7-Point Distribution Table -->
                 <div class="distribution-section">
-                  <h4 class="section-title">Match Duration Distribution Curve (7-Point)</h4>
+                  <h4 class="section-title">{{ t('swarm.inspector.mcDurationTitle') }}</h4>
                   <table class="distribution-table">
                     <thead>
-                      <tr><th>Min</th><th>Mean</th><th>Median</th><th>P90</th><th>P95</th><th>StdDev</th></tr>
+                      <tr>
+                        <th>{{ t('swarm.inspector.mcMin') }}</th><th>{{ t('swarm.inspector.mcMean') }}</th><th>{{ t('swarm.inspector.mcMedian') }}</th>
+                        <th>{{ t('swarm.inspector.mcP90') }}</th><th>{{ t('swarm.inspector.mcP95') }}</th><th>{{ t('swarm.inspector.mcStdDev') }}</th>
+                      </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.min) }}</td>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.mean) }}</td>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.median) }}</td>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.p90) }}</td>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.p95) }}</td>
-                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.stdDev) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.min, t) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.mean, t) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.median, t) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.p90, t) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.p95, t) }}</td>
+                        <td>{{ formatDurationMs(mcSummary.durationCurves.matchDurationMs.stdDev, t) }}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
 
-                <!-- Title Win Rates -->
                 <div class="titles-section">
-                  <h4 class="section-title">Player Championship Win %</h4>
+                  <h4 class="section-title">{{ t('swarm.inspector.mcWinTitle') }}</h4>
                   <div class="title-bars">
                     <div v-for="(val, pid) in mcSummary.titleDistribution" :key="pid" class="title-bar-row">
                       <span class="bar-name">{{ pid }}</span>
-                      <div class="bar-track">
-                        <div class="bar-fill" :style="{ width: `${Math.round(val.percentage * 100)}%` }"></div>
-                      </div>
+                      <div class="bar-track"><div class="bar-fill" :style="{ width: `${Math.round(val.percentage * 100)}%` }"></div></div>
                       <span class="bar-percent">{{ formatPercentage(val.percentage) }}</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Chop Frequencies -->
                 <div class="chop-section">
-                  <h4 class="section-title">Late-Night Chop Consensus</h4>
+                  <h4 class="section-title">{{ t('swarm.inspector.mcChopTitle') }}</h4>
                   <div class="chop-stats">
-                    <span class="stat-pill">Chop Rate: {{ formatPercentage(mcSummary.chopDistribution.chopFrequency) }}</span>
-                    <span class="stat-pill">Total Chops: {{ mcSummary.chopDistribution.totalChops }}</span>
-                    <span class="stat-pill">Avg Payout: {{ formatUsd(mcSummary.chopDistribution.averagePayoutUnderChop) }}</span>
+                    <span class="stat-pill">{{ t('swarm.inspector.mcChopRate', { rate: formatPercentage(mcSummary.chopDistribution.chopFrequency) }) }}</span>
+                    <span class="stat-pill">{{ t('swarm.inspector.mcTotalChops', { count: mcSummary.chopDistribution.totalChops }) }}</span>
+                    <span class="stat-pill">{{ t('swarm.inspector.mcAvgPayout', { amount: formatUsd(mcSummary.chopDistribution.averagePayoutUnderChop) }) }}</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Empty State & Trigger -->
               <div v-else class="mc-empty-card">
                 <BarChart3 :size="40" class="mc-empty-icon" />
-                <h3 class="mc-empty-title">No Monte Carlo Sweep Executed</h3>
-                <p class="mc-empty-desc">Run batch stochastic iterations to compute statistical title win rates, match duration curves, and purse chop allocations.</p>
+                <h3 class="mc-empty-title">{{ t('swarm.inspector.mcEmptyTitle') }}</h3>
+                <p class="mc-empty-desc">{{ t('swarm.inspector.mcEmptyDesc') }}</p>
                 <div class="mc-trigger-actions">
-                  <button type="button" class="mc-run-btn" :disabled="store.isLoading" @click="handleRunMonteCarlo(100)">
-                    ⚡ Run 100 Iterations
-                  </button>
-                  <button type="button" class="mc-run-btn mc-run-btn--secondary" :disabled="store.isLoading" @click="handleRunMonteCarlo(1000)">
-                    🚀 Run 1,000 Iterations
-                  </button>
+                  <button type="button" class="mc-run-btn" :disabled="store.isLoading" @click="handleRunMonteCarlo(100)">{{ t('swarm.inspector.mcRun100') }}</button>
+                  <button type="button" class="mc-run-btn mc-run-btn--secondary" :disabled="store.isLoading" @click="handleRunMonteCarlo(1000)">{{ t('swarm.inspector.mcRun1000') }}</button>
                 </div>
               </div>
             </section>
           </main>
 
-          <!-- Drawer Footer with ASTP Provenance -->
           <footer class="inspector-footer">
-            <span class="astp-footer-badge">⚡ ASTP • Another Stolen Thunda Product</span>
+            <span class="astp-footer-badge">{{ t('swarm.inspector.footerBadge') }}</span>
           </footer>
         </aside>
       </div>

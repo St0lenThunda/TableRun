@@ -7,7 +7,11 @@
 
 import { ref } from 'vue';
 import type { OwnerFinancialRecord } from '../../types/owner';
+import { formatLedgerDate } from '../../utils/ownerFinancialsHelpers';
+import { useAppI18n } from '../../i18n';
 import { X, Printer, Copy, Check, CheckCircle2 } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   record: OwnerFinancialRecord | null;
@@ -22,24 +26,20 @@ const emit = defineEmits<{
 const copied = ref(false);
 
 function formatDate(ts: number): string {
-  return new Date(ts).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatLedgerDate(ts);
 }
 
 function formatTender(method: string): string {
   switch (method) {
-    case 'CASH': return 'Cash in Hand';
-    case 'CASH_ENVELOPE': return 'Cash Envelope';
-    case 'CASH_APP': return 'Cash App';
-    case 'SQUARE': return 'Square (Card / Tap)';
-    case 'PAYPAL': return 'PayPal';
-    case 'VENMO': return 'Venmo';
-    case 'ZELLE': return 'Zelle';
-    case 'CHECK': return 'Check';
-    case 'STRIPE': return 'Stripe / Card';
+    case 'CASH': return t('owner.financials.tenderCash');
+    case 'CASH_ENVELOPE': return t('owner.financials.tenderEnvelope');
+    case 'CASH_APP': return t('owner.financials.tenderCashApp');
+    case 'SQUARE': return t('owner.financials.tenderSquare');
+    case 'PAYPAL': return t('owner.financials.tenderPaypal');
+    case 'VENMO': return t('owner.financials.tenderVenmo');
+    case 'ZELLE': return t('owner.financials.tenderZelle');
+    case 'CHECK': return t('owner.financials.tenderCheck');
+    case 'STRIPE': return t('owner.financials.tenderStripe');
     default: return method;
   }
 }
@@ -47,22 +47,21 @@ function formatTender(method: string): string {
 async function handleCopyReceipt(): Promise<void> {
   if (!props.record || typeof navigator === 'undefined' || !navigator.clipboard) return;
   const receiptId = props.record.referenceNumber || props.record.id.toUpperCase();
-  const statusLabel = props.record.status === 'PAID' ? 'PAID IN FULL' : props.record.status;
+  const statusLabel = props.record.status === 'PAID' ? t('owner.receipt.paidInFull') : props.record.status;
   const text = [
-    'TABLERUN VENUE OPERATIONS — OFFICIAL PAYMENT RECEIPT',
+    t('owner.receipt.copyHeading'),
     '====================================================',
-    `Receipt No.: ${receiptId}`,
-    `Issued Date: ${formatDate(props.record.date)}`,
-    `Billed Venue: ${props.venueName}`,
-    `Description: ${props.record.description}`,
-    `Payment Method: ${formatTender(props.record.paymentMethod)}`,
-    `Payment Status: ${statusLabel}`,
-    props.record.notes ? `Memo / Notes: ${props.record.notes}` : '',
+    `${t('owner.receipt.receiptNo')}: ${receiptId}`,
+    `${t('owner.receipt.issuedDate')}: ${formatDate(props.record.date)}`,
+    `${t('owner.receipt.billedVenue')}: ${props.venueName}`,
+    `${t('owner.receipt.description')}: ${props.record.description}`,
+    `${t('owner.receipt.paymentMethod')}: ${formatTender(props.record.paymentMethod)}`,
+    `${t('owner.receipt.paymentStatus')}: ${statusLabel}`,
+    props.record.notes ? `${t('owner.receipt.memoNotes')}: ${props.record.notes}` : '',
     '----------------------------------------------------',
-    `TOTAL AMOUNT: $${props.record.amount.toFixed(2)} USD`,
+    `${t('owner.receipt.totalAmount')}: $${props.record.amount.toFixed(2)} USD`,
     '----------------------------------------------------',
-    'Thank you for your business. This official receipt confirms',
-    'payment recorded in the TableRun Venue Ledger.',
+    t('owner.receipt.legalNote'),
   ]
     .filter(Boolean)
     .join('\n');
@@ -90,14 +89,14 @@ function handlePrint(): void {
     <div class="owner-pin-card receipt-modal-card receipt-print-area" style="max-width: 460px; text-align: left;">
       <div class="receipt-header-bar">
         <div>
-          <div class="receipt-brand-kicker">TABLERUN VENUE OPERATIONS</div>
-          <h3 class="receipt-title">Official Payment Receipt</h3>
+          <div class="receipt-brand-kicker">{{ t('owner.receipt.kicker') }}</div>
+          <h3 class="receipt-title">{{ t('owner.receipt.title') }}</h3>
         </div>
         <button
           type="button"
           class="owner-tab-btn no-print"
           style="min-width: 44px; min-height: 44px; justify-content: center;"
-          aria-label="Close receipt"
+          :aria-label="t('owner.receipt.closeAria')"
           @click="emit('close')"
         >
           <X :size="18" />
@@ -106,41 +105,41 @@ function handlePrint(): void {
 
       <div class="receipt-sheet">
         <div class="receipt-row">
-          <span class="receipt-key">Receipt No.</span>
+          <span class="receipt-key">{{ t('owner.receipt.receiptNo') }}</span>
           <span class="receipt-val mono">{{ record.referenceNumber || record.id.toUpperCase() }}</span>
         </div>
         <div class="receipt-row">
-          <span class="receipt-key">Issued Date</span>
+          <span class="receipt-key">{{ t('owner.receipt.issuedDate') }}</span>
           <span class="receipt-val">{{ formatDate(record.date) }}</span>
         </div>
         <div class="receipt-row">
-          <span class="receipt-key">Billed Venue</span>
+          <span class="receipt-key">{{ t('owner.receipt.billedVenue') }}</span>
           <span class="receipt-val">{{ venueName }}</span>
         </div>
         <div class="receipt-row">
-          <span class="receipt-key">Description</span>
+          <span class="receipt-key">{{ t('owner.receipt.description') }}</span>
           <span class="receipt-val">{{ record.description }}</span>
         </div>
         <div class="receipt-row">
-          <span class="receipt-key">Payment Method</span>
+          <span class="receipt-key">{{ t('owner.receipt.paymentMethod') }}</span>
           <span class="receipt-val">{{ formatTender(record.paymentMethod) }}</span>
         </div>
         <div class="receipt-row">
-          <span class="receipt-key">Payment Status</span>
+          <span class="receipt-key">{{ t('owner.receipt.paymentStatus') }}</span>
           <span class="receipt-val" :class="record.status === 'PAID' ? 'status-paid' : 'status-pending'">
-            {{ record.status === 'PAID' ? 'PAID IN FULL' : record.status }}
+            {{ record.status === 'PAID' ? t('owner.receipt.paidInFull') : record.status }}
           </span>
         </div>
         <div v-if="record.notes" class="receipt-row">
-          <span class="receipt-key">Memo / Notes</span>
+          <span class="receipt-key">{{ t('owner.receipt.memoNotes') }}</span>
           <span class="receipt-val">{{ record.notes }}</span>
         </div>
         <div class="receipt-total-row">
-          <span>Total Amount (USD)</span>
+          <span>{{ t('owner.receipt.totalAmount') }}</span>
           <span class="receipt-total-val">${{ record.amount.toFixed(2) }}</span>
         </div>
         <p class="receipt-legal-note">
-          Thank you for your business. This official receipt confirms the transaction recorded in the TableRun Venue Ledger.
+          {{ t('owner.receipt.legalNote') }}
         </p>
       </div>
 
@@ -152,7 +151,7 @@ function handlePrint(): void {
           style="min-height: 44px; flex: 1;"
           @click="emit('markPaid', record.id)"
         >
-          <CheckCircle2 :size="16" /> Mark Paid
+          <CheckCircle2 :size="16" /> {{ t('owner.receipt.markPaid') }}
         </button>
         <button
           type="button"
@@ -162,7 +161,7 @@ function handlePrint(): void {
         >
           <Check v-if="copied" :size="16" />
           <Copy v-else :size="16" />
-          {{ copied ? 'Copied' : 'Copy Text' }}
+          {{ copied ? t('owner.common.copied') : t('owner.receipt.copyText') }}
         </button>
         <button
           type="button"
@@ -170,7 +169,7 @@ function handlePrint(): void {
           style="min-height: 44px; flex: 1;"
           @click="handlePrint"
         >
-          <Printer :size="16" /> Print / PDF
+          <Printer :size="16" /> {{ t('owner.receipt.printPdf') }}
         </button>
       </div>
     </div>

@@ -6,6 +6,9 @@
  */
 
 import { Smartphone } from 'lucide-vue-next'
+import { useAppI18n } from '../../i18n'
+
+const { t } = useAppI18n()
 
 defineProps<{
   qrDataUrl: string
@@ -16,21 +19,21 @@ defineProps<{
 <template>
   <div class="qr-code-frame">
     <!-- Channel Slug in retro computer font at the top: no prompt, no background, pure black text -->
-    <div v-if="channelSlug" class="placard-slug-tag" title="Broadcast channel slug">
+    <div v-if="channelSlug" class="placard-slug-tag" :title="t('commonModals.qrFrame.slugTitle')">
       {{ channelSlug }}
     </div>
 
     <img
       v-if="qrDataUrl"
       :src="qrDataUrl"
-      alt="Scan QR code for player bracket"
+      :alt="t('commonModals.qrFrame.qrAlt')"
       class="qr-image"
     />
-    <div v-else class="qr-placeholder">Generating QR...</div>
+    <div v-else class="qr-placeholder">{{ t('commonModals.qrFrame.generating') }}</div>
 
     <div class="scan-pill">
       <Smartphone :size="12" />
-      <span>Scan with Camera</span>
+      <span>{{ t('commonModals.qrFrame.scanWithCamera') }}</span>
     </div>
   </div>
 </template>

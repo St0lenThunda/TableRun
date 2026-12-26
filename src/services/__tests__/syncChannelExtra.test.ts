@@ -3,7 +3,7 @@
  * @description Additional branch coverage for syncChannel.ts (league channels, URL sync, PIN claims).
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   regenerateOwnChannelId,
   setOwnChannelId,
@@ -55,6 +55,14 @@ describe('syncChannel extra branch coverage', () => {
         this.detail = init?.detail;
       }
     });
+  });
+
+  afterEach(() => {
+    storageMap.clear();
+    setLeagueModeChannelActive(false);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('regenerates own channel ID, clears ?channel= param, and validates setOwnChannelId', () => {

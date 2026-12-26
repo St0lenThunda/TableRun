@@ -21,19 +21,11 @@ import type { Player, BracketFormat, GameDiscipline } from '../../types/bracket'
 import TournamentRulesTab from './TournamentRulesTab.vue';
 import PlayerRosterTab from './PlayerRosterTab.vue';
 import VenueTablesTab from './VenueTablesTab.vue';
-import {
-  X,
-  Sparkles,
-  Check,
-  CheckCircle,
-  ArrowRight,
-  ArrowLeft,
-  Lock,
-  AlertCircle,
-  DollarSign,
-  Zap,
-  Sliders,
-} from 'lucide-vue-next';
+import TournamentSetupStepper from './TournamentSetupStepper.vue';
+import TournamentSetupFooter from './TournamentSetupFooter.vue';
+import { getDefaultTournamentName } from './tournamentSetupHelpers';
+import { useAppI18n } from '../../i18n';
+import { X, Sparkles } from 'lucide-vue-next';
 import { playBreakShotCrack } from '../../utils/audioSynthesizer';
 import { logger } from '../../utils/logger';
 import './tournamentSetupModal.css';
@@ -41,6 +33,7 @@ import './tournamentSetupModal.css';
 const props = defineProps<{ isOpen: boolean }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
 
+const { t, locale } = useAppI18n();
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
@@ -76,19 +69,8 @@ watch(
 // FORM STATE & DYNAMIC DEFAULTS
 // ==========================================
 
-/**
- * Generates an engaging default tournament title incorporating the current day of the week.
- * e.g., "Tuesday Night 8-Ball Open" or "Saturday Night 9-Ball Open"
- */
-function getDefaultTournamentName(discipline: GameDiscipline = '8-BALL'): string {
-  const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date());
-  const discName =
-    discipline === '8-BALL' ? '8-Ball' : discipline === '9-BALL' ? '9-Ball' : discipline === '10-BALL' ? '10-Ball' : discipline;
-  return `${dayName} Night ${discName} Open`;
-}
-
 const tourneyDiscipline = ref<GameDiscipline>('8-BALL');
-const tourneyName = ref<string>(getDefaultTournamentName('8-BALL'));
+const tourneyName = ref<string>(getDefaultTournamentName('8-BALL', locale.value, t));
 const tourneyChannelSlug = ref<string>(getOwnChannelId());
 const tourneyFormat = ref<BracketFormat>('DOUBLE_ELIMINATION');
 const tourneyRaceTo = ref(3);
@@ -96,11 +78,12 @@ const tourneyHandicap = ref<'NONE' | 'FARGO' | 'APA'>('NONE');
 const tourneyAutoAssign = ref<boolean>(tableStore.autoAssignEnabled);
 const tourneyTrackFinancials = ref<boolean>(false);
 const tourneyEntryFee = ref<number>(20);
+const hasCustomizedTitle = ref(false);
 
-// Watch discipline to dynamically update tournament title if using default naming convention
-watch(tourneyDiscipline, (newDisc) => {
-  if (tourneyName.value.includes('Night') && tourneyName.value.includes('Open')) {
-    tourneyName.value = getDefaultTournamentName(newDisc);
+// Watch discipline or locale to dynamically update tournament title if not manually overridden
+watch([tourneyDiscipline, locale], ([newDisc, newLocale]) => {
+  if (!hasCustomizedTitle.value) {
+    tourneyName.value = getDefaultTournamentName(newDisc, newLocale, t);
   }
 });
 
@@ -161,11 +144,11 @@ const unpaidTotalDue = computed(() => unpaidCount.value * (Number(tourneyEntryFe
 function goToStep(step: WizardStep) {
   if (step === currentStep.value) return;
   if (currentStep.value === 1 && step > 1 && !tourneyName.value.trim()) {
-    errorMessage.value = 'Tournament name is required.';
+    errorMessage.value = t('setup.nameRequiredError');
     return;
   }
   if (currentStep.value === 2 && step === 3 && playerList.value.length < 2) {
-    errorMessage.value = 'At least 2 players are required before configuring tables.';
+    errorMessage.value = t('setup.minPlayersRosterError');
     return;
   }
   errorMessage.value = null;
@@ -176,14 +159,14 @@ function goToStep(step: WizardStep) {
 function nextStep() {
   if (currentStep.value === 1) {
     if (!tourneyName.value.trim()) {
-      errorMessage.value = 'Tournament name is required.';
+      errorMessage.value = t('setup.nameRequiredError');
       return;
     }
     errorMessage.value = null;
     currentStep.value = 2;
   } else if (currentStep.value === 2) {
     if (playerList.value.length < 2) {
-      errorMessage.value = 'At least 2 players are required to generate a tournament bracket.';
+      errorMessage.value = t('setup.minPlayersBracketError');
       return;
     }
     errorMessage.value = null;
@@ -216,14 +199,17 @@ function markAllPlayersPaid() {
  */
 async function handleLaunchTournament(reviewFirst = false) {
   if (playerList.value.length < 2) {
-    errorMessage.value = 'At least 2 players are required to generate a tournament bracket.';
+    errorMessage.value = t('setup.minPlayersBracketError');
     currentStep.value = 2;
     return;
   }
 
   // Strict Financial Guard: Tournament cannot start until all dues are paid
   if (tourneyTrackFinancials.value && !allDuesPaid.value) {
-    errorMessage.value = `Cannot start tournament: ${unpaidCount.value} player(s) have unpaid entry dues ($${unpaidTotalDue.value} owed). All dues must be paid before launching.`;
+    errorMessage.value = t('setup.unpaidDuesStartError', {
+      count: unpaidCount.value,
+      owed: unpaidTotalDue.value,
+    });
     currentStep.value = 2;
     return;
   }
@@ -262,7 +248,7 @@ async function handleLaunchTournament(reviewFirst = false) {
     }
   } catch (err) {
     logger.error('[TournamentSetupModal] Failed to launch tournament', err);
-    errorMessage.value = err instanceof Error ? err.message : 'Failed to launch tournament.';
+    errorMessage.value = err instanceof Error ? err.message : t('setup.launchFailed');
   } finally {
     isLaunching.value = false;
   }
@@ -282,74 +268,24 @@ async function handleLaunchTournament(reviewFirst = false) {
             <div>
               <div class="header-badge">
                 <Sparkles :size="13" />
-                <span>TOURNAMENT DIRECTOR WIZARD</span>
+                <span>{{ t('setup.wizardBadge') }}</span>
               </div>
-              <h2 class="modal-title">New Tournament Setup</h2>
+              <h2 class="modal-title">{{ t('setup.title') }}</h2>
             </div>
-            <button type="button" class="close-btn" aria-label="Close dialog" @click="emit('close')">
+            <button type="button" class="close-btn" :aria-label="t('setup.closeDialog')" @click="emit('close')">
               <X :size="20" />
             </button>
           </div>
 
           <!-- Wizard Stepper Track -->
-          <div class="wizard-stepper" role="tablist">
-            <!-- Step 1: Rules & Format -->
-            <button
-              type="button"
-              class="wizard-step"
-              :class="{ active: currentStep === 1, completed: currentStep > 1 }"
-              @click="goToStep(1)"
-            >
-              <div class="step-indicator">
-                <Check v-if="currentStep > 1" :size="14" />
-                <span v-else>1</span>
-              </div>
-              <div class="step-text">
-                <span class="step-title">1. Rules & Format</span>
-                <span class="step-subtitle">Format & Discipline</span>
-              </div>
-            </button>
-
-            <div class="step-connector" :class="{ completed: currentStep > 1, 'laser-active': currentStep >= 1 }"></div>
-
-            <!-- Step 2: Player Roster & Fees -->
-            <button
-              type="button"
-              class="wizard-step"
-              :class="{ active: currentStep === 2, completed: currentStep > 2 }"
-              @click="goToStep(2)"
-            >
-              <div class="step-indicator">
-                <Check v-if="currentStep > 2" :size="14" />
-                <span v-else>2</span>
-              </div>
-              <div class="step-text">
-                <span class="step-title">2. Player Roster & Fees</span>
-                <span class="step-subtitle">
-                  {{ playerList.length }} Players
-                  <template v-if="tourneyTrackFinancials">({{ paidCount }}/{{ playerList.length }} Paid)</template>
-                  <template v-else>(Free Play)</template>
-                </span>
-              </div>
-            </button>
-
-            <div class="step-connector" :class="{ completed: currentStep > 2, 'laser-active': currentStep >= 2 }"></div>
-
-            <!-- Step 3: Venue Tables & Automation -->
-            <button
-              type="button"
-              class="wizard-step"
-              :class="{ active: currentStep === 3 }"
-              :disabled="playerList.length < 2"
-              @click="goToStep(3)"
-            >
-              <div class="step-indicator"><span>3</span></div>
-              <div class="step-text">
-                <span class="step-title">3. Venue Tables & Automation</span>
-                <span class="step-subtitle">{{ tableStore.tables.length }} Tables & Dispatch</span>
-              </div>
-            </button>
-          </div>
+          <TournamentSetupStepper
+            :current-step="currentStep"
+            :player-count="playerList.length"
+            :paid-count="paidCount"
+            :track-financials="tourneyTrackFinancials"
+            :table-count="tableStore.tables.length"
+            @go-to-step="goToStep"
+          />
 
           <!-- Wizard Body: Step Panes with Spatial Transitions -->
           <div class="modal-body">
@@ -363,6 +299,7 @@ async function handleLaunchTournament(reviewFirst = false) {
                 v-model:race-to="tourneyRaceTo"
                 v-model:handicap-type="tourneyHandicap"
                 v-model:channel-slug="tourneyChannelSlug"
+                @update:name="hasCustomizedTitle = true"
               />
 
               <PlayerRosterTab
@@ -385,111 +322,25 @@ async function handleLaunchTournament(reviewFirst = false) {
           <!-- Error Alert Banner -->
           <div v-if="errorMessage" class="error-banner">{{ errorMessage }}</div>
 
-          <!-- Unpaid Dues Blocking Banner (Displayed in Step 3 or when dues pending) -->
-          <div v-if="tourneyTrackFinancials && !allDuesPaid && currentStep === 3" class="dues-warning-banner">
-            <div class="dues-warning-left">
-              <AlertCircle :size="16" />
-              <span><strong>Tournament Cannot Start:</strong> {{ unpaidCount }} player(s) unpaid (${{ unpaidTotalDue }} owed).</span>
-            </div>
-            <button type="button" class="btn-quick-collect" @click="markAllPlayersPaid">
-              <DollarSign :size="13" />
-              <span>Mark All Paid (${{ tourneyEntryFee }})</span>
-            </button>
-          </div>
-
-          <!-- Modal Footer: Step Navigation & Launch Controls -->
-          <div class="modal-footer">
-            <div class="footer-summary">
-              <span class="step-counter-pill">Step {{ currentStep }} of 3</span>
-              <strong>{{ playerList.length }} Players</strong>
-              <span>•</span>
-              <strong>{{ tableStore.tables.length }} Tables</strong>
-              <span>•</span>
-              <span>{{ tourneyHandicap === 'NONE' ? 'Flat Race' : 'Handicapped' }}</span>
-              <template v-if="tourneyTrackFinancials">
-                <span>•</span>
-                <span :class="allDuesPaid ? 'text-emerald' : 'text-amber'">
-                  💵 ${{ tourneyEntryFee }} Entry ({{ allDuesPaid ? `$${projectedPot} Pot • All Paid` : `$${totalCollected}/$${projectedPot} • ${unpaidCount} Unpaid` }})
-                </span>
-              </template>
-              <template v-else>
-                <span>•</span>
-                <span class="text-emerald">🍺 Free Play</span>
-              </template>
-            </div>
-
-            <div class="footer-buttons">
-              <!-- Back / Cancel Button -->
-              <button v-if="currentStep === 1" type="button" class="btn btn-secondary" @click="emit('close')">Cancel</button>
-              <button v-else type="button" class="btn btn-secondary" @click="prevStep">
-                <ArrowLeft :size="15" />
-                <span>{{ currentStep === 2 ? 'Back to Rules' : 'Back to Roster' }}</span>
-              </button>
-
-              <!-- Step 1 & 2: Next Button -->
-              <button v-if="currentStep === 1" type="button" class="btn btn-step-next" @click="nextStep">
-                <span>Continue to Player Roster</span>
-                <ArrowRight :size="15" />
-              </button>
-
-              <button
-                v-else-if="currentStep === 2"
-                type="button"
-                class="btn btn-step-next"
-                :disabled="playerList.length < 2"
-                @click="nextStep"
-              >
-                <span>Continue to Tables</span>
-                <ArrowRight :size="15" />
-              </button>
-
-              <!-- Step 3: Seed & Review or Quick Launch (Strictly blocked if dues unpaid) -->
-              <div v-else-if="currentStep === 3" class="step-3-launch-actions">
-                <button
-                  type="button"
-                  class="btn btn-review-seed"
-                  :disabled="playerList.length < 2 || (tourneyTrackFinancials && !allDuesPaid) || isLaunching"
-                  :title="
-                    tourneyTrackFinancials && !allDuesPaid
-                      ? `Cannot start tournament until all ${unpaidCount} unpaid player dues are collected.`
-                      : 'Auto-seed bracket and open interactive mobile draw review'
-                  "
-                  @click="handleLaunchTournament(true)"
-                >
-                  <Sliders :size="15" />
-                  <span>Auto-Seed & Review</span>
-                </button>
-
-                <button
-                  type="button"
-                  :class="['btn btn-launch', { 'btn-ignited': isLaunching }]"
-                  :disabled="playerList.length < 2 || (tourneyTrackFinancials && !allDuesPaid) || isLaunching"
-                  :title="
-                    tourneyTrackFinancials && !allDuesPaid
-                      ? `Cannot start tournament until all ${unpaidCount} unpaid player dues are collected.`
-                      : 'Quick launch bracket directly'
-                  "
-                  @click="handleLaunchTournament(false)"
-                >
-                  <Zap v-if="isLaunching" :size="16" />
-                  <component
-                    :is="tourneyTrackFinancials && !allDuesPaid ? Lock : CheckCircle"
-                    v-else
-                    :size="16"
-                  />
-                  <span>
-                    {{
-                      isLaunching
-                        ? '⚡ Breaking Rack...'
-                        : tourneyTrackFinancials && !allDuesPaid
-                          ? `Cannot Start (${unpaidCount} Dues Unpaid)`
-                          : 'Quick Launch'
-                    }}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <TournamentSetupFooter
+            :current-step="currentStep"
+            :player-count="playerList.length"
+            :table-count="tableStore.tables.length"
+            :handicap-type="tourneyHandicap"
+            :track-financials="tourneyTrackFinancials"
+            :entry-fee="tourneyEntryFee"
+            :projected-pot="projectedPot"
+            :total-collected="totalCollected"
+            :unpaid-count="unpaidCount"
+            :unpaid-total-due="unpaidTotalDue"
+            :all-dues-paid="allDuesPaid"
+            :is-launching="isLaunching"
+            @close="emit('close')"
+            @prev="prevStep"
+            @next="nextStep"
+            @mark-all-paid="markAllPlayersPaid"
+            @launch="handleLaunchTournament"
+          />
         </div>
       </div>
     </Transition>

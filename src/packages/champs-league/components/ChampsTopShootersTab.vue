@@ -6,8 +6,10 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const stats = computed(() => store.seasonStats);
 </script>
@@ -15,8 +17,8 @@ const stats = computed(() => store.seasonStats);
 <template>
   <div class="tab-content">
     <div class="section-header">
-      <h3 class="section-title">Top Shooters Leaderboard</h3>
-      <span class="subtitle-hint">Ranked by Total Wins, Points & Win Percentage</span>
+      <h3 class="section-title">{{ t('league.champs.stats.shootersTitle') }}</h3>
+      <span class="subtitle-hint">{{ t('league.champs.stats.shootersSub') }}</span>
     </div>
 
     <div class="table-card">
@@ -24,14 +26,14 @@ const stats = computed(() => store.seasonStats);
         <thead>
           <tr>
             <th class="text-center w-12">#</th>
-            <th>Team</th>
-            <th>Player</th>
-            <th class="text-right">Total Wins</th>
-            <th class="text-right">Games</th>
-            <th class="text-right">Points</th>
-            <th class="text-center">Handicap</th>
-            <th class="text-right">PPG</th>
-            <th class="text-right">Win %</th>
+            <th>{{ t('league.champs.stats.colTeam') }}</th>
+            <th>{{ t('league.champs.stats.colPlayer') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colTotalWins') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colGames') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colPoints') }}</th>
+            <th class="text-center">{{ t('league.champs.stats.colHandicap') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colPpg') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colWinPct') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -46,8 +48,8 @@ const stats = computed(() => store.seasonStats);
             <td class="text-slate-400">{{ shooter.teamName }}</td>
             <td class="player-cell">
               <span class="font-bold text-white">{{ shooter.playerName }}</span>
-              <span v-if="shooter.rank === 1" class="badge-mvp">MVP</span>
-              <span v-if="shooter.pointsPerGame >= 9.0" class="badge-sniper">9+ PPG</span>
+              <span v-if="shooter.rank === 1" class="badge-mvp">{{ t('league.champs.stats.mvpBadge') }}</span>
+              <span v-if="shooter.pointsPerGame >= 9.0" class="badge-sniper">{{ t('league.champs.stats.sniperBadge') }}</span>
             </td>
             <td class="text-right font-mono text-emerald-400 font-bold">
               {{ shooter.totalWins }}

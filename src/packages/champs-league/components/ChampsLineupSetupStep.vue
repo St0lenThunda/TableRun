@@ -11,12 +11,15 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import type { LeagueTeam } from '../types';
 import { useChampsCaptains } from '../composables/useChampsCaptains';
 import ChampsLineupBuilder from './ChampsLineupBuilder.vue';
 import { ArrowLeft, Check } from 'lucide-vue-next';
 import './champsCaptains.css';
 import './champsLineup.css';
+
+const { t } = useAppI18n();
 
 /**
  * Props for ChampsLineupSetupStep.
@@ -69,11 +72,11 @@ const awayTotalHandicap = computed<number>(() => {
 // Human-readable summary of per-round handicap bonus points
 const handicapDifferentialText = computed<string>(() => {
   const diff = Math.abs(homeTotalHandicap.value - awayTotalHandicap.value);
-  if (diff === 0) return 'Even Matchup (0 bonus)';
+  if (diff === 0) return t('league.champs.lineupSetup.evenMatchup');
   if (homeTotalHandicap.value < awayTotalHandicap.value) {
-    return `${props.homeTeam.name} receives +${diff} pts / round`;
+    return t('league.champs.lineupSetup.receivesPtsRound', { team: props.homeTeam.name, diff });
   }
-  return `${props.awayTeam.name} receives +${diff} pts / round`;
+  return t('league.champs.lineupSetup.receivesPtsRound', { team: props.awayTeam.name, diff });
 });
 </script>
 
@@ -83,11 +86,11 @@ const handicapDifferentialText = computed<string>(() => {
     <div class="builder-nav-strip">
       <button type="button" class="btn-back-link" @click="emit('back')">
         <ArrowLeft :size="13" />
-        <span>Back to Player Picker</span>
+        <span>{{ t('league.champs.lineupSetup.backToPlayerPicker') }}</span>
       </button>
 
       <!-- Dual-Team Pre-Match Switcher Pills -->
-      <div class="builder-team-switcher-pills" role="tablist" aria-label="Select team to configure lineup">
+      <div class="builder-team-switcher-pills" role="tablist" :aria-label="t('league.champs.lineupSetup.selectTeamAria')">
         <button
           type="button"
           role="tab"
@@ -96,10 +99,10 @@ const handicapDifferentialText = computed<string>(() => {
           :class="{ active: builderTargetTeam === 'home' }"
           @click="builderTargetTeam = 'home'"
         >
-          <span class="pill-side-tag">HOME</span>
+          <span class="pill-side-tag">{{ t('league.champs.roles.homeUpper') }}</span>
           <span class="pill-name">{{ homeTeam.name }}</span>
-          <span class="pill-hdcp">Total: {{ homeTotalHandicap }}</span>
-          <span class="pill-hdcp">{{ homeCaptain ? `🛡️ ${homeCaptain.name}` : 'Captain Open' }}</span>
+          <span class="pill-hdcp">{{ t('league.champs.lineupSetup.totalHdcp', { total: homeTotalHandicap }) }}</span>
+          <span class="pill-hdcp">{{ homeCaptain ? `🛡️ ${homeCaptain.name}` : t('league.champs.roles.captainOpen') }}</span>
         </button>
         <button
           type="button"
@@ -109,10 +112,10 @@ const handicapDifferentialText = computed<string>(() => {
           :class="{ active: builderTargetTeam === 'away' }"
           @click="builderTargetTeam = 'away'"
         >
-          <span class="pill-side-tag">AWAY</span>
+          <span class="pill-side-tag">{{ t('league.champs.roles.awayUpper') }}</span>
           <span class="pill-name">{{ awayTeam.name }}</span>
-          <span class="pill-hdcp">Total: {{ awayTotalHandicap }}</span>
-          <span class="pill-hdcp">{{ awayCaptain ? `🛡️ ${awayCaptain.name}` : 'Captain Open' }}</span>
+          <span class="pill-hdcp">{{ t('league.champs.lineupSetup.totalHdcp', { total: awayTotalHandicap }) }}</span>
+          <span class="pill-hdcp">{{ awayCaptain ? `🛡️ ${awayCaptain.name}` : t('league.champs.roles.captainOpen') }}</span>
         </button>
       </div>
     </div>
@@ -127,8 +130,8 @@ const handicapDifferentialText = computed<string>(() => {
 
     <!-- Bottom Action Bar to Lock Lineup and Start Match -->
     <div class="lineup-lock-footer">
-      <div class="lineup-diff-summary" title="Per-round handicap differential bonus points">
-        <span class="summary-label">Handicap Bonus:</span>
+      <div class="lineup-diff-summary" :title="t('league.champs.lineupSetup.bonusTitle')">
+        <span class="summary-label">{{ t('league.champs.lineupSetup.bonusLabel') }}</span>
         <span class="summary-val">{{ handicapDifferentialText }}</span>
       </div>
 
@@ -138,7 +141,7 @@ const handicapDifferentialText = computed<string>(() => {
         @click="emit('finalize', builderTargetTeam)"
       >
         <Check :size="18" />
-        <span>Lock In Lineups &amp; Start Match</span>
+        <span>{{ t('league.champs.lineupSetup.lockStartBtn') }}</span>
       </button>
     </div>
   </div>

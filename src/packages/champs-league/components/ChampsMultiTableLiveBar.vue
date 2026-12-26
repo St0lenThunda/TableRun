@@ -9,6 +9,7 @@
  */
 
 import { computed, ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import { getChampsSeasonSchedule } from '../engine/champsScheduleEngine';
@@ -16,6 +17,7 @@ import { computeScheduleCalendarStatus } from '../engine/champsScheduleCalendarE
 import { ArrowLeft, Coffee, ChevronDown, ChevronUp } from 'lucide-vue-next';
 import './champsMultiTable.css';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const venueTableCount = computed(() => store.venueTableCount);
 const {
@@ -102,12 +104,11 @@ function getFixtureScore(fixtureId: string): { home: number; away: number } {
  */
 function getMatchStatusLabel(fixtureId: string): string {
   const sheet = store.activeSheet.fixtureId === fixtureId ? store.activeSheet : store.liveSheets[fixtureId];
-  if (!sheet) return 'Upcoming';
-  if (sheet.status === 'signed') return 'Final';
-  if (sheet.status === 'completed') return 'Scored';
-  // Check if any racks have been scored
+  if (!sheet) return t('league.champs.multiTable.statusUpcoming');
+  if (sheet.status === 'signed') return t('league.champs.multiTable.statusFinal');
+  if (sheet.status === 'completed') return t('league.champs.multiTable.statusScored');
   const hasRacks = sheet.rounds.some((r) => r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null));
-  return hasRacks ? 'Live' : 'Ready';
+  return hasRacks ? t('league.champs.multiTable.statusLive') : t('league.champs.multiTable.statusReady');
 }
 
 function handleTableClick(fixtureId: string): void {
@@ -126,13 +127,13 @@ function returnToMyTable(): void {
     class="multi-table-live-bar"
     :class="{ 'is-collapsed': isCollapsed }"
     role="region"
-    aria-label="Room Multi-Table Live Matches"
+    :aria-label="t('league.champs.multiTable.regionAria')"
   >
     <!-- 1. ULTRA-COMPACT MINIMIZED STRIP (<32px height) -->
     <div v-if="isCollapsed" class="live-bar-minimized-strip">
       <div class="minimized-lead">
         <span class="live-pulse-dot" />
-        <span class="minimized-label">Tables:</span>
+        <span class="minimized-label">{{ t('league.champs.multiTable.tablesLabel') }}</span>
       </div>
 
       <div class="minimized-ticker">
@@ -145,7 +146,7 @@ function returnToMyTable(): void {
             'is-active-view': store.activeSheet.fixtureId === fixture.id,
             'is-my-captain-table': myCaptainFixtureId === fixture.id,
           }"
-          :title="`Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+          :title="t('league.champs.multiTable.miniChipTitle', { table: fixture.tableNumber, home: fixture.homeTeamName, away: fixture.awayTeamName })"
           @click.stop="handleTableClick(fixture.id)"
         >
           <span class="mini-chip-t">T{{ fixture.tableNumber }}</span>
@@ -154,8 +155,8 @@ function returnToMyTable(): void {
           </span>
         </button>
 
-        <span v-if="byeFixture" class="mini-bye-chip" :title="`BYE: ${byeFixture.homeTeamName}`">
-          BYE #{{ byeFixture.homeTeamNumber }}
+        <span v-if="byeFixture" class="mini-bye-chip" :title="t('league.champs.multiTable.byeTitle', { team: byeFixture.homeTeamName })">
+          {{ t('league.champs.multiTable.byeShort', { num: byeFixture.homeTeamNumber }) }}
         </span>
       </div>
 
@@ -164,7 +165,7 @@ function returnToMyTable(): void {
           v-if="!isViewingOwnTable && myCaptainFixtureId"
           type="button"
           class="mini-btn-return"
-          :title="`Return to my table (Table ${myCaptainTableNumber})`"
+          :title="t('league.champs.multiTable.returnMyTableTitle', { table: myCaptainTableNumber })"
           @click="returnToMyTable"
         >
           <ArrowLeft :size="11" />
@@ -174,12 +175,12 @@ function returnToMyTable(): void {
         <button
           type="button"
           class="mini-btn-expand"
-          title="Expand full venue live tables"
+          :title="t('league.champs.multiTable.expandTitle')"
           aria-expanded="false"
           @click="toggleCollapse"
         >
           <ChevronDown :size="13" />
-          <span>Tables ▾</span>
+          <span>{{ t('league.champs.multiTable.tablesExpand') }}</span>
         </button>
       </div>
     </div>
@@ -189,23 +190,23 @@ function returnToMyTable(): void {
       <div class="multi-table-header">
         <div class="header-left">
           <span class="live-pulse-dot" />
-          <span class="bar-title">VENUE LIVE TABLES · WEEK {{ targetWeek?.weekNumber }}</span>
+          <span class="bar-title">{{ t('league.champs.multiTable.headerTitle', { week: targetWeek?.weekNumber ?? '' }) }}</span>
           <span v-if="!isViewingOwnTable && myCaptainFixtureId" class="guest-pill">
-            Spectator Mode (Table {{ store.activeSheet.tableNumber || '?' }})
+            {{ t('league.champs.multiTable.spectatorPill', { table: store.activeSheet.tableNumber || '?' }) }}
           </span>
         </div>
 
         <div class="header-right">
           <!-- Venue Tables Capacity Stepper (3 to 8 tables) -->
-          <div class="tables-capacity-dock" title="Add or remove venue tables in use tonight (3 to 8 tables)">
-            <span class="capacity-label">Tables:</span>
-            <div class="capacity-pill-group" role="group" aria-label="Venue Table Count">
+          <div class="tables-capacity-dock" :title="t('league.champs.multiTable.capacityTitle')">
+            <span class="capacity-label">{{ t('league.champs.multiTable.tablesLabel') }}</span>
+            <div class="capacity-pill-group" role="group" :aria-label="t('league.champs.multiTable.capacityAria')">
               <button
                 type="button"
                 class="capacity-pill-btn capacity-stepper-btn"
                 :disabled="venueTableCount <= 3"
-                aria-label="Remove venue table"
-                title="Remove a table (rebalances assigned matches)"
+                :aria-label="t('league.champs.multiTable.removeTableAria')"
+                :title="t('league.champs.multiTable.removeTableTitle')"
                 @click.stop="store.removeLeagueTable()"
               >
                 -
@@ -215,8 +216,8 @@ function returnToMyTable(): void {
                 type="button"
                 class="capacity-pill-btn capacity-stepper-btn"
                 :disabled="venueTableCount >= 8"
-                aria-label="Add venue table"
-                title="Add a table (up to 8 tables)"
+                :aria-label="t('league.champs.multiTable.addTableAria')"
+                :title="t('league.champs.multiTable.addTableTitle')"
                 @click.stop="store.addLeagueTable()"
               >
                 +
@@ -231,18 +232,18 @@ function returnToMyTable(): void {
             @click="returnToMyTable"
           >
             <ArrowLeft :size="12" />
-            <span>Back to My Table {{ myCaptainTableNumber }}</span>
+            <span>{{ t('league.champs.multiTable.backToMyTable', { table: myCaptainTableNumber }) }}</span>
           </button>
 
           <button
             type="button"
             class="btn-toggle-collapse"
-            title="Minimize venue live tables to save space"
+            :title="t('league.champs.multiTable.minimizeTitle')"
             :aria-expanded="true"
             @click="toggleCollapse"
           >
             <ChevronUp :size="14" />
-            <span>Minimize</span>
+            <span>{{ t('league.champs.multiTable.minimize') }}</span>
           </button>
         </div>
       </div>
@@ -258,7 +259,7 @@ function returnToMyTable(): void {
             'is-active-view': store.activeSheet.fixtureId === fixture.id,
             'is-my-captain-table': myCaptainFixtureId === fixture.id,
           }"
-          :title="`View Table ${fixture.tableNumber}: ${fixture.homeTeamName} vs ${fixture.awayTeamName}`"
+          :title="t('league.champs.multiTable.cardTitle', { table: fixture.tableNumber, home: fixture.homeTeamName, away: fixture.awayTeamName })"
           @click="handleTableClick(fixture.id)"
         >
           <div class="table-card-top">
@@ -281,7 +282,7 @@ function returnToMyTable(): void {
         <div v-if="byeFixture" class="bye-card-chip">
           <Coffee :size="13" class="text-slate-400" />
           <div class="bye-info">
-            <span class="bye-label">BYE</span>
+            <span class="bye-label">{{ t('common.bye') }}</span>
             <span class="bye-name">#{{ byeFixture.homeTeamNumber }} {{ byeFixture.homeTeamName }}</span>
           </div>
         </div>

@@ -10,20 +10,12 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { CHAMPS_TEAM_DIRECTORY } from '../engine/champsScheduleEngine';
-import {
-  formatCalendarDateLabel,
-  type ScheduleCalendarAnnouncement,
-} from '../engine/champsScheduleCalendarEngine';
-import {
-  Search,
-  X,
-  Sliders,
-  Layers,
-  Filter,
-  Settings,
-  CalendarDays,
-} from 'lucide-vue-next';
+import { formatCalendarDateLabel, type ScheduleCalendarAnnouncement } from '../engine/champsScheduleCalendarEngine';
+import { Search, X, Sliders, Layers, Filter, Settings, CalendarDays } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   searchStartingDate: string;
@@ -63,22 +55,22 @@ function handleApplyCustomSeasonStart(): void {
     <div class="controls-ribbon">
       <!-- Starting Date Search & Preset Ribbon -->
       <div class="filter-group date-search-group">
-        <span class="filter-label"><Search class="w-3.5 h-3.5 text-sky-400" /> Start Date:</span>
+        <span class="filter-label"><Search class="w-3.5 h-3.5 text-sky-400" /> {{ t('league.champs.schedule.startDateLabel') }}</span>
         <div class="date-input-wrapper">
           <input
             :value="searchStartingDate"
             type="date"
             class="date-search-input"
-            title="Filter schedule starting on or after this date"
-            aria-label="Filter schedule starting on or after this date"
+            :title="t('league.champs.schedule.dateFilterAria')"
+            :aria-label="t('league.champs.schedule.dateFilterAria')"
             @input="emit('update:searchStartingDate', ($event.target as HTMLInputElement).value)"
           />
           <button
             v-if="searchStartingDate"
             type="button"
             class="clear-date-btn"
-            title="Clear date filter"
-            aria-label="Clear date filter"
+            :title="t('league.champs.schedule.clearDateTitle')"
+            :aria-label="t('league.champs.schedule.clearDateTitle')"
             @click="emit('clear-starting-date')"
           >
             <X class="w-3.5 h-3.5" />
@@ -89,39 +81,39 @@ function handleApplyCustomSeasonStart(): void {
         <button
           class="pill-btn date-quick-btn"
           :class="{ active: searchStartingDate === todayIso }"
-          title="Filter schedule starting from today forward"
+          :title="t('league.champs.schedule.fromTodayTitle')"
           @click="emit('update:searchStartingDate', todayIso)"
         >
-          From Today
+          {{ t('league.champs.schedule.fromToday') }}
         </button>
 
         <button
           v-if="calendarStatus.activeWeek"
           class="pill-btn date-quick-btn"
           :class="{ active: searchStartingDate === calendarStatus.activeWeek.date }"
-          title="Filter from upcoming match date forward"
+          :title="t('league.champs.schedule.nextMatchTitle')"
           @click="emit('update:searchStartingDate', calendarStatus.activeWeek.date)"
         >
-          Next Match
+          {{ t('league.champs.schedule.nextMatch') }}
         </button>
 
         <button
           v-if="searchStartingDate"
           class="pill-btn date-quick-btn reset-btn"
-          title="Show all 14 weeks"
+          :title="t('league.champs.schedule.allWeeksTitle')"
           @click="emit('clear-starting-date')"
         >
-          All Weeks
+          {{ t('league.champs.schedule.allWeeks') }}
         </button>
       </div>
 
       <!-- Venue Tables Capacity Selector (3, 4, 5 tables) -->
       <div class="filter-group">
-        <span class="filter-label"><Sliders class="w-3.5 h-3.5 text-sky-400" /> Tables:</span>
+        <span class="filter-label"><Sliders class="w-3.5 h-3.5 text-sky-400" /> {{ t('league.champs.schedule.tablesLabel') }}</span>
         <button
           class="pill-btn table-stepper"
           :class="{ active: venueTableCount === 3 }"
-          title="Rebalance schedule for 3 available tables"
+          :title="t('league.champs.schedule.table3Title')"
           @click="emit('change-table-capacity', 3)"
         >
           3
@@ -129,7 +121,7 @@ function handleApplyCustomSeasonStart(): void {
         <button
           class="pill-btn table-stepper"
           :class="{ active: venueTableCount === 4 }"
-          title="Use default 4-table rotation"
+          :title="t('league.champs.schedule.table4Title')"
           @click="emit('change-table-capacity', 4)"
         >
           4
@@ -137,7 +129,7 @@ function handleApplyCustomSeasonStart(): void {
         <button
           class="pill-btn table-stepper"
           :class="{ active: venueTableCount === 5 }"
-          title="Expand schedule across 5 available tables"
+          :title="t('league.champs.schedule.table5Title')"
           @click="emit('change-table-capacity', 5)"
         >
           5
@@ -146,40 +138,40 @@ function handleApplyCustomSeasonStart(): void {
 
       <!-- Half Filter -->
       <div class="filter-group">
-        <span class="filter-label"><Layers class="w-3.5 h-3.5" /> Half:</span>
+        <span class="filter-label"><Layers class="w-3.5 h-3.5" /> {{ t('league.champs.schedule.halfLabel') }}</span>
         <button
           class="pill-btn"
           :class="{ active: selectedHalf === 'all' }"
           @click="emit('update:selectedHalf', 'all')"
         >
-          All (14 Wks)
+          {{ t('league.champs.schedule.all14Wks') }}
         </button>
         <button
           class="pill-btn"
           :class="{ active: selectedHalf === '1' }"
           @click="emit('update:selectedHalf', '1')"
         >
-          1st Half
+          {{ t('league.champs.schedule.firstHalf') }}
         </button>
         <button
           class="pill-btn"
           :class="{ active: selectedHalf === '2' }"
           @click="emit('update:selectedHalf', '2')"
         >
-          2nd Half
+          {{ t('league.champs.schedule.secondHalf') }}
         </button>
       </div>
 
       <!-- Team Filter -->
       <div class="filter-group">
-        <span class="filter-label"><Filter class="w-3.5 h-3.5" /> Team:</span>
+        <span class="filter-label"><Filter class="w-3.5 h-3.5" /> {{ t('league.champs.schedule.teamLabel') }}</span>
         <select
           :value="selectedTeamFilter"
           class="team-select"
-          aria-label="Filter schedule by team"
+          :aria-label="t('league.champs.schedule.teamFilterAria')"
           @change="emit('update:selectedTeamFilter', ($event.target as HTMLSelectElement).value === 'all' ? 'all' : Number(($event.target as HTMLSelectElement).value))"
         >
-          <option value="all">All 7 Teams</option>
+          <option value="all">{{ t('league.champs.schedule.all7Teams') }}</option>
           <option
             v-for="(name, num) in CHAMPS_TEAM_DIRECTORY"
             :key="num"
@@ -195,11 +187,11 @@ function handleApplyCustomSeasonStart(): void {
         type="button"
         class="director-config-btn"
         :class="{ active: showDirectorStartEditor }"
-        title="Adjust Season Starting Date (Director Tool)"
+        :title="t('league.champs.schedule.seasonStartTitle')"
         @click="showDirectorStartEditor = !showDirectorStartEditor"
       >
         <Settings class="w-3.5 h-3.5" />
-        <span>Season Start</span>
+        <span>{{ t('league.champs.schedule.seasonStart') }}</span>
       </button>
 
       <!-- View Toggle -->
@@ -209,14 +201,14 @@ function handleApplyCustomSeasonStart(): void {
           :class="{ active: viewMode === 'cards' }"
           @click="emit('update:viewMode', 'cards')"
         >
-          Table Cards
+          {{ t('league.champs.schedule.tableCards') }}
         </button>
         <button
           class="pill-btn"
           :class="{ active: viewMode === 'matrix' }"
           @click="emit('update:viewMode', 'matrix')"
         >
-          Score Sheet Grid
+          {{ t('league.champs.schedule.scoreSheetGrid') }}
         </button>
       </div>
     </div>
@@ -225,36 +217,36 @@ function handleApplyCustomSeasonStart(): void {
     <div v-if="showDirectorStartEditor" class="director-date-editor">
       <div class="flex items-center gap-2">
         <CalendarDays class="w-4 h-4 text-amber-400" />
-        <span class="text-xs font-bold text-slate-200">Director Tool — Season Starting Date:</span>
+        <span class="text-xs font-bold text-slate-200">{{ t('league.champs.schedule.directorStartTool') }}</span>
       </div>
       <input
         v-model="customSeasonStartDate"
         type="date"
         class="date-search-input"
-        aria-label="Custom season starting date"
+        :aria-label="t('league.champs.schedule.customStartAria')"
       />
       <button
         type="button"
         class="btn-apply-start-date"
         @click="handleApplyCustomSeasonStart"
       >
-        Shift All 14 Weeks
+        {{ t('league.champs.schedule.shiftWeeks') }}
       </button>
       <button
         type="button"
         class="btn-cancel-editor"
         @click="showDirectorStartEditor = false"
       >
-        Cancel
+        {{ t('common.cancel') }}
       </button>
     </div>
 
     <!-- Active Starting Date Search Indicator -->
     <div v-if="searchStartingDate" class="active-filter-indicator">
       <span class="text-xs text-sky-300">
-        Filtered from starting date:
+        {{ t('league.champs.schedule.filteredFrom') }}
         <strong class="text-white">{{ formatCalendarDateLabel(searchStartingDate) }}</strong>
-        ({{ filteredWeeksCount }} of {{ totalWeeks }} weeks shown)
+        {{ t('league.champs.schedule.weeksShown', { shown: filteredWeeksCount, total: totalWeeks }) }}
       </span>
       <button
         type="button"
@@ -262,7 +254,7 @@ function handleApplyCustomSeasonStart(): void {
         @click="emit('clear-starting-date')"
       >
         <X class="w-3 h-3" />
-        <span>Clear Filter</span>
+        <span>{{ t('league.champs.schedule.clearFilter') }}</span>
       </button>
     </div>
   </div>

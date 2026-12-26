@@ -16,19 +16,15 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import {
   getTeamRosterSelectionPool,
   type SelectableRosterPlayer,
 } from '../engine/champsRosterPopulationEngine';
 import type { LeaguePlayer } from '../types';
-import {
-  User,
-  Users,
-  ShieldAlert,
-  Check,
-  Plus,
-  Sparkles,
-} from 'lucide-vue-next';
+import { User, Users, ShieldAlert, Check, Plus, Sparkles } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   teamName: string;
@@ -91,9 +87,9 @@ function handleAddGuestSub(): void {
     <!-- Header with Filter Pills -->
     <div class="roster-picker-header">
       <div class="picker-label-group">
-        <label class="section-label">Who's holding this device?</label>
+        <label class="section-label">{{ t('league.champs.rosterPicker.holdingDevice') }}</label>
         <span class="section-sub-hint">
-          Select your name to claim Captaincy or Player view for {{ teamName }}
+          {{ t('league.champs.rosterPicker.selectNameHint', { team: teamName }) }}
         </span>
       </div>
 
@@ -106,7 +102,7 @@ function handleAddGuestSub(): void {
           @click="activeFilter = 'roster'"
         >
           <Users :size="12" />
-          <span>Roster ({{ rosterPool.rosterOnly.length }})</span>
+          <span>{{ t('league.champs.rosterPicker.tabRoster', { count: rosterPool.rosterOnly.length }) }}</span>
         </button>
         <button
           type="button"
@@ -115,7 +111,7 @@ function handleAddGuestSub(): void {
           @click="activeFilter = 'subs'"
         >
           <Sparkles :size="12" class="text-amber-400" />
-          <span>Subs ({{ rosterPool.subs.length }})</span>
+          <span>{{ t('league.champs.rosterPicker.tabSubs', { count: rosterPool.subs.length }) }}</span>
         </button>
         <button
           type="button"
@@ -123,7 +119,7 @@ function handleAddGuestSub(): void {
           :class="{ active: activeFilter === 'all' }"
           @click="activeFilter = 'all'"
         >
-          <span>All ({{ rosterPool.allSelectable.length }})</span>
+          <span>{{ t('league.champs.rosterPicker.tabAll', { count: rosterPool.allSelectable.length }) }}</span>
         </button>
       </div>
     </div>
@@ -155,10 +151,10 @@ function handleAddGuestSub(): void {
               sub: p.roleLabel === 'Sub',
             }"
           >
-            {{ p.roleLabel === 'Starter' ? 'STARTER' : p.roleLabel === 'Sub' ? 'SUB' : 'ROSTER' }}
+            {{ p.roleLabel === 'Starter' ? t('league.champs.rosterPicker.roleStarter') : p.roleLabel === 'Sub' ? t('league.champs.rosterPicker.roleSub') : t('league.champs.rosterPicker.roleRoster') }}
           </span>
 
-          <span class="player-chip-hdcp">Hdcp {{ p.handicap }}</span>
+          <span class="player-chip-hdcp">{{ t('league.champs.rosterPicker.hdcpShort', { hdcp: p.handicap }) }}</span>
           <Check
             v-if="selectedPlayerName.toLowerCase() === p.name.toLowerCase()"
             :size="15"
@@ -168,12 +164,12 @@ function handleAddGuestSub(): void {
 
         <div class="chip-sub-row">
           <span v-if="p.gamesPlayed" class="chip-stat-tag">
-            {{ p.gamesPlayed }} GP • {{ p.winPercentage }}%
+            {{ t('league.champs.rosterPicker.statsGpWin', { games: p.gamesPlayed, pct: p.winPercentage }) }}
           </span>
           <span v-if="getPlayerLineupSlot(p.name) !== null" class="chip-slot-tag">
-            Tonight: Slot {{ getPlayerLineupSlot(p.name) }}
+            {{ t('league.champs.rosterPicker.tonightSlot', { slot: getPlayerLineupSlot(p.name) }) }}
           </span>
-          <span v-else class="chip-bench-tag">Bench / Available</span>
+          <span v-else class="chip-bench-tag">{{ t('league.champs.rosterPicker.benchAvailable') }}</span>
         </div>
       </button>
     </div>
@@ -187,25 +183,25 @@ function handleAddGuestSub(): void {
         @click="isAddingGuestSub = true"
       >
         <Plus :size="14" />
-        <span>+ Add Guest / Unlisted Substitute</span>
+        <span>{{ t('league.champs.rosterPicker.addGuestBtn') }}</span>
       </button>
 
       <div v-else class="guest-sub-inline-card">
         <div class="guest-card-header">
           <ShieldAlert :size="15" class="text-amber-400" />
-          <strong>Add Guest Substitute Shooter</strong>
+          <strong>{{ t('league.champs.rosterPicker.addGuestTitle') }}</strong>
         </div>
         <div class="guest-inputs-row">
           <input
             v-model="guestSubName"
             type="text"
             class="guest-name-input"
-            placeholder="Guest Shooter Name..."
+            :placeholder="t('league.champs.rosterPicker.guestNamePlaceholder')"
             autofocus
             @keydown.enter.prevent="handleAddGuestSub"
           />
           <div class="guest-hdcp-select-group">
-            <label>Hdcp:</label>
+            <label>{{ t('league.champs.rosterPicker.hdcpLabel') }}</label>
             <select v-model.number="guestSubHandicap" class="guest-hdcp-select">
               <option v-for="h in [5, 6, 7, 8, 9, 10]" :key="`guest-hdcp-${h}`" :value="h">
                 {{ h }}
@@ -218,14 +214,14 @@ function handleAddGuestSub(): void {
             :disabled="!guestSubName.trim()"
             @click="handleAddGuestSub"
           >
-            Add Sub
+            {{ t('league.champs.rosterPicker.addSubBtn') }}
           </button>
           <button
             type="button"
             class="btn-cancel-guest-sub"
             @click="isAddingGuestSub = false"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
         </div>
       </div>

@@ -11,7 +11,9 @@ import CalcuttaAuctioneerTab from './tabs/CalcuttaAuctioneerTab.vue';
 import CalcuttaRosterTab from './tabs/CalcuttaRosterTab.vue';
 import CalcuttaPayoutsTab from './tabs/CalcuttaPayoutsTab.vue';
 import { Gavel, X, ListOrdered, DollarSign, Lock, Sparkles } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const calcuttaStore = useCalcuttaStore();
 
 const isOpen = computed(() => calcuttaStore.isModalOpen);
@@ -39,27 +41,27 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
             </div>
             <div>
               <div class="header-title-row">
-                <h2 class="modal-title">Calcutta Auction & Ledger</h2>
+                <h2 class="modal-title">{{ t('calcutta.modal.title') }}</h2>
                 <span class="purse-pill">
-                  ${{ summary.grossAuctionPurse.toLocaleString() }} Calcutta Pot
+                  {{ t('calcutta.modal.potPill', { amount: summary.grossAuctionPurse.toLocaleString() }) }}
                 </span>
               </div>
               <p class="modal-subtitle">
-                Live auctioneer block, competitor lots, 50% player buy-back rule, and Calcutta prize payouts.
+                {{ t('calcutta.modal.subtitle') }}
               </p>
             </div>
           </div>
 
-          <button class="btn-close" aria-label="Close Calcutta Modal" @click="handleClose">
+          <button class="btn-close" :aria-label="t('calcutta.modal.closeAria')" @click="handleClose">
             <X :size="18" />
           </button>
         </header>
 
         <!-- Demo Mode Banner -->
         <div v-if="calcuttaStore.isDemoMode && !calcuttaStore.isEntitled" class="demo-banner">
-          <span><strong>INTERACTIVE DEMO</strong> • Sandbox data only (Addon not purchased)</span>
+          <span><strong>{{ t('calcutta.modal.demoBadge') }}</strong> • {{ t('calcutta.modal.demoText') }}</span>
           <button type="button" class="btn-demo-exit" @click="calcuttaStore.toggleDemoMode(false)">
-            Exit Demo
+            {{ t('calcutta.modal.exitDemo') }}
           </button>
         </div>
 
@@ -67,21 +69,20 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
         <main v-if="!calcuttaStore.canOperate" class="addon-gate">
           <div class="gate-badge">
             <Lock :size="16" />
-            <span>SEPARATELY PURCHASED ADDON</span>
+            <span>{{ t('calcutta.modal.addonBadge') }}</span>
           </div>
-          <h3 class="gate-title">Calcutta Auction &amp; Buyer Ledger</h3>
+          <h3 class="gate-title">{{ t('calcutta.modal.addonTitle') }}</h3>
           <p class="gate-desc">
-            Run live player auctions, 50% self-buybacks, house cuts, and automated buyer payout sheets.
-            Requires a Calcutta Addon license on this venue.
+            {{ t('calcutta.modal.addonDesc') }}
           </p>
           <div class="gate-actions">
             <button type="button" class="btn-try-demo" @click="calcuttaStore.toggleDemoMode(true)">
               <Sparkles :size="16" />
-              <span>Try Interactive Demo</span>
+              <span>{{ t('calcutta.modal.tryDemo') }}</span>
             </button>
           </div>
           <p class="gate-hint">
-            Venue owners can activate purchased addons in the Owner Admin Console (<code>#owner</code>).
+            {{ t('calcutta.modal.ownerHintPre') }}<code>#owner</code>{{ t('calcutta.modal.ownerHintPost') }}
           </p>
         </main>
 
@@ -94,7 +95,7 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
               @click="setTab('AUCTION')"
             >
               <Gavel :size="16" />
-              <span>Auctioneer Block</span>
+              <span>{{ t('calcutta.modal.tabAuction') }}</span>
             </button>
 
             <button
@@ -103,7 +104,7 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
               @click="setTab('ROSTER')"
             >
               <ListOrdered :size="16" />
-              <span>Auction Lots & Bids</span>
+              <span>{{ t('calcutta.modal.tabRoster') }}</span>
             </button>
 
             <button
@@ -112,7 +113,7 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
               @click="setTab('PAYOUTS')"
             >
               <DollarSign :size="16" />
-              <span>Calcutta Payouts</span>
+              <span>{{ t('calcutta.modal.tabPayouts') }}</span>
             </button>
           </nav>
 
@@ -125,7 +126,7 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
         </template>
 
         <p style="margin: 0; padding: 8px 20px 12px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-          Score &amp; math tracker only — TableRun does not hold, transmit, or wager funds. Venue/TD is responsible for local compliance.
+          {{ t('calcutta.modal.complianceNote') }}
         </p>
       </div>
     </div>

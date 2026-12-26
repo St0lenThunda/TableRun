@@ -11,6 +11,7 @@
 import { computed } from 'vue';
 import { useLeagueStore } from '../../stores/leagueStore';
 import { useDisplayStore } from '../../stores/displayStore';
+import { useAppI18n } from '../../i18n';
 import { getChampsSeasonSchedule } from '../../packages/champs-league/engine/champsScheduleEngine';
 import { computeScheduleCalendarStatus } from '../../packages/champs-league/engine/champsScheduleCalendarEngine';
 import { autoPopulateMatchSheet } from '../../packages/champs-league/engine/champsRosterPopulationEngine';
@@ -26,6 +27,7 @@ import {
 
 import './tvLeagueScoreboard.css';
 
+const { t } = useAppI18n();
 const leagueStore = useLeagueStore();
 const displayStore = useDisplayStore();
 
@@ -49,6 +51,8 @@ const byeFixture = computed(() => {
   return targetWeek.value.fixtures.find((f) => f.isBye) || null;
 });
 
+type CardStatusKey = 'LIVE' | 'FINAL' | 'READY' | 'SCHEDULED';
+
 interface TableBoardCard {
   fixtureId: string;
   tableNumber: number;
@@ -57,7 +61,8 @@ interface TableBoardCard {
   homeMatchPts: number;
   awayMatchPts: number;
   roundNumber: number;
-  statusLabel: 'Live' | 'Final' | 'Ready' | 'Scheduled';
+  statusKey: CardStatusKey;
+  statusLabel: string;
   currentMatchup: LeagueRackMatchup;
   currentRackNumber: number;
   onDeckMatchups: { rackNumber: number; homeName: string; awayName: string }[];
@@ -110,14 +115,22 @@ const tableCards = computed<TableBoardCard[]>(() => {
 
     const hasAnyScore = sheet.rounds.some((r) => r.matchups.some((m) => m.homeScore !== null || m.awayScore !== null));
     const isSyncedLive = leagueStore.activeSheet.fixtureId === f.id || Boolean(leagueStore.liveSheets[f.id]);
-    const statusLabel: TableBoardCard['statusLabel'] =
+    const statusKey: CardStatusKey =
       sheet.status === 'signed' || sheet.status === 'completed'
-        ? 'Final'
+        ? 'FINAL'
         : hasAnyScore
-        ? 'Live'
-        : isSyncedLive
-        ? 'Ready'
-        : 'Scheduled';
+          ? 'LIVE'
+          : isSyncedLive
+            ? 'READY'
+            : 'SCHEDULED';
+    const statusLabel =
+      statusKey === 'FINAL'
+        ? t('display.statusFinal')
+        : statusKey === 'LIVE'
+          ? t('display.statusLive')
+          : statusKey === 'READY'
+            ? t('display.statusReady')
+            : t('display.statusScheduled');
 
     const homePlayer = sheet.homeTeam.players[currentMatchup.homePlayerIndex];
     const awayPlayer = sheet.awayTeam.players[currentMatchup.awayPlayerIndex];
@@ -127,8 +140,12 @@ const tableCards = computed<TableBoardCard[]>(() => {
       .filter(({ idx }) => idx > currentIdx)
       .map(({ m, idx }) => ({
         rackNumber: idx + 1,
-        homeName: sheet.homeTeam.players[m.homePlayerIndex]?.name ?? `Home #${m.homePlayerIndex + 1}`,
-        awayName: sheet.awayTeam.players[m.awayPlayerIndex]?.name ?? `Away #${m.awayPlayerIndex + 1}`,
+        homeName:
+          sheet.homeTeam.players[m.homePlayerIndex]?.name ??
+          t('display.homeSlotFallback', { index: m.homePlayerIndex + 1 }),
+        awayName:
+          sheet.awayTeam.players[m.awayPlayerIndex]?.name ??
+          t('display.awaySlotFallback', { index: m.awayPlayerIndex + 1 }),
       }));
 
     return {
@@ -139,13 +156,16 @@ const tableCards = computed<TableBoardCard[]>(() => {
       homeMatchPts: sheet.totalMatchPoints.home,
       awayMatchPts: sheet.totalMatchPoints.away,
       roundNumber: round.roundNumber,
+      statusKey,
       statusLabel,
       currentMatchup,
       currentRackNumber: currentIdx + 1,
       onDeckMatchups,
-      homeCurrentName: homePlayer?.name ?? `Home #${currentMatchup.homePlayerIndex + 1}`,
+      homeCurrentName:
+        homePlayer?.name ?? t('display.homeSlotFallback', { index: currentMatchup.homePlayerIndex + 1 }),
       homeCurrentHcp: homePlayer?.handicap ?? 6,
-      awayCurrentName: awayPlayer?.name ?? `Away #${currentMatchup.awayPlayerIndex + 1}`,
+      awayCurrentName:
+        awayPlayer?.name ?? t('display.awaySlotFallback', { index: currentMatchup.awayPlayerIndex + 1 }),
       awayCurrentHcp: awayPlayer?.handicap ?? 6,
     };
   });
@@ -159,21 +179,21 @@ const tableCards = computed<TableBoardCard[]>(() => {
       <div style="display: flex; align-items: center; gap: 12px;">
         <div class="round-status-pill">
           <Zap :size="14" class="text-amber-400" />
-          <span>{{ leagueStore.activeSheet.leagueTitle || "Champ's 8-Ball League" }}</span>
+          <span>{{ leagueStore.activeSheet.leagueTitle || t('display.leagueHeaderDefault') }}</span>
         </div>
         <span style="font-size: 0.9rem; font-weight: 700; color: #94a3b8;">
-          Week {{ targetWeek?.weekNumber || 1 }} • {{ targetWeek?.date || 'Tonight' }}
+          {{ t('display.weekDateLabel', { week: targetWeek?.weekNumber || 1, date: targetWeek?.date || t('display.tonight') }) }}
         </span>
       </div>
 
       <div class="vs-badge-lg" style="font-size: 1.05rem;">
-        {{ tableCards.length }} ACTIVE TABLES
+        {{ t('display.activeTablesCount', { count: tableCards.length }) }}
       </div>
 
       <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
         <div v-if="byeFixture" class="break-indicator-pill" style="display: inline-flex; align-items: center; gap: 6px;">
           <Coffee :size="13" class="text-amber-400" />
-          <span>BYE: {{ byeFixture.homeTeamName }}</span>
+          <span>{{ t('display.byeLabel', { team: byeFixture.homeTeamName }) }}</span>
         </div>
       </div>
     </header>
@@ -184,17 +204,26 @@ const tableCards = computed<TableBoardCard[]>(() => {
         v-for="card in tableCards"
         :key="card.fixtureId"
         class="table-match-card"
-        :class="{ 'is-live': card.statusLabel === 'Live' }"
+        :class="{ 'is-live': card.statusKey === 'LIVE' }"
       >
         <!-- Table Header -->
         <div class="table-card-top">
           <div class="table-num-pill">
             <Target :size="13" />
-            <span>Table {{ card.tableNumber }} • R{{ card.roundNumber }}/4 · Rack {{ card.currentRackNumber }}</span>
+            <span>
+              {{
+                t('display.leagueTableHeader', {
+                  table: card.tableNumber,
+                  round: card.roundNumber,
+                  rackWord: t('glossary.rack'),
+                  rack: card.currentRackNumber,
+                })
+              }}
+            </span>
           </div>
           <div
             class="match-state-pill"
-            :class="card.statusLabel === 'Final' ? 'complete' : card.statusLabel === 'Live' ? 'live' : ''"
+            :class="card.statusKey === 'FINAL' ? 'complete' : card.statusKey === 'LIVE' ? 'live' : ''"
           >
             <span>{{ card.statusLabel }}</span>
           </div>
@@ -203,14 +232,14 @@ const tableCards = computed<TableBoardCard[]>(() => {
         <!-- Team vs Team Score Strip -->
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 10px;">
           <div style="min-width: 0; flex: 1;">
-            <div style="font-size: 0.65rem; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Home</div>
+            <div style="font-size: 0.65rem; font-weight: 800; color: #38bdf8; text-transform: uppercase;">{{ t('display.homeLabel') }}</div>
             <div style="font-size: 0.98rem; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ card.homeTeamName }}</div>
           </div>
           <div style="font-family: ui-monospace, monospace; font-size: 1.25rem; font-weight: 900; color: #34d399; white-space: nowrap;">
             {{ card.homeMatchPts }} - {{ card.awayMatchPts }}
           </div>
           <div style="min-width: 0; flex: 1; text-align: right;">
-            <div style="font-size: 0.65rem; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Away</div>
+            <div style="font-size: 0.65rem; font-weight: 800; color: #fbbf24; text-transform: uppercase;">{{ t('display.awayLabel') }}</div>
             <div style="font-size: 0.98rem; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ card.awayTeamName }}</div>
           </div>
         </div>
@@ -222,12 +251,12 @@ const tableCards = computed<TableBoardCard[]>(() => {
             :class="{ 'is-winner': card.currentMatchup.homeScore !== null && card.currentMatchup.homeScore > (card.currentMatchup.awayScore ?? -1) }"
           >
             <div class="shooter-profile">
-              <div v-if="card.currentMatchup.homeBreaks" class="break-ball-badge" title="Home Player Breaks">
-                <span>B</span>
+              <div v-if="card.currentMatchup.homeBreaks" class="break-ball-badge" :title="t('display.homeBreaksTitle')">
+                <span>{{ t('display.breakBadge') }}</span>
               </div>
               <div class="shooter-name-wrap">
                 <span class="shooter-name">{{ card.homeCurrentName }}</span>
-                <span class="shooter-meta">Hcp {{ card.homeCurrentHcp }} • {{ card.homeTeamName }}</span>
+                <span class="shooter-meta">{{ t('display.hcpMeta', { hcp: card.homeCurrentHcp, team: card.homeTeamName }) }}</span>
               </div>
             </div>
             <div class="rack-score-box">
@@ -240,12 +269,12 @@ const tableCards = computed<TableBoardCard[]>(() => {
             :class="{ 'is-winner': card.currentMatchup.awayScore !== null && card.currentMatchup.awayScore > (card.currentMatchup.homeScore ?? -1) }"
           >
             <div class="shooter-profile">
-              <div v-if="!card.currentMatchup.homeBreaks" class="break-ball-badge" title="Away Player Breaks">
-                <span>B</span>
+              <div v-if="!card.currentMatchup.homeBreaks" class="break-ball-badge" :title="t('display.awayBreaksTitle')">
+                <span>{{ t('display.breakBadge') }}</span>
               </div>
               <div class="shooter-name-wrap">
                 <span class="shooter-name">{{ card.awayCurrentName }}</span>
-                <span class="shooter-meta">Hcp {{ card.awayCurrentHcp }} • {{ card.awayTeamName }}</span>
+                <span class="shooter-meta">{{ t('display.hcpMeta', { hcp: card.awayCurrentHcp, team: card.awayTeamName }) }}</span>
               </div>
             </div>
             <div class="rack-score-box">
@@ -257,8 +286,8 @@ const tableCards = computed<TableBoardCard[]>(() => {
         <!-- On-Deck Racks on This Shared Table -->
         <div v-if="card.onDeckMatchups.length" style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: #94a3b8;">
           <div v-for="up in card.onDeckMatchups" :key="up.rackNumber" style="display: flex; justify-content: space-between; gap: 6px;">
-            <span style="color: #64748b; font-weight: 700;">Rack {{ up.rackNumber }}</span>
-            <span style="color: #cbd5e1;">{{ up.homeName }} <span style="color: #64748b;">vs</span> {{ up.awayName }}</span>
+            <span style="color: #64748b; font-weight: 700;">{{ t('display.rackSlotLabel', { rackWord: t('glossary.rack'), rack: up.rackNumber }) }}</span>
+            <span style="color: #cbd5e1;">{{ up.homeName }} <span style="color: #64748b;">{{ t('common.vs').toLowerCase() }}</span> {{ up.awayName }}</span>
           </div>
         </div>
       </div>
@@ -268,9 +297,9 @@ const tableCards = computed<TableBoardCard[]>(() => {
     <div class="next-round-strip" style="justify-content: space-between;">
       <div class="next-round-label">
         <Target :size="15" class="text-cyan-400" />
-        <span>All {{ tableCards.length }} League Tables Live • Away Rotates Between Rounds</span>
+        <span>{{ t('display.leagueStripHint', { count: tableCards.length }) }}</span>
       </div>
-      <TvTournamentQrDock variant="compact" title="Connect to League Night" />
+      <TvTournamentQrDock variant="compact" :title="t('display.qrDockLeagueTitle')" />
     </div>
 
     <!-- 4. BOTTOM 3D COMMERCIAL ADS OR LEAGUE HONORS MARQUEE -->
@@ -281,7 +310,7 @@ const tableCards = computed<TableBoardCard[]>(() => {
       <div v-else class="league-footer-marquee">
         <div class="marquee-badge">
           <Trophy :size="12" />
-          <span>Division Honors</span>
+          <span>{{ t('display.divisionHonors') }}</span>
         </div>
         <div class="marquee-track">
           <div
@@ -291,7 +320,7 @@ const tableCards = computed<TableBoardCard[]>(() => {
           >
             <span class="standing-rank">#{{ rankIdx + 1 }}</span>
             <span>{{ team.teamName }}</span>
-            <span class="standing-record">({{ team.roundPoints }} pts)</span>
+            <span class="standing-record">({{ team.roundPoints }} {{ t('display.ptsUnit') }})</span>
             <span class="marquee-divider">•</span>
           </div>
           <div
@@ -299,9 +328,11 @@ const tableCards = computed<TableBoardCard[]>(() => {
             :key="shooter.playerName"
             class="standing-item"
           >
-            <span class="text-amber-400 font-bold">⭐ Top Gun:</span>
+            <span class="text-amber-400 font-bold">{{ t('display.topGunLabel') }}</span>
             <span>{{ shooter.playerName }} ({{ shooter.teamName }})</span>
-            <span class="standing-record">{{ shooter.pointsPerGame.toFixed(1) }} avg • {{ shooter.totalWins }} wins</span>
+            <span class="standing-record">
+              {{ t('display.topGunStats', { avg: shooter.pointsPerGame.toFixed(1), wins: shooter.totalWins }) }}
+            </span>
             <span class="marquee-divider">•</span>
           </div>
         </div>

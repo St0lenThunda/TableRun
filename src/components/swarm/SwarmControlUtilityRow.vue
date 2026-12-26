@@ -11,6 +11,9 @@ import { useSwarmStore } from '../../stores/swarmStore';
 import { createSimulationContext } from '../../engine/swarm/core/simulationContext';
 import { createTableEntity } from '../../engine/swarm/environment/tableEntity';
 import { createPlayerAgent } from '../../engine/swarm/agents';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -90,7 +93,7 @@ async function handleTriggerMonteCarlo(): Promise<void> {
   <div class="deck-utility-row">
     <!-- Seed Control Form -->
     <form class="deck-seed-group" @submit.prevent="handleSeedSubmit">
-      <label for="deck-seed-input" class="deck-seed-label">Seed</label>
+      <label for="deck-seed-input" class="deck-seed-label">{{ t('swarm.utility.seed') }}</label>
       <input
         id="deck-seed-input"
         v-model.number="manualSeedInput"
@@ -98,14 +101,14 @@ async function handleTriggerMonteCarlo(): Promise<void> {
         min="1"
         step="1"
         class="deck-input deck-seed-input"
-        aria-label="Simulation PRNG seed"
+        :aria-label="t('swarm.utility.seedAria')"
         @blur="handleSeedSubmit"
       />
       <button
         type="button"
         class="deck-btn deck-btn--icon"
-        aria-label="Randomize PRNG seed"
-        title="Roll Random Seed"
+        :aria-label="t('swarm.utility.randomizeAria')"
+        :title="t('swarm.utility.randomizeTitle')"
         @click="handleRandomSeed"
       >
         <Shuffle :size="16" />
@@ -114,7 +117,7 @@ async function handleTriggerMonteCarlo(): Promise<void> {
 
     <!-- Variable Tables & Players Controls -->
     <div class="deck-seed-group" style="gap: 8px;">
-      <label for="deck-tables-input" class="deck-seed-label">Tables</label>
+      <label for="deck-tables-input" class="deck-seed-label">{{ t('swarm.utility.tables') }}</label>
       <input
         id="deck-tables-input"
         v-model.number="localTables"
@@ -123,16 +126,16 @@ async function handleTriggerMonteCarlo(): Promise<void> {
         max="16"
         class="deck-input"
         style="width: 58px; min-height: 44px;"
-        aria-label="Number of simulation tables"
+        :aria-label="t('swarm.utility.tablesAria')"
         @change="handleScaleChange"
       />
-      <label for="deck-players-input" class="deck-seed-label">Players</label>
+      <label for="deck-players-input" class="deck-seed-label">{{ t('swarm.utility.players') }}</label>
       <select
         id="deck-players-input"
         v-model.number="localPlayers"
         class="deck-input"
         style="min-height: 44px; padding: 0 8px;"
-        aria-label="Number of simulation players"
+        :aria-label="t('swarm.utility.playersAria')"
         @change="handleScaleChange"
       >
         <option :value="4">4</option>
@@ -149,22 +152,22 @@ async function handleTriggerMonteCarlo(): Promise<void> {
         type="button"
         class="deck-btn deck-btn--mc"
         :disabled="store.isLoading"
-        aria-label="Run 100x stress test batch"
-        title="Run 100 simulated tournaments to check odds and balance"
+        :aria-label="t('swarm.utility.runBatchAria')"
+        :title="t('swarm.utility.runBatchTitle')"
         @click="handleTriggerMonteCarlo"
       >
         <PlayCircle :size="16" class="btn-icon" />
-        <span>Run {{ mcIterations }}x Batch</span>
+        <span>{{ t('swarm.utility.runBatchLabel', { count: mcIterations }) }}</span>
       </button>
       <button
         type="button"
         class="deck-btn deck-btn--step"
         style="min-height: 44px; padding: 0 12px; gap: 6px;"
-        aria-label="Open simulation report and edge-case debugger"
+        :aria-label="t('swarm.utility.reportAria')"
         @click="emit('open-report', 'REPORT')"
       >
         <FileBarChart :size="16" />
-        <span>Report &amp; Debug</span>
+        <span>{{ t('swarm.utility.reportLabel') }}</span>
       </button>
     </div>
   </div>

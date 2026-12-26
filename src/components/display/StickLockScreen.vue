@@ -11,7 +11,9 @@ import { ref, computed } from 'vue';
 import { Lock } from 'lucide-vue-next';
 import StickCodeEntry from './StickCodeEntry.vue';
 import { useStickRuntime } from '../../composables/useStickRuntime';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const stick = useStickRuntime();
 
 const message = ref('');
@@ -22,13 +24,13 @@ const busy = ref(false);
 const copy = computed(() => {
   if (stick.evaluation.value.reason === 'LEASE_EXPIRED') {
     return {
-      title: 'License Expired',
-      body: 'This screen could not reach TableRun to renew. Connect it to Wi-Fi, or enter the renewal code from TableRun.',
+      title: t('display.stickLockExpiredTitle'),
+      body: t('display.stickLockExpiredBody'),
     };
   }
   return {
-    title: 'Service Suspended',
-    body: 'This TableRun screen has been paused. Please contact TableRun to restore service, then enter your unlock code.',
+    title: t('display.stickLockSuspendedTitle'),
+    body: t('display.stickLockSuspendedBody'),
   };
 });
 
@@ -45,7 +47,7 @@ async function handleSubmit(code: string): Promise<void> {
 <template>
   <div class="stick-fullscreen is-locked" role="alertdialog" aria-labelledby="stick-lock-title">
     <div class="stick-card">
-      <span class="stick-badge is-danger"><Lock :size="16" /> TableRun Screen Locked</span>
+      <span class="stick-badge is-danger"><Lock :size="16" /> {{ t('display.stickLockBadge') }}</span>
       <h1 id="stick-lock-title" class="stick-title">{{ copy.title }}</h1>
       <p class="stick-sub">{{ copy.body }}</p>
       <div v-if="stick.identity.value" class="stick-id">{{ stick.identity.value.stickId }}</div>
@@ -53,4 +55,3 @@ async function handleSubmit(code: string): Promise<void> {
     </div>
   </div>
 </template>
-

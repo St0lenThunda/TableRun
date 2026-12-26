@@ -10,8 +10,10 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { triggerHapticFeedback } from '../../utils/hapticFeedback';
+import { useAppI18n } from '../../i18n';
 import { ShieldCheck, Delete, X } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 const displayStore = useDisplayStore();
 
@@ -63,7 +65,7 @@ function submitPin(): void {
   } else {
     triggerHapticFeedback('warning');
     isShaking.value = true;
-    errorMessage.value = 'Incorrect Master PIN';
+    errorMessage.value = t('owner.pinModal.incorrectPin');
     setTimeout(() => {
       isShaking.value = false;
       enteredPin.value = '';
@@ -107,9 +109,9 @@ onUnmounted(() => {
         <button
           type="button"
           class="owner-tab-btn"
-          style="min-height: 36px; padding: 0 8px;"
+          style="min-height: 44px; padding: 0 8px;"
           @click="handleCancel"
-          aria-label="Exit Owner Admin"
+          :aria-label="t('owner.pinModal.exitAria')"
         >
           <X :size="18" />
         </button>
@@ -120,10 +122,10 @@ onUnmounted(() => {
       </div>
 
       <h2 style="font-size: 20px; font-weight: 800; margin: 4px 0 2px 0;">
-        Owner Admin Suite
+        {{ t('owner.pinModal.title') }}
       </h2>
       <p style="font-size: 13px; color: #94a3b8; margin: 0 0 16px 0;">
-        Enter 4-digit Master Security PIN
+        {{ t('owner.pinModal.subtitle') }}
       </p>
 
       <!-- 4 Dot Indicators -->
@@ -156,9 +158,9 @@ onUnmounted(() => {
           class="owner-keypad-btn"
           style="font-size: 14px; font-weight: 800; color: #94a3b8;"
           @click="handleClear"
-          aria-label="Clear PIN"
+          :aria-label="t('owner.pinModal.clearAria')"
         >
-          CLEAR
+          {{ t('owner.pinModal.clear') }}
         </button>
 
         <button
@@ -173,7 +175,7 @@ onUnmounted(() => {
           type="button"
           class="owner-keypad-btn"
           @click="handleBackspace"
-          aria-label="Delete digit"
+          :aria-label="t('owner.pinModal.deleteAria')"
         >
           <Delete :size="20" />
         </button>

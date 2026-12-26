@@ -11,6 +11,9 @@ import { usePayoutStore } from '../../stores/payoutStore';
 import { buildTournamentVictorySummary } from '../../engine/payout/victorySummary';
 import VictoryCardPreviewModal from './VictoryCardPreviewModal.vue';
 import { Share2 } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 const bracketStore = useBracketStore();
 const payoutStore = usePayoutStore();
@@ -34,7 +37,7 @@ const summary = computed(() =>
       @click="isPreviewOpen = true"
     >
       <Share2 :size="16" />
-      <span>Preview &amp; Share Victory Card</span>
+      <span>{{ t('payout.victory.previewShareBtn') }}</span>
     </button>
 
     <VictoryCardPreviewModal

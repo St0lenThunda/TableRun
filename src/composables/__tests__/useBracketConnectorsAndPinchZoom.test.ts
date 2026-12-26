@@ -8,10 +8,9 @@
  * - usePinchZoom handles two-finger pinch, Ctrl+wheel zoom, fitToView, and cleanup.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ref } from 'vue';
 import { useBracketConnectors } from '../useBracketConnectors';
-import { usePinchZoom } from '../usePinchZoom';
 import type { Match } from '../../types/bracket';
 
 const unmountHooks: Array<() => void> = [];
@@ -30,6 +29,10 @@ describe('useBracketConnectors & usePinchZoom', () => {
   beforeEach(() => {
     unmountHooks.length = 0;
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('calculates orthogonal cubic Bezier SVG paths for connected matches', async () => {
@@ -108,7 +111,7 @@ describe('useBracketConnectors & usePinchZoom', () => {
     await updatePaths();
   });
 
-  it('handles touch pinch, Ctrl+wheel zoom, fitToView, and cleanup in usePinchZoom', () => {
+  it('handles touch pinch, Ctrl+wheel zoom, fitToView, and cleanup in usePinchZoom', async () => {
     const listeners: Record<string, (e: unknown) => void> = {};
     const container = {
       clientWidth: 600,
@@ -138,6 +141,9 @@ describe('useBracketConnectors & usePinchZoom', () => {
       disconnect = disconnectSpy;
     }
     vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    vi.resetModules();
+    const { usePinchZoom } = await import('../usePinchZoom');
 
     const onScaleChange = vi.fn();
     const pz = usePinchZoom(ref(container), ref(stage), { onScaleChange });

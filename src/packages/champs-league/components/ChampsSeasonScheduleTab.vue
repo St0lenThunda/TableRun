@@ -17,15 +17,11 @@
  */
 
 import { ref, computed, watch } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import type { LeagueScheduleFixture } from '../types';
 import { getChampsSeasonSchedule, reassignFixtureTable } from '../engine/champsScheduleEngine';
-import {
-  computeScheduleCalendarStatus,
-  formatLocalIsoDate,
-  getInitialScheduleStartDate,
-  shiftScheduleStartingDate,
-} from '../engine/champsScheduleCalendarEngine';
+import { computeScheduleCalendarStatus, formatLocalIsoDate, getInitialScheduleStartDate, shiftScheduleStartingDate } from '../engine/champsScheduleCalendarEngine';
 import ChampsScheduleAnnouncementCard from './ChampsScheduleAnnouncementCard.vue';
 import ChampsScheduleControlsRibbon from './ChampsScheduleControlsRibbon.vue';
 import ChampsScheduleCardsView from './ChampsScheduleCardsView.vue';
@@ -33,11 +29,8 @@ import ChampsScheduleMatrixView from './ChampsScheduleMatrixView.vue';
 import { Calendar } from 'lucide-vue-next';
 import './champsScheduleTab.css';
 
-const emit = defineEmits<{
-  (e: 'select-fixture', fixture: LeagueScheduleFixture, date: string): void;
-}>();
-
-// Schedule SSOT state (reactive)
+const emit = defineEmits<{ (e: 'select-fixture', fixture: LeagueScheduleFixture, date: string): void }>();
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const venueTableCount = computed(() => store.venueTableCount);
 const scheduleData = ref(getChampsSeasonSchedule(store.venueTableCount));
@@ -147,11 +140,11 @@ const filteredWeeks = computed(() => {
         <div class="flex items-center gap-2">
           <Calendar class="w-5 h-5 text-sky-400" />
           <h3 class="text-base font-bold text-white tracking-wide">
-            14-Week Division Schedule & Table Matrix
+            {{ t('league.champs.schedule.title') }}
           </h3>
         </div>
         <p class="text-xs text-slate-400 mt-0.5">
-          Champ's 8-Ball League · Thursdays · 7 Teams (3 Active Matches + 1 BYE per night)
+          {{ t('league.champs.schedule.subtitle', { discipline: t('glossary.eightBall') }) }}
         </p>
       </div>
 

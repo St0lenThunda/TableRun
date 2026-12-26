@@ -19,6 +19,7 @@
  */
 
 import { ref, computed, watch } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import type { SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
@@ -29,25 +30,13 @@ import ChampsLineupSetupStep from './ChampsLineupSetupStep.vue';
 import ChampsMidMatchSubModal from './ChampsMidMatchSubModal.vue';
 import ChampsPromoteSubModal from './ChampsPromoteSubModal.vue';
 import ConfirmModal from '../../../components/common/ConfirmModal.vue';
-import {
-  ShieldAlert,
-  ShieldCheck,
-  Users,
-  X,
-  ArrowLeft,
-  UserCheck,
-  LogOut,
-} from 'lucide-vue-next';
+import { ShieldAlert, ShieldCheck, Users, X, ArrowLeft, UserCheck, LogOut } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-const props = defineProps<{
-  isOpen: boolean;
-}>();
+const props = defineProps<{ isOpen: boolean }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
 
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
-
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const {
   hasSession, sessionPlayerName, sessionTeam, isCaptain,
@@ -76,17 +65,19 @@ const establishedCaptainName = computed(() => selectedTeam.value ? getTeamCaptai
 const activeLineup = computed(() => !selectedTeam.value || selectedTeam.value === 'home' ? store.activeSheet.homeTeam.players : store.activeSheet.awayTeam.players);
 
 const modalTitle = computed(() => {
-  if (!selectedTeam.value) return 'League Night • Select Your Team';
-  if (isBuildingLineup.value) return "Who's Playing Tonight? • Lineup Setup";
-  return !isCaptainEstablishedForSelectedTeam.value ? 'Captain Responsibility Warning' : 'Join Match as Player';
+  if (!selectedTeam.value) return t('league.champs.teamPicker.titleSelectTeam');
+  if (isBuildingLineup.value) return t('league.champs.teamPicker.titleLineupSetup');
+  return !isCaptainEstablishedForSelectedTeam.value
+    ? t('league.champs.teamPicker.titleCaptainWarning')
+    : t('league.champs.teamPicker.titleJoinPlayer');
 });
 
 const modalSubtitle = computed(() => {
-  if (!selectedTeam.value) return 'Select your team tonight to join match or lead as captain';
-  if (isBuildingLineup.value) return `Arrange ${selectedTeamName.value}'s 3 starters from official roster & subs`;
+  if (!selectedTeam.value) return t('league.champs.teamPicker.subSelectTeam');
+  if (isBuildingLineup.value) return t('league.champs.teamPicker.subLineupSetup', { team: selectedTeamName.value });
   return !isCaptainEstablishedForSelectedTeam.value
-    ? 'You are 1 of the first two to connect for this match'
-    : `Captain ${establishedCaptainName.value} is active for this team`;
+    ? t('league.champs.teamPicker.subCaptainWarning')
+    : t('league.champs.teamPicker.subJoinPlayer', { name: establishedCaptainName.value ?? '' });
 });
 
 /**
@@ -248,7 +239,7 @@ function handleDismiss(): void {
         :class="{ 'is-lineup-builder-mode': isBuildingLineup }"
         role="dialog"
         aria-modal="true"
-        aria-label="League Team & Role Picker"
+        :aria-label="t('league.champs.teamPicker.ariaLabel')"
       >
         <!-- Header -->
         <div class="guard-modal-header">
@@ -267,7 +258,7 @@ function handleDismiss(): void {
           <button
             type="button"
             class="btn-close-modal"
-            aria-label="Close"
+            :aria-label="t('common.close')"
             @click="handleDismiss"
           >
             <X :size="20" />
@@ -277,20 +268,20 @@ function handleDismiss(): void {
       <!-- Current Device Assignment Banner with Unassign Button -->
       <div v-if="hasSession" class="device-assignment-status-banner">
         <div class="assignment-meta">
-          <span class="assignment-label">Assigned As:</span>
+          <span class="assignment-label">{{ t('league.champs.teamPicker.assignedAs') }}</span>
           <strong class="assignment-name">{{ sessionPlayerName }}</strong>
           <span class="assignment-badge" :class="sessionTeam">
-            {{ isCaptain ? 'Captain' : 'Player' }} • {{ sessionTeam?.toUpperCase() }}
+            {{ isCaptain ? t('league.champs.roles.captain') : t('league.champs.roles.player') }} • {{ sessionTeam === 'home' ? t('league.champs.roles.homeUpper') : t('league.champs.roles.awayUpper') }}
           </span>
         </div>
         <button
           type="button"
           class="btn-unassign-device-action"
-          title="Unassign this device so you can start clean as a new device"
+          :title="t('league.champs.teamPicker.unassignTitle')"
           @click="handleTriggerUnassign"
         >
           <LogOut :size="13" />
-          <span>Unassign Device</span>
+          <span>{{ t('league.champs.teamPicker.unassignBtn') }}</span>
         </button>
       </div>
 
@@ -315,11 +306,11 @@ function handleDismiss(): void {
       <div v-else class="player-selection-body">
         <button type="button" class="btn-back-link" @click="resetSelection">
           <ArrowLeft :size="13" />
-          <span>Back to Team Selection</span>
+          <span>{{ t('league.champs.teamPicker.backToTeams') }}</span>
         </button>
 
         <div class="selected-team-banner" :class="selectedTeam">
-          <span class="banner-team-role">{{ selectedTeam === 'home' ? 'Home Team' : 'Away Team' }}:</span>
+          <span class="banner-team-role">{{ selectedTeam === 'home' ? t('league.champs.teamPicker.homeTeamLabel') : t('league.champs.teamPicker.awayTeamLabel') }}</span>
           <strong class="banner-team-name">{{ selectedTeamName }}</strong>
         </div>
 
@@ -337,7 +328,7 @@ function handleDismiss(): void {
         <!-- Identity Confirmation Indicator -->
         <div v-if="selectedPlayerName" class="chosen-identity-pill">
           <UserCheck :size="15" class="text-cyan-400" />
-          <span>Device Operator: <strong>{{ selectedPlayerName }}</strong></span>
+          <span>{{ t('league.champs.teamPicker.deviceOperator') }} <strong>{{ selectedPlayerName }}</strong></span>
         </div>
 
         <!-- Extracted Captain Responsibility & Player Join Card -->
@@ -375,10 +366,10 @@ function handleDismiss(): void {
     <!-- Unassign Device Confirmation Modal -->
     <ConfirmModal
       :is-open="isUnassignModalOpen"
-      title="Unassign Device?"
-      message="This will release your player/captain identity and reset device setup. Are you sure you want to start fresh?"
-      confirm-text="Unassign Device"
-      cancel-text="Cancel"
+      :title="t('league.champs.confirm.unassignTitle')"
+      :message="t('league.champs.confirm.unassignMsg')"
+      :confirm-text="t('league.champs.confirm.unassignConfirm')"
+      :cancel-text="t('league.champs.confirm.unassignCancel')"
       :is-destructive="true"
       @confirm="handleConfirmUnassign"
       @cancel="isUnassignModalOpen = false"

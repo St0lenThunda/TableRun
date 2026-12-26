@@ -8,7 +8,10 @@
 
 import { ref } from 'vue';
 import type { VenueProfile, VenueTableItem } from '../../types/owner';
+import { useAppI18n } from '../../i18n';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   venue: VenueProfile;
@@ -31,7 +34,7 @@ function addTable(): void {
   const newTable: VenueTableItem = {
     id: `tbl-inv-${Date.now().toString(36)}`,
     tableNumber: nextNumber,
-    name: `Table ${nextNumber}`,
+    name: t('owner.tables.defaultTableName', { number: nextNumber }),
     size: '9ft',
     model: 'Diamond Pro-Am',
     isAvailable: true,
@@ -56,21 +59,25 @@ function cancelEdit(): void {
 
 function saveEdit(tableId: string): void {
   const updated = props.venue.tableInventory
-    .map((t) =>
-      t.id === tableId
+    .map((tbl) =>
+      tbl.id === tableId
         ? {
-            ...t,
-            tableNumber: Math.max(1, Number(draftNumber.value) || t.tableNumber),
-            name: draftName.value.trim() || `Table ${draftNumber.value}`,
+            ...tbl,
+            tableNumber: Math.max(1, Number(draftNumber.value) || tbl.tableNumber),
+            name: draftName.value.trim() || tableLabel(draftNumber.value),
             size: draftSize.value,
-            model: draftModel.value.trim() || 'Standard Pool Table',
+            model: draftModel.value.trim() || t('owner.tables.standardModel'),
             isAvailable: draftAvailable.value,
           }
-        : t,
+        : tbl,
     )
     .sort((a, b) => a.tableNumber - b.tableNumber);
   emit('update-tables', updated);
   editingTableId.value = null;
+}
+
+function tableLabel(num: number): string {
+  return t('owner.tables.defaultTableName', { number: num });
 }
 
 function toggleAvailability(table: VenueTableItem): void {
@@ -97,10 +104,10 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
     <div class="owner-card-header" style="flex-wrap: wrap; gap: 10px;">
       <div>
         <h3 class="owner-card-title">
-          Physical Table Fleet ({{ venue.tableInventory.length }} Tables)
+          {{ t('owner.tables.title', { count: venue.tableInventory.length }) }}
         </h3>
         <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">
-          Edit table numbers, sizes, models, and active floor status.
+          {{ t('owner.tables.subtitle') }}
         </p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -110,7 +117,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
           style="min-height: 44px; padding: 0 12px; font-size: 12px;"
           @click="applyBulkPreset('7ft', 'Valley Barbox')"
         >
-          Set All 7ft Barbox
+          {{ t('owner.tables.setAll7ft') }}
         </button>
         <button
           type="button"
@@ -118,7 +125,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
           style="min-height: 44px; padding: 0 12px; font-size: 12px;"
           @click="applyBulkPreset('9ft', 'Diamond Pro-Am')"
         >
-          Set All 9ft Diamond
+          {{ t('owner.tables.setAll9ft') }}
         </button>
         <button
           type="button"
@@ -126,7 +133,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
           style="min-height: 44px; padding: 0 14px; font-size: 12px;"
           @click="addTable"
         >
-          <Plus :size="15" /> Add Table
+          <Plus :size="15" /> {{ t('owner.tables.addTable') }}
         </button>
       </div>
     </div>
@@ -135,7 +142,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
       v-if="venue.tableInventory.length === 0"
       style="padding: 24px; text-align: center; color: #94a3b8; font-size: 13px;"
     >
-      No tables configured yet. Click <strong>Add Table</strong> to build the floor fleet.
+      {{ t('owner.tables.emptyPrefix') }} <strong>{{ t('owner.tables.addTable') }}</strong> {{ t('owner.tables.emptySuffix') }}
     </div>
 
     <div
@@ -151,17 +158,17 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
         <div v-if="editingTableId === table.id" style="display: flex; flex-direction: column; gap: 10px;">
           <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px;">
             <div>
-              <label class="owner-label">No.</label>
+              <label class="owner-label">{{ t('owner.tables.noLabel') }}</label>
               <input v-model.number="draftNumber" type="number" min="1" class="owner-input" />
             </div>
             <div>
-              <label class="owner-label">Table Name</label>
-              <input v-model="draftName" class="owner-input" placeholder="e.g. Diamond Arena 1" />
+              <label class="owner-label">{{ t('owner.tables.tableName') }}</label>
+              <input v-model="draftName" class="owner-input" :placeholder="t('owner.tables.tableNamePlaceholder')" />
             </div>
           </div>
           <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
             <div>
-              <label class="owner-label">Size</label>
+              <label class="owner-label">{{ t('owner.tables.size') }}</label>
               <select v-model="draftSize" class="owner-input">
                 <option value="7ft">7ft</option>
                 <option value="8ft">8ft</option>
@@ -170,8 +177,8 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
               </select>
             </div>
             <div>
-              <label class="owner-label">Model / Brand</label>
-              <input v-model="draftModel" class="owner-input" placeholder="e.g. Diamond Pro-Am" />
+              <label class="owner-label">{{ t('owner.tables.modelBrand') }}</label>
+              <input v-model="draftModel" class="owner-input" :placeholder="t('owner.tables.modelPlaceholder')" />
             </div>
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px;">
@@ -182,14 +189,14 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
               style="min-height: 44px; padding: 0 12px; font-size: 12px;"
               @click="draftAvailable = !draftAvailable"
             >
-              {{ draftAvailable ? 'Active' : 'Closed' }}
+              {{ draftAvailable ? t('owner.common.active') : t('owner.common.closed') }}
             </button>
             <div style="display: flex; gap: 8px;">
               <button
                 type="button"
                 class="owner-btn owner-btn-secondary"
                 style="min-height: 44px; padding: 0 12px;"
-                aria-label="Cancel table edit"
+                :aria-label="t('owner.tables.cancelEditAria')"
                 @click="cancelEdit"
               >
                 <X :size="15" />
@@ -200,7 +207,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
                 style="min-height: 44px; padding: 0 14px; font-size: 12px;"
                 @click="saveEdit(table.id)"
               >
-                <Check :size="15" /> Save
+                <Check :size="15" /> {{ t('owner.common.save') }}
               </button>
             </div>
           </div>
@@ -216,7 +223,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
               </span>
             </div>
             <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">
-              {{ table.model || 'Standard Pool Table' }}
+              {{ table.model || t('owner.tables.standardModel') }}
             </div>
           </div>
 
@@ -228,13 +235,13 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
               style="min-height: 44px; padding: 0 12px; font-size: 12px;"
               @click="toggleAvailability(table)"
             >
-              {{ table.isAvailable ? 'Active' : 'Closed' }}
+              {{ table.isAvailable ? t('owner.common.active') : t('owner.common.closed') }}
             </button>
             <button
               type="button"
               class="owner-btn owner-btn-secondary"
               style="min-width: 44px; min-height: 44px; padding: 0 10px;"
-              aria-label="Edit table"
+              :aria-label="t('owner.tables.editTableAria')"
               @click="startEdit(table)"
             >
               <Pencil :size="15" />
@@ -243,7 +250,7 @@ function applyBulkPreset(size: VenueTableItem['size'], model: string): void {
               type="button"
               class="owner-btn owner-btn-secondary"
               style="min-width: 44px; min-height: 44px; padding: 0 10px; color: #f87171;"
-              aria-label="Delete table"
+              :aria-label="t('owner.tables.deleteTableAria')"
               @click="removeTable(table.id)"
             >
               <Trash2 :size="15" />

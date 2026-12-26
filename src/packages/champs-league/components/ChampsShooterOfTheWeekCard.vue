@@ -7,7 +7,10 @@
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { ShooterOfTheWeekAward } from '../types';
+
+const { t } = useAppI18n();
 
 defineProps<{
   award: ShooterOfTheWeekAward;
@@ -19,25 +22,25 @@ defineProps<{
   <div class="award-certificate-card">
     <div class="certificate-inner">
       <div class="cert-crown">👑</div>
-      <div class="cert-league">CHAMP'S POOL LEAGUE</div>
+      <div class="cert-league">{{ t('league.champs.awards.certLeague') }}</div>
       <div class="cert-season">{{ seasonName.toUpperCase() }}</div>
-      <div class="cert-title">SHOOTER OF THE WEEK</div>
+      <div class="cert-title">{{ t('league.champs.awards.certTitle') }}</div>
 
       <div class="cert-meta-grid">
         <div class="meta-item">
-          <span class="label">WEEK:</span>
+          <span class="label">{{ t('league.champs.awards.certWeek') }}</span>
           <span class="val">{{ award.weekLabel }}</span>
         </div>
         <div class="meta-item">
-          <span class="label">POINTS:</span>
+          <span class="label">{{ t('league.champs.awards.certPoints') }}</span>
           <span class="val">{{ award.points }}</span>
         </div>
         <div class="meta-item">
-          <span class="label">GAMES PLAYED:</span>
+          <span class="label">{{ t('league.champs.awards.certGamesPlayed') }}</span>
           <span class="val">{{ award.gamesPlayed }}</span>
         </div>
         <div class="meta-item">
-          <span class="label">PERCENTAGE:</span>
+          <span class="label">{{ t('league.champs.awards.certPercentage') }}</span>
           <span class="val">{{ award.percentage }}%</span>
         </div>
       </div>
@@ -49,7 +52,7 @@ defineProps<{
       </div>
 
       <div class="cert-footnote">
-        ★ Perfect 40-Point Performance · Certified by League Secretary ★
+        {{ t('league.champs.awards.certFootnote') }}
       </div>
     </div>
   </div>

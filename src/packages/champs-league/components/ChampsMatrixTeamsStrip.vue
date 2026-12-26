@@ -10,9 +10,12 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import type { LeagueTeam } from '../types';
 import { Users } from 'lucide-vue-next';
 import './champsMatrix.css';
+
+const { t } = useAppI18n();
 
 /**
  * Props for ChampsMatrixTeamsStrip.
@@ -65,13 +68,13 @@ function toggleExpanded(): void {
       @click="toggleExpanded"
     >
       <span class="teams-strip-collapsed-summary">
-        <span class="team-summary-name home">{{ homeTeam.name || 'Home' }} ({{ homeTotalHandicap }})</span>
-        <span class="vs-mini">vs</span>
-        <span class="team-summary-name away">{{ awayTeam.name || 'Away' }} ({{ awayTotalHandicap }})</span>
+        <span class="team-summary-name home">{{ homeTeam.name || t('league.champs.roles.home') }} ({{ homeTotalHandicap }})</span>
+        <span class="vs-mini">{{ t('common.vs').toLowerCase() }}</span>
+        <span class="team-summary-name away">{{ awayTeam.name || t('league.champs.roles.away') }} ({{ awayTotalHandicap }})</span>
       </span>
       <span class="teams-strip-collapsed-right">
-        <span v-if="awayHandicapPoints > 0" class="hdcp-mini-pill away">Away +{{ awayHandicapPoints }}/rd</span>
-        <span v-else-if="homeHandicapPoints > 0" class="hdcp-mini-pill home">Home +{{ homeHandicapPoints }}/rd</span>
+        <span v-if="awayHandicapPoints > 0" class="hdcp-mini-pill away">{{ t('league.champs.roles.away') }} +{{ awayHandicapPoints }}{{ t('league.champs.matrix.perRoundShort') }}</span>
+        <span v-else-if="homeHandicapPoints > 0" class="hdcp-mini-pill home">{{ t('league.champs.roles.home') }} +{{ homeHandicapPoints }}{{ t('league.champs.matrix.perRoundShort') }}</span>
         <span class="banner-chevron" aria-hidden="true">{{ isExpanded ? '▼' : '▶' }}</span>
       </span>
     </button>
@@ -82,36 +85,36 @@ function toggleExpanded(): void {
       <input
         v-model="homeTeam.name"
         class="team-name-input"
-        placeholder="Home Team Name"
+        :placeholder="t('league.champs.matrix.homePlaceholder')"
         :disabled="readOnly"
-        aria-label="Home Team Name"
+        :aria-label="t('league.champs.matrix.homeNameAria')"
       />
       <div class="handicap-total-box">
-        <span class="label">Team Total Handicap:</span>
+        <span class="label">{{ t('league.champs.matrix.teamTotalHdcp') }}</span>
         <span class="value">{{ homeTotalHandicap }}</span>
       </div>
     </div>
 
     <!-- Center VS Divider with Lineup Drawer Button & Handicap Callout -->
     <div class="vs-divider">
-      <span>VS</span>
+      <span>{{ t('common.vs') }}</span>
       <button
         v-if="!readOnly"
         type="button"
         class="btn-lineup-toggle"
         :class="{ active: isLineupManagerOpen }"
-        title="Toggle Team Lineup Manager"
+        :title="t('league.champs.matrix.toggleLineupsTitle')"
         @click="emit('toggle-lineups')"
       >
         <Users :size="12" />
-        <span>{{ isLineupManagerOpen ? 'Close Lineups' : 'Lineups' }}</span>
+        <span>{{ isLineupManagerOpen ? t('league.champs.matrix.closeLineups') : t('league.champs.matrix.lineups') }}</span>
       </button>
 
       <div v-if="awayHandicapPoints > 0" class="hdcp-diff-callout away">
-        Away receives +{{ awayHandicapPoints }} / round
+        {{ t('league.champs.matrix.awayReceives', { pts: awayHandicapPoints }) }}
       </div>
       <div v-else-if="homeHandicapPoints > 0" class="hdcp-diff-callout home">
-        Home receives +{{ homeHandicapPoints }} / round
+        {{ t('league.champs.matrix.homeReceives', { pts: homeHandicapPoints }) }}
       </div>
     </div>
 
@@ -120,12 +123,12 @@ function toggleExpanded(): void {
       <input
         v-model="awayTeam.name"
         class="team-name-input"
-        placeholder="Away Team Name"
+        :placeholder="t('league.champs.matrix.awayPlaceholder')"
         :disabled="readOnly"
-        aria-label="Away Team Name"
+        :aria-label="t('league.champs.matrix.awayNameAria')"
       />
       <div class="handicap-total-box">
-        <span class="label">Team Total Handicap:</span>
+        <span class="label">{{ t('league.champs.matrix.teamTotalHdcp') }}</span>
         <span class="value">{{ awayTotalHandicap }}</span>
       </div>
     </div>

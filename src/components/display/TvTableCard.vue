@@ -8,6 +8,7 @@
 import { computed } from 'vue';
 import type { BilliardTable } from '../../db';
 import type { Match, Player } from '../../types/bracket';
+import { useAppI18n } from '../../i18n';
 import { Radio, Sparkles, Award } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -15,6 +16,8 @@ const props = defineProps<{
   match: Match | null;
   handicapType?: 'NONE' | 'FARGO' | 'APA';
 }>();
+
+const { t } = useAppI18n();
 
 function formatRating(player: Player | null): string {
   if (!player) return '';
@@ -26,6 +29,13 @@ function formatRating(player: Player | null): string {
 const raceTo = computed(() => {
   return props.match?.player1.raceTo ?? 5;
 });
+
+const bracketLabel = computed(() => {
+  if (!props.match) return '';
+  if (props.match.bracketType === 'LOSERS') return t('display.bracketLosers');
+  if (props.match.bracketType === 'FINALS') return t('display.bracketFinals');
+  return t('display.bracketWinners');
+});
 </script>
 
 <template>
@@ -36,18 +46,18 @@ const raceTo = computed(() => {
     <!-- Card Top Banner -->
     <div class="tv-card-header">
       <div class="table-id-group">
-        <span class="table-num">TABLE {{ table.tableNumber }}</span>
+        <span class="table-num">{{ t('display.tableLabel', { number: table.tableNumber }) }}</span>
         <span class="table-size">{{ table.size }}</span>
       </div>
 
       <div class="header-status-group">
         <span v-if="table.status === 'IN_MATCH'" class="tv-badge live-badge">
           <Radio :size="12" class="pulse-icon" />
-          <span>LIVE • {{ match?.code ?? 'IN MATCH' }}</span>
+          <span>{{ t('display.liveMatchBadge', { code: match?.code ?? t('display.inMatchFallback') }) }}</span>
         </span>
         <span v-else class="tv-badge open-badge">
           <Sparkles :size="12" />
-          <span>OPEN TABLE</span>
+          <span>{{ t('display.openTableBadge') }}</span>
         </span>
       </div>
     </div>
@@ -55,8 +65,8 @@ const raceTo = computed(() => {
     <!-- Match Information Body -->
     <div v-if="table.status === 'IN_MATCH' && match" class="tv-match-content">
       <div class="match-meta-stripe">
-        <span class="stripe-bracket">{{ match.bracketType }} BRACKET • ROUND {{ match.round }}</span>
-        <span class="stripe-race">RACE TO {{ raceTo }}</span>
+        <span class="stripe-bracket">{{ t('display.bracketRound', { bracket: bracketLabel, round: match.round }) }}</span>
+        <span class="stripe-race" style="text-transform: uppercase;">{{ t('common.raceTo', { count: raceTo }) }}</span>
       </div>
 
       <!-- Competitor A -->
@@ -69,7 +79,7 @@ const raceTo = computed(() => {
       >
         <div class="competitor-info">
           <span v-if="match.player1.player?.seed" class="competitor-seed">#{{ match.player1.player.seed }}</span>
-          <span class="competitor-name">{{ match.player1.player?.name ?? 'TBD' }}</span>
+          <span class="competitor-name">{{ match.player1.player?.name ?? t('common.tbd') }}</span>
           <span v-if="formatRating(match.player1.player)" class="competitor-rating">
             {{ formatRating(match.player1.player) }}
           </span>
@@ -91,7 +101,7 @@ const raceTo = computed(() => {
       >
         <div class="competitor-info">
           <span v-if="match.player2.player?.seed" class="competitor-seed">#{{ match.player2.player.seed }}</span>
-          <span class="competitor-name">{{ match.player2.player?.name ?? 'TBD' }}</span>
+          <span class="competitor-name">{{ match.player2.player?.name ?? t('common.tbd') }}</span>
           <span v-if="formatRating(match.player2.player)" class="competitor-rating">
             {{ formatRating(match.player2.player) }}
           </span>
@@ -108,8 +118,8 @@ const raceTo = computed(() => {
     <div v-else class="tv-empty-content">
       <div class="empty-glow-box">
         <Sparkles :size="24" class="empty-sparkle" />
-        <span class="empty-title">READY FOR NEXT MATCH</span>
-        <span class="empty-sub">Next queued match will be assigned automatically</span>
+        <span class="empty-title">{{ t('display.readyForNextMatch') }}</span>
+        <span class="empty-sub">{{ t('display.nextQueuedAuto') }}</span>
       </div>
     </div>
   </div>

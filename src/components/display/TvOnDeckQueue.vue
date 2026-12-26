@@ -6,20 +6,23 @@
  */
 
 import type { Match } from '../../types/bracket';
+import { useAppI18n } from '../../i18n';
 import { Users, Hourglass } from 'lucide-vue-next';
 import TvTournamentQrDock from './TvTournamentQrDock.vue';
 
 defineProps<{
   queuedMatches: Match[];
 }>();
+
+const { t } = useAppI18n();
 </script>
 
 <template>
   <div class="tv-queue-strip">
     <div class="queue-header">
       <Hourglass :size="14" class="text-amber" />
-      <span class="queue-title">ON-DECK QUEUE</span>
-      <span class="queue-count">({{ queuedMatches.length }} Waiting)</span>
+      <span class="queue-title">{{ t('display.onDeckQueue') }}</span>
+      <span class="queue-count">{{ t('display.waitingCount', { count: queuedMatches.length }) }}</span>
     </div>
 
     <div v-if="queuedMatches.length > 0" class="queue-items-track">
@@ -30,23 +33,23 @@ defineProps<{
         :class="{ 'is-next': index === 0, 'is-in-the-hole': index === 1 }"
       >
         <div class="queue-rank-badge">
-          <span v-if="index === 0">ON DECK</span>
-          <span v-else-if="index === 1">IN THE HOLE</span>
+          <span v-if="index === 0">{{ t('display.onDeck') }}</span>
+          <span v-else-if="index === 1">{{ t('display.inTheHole') }}</span>
           <span v-else>#{{ index + 1 }}</span>
         </div>
 
         <div class="queue-matchup">
           <span class="match-code">{{ match.code }}</span>
-          <span class="player-name">{{ match.player1.player?.name ?? 'TBD' }}</span>
-          <span class="vs-text">vs</span>
-          <span class="player-name">{{ match.player2.player?.name ?? 'TBD' }}</span>
+          <span class="player-name">{{ match.player1.player?.name ?? t('common.tbd') }}</span>
+          <span class="vs-text">{{ t('common.vs').toLowerCase() }}</span>
+          <span class="player-name">{{ match.player2.player?.name ?? t('common.tbd') }}</span>
         </div>
       </div>
     </div>
 
     <div v-else class="queue-empty">
       <Users :size="13" />
-      <span>All ready matches are currently assigned to tables!</span>
+      <span>{{ t('display.allMatchesAssigned') }}</span>
     </div>
 
     <!-- Permanent TableRun Promotional Connect Portal -->

@@ -20,19 +20,23 @@ import { useSetupStore } from '../../stores/setupStore'
 import { useShotClockStore } from '../../stores/shotClockStore'
 import { useLeagueStore } from '../../stores/leagueStore'
 import { useTvPairing } from '../../composables/useTvPairing'
+import { useAppI18n } from '../../i18n'
+import DirectorOverflowDemoSection from './DirectorOverflowDemoSection.vue'
 import type { BracketFormat, GameDiscipline } from '../../types/bracket'
 import {
-  MoreVertical, Swords, Layers, Trophy, Tv, RotateCcw, Lock,
+  MoreVertical, Tv, RotateCcw, Lock,
   Download, Wifi, WifiOff, CheckCircle2, QrCode, HelpCircle,
-  Users, Zap, Sparkles, Plus, Timer, Dices, DollarSign,
+  Zap, Sparkles, Plus, Timer, Dices, DollarSign,
   Gavel, FileSpreadsheet, Printer, FileText, Activity,
-  ChevronDown, ChevronRight, X, Sliders,
+  X, Sliders,
 } from 'lucide-vue-next'
 
 const emit = defineEmits<{
   (e: 'selectPreset', format: BracketFormat, count: number, discipline: GameDiscipline): void
   (e: 'openReset'): void
 }>()
+
+const { t } = useAppI18n()
 
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
@@ -147,9 +151,6 @@ function openDiagnostics() {
   isOpen.value = false
 }
 
-// Consolidated Demo Suite expandable accordion state
-const isDemoSuiteExpanded = ref(sponsorStore.isDemoMode)
-
 function handleLoadLeagueDemo() {
   champsLeagueStore.loadDemoSheet()
   champsLeagueStore.openModal()
@@ -176,8 +177,8 @@ onUnmounted(() => {
     <button
       type="button"
       class="btn-overflow"
-      title="More options (Presets, Reset, TV mode, PWA App)"
-      aria-label="More options"
+      :title="t('bracket.overflow.moreOptionsTitle')"
+      :aria-label="t('bracket.overflow.moreOptions')"
       @click="isOpen = !isOpen"
     >
       <MoreVertical :size="15" />
@@ -191,18 +192,18 @@ onUnmounted(() => {
         v-if="isOpen"
         class="overflow-dropdown"
         role="menu"
-        aria-label="Director Options"
+        :aria-label="t('bracket.overflow.directorOptions')"
       >
         <!-- Mobile Bottom Sheet Header (rendered only on mobile viewports) -->
         <div v-if="displayStore.isMobileViewport" class="mobile-sheet-header">
           <div class="mobile-sheet-handle" />
           <div class="mobile-sheet-title-row">
-            <span class="mobile-sheet-title">Director Options</span>
+            <span class="mobile-sheet-title">{{ t('bracket.overflow.directorOptions') }}</span>
             <button
               type="button"
               class="btn-close-sheet"
-              title="Close menu"
-              aria-label="Close menu"
+              :title="t('bracket.overflow.closeMenu')"
+              :aria-label="t('bracket.overflow.closeMenu')"
               @click="isOpen = false"
             >
               <X :size="16" />
@@ -211,248 +212,187 @@ onUnmounted(() => {
         </div>
 
         <!-- Group 1: Operations & Match Play -->
-        <div class="dropdown-header">OPERATIONS & MATCH PLAY</div>
+        <div class="dropdown-header">{{ t('bracket.overflow.opsGroup') }}</div>
 
-      <button type="button" class="dropdown-item" title="Create New Tournament / Custom Roster" @click="openNewTournament">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.newTournamentTitle')" @click="openNewTournament">
         <Plus :size="13" class="text-cyan" />
-        <span>New Tournament...</span>
+        <span>{{ t('bracket.overflow.newTournament') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Open Match Shot Clock Referee [Space, R, B, E]" @click="openShotClock">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.shotClockTitle')" @click="openShotClock">
         <Timer :size="13" class="text-cyan" />
-        <span>Match Shot Clock...</span>
+        <span>{{ t('bracket.overflow.shotClock') }}</span>
       </button>
 
       <button
         v-if="bracketStore.completedMatchesCount === 0 && bracketStore.matches.length > 0"
         type="button"
         class="dropdown-item"
-        title="Review Round 1 Draw, swap competitor slots, and edit roster"
+        :title="t('bracket.overflow.reviewDrawTitle')"
         @click="openPreFlightReview"
       >
         <Sliders :size="13" class="text-cyan" />
-        <span>Review & Swap Draw...</span>
+        <span>{{ t('bracket.overflow.reviewDraw') }}</span>
       </button>
 
       <button
         v-if="bracketStore.completedMatchesCount === 0 && bracketStore.matches.length > 0"
         type="button"
         class="dropdown-item"
-        title="Randomize / Blind Draw (Shuffle players into bracket)"
+        :title="t('bracket.overflow.shuffleDrawTitle')"
         @click="triggerShuffle"
       >
         <Dices :size="13" class="text-amber" />
-        <span>Shuffle Bracket Draw</span>
+        <span>{{ t('bracket.overflow.shuffleDraw') }}</span>
       </button>
 
       <button
         type="button"
         class="dropdown-item"
-        title="Automatically put the next ready match on a table as soon as one frees up"
+        :title="t('bracket.overflow.autoAssignTitle')"
         @click="tableStore.setAutoAssign(!tableStore.autoAssignEnabled)"
       >
         <Zap :size="13" :class="tableStore.autoAssignEnabled ? 'text-emerald' : 'text-amber'" />
-        <span>Auto-Assign Tables: {{ tableStore.autoAssignEnabled ? 'ON' : 'OFF' }}</span>
+        <span>{{ t('bracket.overflow.autoAssign', { state: tableStore.autoAssignEnabled ? t('common.on') : t('common.off') }) }}</span>
       </button>
 
       <div class="dropdown-divider"></div>
 
       <!-- Group 2: Displays & Audience -->
-      <div class="dropdown-header">DISPLAYS & AUDIENCE</div>
+      <div class="dropdown-header">{{ t('bracket.overflow.displaysGroup') }}</div>
 
       <button
         type="button"
         class="dropdown-item prominent-cta"
-        title="Pair an overhead Bar TV Screen using a 6-digit code"
+        :title="t('bracket.overflow.pairTvTitle')"
         @click="openPairModal(); isOpen = false"
       >
         <span class="prominent-cta-left">
           <Tv :size="14" class="text-emerald" />
-          <span>Pair Bar TV Screen...</span>
+          <span>{{ t('bracket.overflow.pairTv') }}</span>
         </span>
-        <span class="cta-badge">PAIR</span>
+        <span class="cta-badge">{{ t('bracket.overflow.pairBadge') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Open Fullscreen Bar TV Signage View (#display)" @click="openTvMode">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.tvViewTitle')" @click="openTvMode">
         <Tv :size="13" class="text-cyan" />
-        <span>Bar TV Signage View</span>
+        <span>{{ t('bracket.overflow.tvView') }}</span>
       </button>
 
       <!-- TV Ads Marquee Toggle (Matches #player showcase) -->
       <button
         type="button"
         class="dropdown-item"
-        :title="displayStore.isTvAdsVisible ? 'Hide bottom commercial ads marquee on Bar TV' : 'Show bottom commercial ads marquee on Bar TV'"
+        :title="displayStore.isTvAdsVisible ? t('bracket.overflow.tvAdsHideTitle') : t('bracket.overflow.tvAdsShowTitle')"
         @click="displayStore.toggleTvAds()"
       >
         <Sparkles :size="13" :class="displayStore.isTvAdsVisible ? 'text-amber' : 'text-slate'" />
-        <span>TV Ads Marquee: {{ displayStore.isTvAdsVisible ? 'ON' : 'OFF' }}</span>
+        <span>{{ t('bracket.overflow.tvAds', { state: displayStore.isTvAdsVisible ? t('common.on') : t('common.off') }) }}</span>
       </button>
 
       <button
         type="button"
         class="dropdown-item"
-        title="View live TV display telemetry, channel slug, and database cache diagnostics"
+        :title="t('bracket.overflow.diagnosticsTitle')"
         @click="openDiagnostics"
       >
         <Activity :size="13" class="text-cyan" />
-        <span>Display Telemetry & Diagnostics...</span>
+        <span>{{ t('bracket.overflow.diagnostics') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Share Player Phone Bracket QR Code (#player)" @click="openQrModal">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.qrCodeTitle')" @click="openQrModal">
         <QrCode :size="13" class="text-purple" />
-        <span>Player Phone QR Code</span>
+        <span>{{ t('bracket.overflow.qrCode') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Configure venue sponsors, ad assets, and display zones" @click="openSponsorManager">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.sponsorsTitle')" @click="openSponsorManager">
         <Sparkles :size="13" class="text-cyan" />
-        <span>Sponsors & Ad Assets...</span>
+        <span>{{ t('bracket.overflow.sponsors') }}</span>
       </button>
 
       <div class="dropdown-divider"></div>
 
       <!-- Group 3: Financial & League Tools -->
-      <div class="dropdown-header">FINANCES & LEAGUE</div>
+      <div class="dropdown-header">{{ t('bracket.overflow.financesGroup') }}</div>
 
-      <button type="button" class="dropdown-item" title="Open Pot Manager" @click="openPayoutLedger">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.potManagerTitle')" @click="openPayoutLedger">
         <DollarSign :size="13" class="text-emerald" />
-        <span>Pot Manager...</span>
+        <span>{{ t('bracket.overflow.potManager') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Open Calcutta Auction Block & Payout Ledger" @click="openCalcutta">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.calcuttaTitle')" @click="openCalcutta">
         <Gavel :size="13" class="text-amber" />
-        <span>Calcutta Player Auction...</span>
+        <span>{{ t('bracket.overflow.calcutta') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Open Champ's 8-Ball League 3-Player 4-Round Score Sheet" @click="openChampsLeague">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.leagueSheetTitle')" @click="openChampsLeague">
         <FileSpreadsheet :size="13" class="text-emerald" />
-        <span>League Score Sheet (Champ's)...</span>
+        <span>{{ t('bracket.overflow.leagueSheet') }}</span>
       </button>
 
       <div class="dropdown-divider"></div>
 
       <!-- Group 4: Printable Collateral -->
-      <div class="dropdown-header">PRINTABLE COLLATERAL</div>
+      <div class="dropdown-header">{{ t('bracket.overflow.printGroup') }}</div>
 
-      <button type="button" class="dropdown-item" title="Print 4x6 Acrylic Table Tents, Foldables & Beer Coasters" @click="openTableTents">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.tableTentsTitle')" @click="openTableTents">
         <Printer :size="13" class="text-amber" />
-        <span>Print Table Tents & Coasters...</span>
+        <span>{{ t('bracket.overflow.tableTents') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Print Tournament Director Script Binder & Microphone Announcements" @click="openDirectorScripts">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.tdScriptsTitle')" @click="openDirectorScripts">
         <FileText :size="13" class="text-emerald" />
-        <span>Director Scripts & Announcements...</span>
+        <span>{{ t('bracket.overflow.tdScripts') }}</span>
       </button>
 
       <div class="dropdown-divider"></div>
 
-      <!-- Group 5: Consolidated Demo & Testing Suite (Toggleable Section) -->
-      <div
-        class="dropdown-header demo-accordion-header"
-        title="Click to expand or collapse demo presets and test features"
-        @click="isDemoSuiteExpanded = !isDemoSuiteExpanded"
-      >
-        <div class="demo-header-left">
-          <Sparkles :size="11" class="text-amber" />
-          <span>DEMO & TEST SUITE</span>
-        </div>
-        <div class="demo-accordion-pill">
-          <span>{{ isDemoSuiteExpanded ? 'HIDE' : 'SHOW' }}</span>
-          <ChevronDown v-if="isDemoSuiteExpanded" :size="11" />
-          <ChevronRight v-else :size="11" />
-        </div>
-      </div>
-
-      <template v-if="isDemoSuiteExpanded">
-        <!-- Master Demo Sponsors & Ad Overlays Toggle -->
-        <button
-          type="button"
-          class="dropdown-item demo-item"
-          :title="sponsorStore.isDemoMode ? 'Turn Demo Features OFF' : 'Turn Demo Features ON (Pre-populates demo sponsors and TV overlays)'"
-          @click="sponsorStore.toggleDemoMode()"
-        >
-          <Sparkles :size="13" :class="sponsorStore.isDemoMode ? 'text-amber' : 'text-slate'" />
-          <span>Demo Sponsors & Ads: {{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
-        </button>
-
-        <!-- Champ's League Photo Score Sheet Demo -->
-        <button
-          type="button"
-          class="dropdown-item demo-item"
-          title="Populate official Champ's League 4-round match sheet demo"
-          @click="handleLoadLeagueDemo"
-        >
-          <FileSpreadsheet :size="13" class="text-emerald" />
-          <span>Champ's League Demo Sheet</span>
-        </button>
-
-        <!-- Bracket Presets -->
-        <button
-          type="button"
-          class="dropdown-item demo-item"
-          title="Load standard 30-player tournament with defaults (8-Ball, Race to 3, Flat Race)"
-          @click="triggerPreset('DOUBLE_ELIMINATION', 30, '8-BALL')"
-        >
-          <Users :size="13" class="text-cyan" />
-          <span>30-Player Double Elim (Defaults)</span>
-        </button>
-
-        <button type="button" class="dropdown-item demo-item" @click="triggerPreset('DOUBLE_ELIMINATION', 16, '8-BALL')">
-          <Layers :size="13" class="text-cyan" />
-          <span>16-Player Double Elim (8-Ball)</span>
-        </button>
-
-        <button type="button" class="dropdown-item demo-item" @click="triggerPreset('DOUBLE_ELIMINATION', 8, '8-BALL')">
-          <Swords :size="13" class="text-cyan" />
-          <span>8-Player Double Elim (8-Ball)</span>
-        </button>
-
-        <button type="button" class="dropdown-item demo-item" @click="triggerPreset('SINGLE_ELIMINATION', 8, '8-BALL')">
-          <Trophy :size="13" class="text-cyan" />
-          <span>8-Player Single Elim (8-Ball)</span>
-        </button>
-      </template>
+      <!-- Group 5: Consolidated Demo & Testing Suite -->
+      <DirectorOverflowDemoSection
+        @select-preset="triggerPreset"
+        @load-league-demo="handleLoadLeagueDemo"
+      />
 
       <div class="dropdown-divider"></div>
 
       <!-- Group 6: System & Support -->
-      <div class="dropdown-header">SYSTEM & SUPPORT</div>
+      <div class="dropdown-header">{{ t('bracket.overflow.systemGroup') }}</div>
 
       <button
         v-if="pwaStore.isInstallable && !pwaStore.isInstalled"
         type="button"
         class="dropdown-item install-cta"
-        title="Install TableRun as an offline home screen app"
+        :title="t('bracket.overflow.installAppTitle')"
         @click="handleInstallApp"
       >
         <Download :size="13" class="text-cyan" />
-        <span>Install TableRun App</span>
+        <span>{{ t('bracket.overflow.installApp') }}</span>
       </button>
       <div v-else-if="pwaStore.isInstalled" class="dropdown-item db-info">
         <CheckCircle2 :size="13" class="text-emerald" />
-        <span>Installed App Mode</span>
+        <span>{{ t('bracket.overflow.installedMode') }}</span>
       </div>
 
       <button
         type="button"
         class="dropdown-item db-info"
-        title="Click to toggle offline/online mode test"
+        :title="t('bracket.overflow.toggleNetworkTitle')"
         @click="toggleSimulatedNetwork"
       >
         <Wifi v-if="pwaStore.isOnline" :size="13" class="text-emerald" />
         <WifiOff v-else :size="13" class="text-amber" />
-        <span v-if="pwaStore.isOnline">Online (IndexedDB Active)</span>
-        <span v-else class="text-amber">Offline (Dexie Local Only)</span>
+        <span v-if="pwaStore.isOnline">{{ t('bracket.overflow.onlineDexie') }}</span>
+        <span v-else class="text-amber">{{ t('bracket.overflow.offlineDexie') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="View TableRun App Info, Guides & Features" @click="openLandingPage">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.appInfoTitle')" @click="openLandingPage">
         <Sparkles :size="13" class="text-cyan" />
-        <span>App Info & Overview</span>
+        <span>{{ t('bracket.overflow.appInfo') }}</span>
       </button>
 
-      <button type="button" class="dropdown-item" title="Help, Support & Suggestions (Report issue or suggest a feature)" @click="openHelpModal">
+      <button type="button" class="dropdown-item" :title="t('bracket.overflow.helpSupportTitle')" @click="openHelpModal">
         <HelpCircle :size="13" class="text-cyan" />
-        <span>Help & Support...</span>
+        <span>{{ t('bracket.overflow.helpSupport') }}</span>
       </button>
 
       <div class="dropdown-divider"></div>
@@ -462,12 +402,12 @@ onUnmounted(() => {
         <button
           type="button"
           class="dropdown-item danger"
-          :title="bracketStore.isCurrentDeviceCreator ? 'Reset current tournament bracket' : 'Creator authentication required to reset'"
+          :title="bracketStore.isCurrentDeviceCreator ? t('bracket.overflow.resetTitle') : t('bracket.overflow.resetLockedTitle')"
           @click="triggerReset"
         >
           <RotateCcw v-if="bracketStore.isCurrentDeviceCreator" :size="13" />
           <Lock v-else :size="13" class="text-amber" />
-          <span>{{ bracketStore.isCurrentDeviceCreator ? 'Reset Tournament...' : 'Reset (Creator Only)...' }}</span>
+          <span>{{ bracketStore.isCurrentDeviceCreator ? t('bracket.overflow.resetTourney') : t('bracket.overflow.resetCreatorOnly') }}</span>
         </button>
       </div>
     </div>

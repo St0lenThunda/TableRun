@@ -47,11 +47,19 @@ import {
   hapticConfirm,
 } from '../../utils/hapticFeedback'
 import { useStickyStuckObserver } from '../../composables/useStickyStuckObserver'
+import { useAppI18n } from '../../i18n'
+import { localizePlaygroundMode, localizePlaygroundMatchup } from './landingI18n'
+
+const { t } = useAppI18n()
 
 /** Active playground tab */
 const activeMode = ref<PlaygroundModeId>('bracket')
 const stickyDockRef = ref<HTMLElement | null>(null)
 const { isStuck } = useStickyStuckObserver(stickyDockRef)
+
+const localizedModes = computed(() =>
+  PLAYGROUND_MODES.map((m) => localizePlaygroundMode(m, t))
+)
 
 const MODE_ICON_MAP: Record<PlaygroundModeId, any> = {
   bracket: Swords,
@@ -63,9 +71,11 @@ const MODE_ICON_MAP: Record<PlaygroundModeId, any> = {
 
 // ── MODE 1: LIVE TABLE & AUTO-ASSIGN STATE ───────────────────────────────────
 const queueIndex = ref(0)
-const currentMatch = computed(() => PLAYGROUND_MATCH_QUEUE[queueIndex.value]!)
-const nextQueuedMatch = computed(
-  () => PLAYGROUND_MATCH_QUEUE[getNextQueueIndex(queueIndex.value)]!
+const currentMatch = computed(() =>
+  localizePlaygroundMatchup(PLAYGROUND_MATCH_QUEUE[queueIndex.value]!, t)
+)
+const nextQueuedMatch = computed(() =>
+  localizePlaygroundMatchup(PLAYGROUND_MATCH_QUEUE[getNextQueueIndex(queueIndex.value)]!, t)
 )
 
 const p1Score = ref(PLAYGROUND_MATCH_QUEUE[0]!.p1InitialScore)
@@ -176,18 +186,18 @@ onBeforeUnmount(() => {
             <div class="playground-prompt-strip">
               <span class="playground-prompt-badge">
                 <Sparkles :size="12" aria-hidden="true" />
-                <span>INTERACTIVE SANDBOX</span>
+                <span>{{ t('landing.playground.sandboxBadge') }}</span>
               </span>
               <span class="playground-prompt-hint">
-                Tap any pill below to switch live engines (1–5)
+                {{ t('landing.playground.sandboxHint') }}
               </span>
             </div>
           </div>
 
           <!-- Top Mode Switcher Pills -->
-          <div class="playground-mode-bar" role="tablist" aria-label="Interactive Widget Modes">
+          <div class="playground-mode-bar" role="tablist" :aria-label="t('landing.playground.modesAria')">
             <button
-              v-for="(mode, idx) in PLAYGROUND_MODES"
+              v-for="(mode, idx) in localizedModes"
               :key="mode.id"
               type="button"
               role="tab"
@@ -214,7 +224,7 @@ onBeforeUnmount(() => {
           </div>
           <span class="pg-meta-pill">
             <Zap :size="12" style="vertical-align: -1px; margin-right: 4px;" aria-hidden="true" />
-            {{ currentMatch.tableLabel }} • Race to {{ currentMatch.raceTo }}
+            {{ currentMatch.tableLabel }} • {{ t('landing.playground.raceTo', { count: currentMatch.raceTo }) }}
           </span>
         </div>
 
@@ -228,7 +238,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pg-step-btn"
-                aria-label="Decrease Player 1 Score"
+                :aria-label="t('landing.playground.decP1Aria')"
                 :disabled="p1Score <= 0"
                 @click="adjustScore(1, -1)"
               >
@@ -238,7 +248,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pg-step-btn"
-                aria-label="Increase Player 1 Score"
+                :aria-label="t('landing.playground.incP1Aria')"
                 :disabled="p1Score >= currentMatch.raceTo"
                 @click="adjustScore(1, 1)"
               >
@@ -247,7 +257,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <span class="pg-vs-pill">VS</span>
+          <span class="pg-vs-pill">{{ t('landing.playground.vs') }}</span>
 
           <div class="pg-player-card" :class="{ 'is-winner': p2Score >= currentMatch.raceTo }">
             <div class="pg-player-meta">
@@ -258,7 +268,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pg-step-btn"
-                aria-label="Decrease Player 2 Score"
+                :aria-label="t('landing.playground.decP2Aria')"
                 :disabled="p2Score <= 0"
                 @click="adjustScore(2, -1)"
               >
@@ -268,7 +278,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pg-step-btn"
-                aria-label="Increase Player 2 Score"
+                :aria-label="t('landing.playground.incP2Aria')"
                 :disabled="p2Score >= currentMatch.raceTo"
                 @click="adjustScore(2, 1)"
               >
@@ -280,8 +290,8 @@ onBeforeUnmount(() => {
 
         <div class="pg-dispatch-bar">
           <span style="font-size: 12px; color: #cbd5e1;">
-            <strong style="color: #38bdf8;">On-Deck Queue:</strong>
-            {{ nextQueuedMatch.p1Name }} vs {{ nextQueuedMatch.p2Name }}
+            <strong style="color: #38bdf8;">{{ t('landing.playground.onDeckQueue') }}</strong>
+            {{ nextQueuedMatch.p1Name }} {{ t('common.vs').toLowerCase() }} {{ nextQueuedMatch.p2Name }}
           </span>
 
           <button
@@ -291,11 +301,11 @@ onBeforeUnmount(() => {
             @click="finalizeAndDispatchNext"
           >
             <Zap :size="14" aria-hidden="true" />
-            <span>Finalize &amp; Auto-Assign Next Match</span>
+            <span>{{ t('landing.playground.finalizeDispatch') }}</span>
           </button>
           <span v-else style="font-size: 11.5px; color: #94a3b8;">
             <Sparkles :size="12" style="vertical-align: -1px; color: #38bdf8;" aria-hidden="true" />
-            Tap <strong>+</strong> to reach Race to {{ currentMatch.raceTo }} and trigger Auto-Assign
+            {{ t('landing.playground.tapPlusPrefix') }} <strong>+</strong> {{ t('landing.playground.tapPlusSuffix', { count: currentMatch.raceTo }) }}
           </span>
         </div>
       </div>
@@ -304,7 +314,7 @@ onBeforeUnmount(() => {
       <div v-else-if="activeMode === 'payouts'" class="pg-panel">
         <div class="pg-controls-row">
           <div class="pg-control-cluster">
-            <span class="pg-cluster-label">Field:</span>
+            <span class="pg-cluster-label">{{ t('landing.playground.fieldLabel') }}</span>
             <button
               v-for="cnt in PLAYER_COUNT_OPTIONS"
               :key="cnt"
@@ -313,12 +323,12 @@ onBeforeUnmount(() => {
               :class="{ active: selectedPlayers === cnt }"
               @click="selectPlayerCount(cnt)"
             >
-              {{ cnt }}P
+              {{ t('landing.playground.playersShort', { count: cnt }) }}
             </button>
           </div>
 
           <div class="pg-control-cluster">
-            <span class="pg-cluster-label">Entry:</span>
+            <span class="pg-cluster-label">{{ t('landing.playground.entryLabel') }}</span>
             <button
               v-for="fee in ENTRY_FEE_OPTIONS"
               :key="fee"
@@ -334,31 +344,31 @@ onBeforeUnmount(() => {
 
         <div class="pg-payout-grid">
           <div class="pg-kpi-box">
-            <span class="pg-kpi-label">Net Prize Purse ($5 Rounded)</span>
+            <span class="pg-kpi-label">{{ t('landing.playground.netPurseLabel') }}</span>
             <span class="pg-kpi-val" style="color: #34d399;">${{ payoutSnapshot.netPrizePurse }}</span>
-            <span class="pg-kpi-sub">+$100 added • -${{ payoutSnapshot.greenFeeTotal }} green fees</span>
+            <span class="pg-kpi-sub">{{ t('landing.playground.netPurseSub', { fees: payoutSnapshot.greenFeeTotal }) }}</span>
           </div>
 
           <div class="pg-kpi-box">
-            <span class="pg-kpi-label">Standard Top Tiers</span>
+            <span class="pg-kpi-label">{{ t('landing.playground.standardTiersLabel') }}</span>
             <span class="pg-kpi-val">
-              1st: ${{ payoutSnapshot.tiers[0]?.payoutPerPlayer ?? 0 }}
+              {{ t('landing.playground.firstPlace', { amount: payoutSnapshot.tiers[0]?.payoutPerPlayer ?? 0 }) }}
             </span>
             <span class="pg-kpi-sub">
-              2nd: ${{ payoutSnapshot.tiers[1]?.payoutPerPlayer ?? 0 }}
+              {{ t('landing.playground.secondPlace', { amount: payoutSnapshot.tiers[1]?.payoutPerPlayer ?? 0 }) }}
               <template v-if="payoutSnapshot.tiers[2]">
-                • 3rd: ${{ payoutSnapshot.tiers[2].payoutPerPlayer }}
+                • {{ t('landing.playground.thirdPlace', { amount: payoutSnapshot.tiers[2].payoutPerPlayer }) }}
               </template>
             </span>
           </div>
 
           <div class="pg-kpi-box highlight-amber">
-            <span class="pg-kpi-label">Hot-Seat 62/38 Chop (Finals)</span>
+            <span class="pg-kpi-label">{{ t('landing.playground.hotSeatChopLabel') }}</span>
             <span class="pg-kpi-val" style="color: #fbbf24;">
               ${{ payoutSnapshot.hotSeatWinnersAmount }} / ${{ payoutSnapshot.hotSeatLosersAmount }}
             </span>
             <span class="pg-kpi-sub">
-              vs. Equal 50/50 Chop: ${{ payoutSnapshot.equalChopEach }} each
+              {{ t('landing.playground.equalChopSub', { amount: payoutSnapshot.equalChopEach }) }}
             </span>
           </div>
         </div>
@@ -372,18 +382,18 @@ onBeforeUnmount(() => {
               <BellRing :size="16" :style="{ color: pagerState === 'BUZZING' ? '#fbbf24' : '#38bdf8' }" />
               <strong style="font-size: 14px; color: #f8fafc;">
                 <template v-if="pagerState === 'BUZZING'">
-                  TABLE CALL ACTIVE: Table 4 • Diamond 9ft (Buzzing every 2.2s...)
+                  {{ t('landing.playground.pagerBuzzing') }}
                 </template>
                 <template v-else-if="pagerState === 'CONFIRMED'">
-                  CONFIRMED: Director Notified — Player En Route to Table 4
+                  {{ t('landing.playground.pagerConfirmed') }}
                 </template>
                 <template v-else>
-                  Digital Pager Standby (#player Mobile Portal)
+                  {{ t('landing.playground.pagerStandby') }}
                 </template>
               </strong>
             </div>
             <p style="margin: 0; font-size: 12.5px; color: #cbd5e1;">
-              In loud pool halls, TableRun vibrates the player's phone every 2.2 seconds until they confirm on screen.
+              {{ t('landing.playground.pagerDesc') }}
             </p>
           </div>
 
@@ -395,7 +405,7 @@ onBeforeUnmount(() => {
             @click="triggerSimulatedTableCall"
           >
             <BellRing :size="15" aria-hidden="true" />
-            <span>Simulate Table Call</span>
+            <span>{{ t('landing.playground.simulateCall') }}</span>
           </button>
 
           <button
@@ -405,7 +415,7 @@ onBeforeUnmount(() => {
             @click="confirmSimulatedTableCall"
           >
             <CheckCircle2 :size="15" aria-hidden="true" />
-            <span>I'M ON MY WAY (CONFIRM)</span>
+            <span>{{ t('landing.playground.confirmOnMyWay') }}</span>
           </button>
         </div>
       </div>
@@ -417,8 +427,7 @@ onBeforeUnmount(() => {
             <span>{{ leagueSummary.leadingTeamLabel }}</span>
           </div>
           <span class="pg-meta-pill">
-            10-Pt Must: Home {{ leagueSummary.homeTenPointScore }} — Away {{ leagueSummary.awayTenPointScore }}
-            (Racks {{ leagueSummary.homeRacks }}–{{ leagueSummary.awayRacks }})
+            {{ t('landing.playground.tenPtMust', { home: leagueSummary.homeTenPointScore, away: leagueSummary.awayTenPointScore, racks: t('glossary.racks'), homeRacks: leagueSummary.homeRacks, awayRacks: leagueSummary.awayRacks }) }}
           </span>
         </div>
 
@@ -431,8 +440,8 @@ onBeforeUnmount(() => {
             @click="toggleLeagueGame(idx)"
           >
             <span>
-              <strong>G{{ game.gameNumber }}:</strong>
-              {{ game.homePlayer }} (SL{{ game.homeSkill }}) vs {{ game.awayPlayer }} (SL{{ game.awaySkill }})
+              <strong>{{ t('landing.playground.gameShort', { num: game.gameNumber }) }}</strong>
+              {{ game.homePlayer }} ({{ t('landing.playground.skillShort', { sl: game.homeSkill }) }}) {{ t('common.vs').toLowerCase() }} {{ game.awayPlayer }} ({{ t('landing.playground.skillShort', { sl: game.awaySkill }) }})
             </span>
             <span
               class="pg-outcome-pill"
@@ -442,14 +451,14 @@ onBeforeUnmount(() => {
                 'outcome-away': game.outcome === 'AWAY',
               }"
             >
-              {{ game.outcome === 'HOME_ERO' ? 'HOME ★ ERO' : `${game.outcome} WIN` }}
+              {{ game.outcome === 'HOME_ERO' ? t('landing.playground.homeEroBadge') : t('landing.playground.winBadge', { side: game.outcome }) }}
             </span>
           </button>
         </div>
 
         <div class="pg-dispatch-bar">
           <span style="font-size: 11.5px; color: #94a3b8;">
-            Tap any matchup above to cycle rack winner (Home / Away / 8-on-Break ERO)
+            {{ t('landing.playground.leagueTapHint', { rack: t('glossary.rack') }) }}
           </span>
           <button
             type="button"
@@ -458,7 +467,7 @@ onBeforeUnmount(() => {
           >
             <CheckCircle2 :size="14" aria-hidden="true" />
             <span>
-              {{ awayCaptainSigned ? 'Dual-Captain Attested & Locked ✓' : 'Sign as Away Captain (2/2)' }}
+              {{ awayCaptainSigned ? t('landing.playground.dualSigned') : t('landing.playground.signAwayCaptain') }}
             </span>
           </button>
         </div>
@@ -470,5 +479,5 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style src="./landingPlayground.css"></style>
+<style src="./landingPlaygroundWidget.css"></style>
 

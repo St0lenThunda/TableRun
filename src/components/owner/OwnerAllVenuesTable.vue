@@ -13,7 +13,10 @@ import {
   filterAndSortVenues,
   paginateVenues,
 } from '../../utils/ownerVenuesHelpers';
+import { useAppI18n } from '../../i18n';
 import { Building2, Sparkles, Search, Star, ChevronLeft, ChevronRight } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   venues: VenueProfile[];
@@ -63,7 +66,8 @@ function isPinned(venueId: string): boolean {
   <div class="owner-card" style="margin-bottom: 20px;">
     <div class="owner-card-header" style="flex-wrap: wrap; gap: 10px;">
       <h3 class="owner-card-title">
-        <Building2 :size="18" /> Venue Directory ({{ filteredVenues.length }} of {{ venues.length }})
+        <Building2 :size="18" />
+        {{ t('owner.directory.title', { filtered: filteredVenues.length, total: venues.length }) }}
       </h3>
       <button
         type="button"
@@ -71,7 +75,7 @@ function isPinned(venueId: string): boolean {
         style="min-height: 44px;"
         @click="emit('seedSamples')"
       >
-        <Sparkles :size="15" /> Sample Venues
+        <Sparkles :size="15" /> {{ t('owner.directory.sampleVenues') }}
       </button>
     </div>
 
@@ -84,27 +88,27 @@ function isPinned(venueId: string): boolean {
           type="search"
           class="owner-input"
           style="padding-left: 34px; width: 100%;"
-          placeholder="Search name, slug, city..."
-          aria-label="Search venues"
+          :placeholder="t('owner.directory.searchPlaceholder')"
+          :aria-label="t('owner.directory.searchAria')"
         />
       </div>
-      <select v-model="tierFilter" class="owner-input" aria-label="Filter by tier">
-        <option value="ALL">All Tiers</option>
+      <select v-model="tierFilter" class="owner-input" :aria-label="t('owner.directory.filterTierAria')">
+        <option value="ALL">{{ t('owner.directory.allTiers') }}</option>
         <option value="COMMUNITY">COMMUNITY</option>
         <option value="COMMERCIAL_ROOM">COMMERCIAL_ROOM</option>
         <option value="TOURNAMENT_PRO">TOURNAMENT_PRO</option>
         <option value="ENTERPRISE_MULTI">ENTERPRISE_MULTI</option>
       </select>
-      <select v-model="statusFilter" class="owner-input" aria-label="Filter by status">
-        <option value="ALL">All Statuses</option>
+      <select v-model="statusFilter" class="owner-input" :aria-label="t('owner.directory.filterStatusAria')">
+        <option value="ALL">{{ t('owner.directory.allStatuses') }}</option>
         <option value="ACTIVE">ACTIVE</option>
         <option value="TRIAL">TRIAL</option>
         <option value="DUE">DUE</option>
         <option value="PAST_DUE">PAST_DUE</option>
         <option value="LIFETIME">LIFETIME</option>
       </select>
-      <select v-model="kitFilter" class="owner-input" aria-label="Filter by league kit">
-        <option value="ALL">All League Kits</option>
+      <select v-model="kitFilter" class="owner-input" :aria-label="t('owner.directory.filterKitAria')">
+        <option value="ALL">{{ t('owner.directory.allKits') }}</option>
         <option v-for="kit in availableKits" :key="kit.id" :value="kit.id">
           {{ kit.shortLabel }}
         </option>
@@ -115,14 +119,14 @@ function isPinned(venueId: string): boolean {
       <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
         <thead>
           <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
-            <th style="padding: 10px 8px;">Pin</th>
-            <th style="padding: 10px 12px;">Venue</th>
-            <th style="padding: 10px 12px;">Tier / Fee</th>
-            <th style="padding: 10px 12px;">Status</th>
-            <th style="padding: 10px 12px;">League</th>
-            <th style="padding: 10px 12px;">Tables</th>
-            <th style="padding: 10px 12px;">TV Sticks</th>
-            <th style="padding: 10px 12px; text-align: right;">Action</th>
+            <th style="padding: 10px 8px;">{{ t('owner.directory.colPin') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colVenue') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colTierFee') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colStatus') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colLeague') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colTables') }}</th>
+            <th style="padding: 10px 12px;">{{ t('owner.directory.colSticks') }}</th>
+            <th style="padding: 10px 12px; text-align: right;">{{ t('owner.directory.colAction') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -137,7 +141,7 @@ function isPinned(venueId: string): boolean {
                 type="button"
                 class="owner-tab-btn"
                 style="min-width: 44px; min-height: 44px; padding: 0;"
-                :aria-label="isPinned(v.id) ? 'Unpin venue' : 'Pin venue'"
+                :aria-label="isPinned(v.id) ? t('owner.directory.unpinAria') : t('owner.directory.pinAria')"
                 @click="emit('togglePin', v.id)"
               >
                 <Star
@@ -154,14 +158,14 @@ function isPinned(venueId: string): boolean {
                   v-if="v.id === activeVenueId"
                   style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(56, 189, 248, 0.2); color: #38bdf8;"
                 >
-                  ACTIVE
+                  {{ t('owner.directory.activeBadge') }}
                 </span>
               </div>
               <div style="font-size: 11px; color: #60a5fa; font-family: monospace;">#{{ v.slug }}</div>
             </td>
             <td style="padding: 12px; color: #e2e8f0; white-space: nowrap;">
               <div style="font-weight: 700;">{{ v.licenseTier }}</div>
-              <div style="font-size: 11px; color: #94a3b8;">${{ v.monthlyFee }}/mo</div>
+              <div style="font-size: 11px; color: #94a3b8;">${{ v.monthlyFee }}{{ t('owner.license.perMonth') }}</div>
             </td>
             <td style="padding: 12px; white-space: nowrap;">
               <span
@@ -179,7 +183,7 @@ function isPinned(venueId: string): boolean {
               </span>
             </td>
             <td style="padding: 12px; font-weight: 700; white-space: nowrap;" :style="{ color: v.leagueEnabled ? '#34d399' : '#94a3b8' }">
-              {{ v.leagueEnabled ? 'Enabled' : 'Disabled' }}
+              {{ v.leagueEnabled ? t('owner.directory.enabled') : t('owner.directory.disabled') }}
             </td>
             <td style="padding: 12px; color: #cbd5e1; font-weight: 700;">
               {{ v.tableInventory?.length || 0 }}
@@ -195,7 +199,7 @@ function isPinned(venueId: string): boolean {
                 :disabled="v.id === activeVenueId"
                 @click="emit('selectVenue', v.id)"
               >
-                {{ v.id === activeVenueId ? 'Selected' : 'Inspect' }}
+                {{ v.id === activeVenueId ? t('owner.directory.selected') : t('owner.directory.inspect') }}
               </button>
             </td>
           </tr>
@@ -209,7 +213,7 @@ function isPinned(venueId: string): boolean {
       style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);"
     >
       <span style="font-size: 12px; color: #94a3b8;">
-        Page {{ paginated.currentPage }} of {{ paginated.totalPages }}
+        {{ t('owner.directory.pageOf', { current: paginated.currentPage, total: paginated.totalPages }) }}
       </span>
       <div style="display: flex; gap: 8px;">
         <button
@@ -217,7 +221,7 @@ function isPinned(venueId: string): boolean {
           class="owner-btn owner-btn-secondary"
           style="min-width: 44px; min-height: 44px; padding: 0 12px;"
           :disabled="paginated.currentPage <= 1"
-          aria-label="Previous page"
+          :aria-label="t('owner.directory.prevPageAria')"
           @click="currentPage = paginated.currentPage - 1"
         >
           <ChevronLeft :size="16" />
@@ -227,7 +231,7 @@ function isPinned(venueId: string): boolean {
           class="owner-btn owner-btn-secondary"
           style="min-width: 44px; min-height: 44px; padding: 0 12px;"
           :disabled="paginated.currentPage >= paginated.totalPages"
-          aria-label="Next page"
+          :aria-label="t('owner.directory.nextPageAria')"
           @click="currentPage = paginated.currentPage + 1"
         >
           <ChevronRight :size="16" />

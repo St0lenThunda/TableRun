@@ -20,7 +20,9 @@ import { usePayoutStore } from '../../stores/payoutStore';
 import { useCalcuttaStore } from '../../stores/calcuttaStore';
 import { useLeagueStore } from '../../stores/leagueStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const payoutStore = usePayoutStore();
 const calcuttaStore = useCalcuttaStore();
 const champsLeagueStore = useLeagueStore();
@@ -104,14 +106,14 @@ onUnmounted(() => {
       type="button"
       class="btn-event-hub"
       :class="{ 'is-open': isOpen, 'has-active': hasActiveBadge }"
-      title="Financial & Tournament Suites (Payouts, Calcutta, League, Sponsors)"
+      :title="t('bracket.eventHub.title')"
       aria-haspopup="true"
       :aria-expanded="isOpen"
       @click="toggleDropdown"
     >
       <Briefcase :size="13" class="hub-icon" />
-      <span class="hub-label">Suites</span>
-      <span v-if="sponsorStore.isDemoMode" class="active-dot" title="Demo features active"></span>
+      <span class="hub-label">{{ t('bracket.eventHub.label') }}</span>
+      <span v-if="sponsorStore.isDemoMode" class="active-dot" :title="t('bracket.eventHub.demoActiveTitle')"></span>
       <ChevronDown :size="12" class="chevron-icon" :class="{ rotated: isOpen }" />
     </button>
 
@@ -119,7 +121,7 @@ onUnmounted(() => {
     <transition name="popover-fade">
       <div v-if="isOpen" class="event-hub-dropdown" role="menu">
         <div class="dropdown-header">
-          <span class="header-tag">EVENT & FINANCIAL SUITES</span>
+          <span class="header-tag">{{ t('bracket.eventHub.headerTag') }}</span>
         </div>
 
         <div class="menu-items">
@@ -135,10 +137,10 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">Pot Manager</span>
+                <span class="card-title">{{ t('bracket.eventHub.potManager') }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">Prize purse distribution & late-night chops</span>
+              <span class="card-desc">{{ t('bracket.eventHub.potManagerDesc') }}</span>
             </div>
           </button>
 
@@ -154,10 +156,10 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">Calcutta Auction Block</span>
+                <span class="card-title">{{ t('bracket.eventHub.calcutta') }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">Player bidding, buybacks & buyer payouts</span>
+              <span class="card-desc">{{ t('bracket.eventHub.calcuttaDesc') }}</span>
             </div>
           </button>
 
@@ -176,7 +178,7 @@ onUnmounted(() => {
                 <span class="card-title">{{ champsLeagueStore.activeLeagueName }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">Scoresheets, schedule & cash dues ({{ champsLeagueStore.activeKit.shortLabel }})</span>
+              <span class="card-desc">{{ t('bracket.eventHub.leagueDesc', { kit: champsLeagueStore.activeKit.shortLabel }) }}</span>
             </div>
           </button>
 
@@ -191,10 +193,10 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">New League Wizard</span>
+                <span class="card-title">{{ t('bracket.eventHub.leagueWizard') }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">Switch rule kit, teams, tables & room slug</span>
+              <span class="card-desc">{{ t('bracket.eventHub.leagueWizardDesc') }}</span>
             </div>
           </button>
 
@@ -210,10 +212,10 @@ onUnmounted(() => {
             </div>
             <div class="card-content">
               <div class="card-title-row">
-                <span class="card-title">Venue Ads & Sponsors</span>
+                <span class="card-title">{{ t('bracket.eventHub.sponsors') }}</span>
                 <ArrowUpRight :size="12" class="arrow-icon" />
               </div>
-              <span class="card-desc">4K Bar TV signage zones & mobile cards</span>
+              <span class="card-desc">{{ t('bracket.eventHub.sponsorsDesc') }}</span>
             </div>
           </button>
         </div>
@@ -223,17 +225,17 @@ onUnmounted(() => {
           <div class="demo-switch-row">
             <div class="demo-info">
               <Sparkles :size="13" :class="sponsorStore.isDemoMode ? 'text-amber' : 'text-slate'" />
-              <span class="demo-label">Demo Preset Sponsors</span>
+              <span class="demo-label">{{ t('bracket.eventHub.demoSponsors') }}</span>
             </div>
             <button
               type="button"
               class="toggle-switch-btn"
               :class="{ 'is-active': sponsorStore.isDemoMode }"
-              :title="sponsorStore.isDemoMode ? 'Turn demo ads OFF' : 'Turn demo ads ON'"
+              :title="sponsorStore.isDemoMode ? t('bracket.eventHub.turnOffTitle') : t('bracket.eventHub.turnOnTitle')"
               @click.stop="handleToggleDemo"
             >
               <span class="switch-thumb"></span>
-              <span class="switch-text">{{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
+              <span class="switch-text">{{ sponsorStore.isDemoMode ? t('common.on') : t('common.off') }}</span>
             </button>
           </div>
         </div>

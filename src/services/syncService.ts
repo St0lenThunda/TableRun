@@ -11,9 +11,11 @@
  *    refresh retains the latest scores without resetting the tournament.
  */
 
+import { watch } from 'vue';
 import { db, type BilliardTable } from '../db';
 import { randomUuid } from '../utils/randomId';
 import { logger } from '../utils/logger';
+import { normalizeLocale, type SupportedLocale } from '../i18n';
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import { useDisplayStore } from '../stores/displayStore';
@@ -46,6 +48,8 @@ export interface SyncPayload {
     liveChampsSheets?: ChampMatchSheet[];
     leagueKitId?: string;
     isLeagueRoom?: boolean;
+    /** Explicit Bar TV (`#display`) language configured by the venue or director */
+    displayLocale?: SupportedLocale;
   };
   auth?: {
     creatorPin?: string;
@@ -161,10 +165,20 @@ export function initSyncService(): void {
     const tableStore = useTableStore();
     const payoutStore = usePayoutStore();
     const champsStore = useLeagueStore();
+    const displayStore = useDisplayStore();
     bracketStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     tableStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     payoutStore.$subscribe(() => { triggerDebouncedBroadcast(); });
     champsStore.$subscribe(() => { triggerDebouncedBroadcast(); });
+    watch(
+      () => [displayStore.tvDisplayLocale, displayStore.syncedVenueDisplayLocale] as const,
+      ([tvLocale, venueLocale]) => {
+        if ((tvLocale ?? venueLocale) !== null) {
+          triggerDebouncedBroadcast();
+        }
+      },
+      { flush: 'sync' },
+    );
   } catch (storeErr) {
     logger.warn('[SyncHub] Store subscription skipped (test/ssr environment)', storeErr);
   }
@@ -261,6 +275,16 @@ export async function handleIncomingMessage(payload: SyncPayload): Promise<void>
           }
         }
       }
+      if (payload.data.displayLocale !== undefined) {
+        const incomingDisplayLocale = normalizeLocale(payload.data.displayLocale);
+        if (incomingDisplayLocale) {
+          try {
+            useDisplayStore().setSyncedVenueDisplayLocale(incomingDisplayLocale);
+          } catch {
+            // Ignore if displayStore is unavailable
+          }
+        }
+      }
 
       // 2. Cache in local Dexie so viewers survive page refreshes
       if (tournament) await db.tournaments.put(tournament);
@@ -295,6 +319,16 @@ export async function broadcastStateUpdate(): Promise<void> {
   // Sanitized tournament model stripped of creatorToken and creatorPin
   const publicTournament = toPublicTournament(bracketStore.activeTournament);
 
+  // Only attach displayLocale when explicitly configured by the venue or TV stick,
+  // preventing unconfigured player/captain phones from clobbering a venue's TV language.
+  let configuredDisplayLocale: SupportedLocale | null = null;
+  try {
+    const displayStore = useDisplayStore();
+    configuredDisplayLocale = displayStore.tvDisplayLocale ?? displayStore.syncedVenueDisplayLocale ?? null;
+  } catch {
+    // Ignore if displayStore is unavailable in isolated tests
+  }
+
   const payload: SyncPayload = {
     type: isReset ? 'RESET_TOURNAMENT' : 'STATE_UPDATE',
     senderId: clientId,
@@ -317,6 +351,7 @@ export async function broadcastStateUpdate(): Promise<void> {
           isLeagueRoom: Boolean(
             champsStore.activeSheet || Object.keys(champsStore.liveSheets || {}).length > 0,
           ),
+          ...(configuredDisplayLocale ? { displayLocale: configuredDisplayLocale } : {}),
         },
   };
 

@@ -24,7 +24,10 @@ import {
 } from 'lucide-vue-next';
 import { hapticKeyTap } from '../../utils/hapticFeedback';
 import { playBreakShotCrack } from '../../utils/audioSynthesizer';
+import { useAppI18n, formatDisciplineLabel } from '../../i18n';
 import './preFlightDrawModal.css';
+
+const { t } = useAppI18n();
 
 defineProps<{
   isOpen: boolean;
@@ -74,7 +77,7 @@ async function handleSlotClick(match: Match, slot: 1 | 2, event?: MouseEvent): P
 
   if (!bracketStore.pendingSlotSwap) {
     const participant = slot === 1 ? match.player1 : match.player2;
-    const name = participant.player?.name ?? (participant.isBye ? 'BYE' : 'Slot');
+    const name = participant.player?.name ?? (participant.isBye ? t('common.bye') : t('bracket.slot'));
     bracketStore.initiateSlotSwap(match.id, slot, name);
   } else if (isSourceSlot(match.id, slot)) {
     bracketStore.cancelSlotSwap();
@@ -104,7 +107,7 @@ async function commitInlineEdit(match: Match, slot: 1 | 2): Promise<void> {
   formError.value = null;
   const trimmed = formName.value.trim();
   if (!trimmed) {
-    formError.value = 'Name cannot be blank.';
+    formError.value = t('bracket.preFlight.blankNameError');
     return;
   }
 
@@ -146,7 +149,7 @@ async function handleLockAndStart(): Promise<void> {
     await tableStore.autoAssignReadyMatches();
   }
 
-  bracketStore.showNotification('🎯 Bracket draw locked! Matches called to tables.');
+  bracketStore.showNotification(t('bracket.notifications.drawLocked'));
 }
 
 function handleOpenRoster(): void {
@@ -172,13 +175,18 @@ function handleOpenRoster(): void {
                 <Sliders :size="18" />
               </div>
               <div class="preflight-titles">
-                <span class="preflight-badge">PRE-FLIGHT DRAW REVIEW</span>
+                <span class="preflight-badge">{{ t('bracket.preFlight.badge') }}</span>
                 <h2 class="preflight-title">
-                  {{ tournament?.name || 'Tournament Draw' }}
+                  {{ tournament?.name || t('bracket.preFlight.defaultTitle') }}
                 </h2>
                 <span class="preflight-subtitle">
-                  {{ round1Matches.length }} Round 1 Matches •
-                  {{ tournament?.discipline || '8-BALL' }} Race to {{ tournament?.defaultRaceTo || 3 }}
+                  {{
+                    t('bracket.preFlight.subtitle', {
+                      count: round1Matches.length,
+                      discipline: formatDisciplineLabel(tournament?.discipline || '8-BALL', t),
+                      race: tournament?.defaultRaceTo || 3,
+                    })
+                  }}
                 </span>
               </div>
             </div>
@@ -186,7 +194,7 @@ function handleOpenRoster(): void {
             <button
               type="button"
               class="preflight-close-btn"
-              title="Close and resume later"
+              :title="t('bracket.preFlight.closeTitle')"
               @click="emit('close')"
             >
               <X :size="20" />
@@ -197,7 +205,7 @@ function handleOpenRoster(): void {
           <div class="preflight-tip-bar">
             <HelpCircle :size="14" class="tip-icon" />
             <span>
-              <strong>Tip:</strong> Tap any competitor row to swap match slots. Tap edit to fix names or substitute walk-ins.
+              <strong>{{ t('bracket.preFlight.tipBold') }}</strong> {{ t('bracket.preFlight.tipText') }}
             </span>
           </div>
 
@@ -212,7 +220,7 @@ function handleOpenRoster(): void {
               <div class="match-micro-header">
                 <span class="match-code-tag">{{ match.code }}</span>
                 <span v-if="match.player1.isBye || match.player2.isBye" class="bye-advancement-pill">
-                  BYE Advancement
+                  {{ t('bracket.preFlight.byeAdvancement') }}
                 </span>
               </div>
 
@@ -232,7 +240,7 @@ function handleOpenRoster(): void {
 
                   <div class="competitor-name-wrap">
                     <span class="competitor-name" :class="{ 'is-bye': match.player1.isBye }">
-                      {{ match.player1.player?.name ?? (match.player1.isBye ? 'BYE (Automatic Win)' : 'Open Slot') }}
+                      {{ match.player1.player?.name ?? (match.player1.isBye ? t('bracket.preFlight.byeAutoWin') : t('bracket.preFlight.openSlot')) }}
                     </span>
                     <span v-if="match.player1.player?.fargoRate" class="competitor-rating">
                       FR {{ match.player1.player.fargoRate }}
@@ -246,7 +254,7 @@ function handleOpenRoster(): void {
                     v-if="match.player1.player"
                     type="button"
                     class="btn-preflight-edit"
-                    title="Edit player or substitute walk-in"
+                    :title="t('bracket.preFlight.editTitle')"
                     @click="startInlineEdit(match, 1, $event)"
                   >
                     <Edit3 :size="13" />
@@ -257,7 +265,7 @@ function handleOpenRoster(): void {
                     type="button"
                     class="btn-preflight-swap"
                     :class="{ 'is-active-swap': isSourceSlot(match.id, 1) }"
-                    :title="isSourceSlot(match.id, 1) ? 'Cancel swap' : 'Swap competitor slot'"
+                    :title="isSourceSlot(match.id, 1) ? t('bracket.preFlight.cancelSwapTitle') : t('bracket.preFlight.swapTitle')"
                     @click="handleSlotClick(match, 1, $event)"
                   >
                     <ArrowUpDown :size="13" />
@@ -275,14 +283,14 @@ function handleOpenRoster(): void {
                     v-model="formName"
                     type="text"
                     class="inline-form-input"
-                    placeholder="Player Name"
+                    :placeholder="t('bracket.preFlight.playerNamePlaceholder')"
                     autofocus
                   />
                   <input
                     v-model.number="formRating"
                     type="number"
                     class="inline-form-input"
-                    placeholder="Rating"
+                    :placeholder="t('bracket.preFlight.ratingPlaceholder')"
                   />
                 </div>
                 <div v-if="formError" class="editor-error-msg">
@@ -291,11 +299,11 @@ function handleOpenRoster(): void {
                 </div>
                 <div class="inline-actions-group">
                   <button type="button" class="btn-inline-cancel" @click="cancelInlineEdit">
-                    Cancel
+                    {{ t('common.cancel') }}
                   </button>
                   <button type="button" class="btn-inline-save" @click="commitInlineEdit(match, 1)">
                     <Check :size="13" />
-                    <span>Save</span>
+                    <span>{{ t('common.save') }}</span>
                   </button>
                 </div>
               </div>
@@ -319,7 +327,7 @@ function handleOpenRoster(): void {
 
                   <div class="competitor-name-wrap">
                     <span class="competitor-name" :class="{ 'is-bye': match.player2.isBye }">
-                      {{ match.player2.player?.name ?? (match.player2.isBye ? 'BYE (Automatic Win)' : 'Open Slot') }}
+                      {{ match.player2.player?.name ?? (match.player2.isBye ? t('bracket.preFlight.byeAutoWin') : t('bracket.preFlight.openSlot')) }}
                     </span>
                     <span v-if="match.player2.player?.fargoRate" class="competitor-rating">
                       FR {{ match.player2.player.fargoRate }}
@@ -333,7 +341,7 @@ function handleOpenRoster(): void {
                     v-if="match.player2.player"
                     type="button"
                     class="btn-preflight-edit"
-                    title="Edit player or substitute walk-in"
+                    :title="t('bracket.preFlight.editTitle')"
                     @click="startInlineEdit(match, 2, $event)"
                   >
                     <Edit3 :size="13" />
@@ -344,7 +352,7 @@ function handleOpenRoster(): void {
                     type="button"
                     class="btn-preflight-swap"
                     :class="{ 'is-active-swap': isSourceSlot(match.id, 2) }"
-                    :title="isSourceSlot(match.id, 2) ? 'Cancel swap' : 'Swap competitor slot'"
+                    :title="isSourceSlot(match.id, 2) ? t('bracket.preFlight.cancelSwapTitle') : t('bracket.preFlight.swapTitle')"
                     @click="handleSlotClick(match, 2, $event)"
                   >
                     <ArrowUpDown :size="13" />
@@ -362,14 +370,14 @@ function handleOpenRoster(): void {
                     v-model="formName"
                     type="text"
                     class="inline-form-input"
-                    placeholder="Player Name"
+                    :placeholder="t('bracket.preFlight.playerNamePlaceholder')"
                     autofocus
                   />
                   <input
                     v-model.number="formRating"
                     type="number"
                     class="inline-form-input"
-                    placeholder="Rating"
+                    :placeholder="t('bracket.preFlight.ratingPlaceholder')"
                   />
                 </div>
                 <div v-if="formError" class="editor-error-msg">
@@ -378,11 +386,11 @@ function handleOpenRoster(): void {
                 </div>
                 <div class="inline-actions-group">
                   <button type="button" class="btn-inline-cancel" @click="cancelInlineEdit">
-                    Cancel
+                    {{ t('common.cancel') }}
                   </button>
                   <button type="button" class="btn-inline-save" @click="commitInlineEdit(match, 2)">
                     <Check :size="13" />
-                    <span>Save</span>
+                    <span>{{ t('common.save') }}</span>
                   </button>
                 </div>
               </div>
@@ -394,21 +402,21 @@ function handleOpenRoster(): void {
             <button
               type="button"
               class="btn-dock-roster"
-              title="Open full player roster list"
+              :title="t('bracket.preFlight.fullRosterTitle')"
               @click="handleOpenRoster"
             >
               <Users :size="14" />
-              <span>Full Roster</span>
+              <span>{{ t('bracket.preFlight.fullRoster') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-dock-start"
-              title="Lock this draw and begin tournament play"
+              :title="t('bracket.preFlight.lockAndStartTitle')"
               @click="handleLockAndStart"
             >
               <Rocket :size="16" />
-              <span>Lock Draw & Start Tournament</span>
+              <span>{{ t('bracket.preFlight.lockAndStart') }}</span>
             </button>
           </div>
         </div>

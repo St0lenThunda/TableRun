@@ -10,6 +10,7 @@
  */
 
 import { computed } from 'vue';
+import { t } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   claimCaptain as engineClaimCaptain,
@@ -59,7 +60,7 @@ export function useChampsCaptains() {
   function proposeGuardChange(
     targetTeam: 'home' | 'away',
     newCaptainName: string,
-    reason: string = 'Has to go home early',
+    reason: string = t('league.champs.guard.defaultReason'),
     initiatedBy?: string,
   ): void {
     const proposal = createChangingOfTheGuardProposal(
@@ -94,7 +95,7 @@ export function useChampsCaptains() {
 
     const name = captainName
       || (captainRole === 'home' ? store.activeSheet.homeCaptain?.name : store.activeSheet.awayCaptain?.name)
-      || `${captainRole === 'home' ? 'Home' : 'Away'} Captain`;
+      || (captainRole === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain'));
 
     const updated = recordGuardApproval(proposal, captainRole, name, signatureData);
 

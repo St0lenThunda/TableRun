@@ -46,6 +46,9 @@ import { useTvPairing } from './composables/useTvPairing'
 import { initStickRuntime } from './composables/useStickRuntime'
 import { useOwnerStore } from './stores/ownerStore'
 import { parseClaimParam } from './engine/license/licenseGuard'
+import { useAppI18n } from './i18n'
+
+const { t } = useAppI18n()
 
 const bracketStore = useBracketStore()
 const tableStore = useTableStore()
@@ -105,7 +108,7 @@ onMounted(async () => {
       if (ownerStore.isLeagueEntitled) {
         champsLeagueStore.openModal()
       } else {
-        bracketStore.showNotification('League Night Suite requires an active Venue League License.')
+        bracketStore.showNotification(t('app.leagueRequiresLicense'))
         history.replaceState(null, '', window.location.pathname + window.location.search)
       }
     }
@@ -128,9 +131,15 @@ onMounted(async () => {
       const { claimPairCode } = useTvPairing()
       claimPairCode(pairCode, undefined, isLeagueQr ? 'LEAGUE' : undefined).then((success) => {
         if (success) {
-          bracketStore.notificationMessage = `Connected & paired TV Screen (${pairCode}) successfully!`
+          bracketStore.notificationMessage = t('app.tvPairedSuccess', { code: pairCode })
+          const url = new URL(window.location.href)
+          const langParam = url.searchParams.get('lang')
           const cleanHash = window.location.hash.split('?')[0]
-          const cleanUrl = window.location.pathname + (cleanHash || '')
+          const hashQueryRaw = window.location.hash.split('?')[1]
+          const hashLang = hashQueryRaw ? new URLSearchParams(hashQueryRaw).get('lang') : null
+          const preservedLang = langParam || hashLang
+          const cleanSearch = preservedLang ? `?lang=${encodeURIComponent(preservedLang)}` : ''
+          const cleanUrl = window.location.pathname + cleanSearch + (cleanHash || '')
           history.replaceState(null, '', cleanUrl)
         }
       })
@@ -239,7 +248,7 @@ onMounted(async () => {
           <button
             type="button"
             class="toast-dismiss-btn"
-            aria-label="Dismiss notification"
+            :aria-label="t('app.dismissNotification')"
             @click.stop="bracketStore.clearNotification"
           >
             <X :size="13" />

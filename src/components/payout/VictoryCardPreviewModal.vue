@@ -13,6 +13,9 @@ import {
 } from '../../engine/payout/victorySummary';
 import OrnateFiligreeFrame from '../common/OrnateFiligreeFrame.vue';
 import { X, Share2, Download, Check } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   isOpen: boolean;
@@ -62,8 +65,8 @@ async function handleDownloadOrShare(): Promise<void> {
   isBusy.value = true;
   try {
     const result = await shareOrDownloadVictoryCard(props.summary);
-    if (result === 'shared') actionFeedback.value = 'Shared!';
-    else if (result === 'downloaded') actionFeedback.value = 'Saved PNG!';
+    if (result === 'shared') actionFeedback.value = t('payout.victory.sharedFeedback');
+    else if (result === 'downloaded') actionFeedback.value = t('payout.victory.downloadedFeedback');
     setTimeout(() => {
       actionFeedback.value = null;
     }, 2500);
@@ -81,7 +84,7 @@ async function handleDownloadOrShare(): Promise<void> {
         class="victory-preview-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label="Victory Card Preview"
+        :aria-label="t('payout.victory.modalAria')"
         @click.self="emit('close')"
       >
         <div class="victory-preview-modal">
@@ -89,13 +92,13 @@ async function handleDownloadOrShare(): Promise<void> {
 
           <header class="victory-preview-header">
             <div>
-              <h3 class="victory-preview-title">Victory Card Poster</h3>
-              <p class="victory-preview-sub">1080×1080 ornate square poster ready to share</p>
+              <h3 class="victory-preview-title">{{ t('payout.victory.title') }}</h3>
+              <p class="victory-preview-sub">{{ t('payout.victory.subtitle') }}</p>
             </div>
             <button
               type="button"
               class="victory-close-btn"
-              aria-label="Close Victory Card Preview"
+              :aria-label="t('payout.victory.closeAria')"
               @click="emit('close')"
             >
               <X :size="18" />
@@ -106,15 +109,15 @@ async function handleDownloadOrShare(): Promise<void> {
             <img
               v-if="previewUrl"
               :src="previewUrl"
-              alt="Rendered TableRun Victory Card"
+              :alt="t('payout.victory.renderedAlt')"
               class="victory-poster-img"
             />
-            <div v-else class="victory-poster-loading">Rendering Victory Card…</div>
+            <div v-else class="victory-poster-loading">{{ t('payout.victory.rendering') }}</div>
           </div>
 
           <footer class="victory-preview-actions">
             <button type="button" class="victory-secondary-btn" @click="emit('close')">
-              Close
+              {{ t('common.close') }}
             </button>
             <button
               type="button"
@@ -125,7 +128,7 @@ async function handleDownloadOrShare(): Promise<void> {
               <Check v-if="actionFeedback" :size="16" />
               <Share2 v-else-if="isTouchDevice" :size="16" />
               <Download v-else :size="16" />
-              <span>{{ actionFeedback || 'Save / Share PNG' }}</span>
+              <span>{{ actionFeedback || t('payout.victory.saveShareBtn') }}</span>
             </button>
           </footer>
         </div>

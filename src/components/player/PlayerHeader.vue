@@ -2,14 +2,18 @@
 /**
  * @file PlayerHeader.vue
  * @description Compact top mobile navigation bar for the player portal view.
- * Features the rotating Eight-Ball hamburger menu trigger, uncluttering the mobile view.
+ * Features the rotating Eight-Ball hamburger menu trigger, compact personal device
+ * language selector, and localized tournament metadata.
  */
 
 import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
+import { formatDisciplineLabel, useAppI18n } from '../../i18n'
 import MobileEightBallTrigger from '../common/MobileEightBallTrigger.vue'
+import LanguageSelector from '../common/LanguageSelector.vue'
 import { hapticKeyTap } from '../../utils/hapticFeedback'
 
+const { t } = useAppI18n()
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 
@@ -32,25 +36,30 @@ function handleMenuToggle(): void {
         class="title-group"
         role="button"
         tabindex="0"
-        title="Tap to toggle tournament navigation menu"
+        :title="t('player.toggleMenuTitle')"
         @click="handleMenuToggle"
+        @keydown.enter="handleMenuToggle"
       >
-        <h1 class="portal-title">{{ bracketStore.activeTournament?.name || 'Tournament Run' }}</h1>
+        <h1 class="portal-title">{{ bracketStore.activeTournament?.name || t('player.defaultTitle') }}</h1>
         <div class="portal-meta">
-          <span class="discipline-tag">{{ bracketStore.activeTournament?.discipline || '8-BALL' }}</span>
-          <span class="race-tag">Race to {{ bracketStore.activeTournament?.defaultRaceTo || 3 }}</span>
-          <span class="status-live">● Live</span>
+          <span class="discipline-tag">
+            {{ formatDisciplineLabel(bracketStore.activeTournament?.discipline || '8-BALL', t) }}
+          </span>
+          <span class="race-tag">{{ t('common.raceTo', { count: bracketStore.activeTournament?.defaultRaceTo || 3 }) }}</span>
+          <span class="status-live">{{ t('player.liveDot') }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Right: Animated Hamburger Toggle Button -->
+    <!-- Right: Compact Personal Device Language Toggle & Animated Hamburger Toggle Button -->
     <div class="header-actions">
+      <LanguageSelector scope="device" compact />
+
       <button
         type="button"
         class="hamburger-btn"
         :class="{ 'is-active': displayStore.isMobileMenuOpen }"
-        aria-label="Toggle navigation menu"
+        :aria-label="t('player.toggleMenuAria')"
         :aria-expanded="displayStore.isMobileMenuOpen"
         @click="handleMenuToggle"
       >
@@ -64,15 +73,16 @@ function handleMenuToggle(): void {
 
 <style scoped>
 .player-header {
-  height: 52px;
+  min-height: 56px;
   background: rgba(15, 23, 42, 0.95);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 0 0.85rem;
+  padding: 0.25rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   flex-shrink: 0;
   z-index: 50;
 }
@@ -80,7 +90,7 @@ function handleMenuToggle(): void {
 .header-branding {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-width: 0;
   flex: 1;
 }
@@ -129,17 +139,17 @@ function handleMenuToggle(): void {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-shrink: 0;
 }
 
-/* Tactile Animated Hamburger Button */
+/* Tactile Animated Hamburger Button (>=44x44px poolside target) */
 .hamburger-btn {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  width: 36px;
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -165,7 +175,6 @@ function handleMenuToggle(): void {
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Morph 3 bars into an X when open */
 .hamburger-btn.is-active .hamburger-bar.top {
   transform: translateY(6px) rotate(45deg);
   background: #38bdf8;

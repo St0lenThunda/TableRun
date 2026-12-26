@@ -9,8 +9,23 @@
 import { computed } from 'vue';
 import { usePayoutStore } from '../../../stores/payoutStore';
 import { Check, Clock, Award, Wallet } from 'lucide-vue-next';
+import { useAppI18n, formatPlacementLabel } from '../../../i18n';
 
+const { t } = useAppI18n();
 const payoutStore = usePayoutStore();
+
+function formatChopType(chopType: string): string {
+  switch (chopType) {
+    case 'EQUAL':
+      return t('payout.chopTypes.EQUAL');
+    case 'POSITION_WEIGHTED':
+      return t('payout.chopTypes.POSITION_WEIGHTED');
+    case 'CUSTOM':
+      return t('payout.chopTypes.CUSTOM');
+    default:
+      return chopType;
+  }
+}
 
 const summary = computed(() => payoutStore.summary);
 const winnersBracketStandings = computed(() => payoutStore.winnersBracketStandings);
@@ -42,15 +57,15 @@ function handleToggleDisbursed(place: number) {
     <!-- Live Envelope Status Banner -->
     <div class="envelope-banner">
       <div class="envelope-item">
-        <span class="env-label">Total Prize Purse:</span>
+        <span class="env-label">{{ t('payout.ledger.totalPurse') }}</span>
         <span class="env-val text-cyan">${{ summary.netPrizePurse.toLocaleString() }}</span>
       </div>
       <div class="envelope-item">
-        <span class="env-label">Cash Disbursed:</span>
+        <span class="env-label">{{ t('payout.ledger.cashDisbursed') }}</span>
         <span class="env-val text-emerald">${{ totalDisbursed.toLocaleString() }}</span>
       </div>
       <div class="envelope-item">
-        <span class="env-label">Envelope Balance:</span>
+        <span class="env-label">{{ t('payout.ledger.envelopeBalance') }}</span>
         <span class="env-val text-amber">${{ remainingToDisburse.toLocaleString() }}</span>
       </div>
     </div>
@@ -59,8 +74,8 @@ function handleToggleDisbursed(place: number) {
     <div v-if="summary.chopAgreement?.isActive" class="chop-alert">
       <div class="chop-alert-header">
         <Award class="text-amber" :size="18" />
-        <span class="chop-title">Active Prize Split Agreement</span>
-        <span class="chop-badge">{{ summary.chopAgreement.chopType }} CHOP</span>
+        <span class="chop-title">{{ t('payout.ledger.activeChopTitle') }}</span>
+        <span class="chop-badge">{{ t('payout.ledger.chopBadge', { type: formatChopType(summary.chopAgreement.chopType) }) }}</span>
       </div>
       <div class="chop-breakdown-chips">
         <button
@@ -74,7 +89,7 @@ function handleToggleDisbursed(place: number) {
           <span class="p-name">{{ p.playerName }}:</span>
           <span class="p-val">${{ p.finalAmount }}</span>
           <span style="margin-left: 6px; font-weight: 800; color: #34d399;">
-            {{ chopPaidPlayerIds.includes(p.playerId) ? 'PAID' : 'Mark Paid' }}
+            {{ chopPaidPlayerIds.includes(p.playerId) ? t('payout.ledger.paid') : t('payout.ledger.markPaid') }}
           </span>
         </button>
       </div>
@@ -84,7 +99,7 @@ function handleToggleDisbursed(place: number) {
     <div v-if="winnersBracketStandings.length > 0" class="chop-alert" style="border-color: rgba(56, 189, 248, 0.35);">
       <div class="chop-alert-header">
         <Award class="text-cyan" :size="18" />
-        <span class="chop-title">Winners Bracket Standings</span>
+        <span class="chop-title">{{ t('payout.ledger.winnersStandings') }}</span>
       </div>
       <div class="chop-breakdown-chips">
         <div
@@ -93,7 +108,7 @@ function handleToggleDisbursed(place: number) {
           class="chop-player-chip"
         >
           <span class="p-name">{{ entry.playerName }}</span>
-          <span class="p-val" style="color: #38bdf8;">{{ entry.positionLabel }}</span>
+          <span class="p-val" style="color: #38bdf8;">{{ formatPlacementLabel(entry.positionLabel, t) }}</span>
         </div>
       </div>
     </div>
@@ -103,12 +118,12 @@ function handleToggleDisbursed(place: number) {
       <table class="ledger-table">
         <thead>
           <tr>
-            <th class="th-place">Place</th>
-            <th class="th-pct">% Pool</th>
-            <th class="th-payout">Payout / Player</th>
-            <th class="th-total">Total Tier</th>
-            <th class="th-players">Competitor(s)</th>
-            <th class="th-status">Cash Handed Out</th>
+            <th class="th-place">{{ t('payout.ledger.colPlace') }}</th>
+            <th class="th-pct">{{ t('payout.ledger.colPoolPct') }}</th>
+            <th class="th-payout">{{ t('payout.ledger.colPayoutPlayer') }}</th>
+            <th class="th-total">{{ t('payout.ledger.colTotalTier') }}</th>
+            <th class="th-players">{{ t('payout.ledger.colCompetitors') }}</th>
+            <th class="th-status">{{ t('payout.ledger.colCashOut') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -121,7 +136,7 @@ function handleToggleDisbursed(place: number) {
             <td class="td-place">
               <div class="place-badge" :class="'rank-' + tier.place">
                 <Award v-if="tier.place === 1" :size="14" class="text-amber" />
-                <span>{{ tier.placeLabel }}</span>
+                <span>{{ formatPlacementLabel(tier.placeLabel, t) }}</span>
               </div>
             </td>
 
@@ -134,7 +149,7 @@ function handleToggleDisbursed(place: number) {
             <td class="td-payout">
               <span class="payout-amount">${{ tier.payoutPerPlayer.toLocaleString() }}</span>
               <span v-if="tier.recipientCount > 1" class="split-hint">
-                each ({{ tier.recipientCount }} players)
+                {{ t('payout.ledger.eachPlayers', { count: tier.recipientCount }) }}
               </span>
             </td>
 
@@ -156,7 +171,7 @@ function handleToggleDisbursed(place: number) {
               </div>
               <div v-else class="pending-pill">
                 <Clock :size="12" />
-                <span>Pending Bracket Matches</span>
+                <span>{{ t('payout.ledger.pendingMatches') }}</span>
               </div>
             </td>
 
@@ -169,7 +184,7 @@ function handleToggleDisbursed(place: number) {
               >
                 <Check v-if="tier.isDisbursed" :size="14" />
                 <Wallet v-else :size="14" />
-                <span>{{ tier.isDisbursed ? 'PAID OUT' : 'Mark Paid' }}</span>
+                <span>{{ tier.isDisbursed ? t('payout.ledger.paidOut') : t('payout.ledger.markPaid') }}</span>
               </button>
             </td>
           </tr>

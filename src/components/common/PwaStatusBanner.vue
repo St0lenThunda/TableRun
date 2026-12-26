@@ -10,7 +10,9 @@
 import { computed } from 'vue'
 import { WifiOff, Download, RefreshCw, X, Sparkles, CheckCircle2 } from 'lucide-vue-next'
 import { usePwaStore } from '../../stores/pwaStore'
+import { useAppI18n } from '../../i18n'
 
+const { t } = useAppI18n()
 const pwaStore = usePwaStore()
 
 /**
@@ -41,18 +43,18 @@ function handleDismissUpdate(): void {
 </script>
 
 <template>
-  <aside class="pwa-status-container" aria-label="Network and Application Status">
+  <aside class="pwa-status-container" :aria-label="t('commonModals.pwa.ariaLabel')">
     <!-- 1. Offline Indicator Ribbon -->
     <Transition name="slide-up">
       <div v-if="showOfflineNotice" class="offline-pill" role="status">
         <WifiOff :size="16" class="status-icon pulse-amber" />
         <div class="pill-text">
-          <span class="pill-title">Offline Mode</span>
-          <span class="pill-desc">Matches & tables saving locally to device</span>
+          <span class="pill-title">{{ t('commonModals.pwa.offlineTitle') }}</span>
+          <span class="pill-desc">{{ t('commonModals.pwa.offlineDesc') }}</span>
         </div>
         <span class="dexie-badge">
           <CheckCircle2 :size="12" />
-          IndexedDB Active
+          {{ t('commonModals.pwa.indexedDbBadge') }}
         </span>
       </div>
     </Transition>
@@ -62,11 +64,11 @@ function handleDismissUpdate(): void {
       <div v-if="pwaStore.isInstallable && !pwaStore.isInstalled" class="install-pill" role="status">
         <Download :size="16" class="text-cyan pulse-cyan" />
         <div class="pill-text">
-          <span class="pill-title">Install TableRun</span>
-          <span class="pill-desc">Full offline home screen app</span>
+          <span class="pill-title">{{ t('commonModals.pwa.installTitle') }}</span>
+          <span class="pill-desc">{{ t('commonModals.pwa.installDesc') }}</span>
         </div>
         <button type="button" class="btn-install-cta" @click="handleInstall">
-          Install
+          {{ t('commonModals.pwa.installBtn') }}
         </button>
       </div>
     </Transition>
@@ -77,13 +79,13 @@ function handleDismissUpdate(): void {
         <div class="toast-header">
           <Sparkles :size="18" class="text-cyan" />
           <div class="toast-title-group">
-            <span class="toast-title">Update Ready</span>
-            <span class="toast-subtitle">A new version of TableRun is ready.</span>
+            <span class="toast-title">{{ t('commonModals.pwa.updateTitle') }}</span>
+            <span class="toast-subtitle">{{ t('commonModals.pwa.updateDesc') }}</span>
           </div>
           <button
             type="button"
             class="dismiss-btn"
-            title="Dismiss update"
+            :title="t('commonModals.pwa.dismissTitle')"
             @click="handleDismissUpdate"
           >
             <X :size="16" />
@@ -93,10 +95,10 @@ function handleDismissUpdate(): void {
         <div class="toast-actions">
           <button type="button" class="btn-refresh" @click="handleReload">
             <RefreshCw :size="14" />
-            Reload Now
+            {{ t('commonModals.pwa.reloadBtn') }}
           </button>
           <button type="button" class="btn-later" @click="handleDismissUpdate">
-            Later
+            {{ t('commonModals.pwa.laterBtn') }}
           </button>
         </div>
       </div>

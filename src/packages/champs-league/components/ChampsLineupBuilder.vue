@@ -12,6 +12,7 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   getTeamRosterSelectionPool,
@@ -35,6 +36,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ (e: 'open-mid-match-sub'): void; (e: 'open-promote-sub'): void }>();
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const { sessionPlayerName, sessionTeam } = useChampsSession();
 const statusVersion = ref(0);
@@ -146,8 +148,8 @@ function swapSlots(fromIndex: number, toIndex: number): void {
     store.proposeLineupReorder(
       props.teamSide,
       reordered,
-      `${props.teamSide === 'home' ? 'Home' : 'Away'} Captain`,
-      `Adjusted slot ${fromIndex + 1} to slot ${toIndex + 1}`,
+      props.teamSide === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain'),
+      t('league.champs.lineupBuilder.adjustedNote', { from: fromIndex + 1, to: toIndex + 1 }),
     );
   } else {
     const targetTeam = props.teamSide === 'home' ? store.activeSheet.homeTeam : store.activeSheet.awayTeam;
@@ -159,29 +161,33 @@ function swapSlots(fromIndex: number, toIndex: number): void {
 }
 
 const totalTeamHandicap = computed(() => activeLineup.value.reduce((sum, p) => sum + p.handicap, 0));
-const slotLabels = ['Lead-Off Break', 'Middle', 'Anchor'];
-const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
-  { key: 'roster', label: 'Roster' },
-  { key: 'bench', label: 'Bench' },
-  { key: 'sub', label: 'Sub' },
-];
+const slotLabels = computed(() => [
+  t('league.champs.lineupBuilder.slotLeadOff'),
+  t('league.champs.lineupBuilder.slotMiddle'),
+  t('league.champs.lineupBuilder.slotAnchor'),
+]);
+const statusOptions = computed<{ key: PlayerRosterStatus; label: string }[]>(() => [
+  { key: 'roster', label: t('league.champs.lineupBuilder.statusRoster') },
+  { key: 'bench', label: t('league.champs.lineupBuilder.statusBench') },
+  { key: 'sub', label: t('league.champs.lineupBuilder.statusSub') },
+]);
 </script>
 
 <template>
   <div class="champs-unified-lineup-builder" :class="{ 'is-readonly': readOnly }">
     <div class="builder-action-ribbon">
       <div class="ribbon-title-group">
-        <h4 class="ribbon-title">Tonight's Lineup • {{ teamName }}</h4>
+        <h4 class="ribbon-title">{{ t('league.champs.lineupBuilder.title', { team: teamName }) }}</h4>
         <span class="ribbon-hint">
-          Starts on official Roster players. Toggle any player between Roster, Bench, or Sub, or tap [▲] [▼] to set break order.
+          {{ t('league.champs.lineupBuilder.hint') }}
         </span>
       </div>
       <div class="ribbon-actions">
-        <button type="button" class="ribbon-btn sub-btn" :disabled="readOnly" title="Mid-match substitution" @click="emit('open-mid-match-sub')">
-          <Clock :size="13" /><span>Mid-Match Sub</span>
+        <button type="button" class="ribbon-btn sub-btn" :disabled="readOnly" :title="t('league.champs.lineupBuilder.midMatchSubTitle')" @click="emit('open-mid-match-sub')">
+          <Clock :size="13" /><span>{{ t('league.champs.lineupBuilder.midMatchSubBtn') }}</span>
         </button>
-        <button type="button" class="ribbon-btn promote-btn" :disabled="readOnly" title="Promote sub to official permanent roster" @click="emit('open-promote-sub')">
-          <UserCheck :size="13" /><span>Promote Sub</span>
+        <button type="button" class="ribbon-btn promote-btn" :disabled="readOnly" :title="t('league.champs.lineupBuilder.promoteSubTitle')" @click="emit('open-promote-sub')">
+          <UserCheck :size="13" /><span>{{ t('league.champs.lineupBuilder.promoteSubBtn') }}</span>
         </button>
       </div>
     </div>
@@ -189,27 +195,27 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
     <div class="lineup-filter-bar">
       <div class="roster-filter-pills mini" role="tablist">
         <button type="button" class="roster-filter-pill mini" :class="{ active: activeFilter === 'roster' }" @click="activeFilter = 'roster'">
-          <Users :size="12" /><span>Roster ({{ selectionPool.rosterOnly.length }})</span>
+          <Users :size="12" /><span>{{ t('league.champs.lineupBuilder.tabRoster', { count: selectionPool.rosterOnly.length }) }}</span>
         </button>
         <button type="button" class="roster-filter-pill mini" :class="{ active: activeFilter === 'subs' }" @click="activeFilter = 'subs'">
-          <Sparkles :size="12" class="text-amber-400" /><span>Subs ({{ selectionPool.subs.length }})</span>
+          <Sparkles :size="12" class="text-amber-400" /><span>{{ t('league.champs.lineupBuilder.tabSubs', { count: selectionPool.subs.length }) }}</span>
         </button>
         <button type="button" class="roster-filter-pill mini" :class="{ active: activeFilter === 'all' }" @click="activeFilter = 'all'">
-          <span>All ({{ selectionPool.allSelectable.length }})</span>
+          <span>{{ t('league.champs.lineupBuilder.tabAll', { count: selectionPool.allSelectable.length }) }}</span>
         </button>
       </div>
       <div class="total-hdcp-pill">
-        <span>Team Handicap:</span><strong class="total-hdcp-val">{{ totalTeamHandicap }}</strong>
+        <span>{{ t('league.champs.lineupBuilder.teamHandicap') }}</span><strong class="total-hdcp-val">{{ totalTeamHandicap }}</strong>
       </div>
     </div>
 
     <div class="starting-podium-section">
       <div class="section-label-row">
         <div class="section-badge active-tag">
-          <CheckCircle2 :size="13" class="text-emerald-400" /><span>TONIGHT'S 3 STARTING SHOOTERS</span>
+          <CheckCircle2 :size="13" class="text-emerald-400" /><span>{{ t('league.champs.lineupBuilder.startersHeading') }}</span>
         </div>
         <span v-if="targetedSlotIndex !== null" class="target-slot-hint">
-          Slot {{ targetedSlotIndex + 1 }} targeted: tap a benched player below to swap
+          {{ t('league.champs.lineupBuilder.targetSlotHint', { slot: targetedSlotIndex + 1 }) }}
         </span>
       </div>
 
@@ -217,16 +223,16 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
         <div v-for="(shooter, sIdx) in activeLineup" :key="`starter-${sIdx}`" class="starter-slot-card" :class="{ 'is-targeted': targetedSlotIndex === sIdx }">
           <div class="starter-main-info">
             <div class="slot-badge-row">
-              <span class="slot-badge">SLOT {{ sIdx + 1 }} · {{ slotLabels[sIdx] }}</span>
-              <span v-if="shooter.isSub" class="sub-indicator-badge">SUB</span>
-              <span v-if="isCurrentOperator(shooter.name)" class="operator-badge starter" title="Holding this device">⚡ You</span>
+              <span class="slot-badge">{{ t('league.champs.lineupBuilder.slotBadge', { slot: sIdx + 1, label: slotLabels[sIdx] }) }}</span>
+              <span v-if="shooter.isSub" class="sub-indicator-badge">{{ t('league.champs.lineupBuilder.subBadge') }}</span>
+              <span v-if="isCurrentOperator(shooter.name)" class="operator-badge starter" :title="t('league.champs.lineupBuilder.youHoldingTitle')">{{ t('league.champs.lineupBuilder.youBadge') }}</span>
             </div>
             <div class="starter-name-row">
               <User :size="16" class="text-cyan-400 shrink-0" />
               <strong class="starter-name">{{ shooter.name }}</strong>
-              <span class="starter-hdcp-chip">Hdcp {{ shooter.handicap }}</span>
+              <span class="starter-hdcp-chip">{{ t('league.champs.rosterPicker.hdcpShort', { hdcp: shooter.handicap }) }}</span>
             </div>
-            <div class="player-status-toggle-group" role="group" :aria-label="`Status for ${shooter.name}`">
+            <div class="player-status-toggle-group" role="group" :aria-label="t('league.champs.lineupBuilder.statusAria', { name: shooter.name })">
               <button v-for="opt in statusOptions" :key="opt.key" type="button" class="status-toggle-chip" :class="{ active: getEffectiveStatus(shooter.name, shooter.isSub) === opt.key, [`status-${opt.key}`]: true }" :disabled="readOnly" @click="togglePlayerStatus(shooter.name, opt.key, sIdx, shooter.handicap, shooter.id)">
                 {{ opt.label }}
               </button>
@@ -234,11 +240,11 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
           </div>
           <div class="starter-actions-group">
             <div class="nudge-stepper-pair">
-              <button type="button" class="nudge-stepper-btn" :disabled="readOnly || sIdx === 0" title="Move up in rotation order" aria-label="Move up" @click="moveSlotUp(sIdx)"><ChevronUp :size="16" /></button>
-              <button type="button" class="nudge-stepper-btn" :disabled="readOnly || sIdx === 2" title="Move down in rotation order" aria-label="Move down" @click="moveSlotDown(sIdx)"><ChevronDown :size="16" /></button>
+              <button type="button" class="nudge-stepper-btn" :disabled="readOnly || sIdx === 0" :title="t('league.champs.lineupBuilder.moveUpTitle')" :aria-label="t('league.champs.lineupBuilder.moveUpAria')" @click="moveSlotUp(sIdx)"><ChevronUp :size="16" /></button>
+              <button type="button" class="nudge-stepper-btn" :disabled="readOnly || sIdx === 2" :title="t('league.champs.lineupBuilder.moveDownTitle')" :aria-label="t('league.champs.lineupBuilder.moveDownAria')" @click="moveSlotDown(sIdx)"><ChevronDown :size="16" /></button>
             </div>
-            <button type="button" class="btn-target-swap" :class="{ active: targetedSlotIndex === sIdx }" :disabled="readOnly" :title="`Target Slot ${sIdx + 1}`" @click="selectTargetSlot(sIdx)">
-              <ArrowRightLeft :size="13" /><span>{{ targetedSlotIndex === sIdx ? 'Targeted' : 'Swap' }}</span>
+            <button type="button" class="btn-target-swap" :class="{ active: targetedSlotIndex === sIdx }" :disabled="readOnly" :title="t('league.champs.lineupBuilder.targetSlotTitle', { slot: sIdx + 1 })" @click="selectTargetSlot(sIdx)">
+              <ArrowRightLeft :size="13" /><span>{{ targetedSlotIndex === sIdx ? t('league.champs.lineupBuilder.targeted') : t('league.champs.lineupBuilder.swap') }}</span>
             </button>
           </div>
         </div>
@@ -247,12 +253,12 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
 
     <div class="bench-pool-section">
       <div class="section-label-row">
-        <div class="section-badge bench-tag"><Users :size="13" class="text-slate-400" /><span>AVAILABLE BENCH ({{ benchedCandidates.length }})</span></div>
-        <span class="bench-subtext">Toggle Roster / Bench / Sub status or tap [+ S1/S2/S3] to start</span>
+        <div class="section-badge bench-tag"><Users :size="13" class="text-slate-400" /><span>{{ t('league.champs.lineupBuilder.benchHeading', { count: benchedCandidates.length }) }}</span></div>
+        <span class="bench-subtext">{{ t('league.champs.lineupBuilder.benchSubtext') }}</span>
       </div>
 
       <div v-if="benchedCandidates.length === 0" class="empty-bench-callout">
-        <span>All players in this category are already in tonight's starting 3. Switch to Subs or All to add fill-ins.</span>
+        <span>{{ t('league.champs.lineupBuilder.emptyBench') }}</span>
       </div>
 
       <div v-else class="bench-cards-list">
@@ -261,14 +267,14 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
             <div class="bench-name-row">
               <strong class="bench-name">{{ benchPlayer.name }}</strong>
               <span class="roster-role-badge" :class="{ starter: benchPlayer.roleLabel === 'Starter', reserve: benchPlayer.roleLabel === 'Reserve', sub: benchPlayer.roleLabel === 'Sub' }">
-                {{ benchPlayer.roleLabel === 'Starter' ? 'STARTER' : benchPlayer.roleLabel === 'Sub' ? 'SUB' : 'ROSTER' }}
+                {{ benchPlayer.roleLabel === 'Starter' ? t('league.champs.rosterPicker.roleStarter') : benchPlayer.roleLabel === 'Sub' ? t('league.champs.rosterPicker.roleSub') : t('league.champs.rosterPicker.roleRoster') }}
               </span>
-              <span class="bench-hdcp">Hdcp {{ benchPlayer.handicap }}</span>
-              <span v-if="isCurrentOperator(benchPlayer.name)" class="operator-badge bench" title="Holding this device from bench">⚡ You</span>
+              <span class="bench-hdcp">{{ t('league.champs.rosterPicker.hdcpShort', { hdcp: benchPlayer.handicap }) }}</span>
+              <span v-if="isCurrentOperator(benchPlayer.name)" class="operator-badge bench" :title="t('league.champs.lineupBuilder.youBenchTitle')">{{ t('league.champs.lineupBuilder.youBadge') }}</span>
             </div>
             <div class="bench-meta-row">
-              <span v-if="benchPlayer.gamesPlayed" class="bench-stats">{{ benchPlayer.gamesPlayed }} GP • {{ benchPlayer.winPercentage }}%</span>
-              <div class="player-status-toggle-group" role="group" :aria-label="`Status for ${benchPlayer.name}`">
+              <span v-if="benchPlayer.gamesPlayed" class="bench-stats">{{ t('league.champs.rosterPicker.statsGpWin', { games: benchPlayer.gamesPlayed, pct: benchPlayer.winPercentage }) }}</span>
+              <div class="player-status-toggle-group" role="group" :aria-label="t('league.champs.lineupBuilder.statusAria', { name: benchPlayer.name })">
                 <button v-for="opt in statusOptions" :key="opt.key" type="button" class="status-toggle-chip" :class="{ active: getEffectiveStatus(benchPlayer.name, benchPlayer.isSub) === opt.key, [`status-${opt.key}`]: true }" :disabled="readOnly" @click="togglePlayerStatus(benchPlayer.name, opt.key, undefined, benchPlayer.handicap, benchPlayer.id)">
                   {{ opt.label }}
                 </button>
@@ -278,11 +284,11 @@ const statusOptions: { key: PlayerRosterStatus; label: string }[] = [
 
           <div class="bench-assign-actions">
             <button v-if="targetedSlotIndex !== null" type="button" class="btn-direct-assign primary" :disabled="readOnly" @click="assignPlayerToSlot(targetedSlotIndex, benchPlayer)">
-              <Check :size="13" /><span>Put in Slot {{ targetedSlotIndex + 1 }}</span>
+              <Check :size="13" /><span>{{ t('league.champs.lineupBuilder.putInSlot', { slot: targetedSlotIndex + 1 }) }}</span>
             </button>
             <div v-else class="slot-quick-pickers">
-              <button v-for="slotNum in [1, 2, 3]" :key="`assign-${benchPlayer.id}-slot-${slotNum}`" type="button" class="btn-direct-assign mini" :disabled="readOnly" :title="`Put ${benchPlayer.name} into Slot ${slotNum}`" @click="assignPlayerToSlot(slotNum - 1, benchPlayer)">
-                + S{{ slotNum }}
+              <button v-for="slotNum in [1, 2, 3]" :key="`assign-${benchPlayer.id}-slot-${slotNum}`" type="button" class="btn-direct-assign mini" :disabled="readOnly" :title="t('league.champs.lineupBuilder.assignTitle', { name: benchPlayer.name, slot: slotNum })" @click="assignPlayerToSlot(slotNum - 1, benchPlayer)">
+                {{ t('league.champs.lineupBuilder.slotShort', { slot: slotNum }) }}
               </button>
             </div>
           </div>

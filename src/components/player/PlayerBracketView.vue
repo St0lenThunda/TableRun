@@ -9,9 +9,11 @@
 import { ref, computed } from 'vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
+import { formatRoundName, useAppI18n } from '../../i18n';
 import { Trophy, RefreshCw, Crown, Tv, ArrowRight, Clock } from 'lucide-vue-next';
 import type { Player, BracketRound } from '../../types/bracket';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 
@@ -36,7 +38,7 @@ const activeRounds = computed<BracketRound[]>(() => {
     sourceRounds = [
       {
         round: 1,
-        name: 'Championship Finals',
+        name: t('player.championshipFinals'),
         bracketType: 'FINALS',
         matches: bracketStore.finalsMatches,
       },
@@ -77,7 +79,7 @@ function getNextMatchCode(matchId: string | null): string | null {
 
 function getTableLabel(tableId: string | null): string | null {
   if (!tableId) return null;
-  const table = tableStore.tables.find((t) => t.id === tableId);
+  const table = tableStore.tables.find((tbl) => tbl.id === tableId);
   return table ? table.name : null;
 }
 </script>
@@ -93,7 +95,7 @@ function getTableLabel(tableId: string | null): string | null {
         @click="activeBracketTab = 'WINNERS'"
       >
         <Trophy :size="13" />
-        <span>Winners Bracket</span>
+        <span>{{ t('player.winnersBracket') }}</span>
         <span class="subtab-count">{{ bracketStore.winnersRounds.length }}</span>
       </button>
 
@@ -104,7 +106,7 @@ function getTableLabel(tableId: string | null): string | null {
         @click="activeBracketTab = 'LOSERS'"
       >
         <RefreshCw :size="13" />
-        <span>Losers Bracket</span>
+        <span>{{ t('player.losersBracket') }}</span>
         <span class="subtab-count">{{ bracketStore.losersRounds.length }}</span>
       </button>
 
@@ -116,7 +118,7 @@ function getTableLabel(tableId: string | null): string | null {
         @click="activeBracketTab = 'FINALS'"
       >
         <Crown :size="13" />
-        <span>Finals</span>
+        <span>{{ t('player.finals') }}</span>
       </button>
     </div>
 
@@ -125,7 +127,7 @@ function getTableLabel(tableId: string | null): string | null {
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="Filter by player name or match (e.g. W1-M1)..."
+        :placeholder="t('player.filterPlaceholder')"
         class="bracket-search-input"
       />
     </div>
@@ -133,7 +135,7 @@ function getTableLabel(tableId: string | null): string | null {
     <!-- Empty State -->
     <div v-if="activeRounds.length === 0" class="empty-bracket">
       <Clock :size="24" class="text-muted" />
-      <p>No matches found in this bracket section.</p>
+      <p>{{ t('player.emptyBracket') }}</p>
     </div>
 
     <!-- Bracket Rounds Stack -->
@@ -146,8 +148,10 @@ function getTableLabel(tableId: string | null): string | null {
         <!-- Round Title Header -->
         <div class="round-header">
           <div class="round-title-left">
-            <span class="round-name">{{ round.name }}</span>
-            <span class="round-badge">{{ round.matches.length }} {{ round.matches.length === 1 ? 'Match' : 'Matches' }}</span>
+            <span class="round-name">{{ formatRoundName(round.name, t) }}</span>
+            <span class="round-badge">
+              {{ round.matches.length }} {{ round.matches.length === 1 ? t('common.match') : t('common.matches') }}
+            </span>
           </div>
         </div>
 
@@ -167,7 +171,7 @@ function getTableLabel(tableId: string | null): string | null {
             <div class="card-topbar">
               <div class="code-and-race">
                 <span class="code-badge">{{ match.code }}</span>
-                <span class="race-badge">Race to {{ match.player1.raceTo }}</span>
+                <span class="race-badge">{{ t('common.raceTo', { count: match.player1.raceTo }) }}</span>
               </div>
 
               <!-- Live Status Pill -->
@@ -177,25 +181,25 @@ function getTableLabel(tableId: string | null): string | null {
                   class="pill-live"
                 >
                   <Tv :size="11" />
-                  <span>{{ getTableLabel(match.tableId) || 'In Match' }}</span>
+                  <span>{{ getTableLabel(match.tableId) || t('player.inMatch') }}</span>
                 </span>
                 <span
                   v-else-if="match.status === 'ASSIGNED' && match.tableId"
                   class="pill-assigned"
                 >
-                  <span>{{ getTableLabel(match.tableId) || 'Assigned' }}</span>
+                  <span>{{ getTableLabel(match.tableId) || t('player.assigned') }}</span>
                 </span>
                 <span v-else-if="match.status === 'READY'" class="pill-ready">
-                  On Deck
+                  {{ t('player.onDeck') }}
                 </span>
                 <span v-else-if="match.status === 'COMPLETED'" class="pill-done">
-                  Final
+                  {{ t('player.final') }}
                 </span>
                 <span v-else-if="match.status === 'BYE'" class="pill-bye">
-                  Bye
+                  {{ t('common.bye') }}
                 </span>
                 <span v-else class="pill-pending">
-                  Pending
+                  {{ t('player.pending') }}
                 </span>
               </div>
             </div>
@@ -213,7 +217,7 @@ function getTableLabel(tableId: string | null): string | null {
                   #{{ match.player1.player.seed }}
                 </span>
                 <span class="player-name">
-                  {{ match.player1.player?.name || (match.player1.isBye ? 'BYE' : 'Waiting...') }}
+                  {{ match.player1.player?.name || (match.player1.isBye ? t('common.bye') : t('common.waiting')) }}
                 </span>
                 <span v-if="getPlayerRating(match.player1.player)" class="rating-badge">
                   {{ getPlayerRating(match.player1.player) }}
@@ -242,7 +246,7 @@ function getTableLabel(tableId: string | null): string | null {
                   #{{ match.player2.player.seed }}
                 </span>
                 <span class="player-name">
-                  {{ match.player2.player?.name || (match.player2.isBye ? 'BYE' : 'Waiting...') }}
+                  {{ match.player2.player?.name || (match.player2.isBye ? t('common.bye') : t('common.waiting')) }}
                 </span>
                 <span v-if="getPlayerRating(match.player2.player)" class="rating-badge">
                   {{ getPlayerRating(match.player2.player) }}
@@ -262,10 +266,10 @@ function getTableLabel(tableId: string | null): string | null {
             <div class="card-footer-info">
               <span v-if="match.nextMatchId" class="progression-hint">
                 <ArrowRight :size="11" />
-                Winner to <strong>{{ getNextMatchCode(match.nextMatchId) || 'Next Round' }}</strong>
+                {{ t('player.winnerTo') }} <strong>{{ getNextMatchCode(match.nextMatchId) || t('player.nextRound') }}</strong>
               </span>
               <span v-if="match.loserMatchId" class="progression-hint loser-hint">
-                • Loser to <strong>{{ getNextMatchCode(match.loserMatchId) || 'Losers' }}</strong>
+                • {{ t('player.loserTo') }} <strong>{{ getNextMatchCode(match.loserMatchId) || t('player.losers') }}</strong>
               </span>
             </div>
           </article>

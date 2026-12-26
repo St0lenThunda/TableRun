@@ -29,6 +29,8 @@ import { useHelpStore } from '../../stores/helpStore'
 import { useQrStore } from '../../stores/qrStore'
 import { useTvPairing } from '../../composables/useTvPairing'
 import { useLeagueStore } from '../../stores/leagueStore'
+import { useAppI18n, formatDisciplineLabel } from '../../i18n'
+import LanguageSelector from './LanguageSelector.vue'
 import {
   isHapticsEnabled,
   toggleHaptics,
@@ -36,6 +38,7 @@ import {
   hapticKeyTap
 } from '../../utils/hapticFeedback'
 
+const { t } = useAppI18n()
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
 const helpStore = useHelpStore()
@@ -53,8 +56,8 @@ function handleHapticTest(): void {
   if (!isHapticsEnabled.value) {
     toggleHaptics(true)
   }
-  startContinuousAlert('Table 1 (Test Alert)')
-  showToast('📳 Buzzing continuously until confirmed!')
+  startContinuousAlert(t('commonModals.mobileDrawer.testTableLabel'))
+  showToast(t('commonModals.mobileDrawer.testBuzzToast'))
 }
 
 function showToast(msg: string): void {
@@ -68,7 +71,7 @@ function showToast(msg: string): void {
 async function handleUnlockDirector(): Promise<void> {
   pinError.value = null
   if (!pinInput.value.trim()) {
-    pinError.value = 'Please enter Creator PIN'
+    pinError.value = t('commonModals.mobileDrawer.enterPinError')
     return
   }
   const result = await bracketStore.claimCreatorWithPin(pinInput.value)
@@ -78,9 +81,9 @@ async function handleUnlockDirector(): Promise<void> {
     displayStore.togglePlayerMode(false)
   } else if (result.reason === 'LOCKED') {
     const mins = Math.max(1, Math.ceil((result.retryAfterSec || 60) / 60))
-    pinError.value = `Too many failed attempts. Locked out for ${mins} min.`
+    pinError.value = t('commonModals.mobileDrawer.lockedOutError', { mins })
   } else {
-    pinError.value = 'Incorrect PIN. Director access is restricted to the tournament creator.'
+    pinError.value = t('commonModals.mobileDrawer.incorrectPinError')
   }
 }
 
@@ -121,7 +124,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
           class="menu-drawer-overlay"
           @click.self="displayStore.closeMobileMenu"
         >
-          <div class="menu-drawer-card" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+          <div class="menu-drawer-card" role="dialog" aria-modal="true" :aria-label="t('commonModals.mobileDrawer.navAria')">
             <!-- Drawer Header -->
             <div class="drawer-header">
               <div class="drawer-brand">
@@ -129,16 +132,21 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                   <span class="mini-ball-num">8</span>
                 </div>
                 <div class="drawer-title-group">
-                  <span class="drawer-app-title">TableRun Navigation</span>
+                  <span class="drawer-app-title">{{ t('commonModals.mobileDrawer.brandTitle') }}</span>
                   <span class="drawer-meta-sub">
-                    {{ bracketStore.activeTournament?.discipline || '8-BALL' }} • Race to {{ bracketStore.activeTournament?.defaultRaceTo || 3 }}
+                    {{
+                      t('commonModals.mobileDrawer.raceMeta', {
+                        discipline: formatDisciplineLabel(bracketStore.activeTournament?.discipline || '8-BALL', t),
+                        race: bracketStore.activeTournament?.defaultRaceTo || 3,
+                      })
+                    }}
                   </span>
                 </div>
               </div>
               <button
                 type="button"
                 class="btn-close-drawer"
-                aria-label="Close menu"
+                :aria-label="t('commonModals.mobileDrawer.closeAria')"
                 @click="displayStore.closeMobileMenu"
               >
                 <X :size="18" />
@@ -149,7 +157,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
             <div class="drawer-scroll-body">
               <!-- SECTION 1: View Modes & Roles -->
               <div class="menu-section">
-                <div class="section-label">DISPLAY & ROLE MODES</div>
+                <div class="section-label">{{ t('commonModals.mobileDrawer.displayRoleSection') }}</div>
                 <div class="menu-items-grid">
                   <!-- 1. Director View -->
                   <button
@@ -163,11 +171,11 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">Director Operations</span>
-                        <span v-if="bracketStore.isCurrentDeviceCreator" class="badge-creator">Creator</span>
-                        <span v-else class="badge-locked"><Lock :size="10" /> PIN Required</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.directorOps') }}</span>
+                        <span v-if="bracketStore.isCurrentDeviceCreator" class="badge-creator">{{ t('commonModals.mobileDrawer.creatorBadge') }}</span>
+                        <span v-else class="badge-locked"><Lock :size="10" /> {{ t('commonModals.mobileDrawer.pinRequiredBadge') }}</span>
                       </div>
-                      <span class="item-subtitle">Manage tables, call matches, and score racks</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.directorOpsDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -184,10 +192,10 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">Player Portal</span>
-                        <span v-if="displayStore.isPlayerMode" class="badge-active-view">Current View</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.playerPortal') }}</span>
+                        <span v-if="displayStore.isPlayerMode" class="badge-active-view">{{ t('commonModals.mobileDrawer.currentViewBadge') }}</span>
                       </div>
-                      <span class="item-subtitle">Mobile bracket, active table calls, and quick score lookup</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.playerPortalDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -204,9 +212,9 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">Bar TV Signage Kiosk</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.tvKiosk') }}</span>
                       </div>
-                      <span class="item-subtitle">Full-screen 1080p/4K overhead scoreboard & ad ticker</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.tvKioskDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -223,9 +231,9 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">App Info & Overview</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.appInfo') }}</span>
                       </div>
-                      <span class="item-subtitle">Product specs, rulebooks, and feature showcase</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.appInfoDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -242,10 +250,10 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">Champ's 8-Ball League</span>
-                        <span class="badge-addon">Add-On</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.leagueName') }}</span>
+                        <span class="badge-addon">{{ t('commonModals.mobileDrawer.addonBadge') }}</span>
                       </div>
-                      <span class="item-subtitle">Weekly match scoresheets, 14-week schedule & dues</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.leagueDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -262,10 +270,10 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     </div>
                     <div class="item-text-group">
                       <div class="item-title-row">
-                        <span class="item-title">Owner Admin Suite</span>
-                        <span class="badge-locked"><Lock :size="10" /> PIN Required</span>
+                        <span class="item-title">{{ t('commonModals.mobileDrawer.ownerSuite') }}</span>
+                        <span class="badge-locked"><Lock :size="10" /> {{ t('commonModals.mobileDrawer.pinRequiredBadge') }}</span>
                       </div>
-                      <span class="item-subtitle">Multi-venue CRM, TV sticks, and commercial ledger</span>
+                      <span class="item-subtitle">{{ t('commonModals.mobileDrawer.ownerSuiteDesc') }}</span>
                     </div>
                     <ChevronRight :size="16" class="item-arrow" />
                   </button>
@@ -274,7 +282,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
 
               <!-- SECTION 2: Sensory Pocket Haptics -->
               <div class="menu-section">
-                <div class="section-label">AMBIENT POCKET HAPTICS</div>
+                <div class="section-label">{{ t('commonModals.mobileDrawer.hapticsSection') }}</div>
                 <div class="haptic-card">
                   <div class="haptic-header">
                     <div class="haptic-status-group">
@@ -282,9 +290,9 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                         <Radio :size="14" />
                       </div>
                       <div class="haptic-titles">
-                        <span class="haptic-title">Vibration Pocket Alerts</span>
+                        <span class="haptic-title">{{ t('commonModals.mobileDrawer.pocketAlerts') }}</span>
                         <span class="haptic-desc">
-                          {{ isHapticsEnabled ? 'Vibrates continuously on table calls until confirmed' : 'Tactile vibration alerts currently muted' }}
+                          {{ isHapticsEnabled ? t('commonModals.mobileDrawer.hapticsOnDesc') : t('commonModals.mobileDrawer.hapticsOffDesc') }}
                         </span>
                       </div>
                     </div>
@@ -296,7 +304,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     >
                       <Vibrate v-if="isHapticsEnabled" :size="14" />
                       <VibrateOff v-else :size="14" />
-                      <span>{{ isHapticsEnabled ? 'ON' : 'OFF' }}</span>
+                      <span>{{ isHapticsEnabled ? t('common.on') : t('common.off') }}</span>
                     </button>
                   </div>
 
@@ -307,7 +315,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                       @click="handleHapticTest"
                     >
                       <Vibrate :size="15" />
-                      <span>Test Pocket Buzz (Continuous Alarm)</span>
+                      <span>{{ t('commonModals.mobileDrawer.testBuzzBtn') }}</span>
                     </button>
                   </div>
                 </div>
@@ -315,7 +323,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
 
               <!-- SECTION 3: Venue & Tournament Utilities -->
               <div class="menu-section">
-                <div class="section-label">TOURNAMENT UTILITIES</div>
+                <div class="section-label">{{ t('commonModals.mobileDrawer.utilitiesSection') }}</div>
                 <div class="utilities-grid">
                   <button
                     type="button"
@@ -323,7 +331,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     @click="qrStore.openModal(); displayStore.closeMobileMenu()"
                   >
                     <QrCode :size="18" class="text-cyan" />
-                    <span class="utility-label">QR Placards</span>
+                    <span class="utility-label">{{ t('commonModals.mobileDrawer.qrPlacards') }}</span>
                   </button>
 
                   <button
@@ -332,7 +340,7 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     @click="openPairModal(); displayStore.closeMobileMenu()"
                   >
                     <Tv :size="18" class="text-emerald" />
-                    <span class="utility-label">Pair Bar TV</span>
+                    <span class="utility-label">{{ t('commonModals.mobileDrawer.pairBarTv') }}</span>
                   </button>
 
                   <button
@@ -341,8 +349,17 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                     @click="helpStore.openModal(); displayStore.closeMobileMenu()"
                   >
                     <HelpCircle :size="18" class="text-amber" />
-                    <span class="utility-label">Help & Support</span>
+                    <span class="utility-label">{{ t('commonModals.mobileDrawer.helpSupport') }}</span>
                   </button>
+                </div>
+              </div>
+
+              <!-- SECTION 4: System / Preferences -->
+              <div class="menu-section">
+                <div class="section-label">{{ t('commonModals.mobileDrawer.systemSection') }}</div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2);">
+                  <span style="font-size: 0.85rem; font-weight: 700; color: #e2e8f0;">{{ t('common.deviceLanguage') }}</span>
+                  <LanguageSelector scope="device" />
                 </div>
               </div>
             </div>
@@ -360,13 +377,13 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
               <div class="pin-icon-wrap">
                 <Lock :size="18" />
               </div>
-              <h4 class="pin-modal-title">Unlock Director Mode</h4>
+              <h4 class="pin-modal-title">{{ t('commonModals.mobileDrawer.unlockTitle') }}</h4>
               <button type="button" class="btn-close-pin" @click="showPinModal = false">
                 <X :size="16" />
               </button>
             </div>
             <p class="pin-modal-desc">
-              Director tools and bracket editing are restricted to the tournament creator. Enter the 4-digit Creator PIN to unlock this device:
+              {{ t('commonModals.mobileDrawer.unlockDesc') }}
             </p>
             <form @submit.prevent="handleUnlockDirector">
               <div class="pin-input-group">
@@ -375,12 +392,12 @@ function handleNavigate(route: 'director' | 'player' | 'tv' | 'landing' | 'leagu
                   type="password"
                   inputmode="numeric"
                   maxlength="8"
-                  placeholder="PIN"
+                  :placeholder="t('commonModals.mobileDrawer.pinPlaceholder')"
                   class="pin-input"
                   autofocus
                 />
                 <button type="submit" class="btn-submit-pin">
-                  Unlock
+                  {{ t('commonModals.mobileDrawer.unlockBtn') }}
                 </button>
               </div>
               <p v-if="pinError" class="pin-error-msg">{{ pinError }}</p>

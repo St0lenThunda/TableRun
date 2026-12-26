@@ -13,8 +13,10 @@ import { ref } from 'vue';
 import { Radio, ArrowRight, AlertCircle, RefreshCw, Smartphone } from 'lucide-vue-next';
 import { reconnectSyncChannel } from '../../services/syncService';
 import { getActiveChannelId } from '../../services/syncChannel';
+import { useAppI18n } from '../../i18n';
 import { hapticKeyTap } from '../../utils/hapticFeedback';
 
+const { t } = useAppI18n();
 const inputSlug = ref<string>('');
 const isConnecting = ref<boolean>(false);
 const connectError = ref<string | null>(null);
@@ -27,7 +29,7 @@ const currentListeningSlug = ref<string>(getActiveChannelId());
 async function handleConnect(): Promise<void> {
   const target = inputSlug.value.trim().toLowerCase();
   if (!target) {
-    connectError.value = 'Please enter a valid channel slug or venue ID.';
+    connectError.value = t('player.invalidSlugError');
     return;
   }
 
@@ -39,10 +41,10 @@ async function handleConnect(): Promise<void> {
     const success = await reconnectSyncChannel(target);
     currentListeningSlug.value = target;
     if (!success) {
-      connectError.value = `Connected to "${target}", but no active tournament was found. If the director just started, wait a moment and tap Retry.`;
+      connectError.value = t('player.noTournamentFoundError', { slug: target });
     }
   } catch (err) {
-    connectError.value = err instanceof Error ? err.message : 'Failed to connect to channel.';
+    connectError.value = err instanceof Error ? err.message : t('player.connectFailedError');
   } finally {
     isConnecting.value = false;
   }
@@ -69,9 +71,9 @@ async function handleRetryCurrent(): Promise<void> {
       <div class="icon-bubble">
         <Radio :size="24" class="text-cyan animate-pulse" />
       </div>
-      <h2 class="connect-title">Connect to Live Tournament</h2>
+      <h2 class="connect-title">{{ t('player.connectTitle') }}</h2>
       <p class="connect-subtitle">
-        Enter the venue channel slug displayed at the top of the TV scoreboard or on your table tent.
+        {{ t('player.connectSubtitle') }}
       </p>
     </div>
 
@@ -83,7 +85,7 @@ async function handleRetryCurrent(): Promise<void> {
           v-model="inputSlug"
           type="text"
           class="slug-text-input"
-          placeholder="e.g. crisp-ferrule-strike-42"
+          :placeholder="t('player.connectPlaceholder')"
           autocapitalize="none"
           autocorrect="off"
           spellcheck="false"
@@ -98,7 +100,7 @@ async function handleRetryCurrent(): Promise<void> {
       >
         <RefreshCw v-if="isConnecting" :size="16" class="spin" />
         <ArrowRight v-else :size="16" />
-        <span>{{ isConnecting ? 'Connecting...' : 'Connect to Live Bracket' }}</span>
+        <span>{{ isConnecting ? t('player.connecting') : t('player.connectButton') }}</span>
       </button>
     </form>
 
@@ -112,25 +114,25 @@ async function handleRetryCurrent(): Promise<void> {
     <div class="status-tray">
       <div class="listening-info">
         <span class="tray-dot">●</span>
-        <span class="tray-label">Listening on:</span>
+        <span class="tray-label">{{ t('player.listeningOn') }}</span>
         <span class="tray-slug">{{ currentListeningSlug }}</span>
       </div>
       <button
         type="button"
         class="btn-retry-sync"
-        title="Refresh and check for live tournament on this channel"
+        :title="t('player.retryTitle')"
         :disabled="isConnecting"
         @click="handleRetryCurrent"
       >
         <RefreshCw :size="12" :class="{ spin: isConnecting }" />
-        <span>Retry</span>
+        <span>{{ t('common.retry') }}</span>
       </button>
     </div>
 
     <!-- Camera Hint -->
     <div class="camera-hint">
       <Smartphone :size="14" />
-      <span>Or scan the camera QR code directly from the Tournament Director's laptop</span>
+      <span>{{ t('player.cameraHint') }}</span>
     </div>
   </div>
 </template>
@@ -235,6 +237,7 @@ async function handleRetryCurrent(): Promise<void> {
 }
 
 .btn-connect {
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -321,13 +324,14 @@ async function handleRetryCurrent(): Promise<void> {
 }
 
 .btn-retry-sync {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem 0.65rem;
   color: #e2e8f0;
   font-size: 0.68rem;
   font-weight: 600;

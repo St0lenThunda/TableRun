@@ -8,14 +8,12 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsDuesStore } from '../stores/champsDuesStore';
 import ConfirmModal from '../../../components/common/ConfirmModal.vue';
-import {
-  Receipt,
-  RotateCcw,
-  Trash2,
-} from 'lucide-vue-next';
+import { Receipt, RotateCcw, Trash2 } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const duesStore = useChampsDuesStore();
 
 const isResetLedgerModalOpen = ref<boolean>(false);
@@ -39,16 +37,16 @@ function handleConfirmVoid(): void {
     <div class="audit-header">
       <h4 class="form-title">
         <Receipt class="w-4 h-4 text-slate-400" />
-        <span>Payment History & Audit Trail ({{ duesStore.payments.length }} records)</span>
+        <span>{{ t('league.champs.dues.historyTitle', { count: duesStore.payments.length }) }}</span>
       </h4>
       <button
         type="button"
         class="reset-btn"
-        title="Reset dues ledger to initial Week 7 baseline"
+        :title="t('league.champs.dues.resetBaselineTitle')"
         @click="isResetLedgerModalOpen = true"
       >
         <RotateCcw class="w-3.5 h-3.5" />
-        <span>Reset Baseline</span>
+        <span>{{ t('league.champs.dues.resetBaseline') }}</span>
       </button>
     </div>
 
@@ -56,12 +54,12 @@ function handleConfirmVoid(): void {
       <table class="audit-table">
         <thead>
           <tr>
-            <th>Date / Time</th>
-            <th>Team / Shooter</th>
-            <th class="text-right">Amount</th>
-            <th>Channel</th>
-            <th>Notes</th>
-            <th class="text-center">Void</th>
+            <th>{{ t('league.champs.dues.colDateTime') }}</th>
+            <th>{{ t('league.champs.dues.colTeamShooter') }}</th>
+            <th class="text-right">{{ t('league.champs.dues.colAmount') }}</th>
+            <th>{{ t('league.champs.dues.colChannel') }}</th>
+            <th>{{ t('league.champs.dues.colNotes') }}</th>
+            <th class="text-center">{{ t('league.champs.dues.colVoid') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -70,7 +68,7 @@ function handleConfirmVoid(): void {
             <td class="text-xs font-semibold text-white">
               <div>#{{ p.teamNumber }} {{ p.teamName }}</div>
               <div v-if="p.playerName" class="text-[10px] text-sky-400 font-normal">
-                Paid by: {{ p.playerName }}
+                {{ t('league.champs.dues.paidBy', { name: p.playerName }) }}
               </div>
             </td>
             <td class="text-right font-mono font-bold text-xs text-emerald-400">
@@ -82,11 +80,11 @@ function handleConfirmVoid(): void {
                   class="channel-pill"
                   :class="p.paymentMethod === 'CASH_ENVELOPE' ? 'envelope-pill' : 'cash-pill'"
                 >
-                  {{ p.paymentMethod === 'CASH_ENVELOPE' ? '✉️ Envelope' : '💵 Cash' }}
+                  {{ p.paymentMethod === 'CASH_ENVELOPE' ? t('league.champs.dues.envelopePill') : t('league.champs.dues.cashPill') }}
                 </span>
-                <span v-if="p.category === 'PLAYER_START'" class="cat-pill start-pill">Start $35</span>
-                <span v-else-if="p.category === 'SUB_START'" class="cat-pill sub-pill">Sub $10</span>
-                <span v-else-if="p.category === 'TABLE_FEE'" class="cat-pill table-pill">Table $5</span>
+                <span v-if="p.category === 'PLAYER_START'" class="cat-pill start-pill">{{ t('league.champs.dues.startPill') }}</span>
+                <span v-else-if="p.category === 'SUB_START'" class="cat-pill sub-pill">{{ t('league.champs.dues.subPill') }}</span>
+                <span v-else-if="p.category === 'TABLE_FEE'" class="cat-pill table-pill">{{ t('league.champs.dues.tablePill') }}</span>
               </div>
             </td>
             <td class="text-xs text-slate-400 italic">{{ p.notes || '—' }}</td>
@@ -95,12 +93,12 @@ function handleConfirmVoid(): void {
                 v-if="!p.id.startsWith('INIT-') && !p.id.startsWith('START-') && !p.id.startsWith('SUB-') && !p.id.startsWith('MATCH-')"
                 type="button"
                 class="void-btn"
-                title="Void this payment transaction"
+                :title="t('league.champs.dues.voidTitle')"
                 @click="voidingPaymentId = p.id"
               >
                 <Trash2 class="w-3.5 h-3.5 text-rose-400" />
               </button>
-              <span v-else class="text-[10px] text-slate-500 font-mono">BASE</span>
+              <span v-else class="text-[10px] text-slate-500 font-mono">{{ t('league.champs.dues.baseTag') }}</span>
             </td>
           </tr>
         </tbody>
@@ -110,10 +108,10 @@ function handleConfirmVoid(): void {
     <!-- Reset Dues Ledger Confirmation Modal -->
     <ConfirmModal
       :is-open="isResetLedgerModalOpen"
-      title="Reset Dues Ledger?"
-      message="This will reset all recorded team and player dues payments back to the initial Week 7 baseline. All subsequent payment entries will be lost."
-      confirm-text="Reset Ledger"
-      cancel-text="Cancel"
+      :title="t('league.champs.confirm.resetLedgerTitle')"
+      :message="t('league.champs.confirm.resetLedgerMsg')"
+      :confirm-text="t('league.champs.confirm.resetLedgerConfirm')"
+      :cancel-text="t('league.champs.confirm.resetLedgerCancel')"
       :is-destructive="true"
       @confirm="handleConfirmReset"
       @cancel="isResetLedgerModalOpen = false"
@@ -122,10 +120,10 @@ function handleConfirmVoid(): void {
     <!-- Void Dues Payment Confirmation Modal -->
     <ConfirmModal
       :is-open="Boolean(voidingPaymentId)"
-      title="Void Dues Payment?"
-      message="Are you sure you want to void this dues payment transaction? This will reverse the recorded credit in the team and division ledger."
-      confirm-text="Void Payment"
-      cancel-text="Cancel"
+      :title="t('league.champs.confirm.voidPaymentTitle')"
+      :message="t('league.champs.confirm.voidPaymentMsg')"
+      :confirm-text="t('league.champs.confirm.voidPaymentConfirm')"
+      :cancel-text="t('league.champs.confirm.voidPaymentCancel')"
       :is-destructive="true"
       @confirm="handleConfirmVoid"
       @cancel="voidingPaymentId = null"

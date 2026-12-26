@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import fs from 'node:fs';
 import path from 'node:path';
+import { t } from '../../src/i18n';
 
 import { useChampsLeagueStore } from '../../src/packages/champs-league/stores/champsLeagueStore';
 import { useChampsSession } from '../../src/packages/champs-league/composables/useChampsSession';
@@ -489,7 +490,8 @@ describe('Milestone 2 Challenger Empirical Stress Suite', () => {
       expect(content).toContain('isCurrentOperator(benchPlayer.name)');
       expect(content).toContain('class="operator-badge starter"');
       expect(content).toContain('class="operator-badge bench"');
-      expect(content).toContain('⚡ You');
+      expect(content).toContain('league.champs.lineupBuilder.youBadge');
+      expect(t('league.champs.lineupBuilder.youBadge')).toBe('⚡ You');
     });
   });
 });

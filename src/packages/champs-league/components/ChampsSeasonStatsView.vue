@@ -6,19 +6,15 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import ChampsSeasonStandingsTab from './ChampsSeasonStandingsTab.vue';
 import ChampsSeasonScheduleTab from './ChampsSeasonScheduleTab.vue';
 import ChampsTopShootersTab from './ChampsTopShootersTab.vue';
 import ChampsTeamRostersTab from './ChampsTeamRostersTab.vue';
 import ChampsAwardsShowcaseTab from './ChampsAwardsShowcaseTab.vue';
-import {
-  Trophy,
-  Users,
-  Target,
-  Sparkles,
-  Calendar,
-} from 'lucide-vue-next';
+import { Trophy, Users, Target, Sparkles, Calendar } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'awards'>('standings');
 </script>
 
@@ -32,7 +28,7 @@ const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'a
         @click="currentSubTab = 'standings'"
       >
         <Trophy class="w-4 h-4" />
-        <span>Team Standings & Dues</span>
+        <span>{{ t('league.champs.stats.navStandings') }}</span>
       </button>
 
       <button
@@ -41,7 +37,7 @@ const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'a
         @click="currentSubTab = 'schedule'"
       >
         <Calendar class="w-4 h-4 text-sky-400" />
-        <span>14-Week Schedule</span>
+        <span>{{ t('league.champs.stats.navSchedule') }}</span>
       </button>
 
       <button
@@ -50,7 +46,7 @@ const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'a
         @click="currentSubTab = 'shooters'"
       >
         <Target class="w-4 h-4" />
-        <span>Top Shooters</span>
+        <span>{{ t('league.champs.stats.navShooters') }}</span>
       </button>
 
       <button
@@ -59,7 +55,7 @@ const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'a
         @click="currentSubTab = 'rosters'"
       >
         <Users class="w-4 h-4" />
-        <span>Team Rosters & Feats</span>
+        <span>{{ t('league.champs.stats.navRosters') }}</span>
       </button>
 
       <button
@@ -68,7 +64,7 @@ const currentSubTab = ref<'standings' | 'schedule' | 'shooters' | 'rosters' | 'a
         @click="currentSubTab = 'awards'"
       >
         <Sparkles class="w-4 h-4 text-amber-300" />
-        <span>Honors & Awards</span>
+        <span>{{ t('league.champs.stats.navAwards') }}</span>
       </button>
     </div>
 

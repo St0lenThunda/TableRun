@@ -18,6 +18,7 @@ describe('useTvDiagnostics Composable', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -57,7 +58,7 @@ describe('useTvDiagnostics Composable', () => {
     const { tournamentSummary } = useTvDiagnostics();
 
     expect(tournamentSummary.value.hasActiveTournament).toBe(true);
-    expect(tournamentSummary.value.name).toContain('8-BALL');
+    expect(tournamentSummary.value.name).toContain('8-Ball');
     expect(tournamentSummary.value.format).toBe('DOUBLE_ELIMINATION');
     expect(tournamentSummary.value.discipline).toBe('8-BALL');
     expect(tournamentSummary.value.totalPlayers).toBe(8);

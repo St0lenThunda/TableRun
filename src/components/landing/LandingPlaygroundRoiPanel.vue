@@ -14,6 +14,9 @@ import { ref, computed } from 'vue'
 import { TrendingUp, Tv } from 'lucide-vue-next'
 import { calculateVenueRoiSnapshot } from '../../engine/playground/landingPlayground'
 import { hapticKeyTap } from '../../utils/hapticFeedback'
+import { useAppI18n } from '../../i18n'
+
+const { t } = useAppI18n()
 
 const ROI_FIELD_OPTIONS = [16, 24, 32] as const
 const DRINK_PRICE_OPTIONS = [5, 6, 7] as const
@@ -51,7 +54,7 @@ function setSponsorSlots(slots: number) {
   <div class="pg-panel">
     <div class="pg-controls-row">
       <div class="pg-control-cluster">
-        <span class="pg-cluster-label">Field Size:</span>
+        <span class="pg-cluster-label">{{ t('landing.playground.roi.fieldSize') }}</span>
         <button
           v-for="cnt in ROI_FIELD_OPTIONS"
           :key="cnt"
@@ -60,12 +63,12 @@ function setSponsorSlots(slots: number) {
           :class="{ active: selectedFieldSize === cnt }"
           @click="setFieldSize(cnt)"
         >
-          {{ cnt }} Players
+          {{ t('landing.playground.roi.playersCount', { count: cnt }) }}
         </button>
       </div>
 
       <div class="pg-control-cluster">
-        <span class="pg-cluster-label">Avg Drink:</span>
+        <span class="pg-cluster-label">{{ t('landing.playground.roi.avgDrink') }}</span>
         <button
           v-for="price in DRINK_PRICE_OPTIONS"
           :key="price"
@@ -79,7 +82,7 @@ function setSponsorSlots(slots: number) {
       </div>
 
       <div class="pg-control-cluster">
-        <span class="pg-cluster-label">TV Sponsors:</span>
+        <span class="pg-cluster-label">{{ t('landing.playground.roi.tvSponsors') }}</span>
         <button
           v-for="slots in SPONSOR_SLOT_OPTIONS"
           :key="slots"
@@ -88,40 +91,40 @@ function setSponsorSlots(slots: number) {
           :class="{ active: selectedSponsorSlots === slots }"
           @click="setSponsorSlots(slots)"
         >
-          {{ slots }} Slots
+          {{ t('landing.playground.roi.slotsCount', { count: slots }) }}
         </button>
       </div>
     </div>
 
     <div class="pg-payout-grid">
       <div class="pg-kpi-box">
-        <span class="pg-kpi-label">Bar &amp; Kitchen Ring (4hr Dwell)</span>
+        <span class="pg-kpi-label">{{ t('landing.playground.roi.barKitchenLabel') }}</span>
         <span class="pg-kpi-val" style="color: #38bdf8;">
           ${{ (roiSnapshot.beverageRing + roiSnapshot.kitchenRing).toLocaleString() }}
         </span>
         <span class="pg-kpi-sub">
-          {{ roiSnapshot.totalPatrons }} patrons ({{ roiSnapshot.playerCount }}P + {{ roiSnapshot.spectatorCount }} guests) • ${{ roiSnapshot.beverageRing }} draft + ${{ roiSnapshot.kitchenRing }} food
+          {{ t('landing.playground.roi.barKitchenSub', { patrons: roiSnapshot.totalPatrons, players: roiSnapshot.playerCount, guests: roiSnapshot.spectatorCount, bev: roiSnapshot.beverageRing, food: roiSnapshot.kitchenRing }) }}
         </span>
       </div>
 
       <div class="pg-kpi-box">
-        <span class="pg-kpi-label">Table Fees + TV Ad Sponsors</span>
+        <span class="pg-kpi-label">{{ t('landing.playground.roi.tableSponsorsLabel') }}</span>
         <span class="pg-kpi-val" style="color: #c084fc;">
-          ${{ (roiSnapshot.tableGreenFeeRevenue + roiSnapshot.weeklySponsorRevenue).toLocaleString() }} / wk
+          ${{ (roiSnapshot.tableGreenFeeRevenue + roiSnapshot.weeklySponsorRevenue).toLocaleString() }} {{ t('landing.playground.roi.perWeek') }}
         </span>
         <span class="pg-kpi-sub">
-          ${{ roiSnapshot.tableGreenFeeRevenue }} green fees + ${{ roiSnapshot.weeklySponsorRevenue }}/wk from {{ roiSnapshot.sponsorSlots }} local TV sponsors
+          {{ t('landing.playground.roi.tableSponsorsSub', { green: roiSnapshot.tableGreenFeeRevenue, sponsor: roiSnapshot.weeklySponsorRevenue, slots: roiSnapshot.sponsorSlots }) }}
         </span>
       </div>
 
       <div class="pg-kpi-box highlight-amber">
-        <span class="pg-kpi-label">Total Gross Venue Lift</span>
+        <span class="pg-kpi-label">{{ t('landing.playground.roi.totalLiftLabel') }}</span>
         <span class="pg-kpi-val" style="color: #34d399;">
-          ${{ roiSnapshot.perNightTotalLift.toLocaleString() }} / night
+          ${{ roiSnapshot.perNightTotalLift.toLocaleString() }} {{ t('landing.playground.roi.perNight') }}
         </span>
         <span class="pg-kpi-sub">
-          <strong>${{ roiSnapshot.monthlyTotalLift.toLocaleString() }}/mo</strong> •
-          <strong>${{ roiSnapshot.annualTotalLift.toLocaleString() }}/yr</strong> (50 weeks)
+          <strong>${{ roiSnapshot.monthlyTotalLift.toLocaleString() }}{{ t('landing.playground.roi.perMonth') }}</strong> •
+          <strong>${{ roiSnapshot.annualTotalLift.toLocaleString() }}{{ t('landing.playground.roi.perYear') }}</strong>
         </span>
       </div>
     </div>
@@ -129,11 +132,11 @@ function setSponsorSlots(slots: number) {
     <div class="pg-dispatch-bar">
       <span style="font-size: 11.5px; color: #cbd5e1;">
         <TrendingUp :size="13" style="vertical-align: -2px; color: #34d399; margin-right: 4px;" aria-hidden="true" />
-        Eliminated players stay to watch the <strong>4K Bar TV Kiosk (#display)</strong> instead of leaving early.
+        {{ t('landing.playground.roi.dwellPre') }} <strong>{{ t('landing.playground.roi.dwellStrong') }}</strong> {{ t('landing.playground.roi.dwellPost') }}
       </span>
       <span style="font-size: 11.5px; color: #94a3b8;">
         <Tv :size="13" style="vertical-align: -2px; color: #38bdf8; margin-right: 4px;" aria-hidden="true" />
-        100% Venue-Owned Ad Slots ($0/TV Fee)
+        {{ t('landing.playground.roi.ownedSlots') }}
       </span>
     </div>
   </div>

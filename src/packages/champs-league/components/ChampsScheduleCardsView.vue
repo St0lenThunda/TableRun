@@ -7,17 +7,14 @@
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { LeagueScheduleWeek, LeagueScheduleFixture } from '../types';
 import { auditWeekTableConflicts } from '../engine/champsScheduleEngine';
 import ChampsScheduleFixtureCard from './ChampsScheduleFixtureCard.vue';
-import {
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  Coffee,
-  Calendar,
-} from 'lucide-vue-next';
+import { Clock, CheckCircle2, AlertTriangle, Coffee, Calendar } from 'lucide-vue-next';
 import './champsScheduleCards.css';
+
+const { t } = useAppI18n();
 
 defineProps<{
   weeks: LeagueScheduleWeek[];
@@ -58,46 +55,30 @@ function getByeFixture(week: LeagueScheduleWeek): LeagueScheduleFixture | undefi
       <!-- Week Header -->
       <div class="week-card-header">
         <div class="flex items-center gap-2">
-          <span class="week-number-badge">Week {{ week.weekNumber }}</span>
+          <span class="week-number-badge">{{ t('league.champs.schedule.weekBadge', { week: week.weekNumber }) }}</span>
           <span class="text-xs text-slate-300 font-semibold">{{ week.dateLabel }}</span>
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Table Conflict Warning -->
           <span
             v-if="auditWeekTableConflicts(week).length > 0"
             class="conflict-badge"
-            title="Multiple matches assigned to the same table!"
+            :title="t('league.champs.schedule.conflictTitle')"
           >
             <AlertTriangle class="w-3 h-3 text-amber-400" />
-            <span>Conflict: Table {{ auditWeekTableConflicts(week).join(', ') }}</span>
+            <span>{{ t('league.champs.schedule.conflictLabel', { tables: auditWeekTableConflicts(week).join(', ') }) }}</span>
           </span>
 
-          <!-- Real-Time Dynamic Status Badges -->
-          <span
-            v-if="todayIso && week.date === todayIso"
-            class="status-chip active-chip"
-          >
-            <Clock class="w-3 h-3 animate-pulse" /> TONIGHT
+          <span v-if="todayIso && week.date === todayIso" class="status-chip active-chip">
+            <Clock class="w-3 h-3 animate-pulse" /> {{ t('league.champs.schedule.tonight') }}
           </span>
-          <span
-            v-else-if="week.isCurrent"
-            class="status-chip upnext-chip"
-          >
-            <Calendar class="w-3 h-3 text-sky-400" /> UP NEXT
+          <span v-else-if="week.isCurrent" class="status-chip upnext-chip">
+            <Calendar class="w-3 h-3 text-sky-400" /> {{ t('league.champs.schedule.upNext') }}
           </span>
-          <span
-            v-else-if="week.isCompleted"
-            class="status-chip completed-chip"
-          >
-            <CheckCircle2 class="w-3 h-3" /> COMPLETED
+          <span v-else-if="week.isCompleted" class="status-chip completed-chip">
+            <CheckCircle2 class="w-3 h-3" /> {{ t('league.champs.schedule.completed') }}
           </span>
-          <span
-            v-else
-            class="status-chip upcoming-chip"
-          >
-            SCHEDULED
-          </span>
+          <span v-else class="status-chip upcoming-chip">{{ t('league.champs.schedule.scheduled') }}</span>
         </div>
       </div>
 
@@ -127,12 +108,12 @@ function getByeFixture(week: LeagueScheduleWeek): LeagueScheduleFixture | undefi
       >
         <div class="flex items-center gap-2">
           <Coffee class="w-3.5 h-3.5 text-slate-400" />
-          <span class="bye-label">RESTING (BYE WEEK):</span>
+          <span class="bye-label">{{ t('league.champs.schedule.restingBye') }}</span>
           <strong class="text-white text-xs">
             #{{ getByeFixture(week)?.homeTeamNumber }} {{ getByeFixture(week)?.homeTeamName }}
           </strong>
         </div>
-        <span class="bye-note">No table assigned · Scheduled rest night</span>
+        <span class="bye-note">{{ t('league.champs.schedule.noTableAssigned') }}</span>
       </div>
     </div>
   </div>

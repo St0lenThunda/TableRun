@@ -13,30 +13,16 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
-import {
-  getTeamRosterSelectionPool,
-  type SelectableRosterPlayer,
-} from '../engine/champsRosterPopulationEngine';
-import {
-  UserCheck,
-  X,
-  User,
-  DollarSign,
-  ArrowRight,
-} from 'lucide-vue-next';
+import { getTeamRosterSelectionPool, type SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
+import { UserCheck, X, User, DollarSign, ArrowRight } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-const props = defineProps<{
-  isOpen: boolean;
-  teamName: string;
-}>();
+const props = defineProps<{ isOpen: boolean; teamName: string }>();
+const emit = defineEmits<{ (e: 'close'): void; (e: 'promoted', playerName: string, handicap: number): void }>();
 
-const emit = defineEmits<{
-  (e: 'close'): void;
-  (e: 'promoted', playerName: string, handicap: number): void;
-}>();
-
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 
 // Form states
@@ -79,21 +65,21 @@ function handleConfirmPromotion(): void {
       <div class="guard-modal-header">
         <div class="guard-header-title">
           <UserCheck :size="18" class="text-emerald-400" />
-          <h3>Promote Sub to Permanent Roster</h3>
+          <h3>{{ t('league.champs.promoteSub.title') }}</h3>
         </div>
-        <button type="button" class="btn-close-modal" aria-label="Close" @click="emit('close')">
+        <button type="button" class="btn-close-modal" :aria-label="t('common.close')" @click="emit('close')">
           <X :size="18" />
         </button>
       </div>
 
       <p class="section-subtext">
-        Upgrade a substitute to an official regular roster member for <strong>{{ teamName }}</strong>.
-        This updates your official team roster and adjusts the league dues ledger.
+        {{ t('league.champs.promoteSub.subtitlePre') }} <strong>{{ teamName }}</strong>.
+        {{ t('league.champs.promoteSub.subtitlePost') }}
       </p>
 
       <!-- Step 1: Select Substitute -->
       <div class="form-field-group">
-        <label class="field-label">Select Substitute to Promote:</label>
+        <label class="field-label">{{ t('league.champs.promoteSub.selectLabel') }}</label>
         <div class="candidates-scroll-grid">
           <button
             v-for="sub in availableSubs"
@@ -105,8 +91,8 @@ function handleConfirmPromotion(): void {
           >
             <User :size="14" />
             <span class="cand-name">{{ sub.name }}</span>
-            <span class="cand-role sub">SUB</span>
-            <span class="cand-hdcp">Hdcp {{ sub.handicap }}</span>
+            <span class="cand-role sub">{{ t('league.champs.rosterPicker.roleSub') }}</span>
+            <span class="cand-hdcp">{{ t('league.champs.midSub.hdcpShort', { hdcp: sub.handicap }) }}</span>
           </button>
         </div>
       </div>
@@ -115,35 +101,35 @@ function handleConfirmPromotion(): void {
       <div v-if="selectedSubPlayer" class="dues-conversion-card">
         <div class="conversion-header">
           <DollarSign :size="15" class="text-emerald-400" />
-          <strong>All-Cash Dues Ledger Adjustment</strong>
+          <strong>{{ t('league.champs.promoteSub.ledgerTitle') }}</strong>
         </div>
 
         <div class="conversion-flow-row">
           <div class="fee-step">
-            <span class="fee-label">Initial Sub Fee</span>
+            <span class="fee-label">{{ t('league.champs.promoteSub.initialSubFee') }}</span>
             <strong class="fee-amount paid">$10.00</strong>
-            <span class="fee-status">(Already recorded)</span>
+            <span class="fee-status">{{ t('league.champs.promoteSub.alreadyRecorded') }}</span>
           </div>
 
           <ArrowRight :size="16" class="text-slate-500" />
 
           <div class="fee-step">
-            <span class="fee-label">Full Season Dues</span>
+            <span class="fee-label">{{ t('league.champs.promoteSub.fullSeasonDues') }}</span>
             <strong class="fee-amount total">$35.00</strong>
-            <span class="fee-status">(Permanent member)</span>
+            <span class="fee-status">{{ t('league.champs.promoteSub.permanentMember') }}</span>
           </div>
 
           <ArrowRight :size="16" class="text-slate-500" />
 
           <div class="fee-step highlight">
-            <span class="fee-label">Due to Pot</span>
+            <span class="fee-label">{{ t('league.champs.promoteSub.dueToPot') }}</span>
             <strong class="fee-amount delta">+$25.00</strong>
-            <span class="fee-status">(Balance to record)</span>
+            <span class="fee-status">{{ t('league.champs.promoteSub.balanceToRecord') }}</span>
           </div>
         </div>
 
         <p class="conversion-note">
-          Recording promotion will add an official <strong>$25.00</strong> cash dues entry to the division financial ledger for {{ teamName }}.
+          {{ t('league.champs.promoteSub.notePre') }} <strong>$25.00</strong> {{ t('league.champs.promoteSub.notePost', { team: teamName }) }}
         </p>
       </div>
 
@@ -155,10 +141,10 @@ function handleConfirmPromotion(): void {
           :disabled="!selectedSubName"
           @click="handleConfirmPromotion"
         >
-          Confirm Promotion to Full Roster
+          {{ t('league.champs.promoteSub.confirmBtn') }}
         </button>
         <button type="button" class="btn-cancel-action" @click="emit('close')">
-          Cancel
+          {{ t('common.cancel') }}
         </button>
       </div>
     </div>

@@ -7,6 +7,9 @@
 
 import { ref } from 'vue';
 import { Cpu, ChevronDown, ChevronUp } from 'lucide-vue-next';
+import { useAppI18n, formatDisciplineLabel } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   diagnostics: {
@@ -41,14 +44,14 @@ const isExpanded = ref(false);
       <label class="telemetry-toggle-label">
         <input v-model="includeTelemetry" type="checkbox" class="telemetry-checkbox" />
         <Cpu :size="14" class="telemetry-icon" />
-        <span class="telemetry-title">Automatically attach tournament diagnostics</span>
+        <span class="telemetry-title">{{ t('commonModals.diagnostics.attachLabel') }}</span>
       </label>
       <button
         type="button"
         class="telemetry-expand-btn"
         @click="isExpanded = !isExpanded"
       >
-        <span>{{ isExpanded ? 'Hide Details' : 'View Details' }}</span>
+        <span>{{ isExpanded ? t('commonModals.diagnostics.hideDetails') : t('commonModals.diagnostics.viewDetails') }}</span>
         <ChevronUp v-if="isExpanded" :size="13" />
         <ChevronDown v-else :size="13" />
       </button>
@@ -58,27 +61,27 @@ const isExpanded = ref(false);
     <div v-if="isExpanded && includeTelemetry" class="telemetry-preview">
       <div class="telemetry-grid">
         <div class="telemetry-item">
-          <span class="t-label">Tournament:</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.tournament') }}</span>
           <span class="t-val">{{ diagnostics.tournamentName }}</span>
         </div>
         <div class="telemetry-item">
-          <span class="t-label">Format / Game:</span>
-          <span class="t-val">{{ diagnostics.format }} • {{ diagnostics.discipline }} (Race {{ diagnostics.defaultRaceTo }})</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.formatGame') }}</span>
+          <span class="t-val">{{ diagnostics.format }} • {{ formatDisciplineLabel(diagnostics.discipline, t) }} ({{ t('commonModals.diagnostics.raceLabel', { race: diagnostics.defaultRaceTo }) }})</span>
         </div>
         <div class="telemetry-item">
-          <span class="t-label">Handicap:</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.handicap') }}</span>
           <span class="t-val">{{ diagnostics.handicapType }}</span>
         </div>
         <div class="telemetry-item">
-          <span class="t-label">Progress:</span>
-          <span class="t-val">{{ diagnostics.completedMatches }}/{{ diagnostics.totalPlayableMatches }} matches ({{ diagnostics.progressPercent }})</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.progress') }}</span>
+          <span class="t-val">{{ t('commonModals.diagnostics.matchesCount', { completed: diagnostics.completedMatches, total: diagnostics.totalPlayableMatches, percent: diagnostics.progressPercent }) }}</span>
         </div>
         <div class="telemetry-item">
-          <span class="t-label">Tables:</span>
-          <span class="t-val">{{ diagnostics.totalTables }} tables ({{ diagnostics.activeTablesInMatch.length }} active)</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.tables') }}</span>
+          <span class="t-val">{{ t('commonModals.diagnostics.tablesSummary', { total: diagnostics.totalTables, active: diagnostics.activeTablesInMatch.length }) }}</span>
         </div>
         <div class="telemetry-item">
-          <span class="t-label">Role / Status:</span>
+          <span class="t-label">{{ t('commonModals.diagnostics.roleStatus') }}</span>
           <span class="t-val">{{ diagnostics.userRole }} • {{ diagnostics.onlineStatus }}</span>
         </div>
       </div>

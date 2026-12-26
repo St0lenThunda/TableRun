@@ -19,6 +19,7 @@ import RosterManagerModal from './RosterManagerModal.vue';
 import DirectorOverflowMenu from './DirectorOverflowMenu.vue';
 import EventHubDropdown from './EventHubDropdown.vue';
 import { hapticKeyTap } from '../../utils/hapticFeedback';
+import { useAppI18n, formatDisciplineLabel } from '../../i18n';
 import {
   Trophy,
   Swords,
@@ -36,6 +37,7 @@ import {
   Users,
 } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const shotClockStore = useShotClockStore();
@@ -73,7 +75,7 @@ async function handleAutoAssign() {
         class="brand-group"
         role="button"
         tabindex="0"
-        title="Toggle Tournament Navigation Menu"
+        :title="t('bracket.controls.toggleNavTitle')"
         @click="handleBrandClick"
       >
         <div class="ball-icon" :class="{ 'ball-rotating': displayStore.isMobileMenuOpen }">
@@ -86,7 +88,7 @@ async function handleAutoAssign() {
 
       <div class="tournament-info">
         <h1 class="tournament-title" :title="bracketStore.activeTournament?.name">
-          {{ bracketStore.activeTournament?.name ?? 'TableRun Tournament' }}
+          {{ bracketStore.activeTournament?.name ?? t('bracket.controls.defaultTitle') }}
         </h1>
 
         <div class="meta-badges">
@@ -94,26 +96,29 @@ async function handleAutoAssign() {
             class="badge race-badge"
             :class="{ 'flat-race': bracketStore.activeTournament?.handicapType === 'NONE' }"
           >
-            {{ bracketStore.activeTournament?.handicapType === 'NONE' ? '🍺 Flat Race to ' : '🎯 Race to ' }}
-            {{ bracketStore.activeTournament?.defaultRaceTo ?? 3 }}
+            {{
+              bracketStore.activeTournament?.handicapType === 'NONE'
+                ? t('bracket.controls.flatRaceTo', { count: bracketStore.activeTournament?.defaultRaceTo ?? 3 })
+                : t('bracket.controls.raceTo', { count: bracketStore.activeTournament?.defaultRaceTo ?? 3 })
+            }}
           </span>
 
           <span class="badge discipline-badge">
-            {{ bracketStore.activeTournament?.discipline ?? '8-BALL' }}
+            {{ formatDisciplineLabel(bracketStore.activeTournament?.discipline ?? '8-BALL', t) }}
           </span>
 
           <span
             v-if="bracketStore.activeTournament?.handicapType && bracketStore.activeTournament?.handicapType !== 'NONE'"
             class="badge handicap-badge"
           >
-            {{ bracketStore.activeTournament?.handicapType === 'FARGO' ? 'Fargo' : 'APA' }}
+            {{ bracketStore.activeTournament?.handicapType === 'FARGO' ? t('bracket.controls.fargo') : t('bracket.controls.apa') }}
           </span>
 
           <span
             v-if="bracketStore.activeTournament?.status === 'COMPLETED'"
             class="badge completed-badge"
           >
-            COMPLETED
+            {{ t('bracket.controls.completed') }}
           </span>
         </div>
       </div>
@@ -126,21 +131,21 @@ async function handleAutoAssign() {
           type="button"
           class="mobile-segment-btn"
           :class="{ active: displayStore.mobileDirectorMode === 'FLOOR' }"
-          title="Switch to Mobile Floor Commander"
+          :title="t('bracket.controls.floorTitle')"
           @click="displayStore.setMobileDirectorMode('FLOOR')"
         >
           <LayoutGrid :size="12" />
-          <span>Floor</span>
+          <span>{{ t('bracket.controls.floor') }}</span>
         </button>
         <button
           type="button"
           class="mobile-segment-btn"
           :class="{ active: displayStore.mobileDirectorMode === 'BRACKET' }"
-          title="Switch to Visual Knockout Tree"
+          :title="t('bracket.controls.treeTitle')"
           @click="displayStore.setMobileDirectorMode('BRACKET')"
         >
           <GitBranch :size="12" />
-          <span>Tree</span>
+          <span>{{ t('bracket.controls.tree') }}</span>
         </button>
       </div>
 
@@ -152,11 +157,11 @@ async function handleAutoAssign() {
           type="button"
           class="segment-btn"
           :class="{ active: bracketStore.activeBracketTab === 'WINNERS' }"
-          title="Winners Bracket"
+          :title="t('bracket.controls.winnersTitle')"
           @click="bracketStore.activeBracketTab = 'WINNERS'"
         >
           <Swords :size="13" />
-          <span class="tab-label">Winners</span>
+          <span class="tab-label">{{ t('bracket.controls.winners') }}</span>
           <span class="count-pill">{{ bracketStore.winnersRounds.length }}</span>
         </button>
 
@@ -164,22 +169,22 @@ async function handleAutoAssign() {
           type="button"
           class="segment-btn"
           :class="{ active: bracketStore.activeBracketTab === 'BOTH' }"
-          title="Simultaneous Dual Bracket (Both Winners & Losers)"
+          :title="t('bracket.controls.bothTitle')"
           @click="bracketStore.activeBracketTab = 'BOTH'"
         >
           <Layers :size="13" />
-          <span class="tab-label">Both</span>
+          <span class="tab-label">{{ t('bracket.controls.both') }}</span>
         </button>
 
         <button
           type="button"
           class="segment-btn"
           :class="{ active: bracketStore.activeBracketTab === 'LOSERS' }"
-          title="Losers Bracket"
+          :title="t('bracket.controls.losersTitle')"
           @click="bracketStore.activeBracketTab = 'LOSERS'"
         >
           <ShieldAlert :size="13" />
-          <span class="tab-label">Losers</span>
+          <span class="tab-label">{{ t('bracket.controls.losers') }}</span>
           <span class="count-pill">{{ bracketStore.losersRounds.length }}</span>
         </button>
 
@@ -187,18 +192,18 @@ async function handleAutoAssign() {
           type="button"
           class="segment-btn segment-finals"
           :class="{ active: bracketStore.activeBracketTab === 'FINALS' }"
-          title="Grand Finals Arena"
+          :title="t('bracket.controls.finalsTitle')"
           @click="bracketStore.activeBracketTab = 'FINALS'"
         >
           <Trophy :size="13" />
-          <span class="tab-label">Finals</span>
+          <span class="tab-label">{{ t('bracket.controls.finals') }}</span>
           <span v-if="bracketStore.champion" class="champion-dot"></span>
         </button>
       </div>
 
       <div v-else class="single-elim-label">
         <Trophy :size="14" class="trophy-gold" />
-        <span class="single-elim-text">Knockout Bracket</span>
+        <span class="single-elim-text">{{ t('bracket.controls.knockoutBracket') }}</span>
       </div>
     </div>
 
@@ -210,12 +215,12 @@ async function handleAutoAssign() {
           type="button"
           class="btn-table-shelf"
           :class="{ active: tableStore.isDockExpanded }"
-          :title="tableStore.isDockExpanded ? 'Close Table Shelf' : 'Open Venue Table Allocator'"
+          :title="tableStore.isDockExpanded ? t('bracket.controls.closeShelfTitle') : t('bracket.controls.openShelfTitle')"
           @click="tableStore.isDockExpanded = !tableStore.isDockExpanded"
         >
           <Grid :size="13" />
-          <span class="table-shelf-text">{{ tableStore.openTableCount }} Open</span>
-          <span v-if="bracketStore.readyQueue.length > 0" class="ready-dot" title="Ready matches waiting"></span>
+          <span class="table-shelf-text">{{ t('bracket.controls.openTables', { count: tableStore.openTableCount }) }}</span>
+          <span v-if="bracketStore.readyQueue.length > 0" class="ready-dot"></span>
         </button>
 
         <!-- Quick Auto-Assign: available as long as matches to be played exist -->
@@ -227,14 +232,14 @@ async function handleAutoAssign() {
           :disabled="tableStore.openTableCount === 0"
           :title="
             tableStore.openTableCount > 0
-              ? `Instantly pair ${Math.min(bracketStore.readyQueue.length, tableStore.openTableCount)} ready matches to free tables`
-              : `All ${tableStore.tables.length} tables in match (${bracketStore.readyQueue.length} matches waiting)`
+              ? t('bracket.controls.autoTitle', { count: Math.min(bracketStore.readyQueue.length, tableStore.openTableCount) })
+              : t('bracket.controls.queuedTitle', { total: tableStore.tables.length, queued: bracketStore.readyQueue.length })
           "
           @click="handleAutoAssign"
         >
           <Zap :size="12" />
-          <span v-if="tableStore.openTableCount > 0" class="btn-auto-text">Auto ({{ Math.min(bracketStore.readyQueue.length, tableStore.openTableCount) }})</span>
-          <span v-else class="btn-auto-text">Queued ({{ bracketStore.readyQueue.length }})</span>
+          <span v-if="tableStore.openTableCount > 0" class="btn-auto-text">{{ t('bracket.controls.autoCount', { count: Math.min(bracketStore.readyQueue.length, tableStore.openTableCount) }) }}</span>
+          <span v-else class="btn-auto-text">{{ t('bracket.controls.queuedCount', { count: bracketStore.readyQueue.length }) }}</span>
         </button>
       </div>
 
@@ -243,11 +248,11 @@ async function handleAutoAssign() {
         type="button"
         class="btn-tool btn-roster tool-roster"
         :class="{ active: isRosterModalOpen }"
-        title="Open Tournament Roster Manager (Substitutions & Corrections)"
+        :title="t('bracket.controls.rosterTitle')"
         @click="isRosterModalOpen = true"
       >
         <Users :size="13" />
-        <span class="btn-text">Roster</span>
+        <span class="btn-text">{{ t('bracket.controls.roster') }}</span>
       </button>
 
       <!-- 3. Match Tools: Shot Clock -->
@@ -255,11 +260,11 @@ async function handleAutoAssign() {
         type="button"
         class="btn-tool btn-timer tool-clock"
         :class="{ active: shotClockStore.isOpen }"
-        title="Open Match Shot Clock [Space, R, B, E]"
+        :title="t('bracket.controls.clockTitle')"
         @click="shotClockStore.toggleClock()"
       >
         <Timer :size="13" />
-        <span class="btn-text">Clock</span>
+        <span class="btn-text">{{ t('bracket.controls.clock') }}</span>
       </button>
 
       <!-- 4. Broadcast & Sharing (Connected Button Group) -->
@@ -267,22 +272,22 @@ async function handleAutoAssign() {
         <button
           type="button"
           class="btn-group-item btn-tv"
-          title="Switch to Fullscreen Bar TV Signage Mode (#display)"
+          :title="t('bracket.controls.tvTitle')"
           @click="displayStore.toggleTvMode(true)"
         >
           <Tv :size="13" />
-          <span class="btn-text">TV</span>
+          <span class="btn-text">{{ t('bracket.controls.tv') }}</span>
         </button>
 
         <button
           type="button"
           class="btn-group-item btn-qr"
           :class="{ active: qrStore.isOpen }"
-          title="Share Player Phone Bracket QR Code (#player)"
+          :title="t('bracket.controls.qrTitle')"
           @click="qrStore.openModal()"
         >
           <QrCode :size="13" />
-          <span class="btn-text">QR</span>
+          <span class="btn-text">{{ t('bracket.controls.qr') }}</span>
         </button>
       </div>
 
@@ -296,26 +301,26 @@ async function handleAutoAssign() {
         v-if="canShuffle"
         type="button"
         class="btn-shuffle tool-shuffle"
-        title="Randomize / Blind Draw (Shuffle players into bracket)"
+        :title="t('bracket.controls.shuffleTitle')"
         @click="bracketStore.shuffleTournamentDraw"
       >
         <Dices :size="13" />
-        <span class="btn-text">Shuffle</span>
+        <span class="btn-text">{{ t('bracket.controls.shuffle') }}</span>
       </button>
 
       <!-- 7. New Tournament Button -->
       <button
         type="button"
         class="btn-new tool-new"
-        title="Create New Tournament / Custom Roster"
+        :title="t('bracket.controls.newTitle')"
         @click="setupStore.openModal()"
       >
         <Plus :size="14" />
-        <span class="btn-new-text">New</span>
+        <span class="btn-new-text">{{ t('bracket.controls.new') }}</span>
       </button>
 
       <!-- 8. Compact Progress Pill -->
-      <div class="progress-pill tool-progress" title="Tournament Progression">
+      <div class="progress-pill tool-progress" :title="t('bracket.controls.progressTitle')">
         <span class="progress-ratio">{{ bracketStore.completedMatchesCount }}/{{ bracketStore.playableMatchesTotal }}</span>
         <span class="progress-pct">{{ bracketStore.progressPercent }}%</span>
       </div>

@@ -1,0 +1,6 @@
+/**
+ * @file landingPlaygroundWidget.css
+ * @description Stylesheet entry for `LandingPlaygroundWidget.vue`, delegating to `landingPlayground.css`.
+ */
+
+@import './landingPlayground.css';

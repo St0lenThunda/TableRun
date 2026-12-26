@@ -25,10 +25,12 @@ import { useBracketStore } from '../../stores/bracketStore'
 import { useDisplayStore } from '../../stores/displayStore'
 import { useQrTargetUrl } from '../../composables/useQrTargetUrl'
 import { useTvPairing } from '../../composables/useTvPairing'
+import { useAppI18n, formatDisciplineLabel } from '../../i18n'
 import QrCodeFrame from './QrCodeFrame.vue'
 import QrWifiHelper from './QrWifiHelper.vue'
 import './qrShareModal.css'
 
+const { t } = useAppI18n()
 const qrStore = useQrStore()
 const bracketStore = useBracketStore()
 const displayStore = useDisplayStore()
@@ -112,11 +114,11 @@ function handleClose(): void {
                 <QrCode :size="18" />
               </div>
               <div>
-                <h3 id="qr-modal-title" class="title">Player Phone Bracket</h3>
-                <p class="subtitle">Players scan to follow live matches, tables, and scores</p>
+                <h3 id="qr-modal-title" class="title">{{ t('commonModals.qrShare.title') }}</h3>
+                <p class="subtitle">{{ t('commonModals.qrShare.subtitle') }}</p>
               </div>
             </div>
-            <button type="button" class="btn-close" aria-label="Close" @click="handleClose">
+            <button type="button" class="btn-close" :aria-label="t('common.close')" @click="handleClose">
               <X :size="18" />
             </button>
           </div>
@@ -128,14 +130,14 @@ function handleClose(): void {
             <!-- Tournament Meta & Instructions -->
             <div class="meta-section">
               <div class="tournament-name">
-                {{ bracketStore.activeTournament?.name || 'Live Tournament' }}
+                {{ bracketStore.activeTournament?.name || t('commonModals.qrShare.liveTournament') }}
               </div>
               <div class="tournament-specs">
-                <span>{{ bracketStore.activeTournament?.discipline || '8-BALL' }}</span>
+                <span>{{ formatDisciplineLabel(bracketStore.activeTournament?.discipline || '8-BALL', t) }}</span>
                 <span>•</span>
-                <span>Race to {{ bracketStore.activeTournament?.defaultRaceTo || 3 }}</span>
+                <span>{{ t('commonModals.qrShare.raceTo', { count: bracketStore.activeTournament?.defaultRaceTo || 3 }) }}</span>
                 <span>•</span>
-                <span>{{ bracketStore.players.length }} Players</span>
+                <span>{{ t('commonModals.qrShare.playersCount', { count: bracketStore.players.length }) }}</span>
               </div>
 
               <!-- URL Bar & Copy -->
@@ -145,7 +147,7 @@ function handleClose(): void {
                   readonly
                   :value="targetUrl"
                   class="url-input"
-                  title="Player phone portal link"
+                  :title="t('commonModals.qrShare.urlTitle')"
                   @click="handleCopyLink"
                 />
                 <button
@@ -156,7 +158,7 @@ function handleClose(): void {
                 >
                   <Check v-if="isCopied" :size="14" />
                   <Copy v-else :size="14" />
-                  <span>{{ isCopied ? 'Copied!' : 'Copy' }}</span>
+                  <span>{{ isCopied ? t('commonModals.qrShare.copiedBtn') : t('commonModals.qrShare.copyBtn') }}</span>
                 </button>
               </div>
 
@@ -179,18 +181,18 @@ function handleClose(): void {
                 @click="handleOpenPairing"
               >
                 <Tv :size="14" class="text-cyan" />
-                <span>Need to pair an overhead TV display? Use 6-Digit Screen Code &rarr;</span>
+                <span>{{ t('commonModals.qrShare.pairShortcut') }}</span>
               </button>
 
               <!-- Printable Table Tents & Coasters Shortcut -->
               <button
                 type="button"
                 class="btn-print-shortcut"
-                title="Print 4x6 Acrylic Table Tents, Foldables & Beer Coasters"
+                :title="t('commonModals.qrShare.printTitle')"
                 @click="handleOpenTableTents"
               >
                 <Printer :size="14" class="text-amber" />
-                <span>Print Table Tents & Coasters (4x6 Acrylic, Foldables & Coasters) &rarr;</span>
+                <span>{{ t('commonModals.qrShare.printShortcut') }}</span>
               </button>
             </div>
           </div>
@@ -200,21 +202,21 @@ function handleClose(): void {
             <button
               type="button"
               class="btn-secondary"
-              title="Download high-res QR image for printing"
+              :title="t('commonModals.qrShare.downloadTitle')"
               @click="handleDownload"
             >
               <Download :size="14" />
-              <span>Download Image</span>
+              <span>{{ t('commonModals.qrShare.downloadBtn') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-primary"
-              title="Preview player phone view in this browser"
+              :title="t('commonModals.qrShare.previewTitle')"
               @click="handlePreviewPlayerView"
             >
               <ExternalLink :size="14" />
-              <span>Preview Phone View</span>
+              <span>{{ t('commonModals.qrShare.previewBtn') }}</span>
             </button>
           </div>
         </div>

@@ -11,12 +11,14 @@
 import { onMounted, onUnmounted } from 'vue';
 import { useStickRuntime } from '../../composables/useStickRuntime';
 import { useDisplayStore } from '../../stores/displayStore';
+import { useAppI18n } from '../../i18n';
 import StickLockScreen from './StickLockScreen.vue';
 import StickClaimScreen from './StickClaimScreen.vue';
 import StickHud from './StickHud.vue';
 import StickRequiredScreen from './StickRequiredScreen.vue';
 import './stickGuard.css';
 
+const { t } = useAppI18n();
 const stick = useStickRuntime();
 const display = useDisplayStore();
 
@@ -51,7 +53,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
         v-if="display.isTvMode"
         type="button"
         class="stick-hud-hotspot"
-        aria-label="Show stick information"
+        :aria-label="t('display.stickHudHotspotAria')"
         @click="stick.toggleHud()"
       ></button>
       <StickHud />
@@ -61,4 +63,3 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   <!-- Gate unprovisioned native Smart TV / desktop browsers out of #display -->
   <StickRequiredScreen v-else-if="display.isTvMode && !stick.isAuthorizedTvDevice.value" />
 </template>
-

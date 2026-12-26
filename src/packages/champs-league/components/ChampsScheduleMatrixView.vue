@@ -5,8 +5,11 @@
  * Correctly displays *BYE* with zero table assignment.
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { LeagueScheduleWeek } from '../types';
 import { CHAMPS_TEAM_DIRECTORY } from '../engine/champsScheduleEngine';
+
+const { t } = useAppI18n();
 
 defineProps<{
   weeks: LeagueScheduleWeek[];
@@ -21,24 +24,23 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
   for (const f of week.fixtures) {
     if (f.homeTeamNumber === teamNum) {
       if (f.isBye) {
-        // Teams on BYE do NOT get assigned a table!
-        return { isBye: true, text: '*BYE*', role: 'Home' };
+        return { isBye: true, text: t('league.champs.schedule.byeMarker'), roleKey: 'home' as const };
       }
       return {
         isBye: false,
-        text: `@Table ${f.tableNumber} vs. #${f.awayTeamNumber} ${f.awayTeamName}`,
-        role: 'Home',
+        text: t('league.champs.schedule.tableAt', { table: f.tableNumber, num: f.awayTeamNumber, team: f.awayTeamName }),
+        roleKey: 'home' as const,
       };
     }
     if (f.awayTeamNumber === teamNum) {
       return {
         isBye: false,
-        text: `@Table ${f.tableNumber} vs. #${f.homeTeamNumber} ${f.homeTeamName}`,
-        role: 'Away',
+        text: t('league.champs.schedule.tableAt', { table: f.tableNumber, num: f.homeTeamNumber, team: f.homeTeamName }),
+        roleKey: 'away' as const,
       };
     }
   }
-  return { isBye: true, text: '—', role: '' };
+  return { isBye: true, text: '—', roleKey: 'home' as const };
 }
 </script>
 
@@ -48,7 +50,7 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
       <table class="schedule-matrix-table">
         <thead>
           <tr>
-            <th class="matrix-th-date">Date</th>
+            <th class="matrix-th-date">{{ t('league.champs.schedule.colDate') }}</th>
             <th
               v-for="(name, num) in CHAMPS_TEAM_DIRECTORY"
               :key="num"
@@ -66,16 +68,16 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
             :class="{ 'current-row': week.isCurrent }"
           >
             <td class="matrix-td-date">
-              <div class="font-bold text-white text-xs">W{{ week.weekNumber }}</div>
+              <div class="font-bold text-white text-xs">{{ t('league.champs.schedule.weekShort', { week: week.weekNumber }) }}</div>
               <div class="text-[11px] text-slate-400">{{ week.dateLabel }}</div>
               <span
                 v-if="todayIso && week.date === todayIso"
                 class="matrix-tonight-badge"
-              >TONIGHT</span>
+              >{{ t('league.champs.schedule.tonight') }}</span>
               <span
                 v-else-if="week.isCurrent"
                 class="matrix-upnext-badge"
-              >UP NEXT</span>
+              >{{ t('league.champs.schedule.upNext') }}</span>
             </td>
             <td
               v-for="(_, num) in CHAMPS_TEAM_DIRECTORY"
@@ -92,9 +94,9 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
               >
                 <span
                   class="role-indicator"
-                  :class="getTeamMatrixCell(week, Number(num)).role.toLowerCase()"
+                  :class="getTeamMatrixCell(week, Number(num)).roleKey"
                 >
-                  {{ getTeamMatrixCell(week, Number(num)).role }}
+                  {{ getTeamMatrixCell(week, Number(num)).roleKey === 'home' ? t('league.champs.roles.home') : t('league.champs.roles.away') }}
                 </span>
                 <span class="cell-text">
                   {{ getTeamMatrixCell(week, Number(num)).text }}
@@ -104,7 +106,7 @@ function getTeamMatrixCell(week: LeagueScheduleWeek, teamNum: number) {
                 v-else
                 class="cell-bye-text"
               >
-                *BYE*
+                {{ t('league.champs.schedule.byeMarker') }}
               </div>
             </td>
           </tr>

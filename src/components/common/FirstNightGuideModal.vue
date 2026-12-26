@@ -8,6 +8,7 @@ import { ref } from 'vue';
 import { X, Sparkles, CheckCircle2, Download, Upload } from 'lucide-vue-next';
 import { useBracketStore } from '../../stores/bracketStore';
 import { downloadFullBackupJson, importFullTableRunBackup } from '../../utils/fullBackup';
+import { useAppI18n } from '../../i18n';
 
 defineProps<{
   isOpen: boolean;
@@ -17,6 +18,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const restoreStatus = ref('');
 
@@ -27,7 +29,7 @@ async function handleLaunchDemo(): Promise<void> {
 
 async function handleBackupDownload(): Promise<void> {
   await downloadFullBackupJson();
-  restoreStatus.value = 'Full backup JSON downloaded.';
+  restoreStatus.value = t('commonModals.firstNight.backupDownloaded');
 }
 
 async function handleRestoreFile(event: Event): Promise<void> {
@@ -37,8 +39,8 @@ async function handleRestoreFile(event: Event): Promise<void> {
   const text = await file.text();
   const res = await importFullTableRunBackup(text);
   restoreStatus.value = res.ok
-    ? `Restored ${res.restoredRecords} records. Reload page to refresh active views.`
-    : res.error || 'Restore failed.';
+    ? t('commonModals.firstNight.restoredMsg', { count: res.restoredRecords })
+    : res.error || t('commonModals.firstNight.restoreFailed');
   input.value = '';
 }
 </script>
@@ -48,10 +50,10 @@ async function handleRestoreFile(event: Event): Promise<void> {
     <div class="guide-card" role="dialog" aria-modal="true" aria-labelledby="first-night-title">
       <div class="guide-header">
         <div>
-          <span class="guide-kicker">10-MINUTE DIRECTOR QUICKSTART</span>
-          <h3 id="first-night-title">Run Your First Night</h3>
+          <span class="guide-kicker">{{ t('commonModals.firstNight.kicker') }}</span>
+          <h3 id="first-night-title">{{ t('commonModals.firstNight.title') }}</h3>
         </div>
-        <button type="button" class="guide-close-btn" aria-label="Close guide" @click="emit('close')">
+        <button type="button" class="guide-close-btn" :aria-label="t('commonModals.firstNight.closeAria')" @click="emit('close')">
           <X :size="18" />
         </button>
       </div>
@@ -59,34 +61,34 @@ async function handleRestoreFile(event: Event): Promise<void> {
       <ol class="guide-steps">
         <li>
           <CheckCircle2 :size="16" class="text-emerald-400" />
-          <div><strong>1. Cache Offline</strong> — Open TableRun once on good Wi-Fi; all scores save locally in IndexedDB even if bar Wi-Fi drops.</div>
+          <div><strong>{{ t('commonModals.firstNight.step1Title') }}</strong>{{ t('commonModals.firstNight.step1Desc') }}</div>
         </li>
         <li>
           <CheckCircle2 :size="16" class="text-emerald-400" />
-          <div><strong>2. Create &amp; Seed</strong> — Use <strong>#setup</strong> to pick 8-Ball/9-Ball, entry fee, and race-to, or test with the 8-player demo below.</div>
+          <div><strong>{{ t('commonModals.firstNight.step2Title') }}</strong>{{ t('commonModals.firstNight.step2DescPre') }}<code>{{ t('commonModals.firstNight.step2DescCode') }}</code>{{ t('commonModals.firstNight.step2DescPost') }}</div>
         </li>
         <li>
           <CheckCircle2 :size="16" class="text-emerald-400" />
-          <div><strong>3. Auto-Assign &amp; Pair TV</strong> — Expand the Table Dock to add/remove tables mid-night, and open <strong>#display</strong> on your Bar TV.</div>
+          <div><strong>{{ t('commonModals.firstNight.step3Title') }}</strong>{{ t('commonModals.firstNight.step3DescPre') }}<code>{{ t('commonModals.firstNight.step3DescCode') }}</code>{{ t('commonModals.firstNight.step3DescPost') }}</div>
         </li>
         <li>
           <CheckCircle2 :size="16" class="text-emerald-400" />
-          <div><strong>4. Pot Manager &amp; Podium</strong> — Use <code>$1/$5/$10</code> bill rounding, Position-Weighted Chops, and share the Victory Card.</div>
+          <div><strong>{{ t('commonModals.firstNight.step4Title') }}</strong>{{ t('commonModals.firstNight.step4DescPre') }}<code>{{ t('commonModals.firstNight.step4DescCode') }}</code>{{ t('commonModals.firstNight.step4DescPost') }}</div>
         </li>
       </ol>
 
       <div class="guide-actions">
         <button type="button" class="guide-btn primary" @click="handleLaunchDemo">
           <Sparkles :size="16" />
-          <span>Load 8-Player Demo</span>
+          <span>{{ t('commonModals.firstNight.loadDemo') }}</span>
         </button>
         <button type="button" class="guide-btn secondary" @click="handleBackupDownload">
           <Download :size="16" />
-          <span>Export Full Backup</span>
+          <span>{{ t('commonModals.firstNight.exportBackup') }}</span>
         </button>
         <label class="guide-btn secondary" style="cursor: pointer;">
           <Upload :size="16" />
-          <span>Restore JSON</span>
+          <span>{{ t('commonModals.firstNight.restoreJson') }}</span>
           <input type="file" accept="application/json,.json" style="display: none;" @change="handleRestoreFile" />
         </label>
       </div>

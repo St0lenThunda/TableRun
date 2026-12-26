@@ -10,6 +10,7 @@ import type {
   OwnerTransactionStatus,
   VenueProfile,
 } from '../types/owner';
+import { i18n, t, type StrictTranslate } from '../i18n';
 
 export const CATEGORY_DEFAULT_DESCRIPTIONS: Record<OwnerFinancialCategory, string> = {
   SAAS_SUBSCRIPTION: 'Monthly TableRun SaaS License',
@@ -20,6 +21,23 @@ export const CATEGORY_DEFAULT_DESCRIPTIONS: Record<OwnerFinancialCategory, strin
   OTHER: 'Venue Operations Adjustment',
 };
 
+/**
+ * Returns the localized default transaction description for an owner financial category.
+ */
+export function getCategoryDefaultDescription(
+  type: OwnerFinancialCategory,
+  translate: StrictTranslate = t,
+): string {
+  switch (type) {
+    case 'SAAS_SUBSCRIPTION': return translate('owner.financials.descSaas');
+    case 'HARDWARE_KIT_SALE': return translate('owner.financials.descHardware');
+    case 'TD_ADMIN_FEE': return translate('owner.financials.descTd');
+    case 'LEAGUE_ADMIN_FEE': return translate('owner.financials.descLeague');
+    case 'AD_SPONSOR_SPLIT': return translate('owner.financials.descAd');
+    default: return translate('owner.financials.descOther');
+  }
+}
+
 export interface LedgerFilterOptions {
   searchQuery: string;
   venueId: string;
@@ -27,27 +45,44 @@ export interface LedgerFilterOptions {
   status: 'ALL' | OwnerTransactionStatus;
 }
 
-export function getCategoryBadge(type: OwnerFinancialCategory): { label: string; color: string } {
+/**
+ * Resolves the localized badge label and accent color for a financial ledger category.
+ */
+export function getCategoryBadge(
+  type: OwnerFinancialCategory,
+  translate: StrictTranslate = t,
+): { label: string; color: string } {
   switch (type) {
-    case 'SAAS_SUBSCRIPTION': return { label: 'SaaS License', color: '#60a5fa' };
-    case 'HARDWARE_KIT_SALE': return { label: 'Hardware Kit', color: '#f59e0b' };
-    case 'TD_ADMIN_FEE': return { label: 'TD Admin Cut', color: '#34d399' };
-    case 'LEAGUE_ADMIN_FEE': return { label: 'League Admin', color: '#a78bfa' };
-    case 'AD_SPONSOR_SPLIT': return { label: 'Ad Rev-Share', color: '#f472b6' };
-    default: return { label: 'Other', color: '#94a3b8' };
+    case 'SAAS_SUBSCRIPTION': return { label: translate('owner.financials.catSaas'), color: '#60a5fa' };
+    case 'HARDWARE_KIT_SALE': return { label: translate('owner.financials.catHardware'), color: '#f59e0b' };
+    case 'TD_ADMIN_FEE': return { label: translate('owner.financials.catTd'), color: '#34d399' };
+    case 'LEAGUE_ADMIN_FEE': return { label: translate('owner.financials.catLeague'), color: '#a78bfa' };
+    case 'AD_SPONSOR_SPLIT': return { label: translate('owner.financials.catAd'), color: '#f472b6' };
+    default: return { label: translate('owner.financials.catOther'), color: '#94a3b8' };
   }
 }
 
+/**
+ * Formats a timestamp for the commercial ledger in the active UI locale.
+ */
 export function formatLedgerDate(ts: number): string {
-  return new Date(ts).toLocaleDateString('en-US', {
+  const localeTag = i18n.global.locale.value === 'es' ? 'es-ES' : 'en-US';
+  return new Date(ts).toLocaleDateString(localeTag, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 }
 
-export function resolveVenueName(venues: VenueProfile[], venueId: string): string {
-  return venues.find((v) => v.id === venueId)?.name || 'Unknown Venue';
+/**
+ * Resolves a venue display name from its ID with localized fallback.
+ */
+export function resolveVenueName(
+  venues: VenueProfile[],
+  venueId: string,
+  translate: StrictTranslate = t,
+): string {
+  return venues.find((v) => v.id === venueId)?.name || translate('owner.financials.unknownVenue');
 }
 
 export function filterOwnerFinancials(

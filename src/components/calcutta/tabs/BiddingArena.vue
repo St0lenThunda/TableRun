@@ -7,6 +7,9 @@
  */
 
 import { ShieldCheck } from 'lucide-vue-next';
+import { useAppI18n } from '../../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   playerName: string;
@@ -27,7 +30,7 @@ const emit = defineEmits<{
   <div class="bidding-arena">
     <!-- Current Winning Bid Display -->
     <div class="current-bid-display">
-      <div class="bid-label">WINNING / CURRENT BID</div>
+      <div class="bid-label">{{ t('calcutta.bidding.currentBidLabel') }}</div>
       <div class="bid-amount-input-row">
         <span class="currency-symbol">$</span>
         <input
@@ -52,11 +55,11 @@ const emit = defineEmits<{
 
     <!-- Bidder Name Input -->
     <div class="bidder-input-group">
-      <label class="field-label">Winning Bidder Name / Paddle #:</label>
+      <label class="field-label">{{ t('calcutta.bidding.bidderLabel') }}</label>
       <input
         :value="bidderName"
         type="text"
-        placeholder="e.g. Dave (Table 4) or Paddle #12"
+        :placeholder="t('calcutta.bidding.bidderPlaceholder')"
         class="bidder-input"
         @input="emit('update:bidderName', ($event.target as HTMLInputElement).value)"
       />
@@ -73,11 +76,10 @@ const emit = defineEmits<{
       <div class="toggle-content">
         <div class="toggle-title">
           <ShieldCheck :size="16" class="text-emerald" />
-          <span>Player Exercises 50% Buy-Back Right</span>
+          <span>{{ t('calcutta.bidding.buybackTitle') }}</span>
         </div>
         <div class="toggle-desc">
-          Standard pool hall rule: {{ playerName }} pays ${{ Math.round(currentBid / 2) }}
-          to bidder and keeps 50% equity in their tournament payout.
+          {{ t('calcutta.bidding.buybackDesc', { player: playerName, amount: Math.round(currentBid / 2) }) }}
         </div>
       </div>
     </label>

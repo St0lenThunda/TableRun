@@ -5,14 +5,16 @@
  * Enables directors to quickly switch between 8-player, 16-player, and single-elim brackets.
  */
 
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import type { BracketFormat, GameDiscipline } from '../../types/bracket';
 import { ChevronDown, Swords, Layers, Trophy, Users } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
 const emit = defineEmits<{
   (e: 'select', format: BracketFormat, count: number, discipline: GameDiscipline): void;
 }>();
 
+const { t } = useAppI18n();
 const isOpen = ref(false);
 
 interface PresetOption {
@@ -24,10 +26,10 @@ interface PresetOption {
   icon: typeof Swords;
 }
 
-const presets: PresetOption[] = [
+const presets = computed<PresetOption[]>(() => [
   {
     id: 'de-30',
-    label: '30-Player Double Elim (Defaults)',
+    label: t('bracket.demoPresets.preset30'),
     format: 'DOUBLE_ELIMINATION',
     count: 30,
     discipline: '8-BALL',
@@ -35,7 +37,7 @@ const presets: PresetOption[] = [
   },
   {
     id: 'de-16',
-    label: '16-Player Double Elim (8-Ball)',
+    label: t('bracket.demoPresets.preset16'),
     format: 'DOUBLE_ELIMINATION',
     count: 16,
     discipline: '8-BALL',
@@ -43,29 +45,21 @@ const presets: PresetOption[] = [
   },
   {
     id: 'de-8',
-    label: '8-Player Double Elim (8-Ball)',
+    label: t('bracket.demoPresets.preset8'),
     format: 'DOUBLE_ELIMINATION',
     count: 8,
     discipline: '8-BALL',
     icon: Swords,
   },
   {
-    id: 'de-16',
-    label: '16-Player Double Elim (8-Ball)',
-    format: 'DOUBLE_ELIMINATION',
-    count: 16,
-    discipline: '8-BALL',
-    icon: Layers,
-  },
-  {
     id: 'se-8',
-    label: '8-Player Single Elim (8-Ball)',
+    label: t('bracket.demoPresets.presetSingle8'),
     format: 'SINGLE_ELIMINATION',
     count: 8,
     discipline: '8-BALL',
     icon: Trophy,
   },
-];
+]);
 
 function handleSelect(p: PresetOption) {
   emit('select', p.format, p.count, p.discipline);
@@ -82,7 +76,7 @@ function handleSelect(p: PresetOption) {
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
-      <span>Demo Presets</span>
+      <span>{{ t('bracket.demoPresets.button') }}</span>
       <ChevronDown :size="13" />
     </button>
 

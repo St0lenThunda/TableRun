@@ -41,6 +41,7 @@ import {
 import { db, toPlainRecord } from '../db';
 import { logger } from '../utils/logger';
 import { claimChannelWithPin, generateCreatorPin, regenerateOwnChannelId, setOwnChannelId } from '../services/syncChannel';
+import { t as translate, formatDisciplineLabel } from '../i18n';
 
 export { DEFAULT_DEMO_PLAYERS };
 
@@ -261,9 +262,17 @@ export const useBracketStore = defineStore('bracket', () => {
     raceTo: number = 3
   ): Promise<void> {
     const selectedPlayers = DEFAULT_DEMO_PLAYERS.slice(0, count);
+    const discLabel = formatDisciplineLabel(discipline, translate);
+    const formatLabel =
+      format === 'DOUBLE_ELIMINATION'
+        ? translate('bracket.notifications.doubleElimName')
+        : translate('bracket.notifications.singleElimName');
     const newTournament = buildTournamentModel({
       id: `tourney-${Date.now()}`,
-      name: count === 30 ? `TableRun ${discipline} 30-Player Open` : `TableRun ${discipline} Championship`,
+      name:
+        count === 30
+          ? translate('bracket.notifications.demoTourneyName30', { discipline: discLabel })
+          : translate('bracket.notifications.demoTourneyName', { discipline: discLabel }),
       format,
       discipline,
       defaultRaceTo: raceTo,
@@ -275,7 +284,7 @@ export const useBracketStore = defineStore('bracket', () => {
       newTournament,
       selectedPlayers,
       bracketResult,
-      `Seeded ${count} players in ${format === 'DOUBLE_ELIMINATION' ? 'True Double Elimination' : 'Single Elimination'}.`
+      translate('bracket.notifications.seededFormat', { count, format: formatLabel })
     );
   }
 
@@ -305,9 +314,14 @@ export const useBracketStore = defineStore('bracket', () => {
       regenerateOwnChannelId();
     }
 
+    const discLabel = formatDisciplineLabel(params.discipline, translate);
+    const formatLabel =
+      params.format === 'DOUBLE_ELIMINATION'
+        ? translate('bracket.notifications.doubleElimName')
+        : translate('bracket.notifications.singleElimName');
     const newTournament = buildTournamentModel({
       id: `tourney-${Date.now()}`,
-      name: params.name || `TableRun ${params.discipline} Tournament`,
+      name: params.name || translate('bracket.notifications.defaultTourneyName', { discipline: discLabel }),
       format: params.format,
       discipline: params.discipline,
       defaultRaceTo: params.defaultRaceTo,
@@ -322,7 +336,10 @@ export const useBracketStore = defineStore('bracket', () => {
       newTournament,
       params.customPlayers,
       bracketResult,
-      `Seeded ${params.customPlayers.length} players into ${params.format === 'DOUBLE_ELIMINATION' ? 'True Double Elimination' : 'Single Elimination'}.`
+      translate('bracket.notifications.seededIntoFormat', {
+        count: params.customPlayers.length,
+        format: formatLabel,
+      })
     );
   }
 
@@ -381,7 +398,7 @@ export const useBracketStore = defineStore('bracket', () => {
     if (!activeTournament.value || activeTournament.value.status === 'COMPLETED') return;
     activeTournament.value.status = 'COMPLETED';
     activeTournament.value.updatedAt = new Date().toISOString();
-    notificationMessage.value = 'Tournament completed via prize pool split.';
+    notificationMessage.value = translate('bracket.notifications.completedViaSplit');
 
     const updatedOpenMatches: Match[] = [];
     for (const m of matches.value) {
@@ -444,7 +461,7 @@ export const useBracketStore = defineStore('bracket', () => {
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem(`tablerun_creator_${activeTournament.value.id}`, activeTournament.value.creatorToken);
         }
-        notificationMessage.value = 'Creator permissions verified on this device.';
+        notificationMessage.value = translate('bracket.notifications.creatorVerified');
         return { ok: true };
       }
       return { ok: false, reason: 'INCORRECT_PIN' };
@@ -458,7 +475,7 @@ export const useBracketStore = defineStore('bracket', () => {
       if (typeof localStorage !== 'undefined' && tid) {
         localStorage.setItem(`tablerun_creator_${tid}`, remote.creatorToken);
       }
-      notificationMessage.value = 'Creator permissions verified on this device.';
+      notificationMessage.value = translate('bracket.notifications.creatorVerified');
       return { ok: true };
     }
 
@@ -482,7 +499,7 @@ export const useBracketStore = defineStore('bracket', () => {
 
     if (!isCreator && !pinMatches) {
       logger.warn('[BracketStore] Reset rejected: device is not the tournament creator.');
-      notificationMessage.value = 'Reset blocked: Only the creator of this tournament can reset it.';
+      notificationMessage.value = translate('bracket.notifications.resetBlocked');
       return false;
     }
 
@@ -503,7 +520,7 @@ export const useBracketStore = defineStore('bracket', () => {
     players.value = [];
     selectedMatch.value = null;
     isScoreModalOpen.value = false;
-    notificationMessage.value = 'Tournament cleared.';
+    notificationMessage.value = translate('bracket.notifications.tournamentCleared');
     return true;
   }
 
@@ -521,7 +538,7 @@ export const useBracketStore = defineStore('bracket', () => {
     // Regenerate tournament bracket
     const bracketResult = generateTournamentBracket(activeTournament.value, randomized);
     matches.value = bracketResult.matches;
-    notificationMessage.value = '🎲 Bracket draw randomized via blind shuffle!';
+    notificationMessage.value = translate('bracket.notifications.drawRandomized');
 
     // Persist to Dexie
     try {
@@ -536,13 +553,15 @@ export const useBracketStore = defineStore('bracket', () => {
   /** Initiates a manual slot swap for unstarted match competitor placement */
   function initiateSlotSwap(matchId: string, slot: 1 | 2, playerName: string): void {
     pendingSlotSwap.value = { matchId, slot, playerName };
-    showNotification(`Selected ${playerName || 'BYE'}. Tap another slot in this round to swap positions.`);
+    showNotification(
+      translate('bracket.notifications.swapSelected', { player: playerName || translate('common.bye') })
+    );
   }
 
   /** Cancels an in-flight slot swap */
   function cancelSlotSwap(): void {
     pendingSlotSwap.value = null;
-    showNotification('Slot swap cancelled.', 2500);
+    showNotification(translate('bracket.notifications.swapCancelled'), 2500);
   }
 
   /**
@@ -550,14 +569,14 @@ export const useBracketStore = defineStore('bracket', () => {
    */
   async function executeSlotSwap(targetMatchId: string, targetSlot: 1 | 2): Promise<{ success: boolean; error?: string }> {
     if (!pendingSlotSwap.value) {
-      return { success: false, error: 'No pending slot swap active.' };
+      return { success: false, error: translate('bracket.notifications.noPendingSwap') };
     }
 
     const { matchId: sourceMatchId, slot: sourceSlot, playerName: sourceName } = pendingSlotSwap.value;
     const result = swapMatchParticipants(matches.value, sourceMatchId, sourceSlot, targetMatchId, targetSlot);
 
     if (!result.success) {
-      showNotification(result.error || 'Failed to swap competitor slots.');
+      showNotification(result.error || translate('bracket.notifications.swapFailed'));
       pendingSlotSwap.value = null;
       return result;
     }
@@ -569,7 +588,9 @@ export const useBracketStore = defineStore('bracket', () => {
       logger.error('Failed to persist swapped matches to Dexie', err);
     }
 
-    showNotification(`Swapped ${sourceName || 'Slot'} with target competitor.`);
+    showNotification(
+      translate('bracket.notifications.swappedSlot', { player: sourceName || translate('bracket.slot') })
+    );
     pendingSlotSwap.value = null;
     return { success: true };
   }
@@ -585,7 +606,7 @@ export const useBracketStore = defineStore('bracket', () => {
   ): Promise<{ success: boolean; error?: string }> {
     const result = assignMatchParticipantSlot(matches.value, players.value, matchId, slot, playerId, isBye);
     if (!result.success) {
-      showNotification(result.error || 'Could not update match slot.');
+      showNotification(result.error || translate('bracket.notifications.slotUpdateFailed'));
       return result;
     }
 
@@ -607,7 +628,7 @@ export const useBracketStore = defineStore('bracket', () => {
   ): Promise<{ success: boolean; error?: string }> {
     const result = substituteTournamentPlayer(players.value, matches.value, oldPlayerId, newDetails);
     if (!result.success) {
-      showNotification(result.error || 'Failed to substitute player.');
+      showNotification(result.error || translate('bracket.notifications.subFailed'));
       return result;
     }
 
@@ -620,7 +641,7 @@ export const useBracketStore = defineStore('bracket', () => {
       logger.error('Failed to persist substituted player to Dexie', err);
     }
 
-    showNotification(`Player substituted with ${newDetails.name}.`);
+    showNotification(translate('bracket.notifications.playerSubstituted', { name: newDetails.name }));
     return { success: true };
   }
 
@@ -633,7 +654,7 @@ export const useBracketStore = defineStore('bracket', () => {
   ): Promise<{ success: boolean; error?: string }> {
     const result = updatePlayerRosterDetails(players.value, matches.value, playerId, updates);
     if (!result.success) {
-      showNotification(result.error || 'Failed to update player details.');
+      showNotification(result.error || translate('bracket.notifications.updatePlayerFailed'));
       return result;
     }
 
@@ -646,7 +667,9 @@ export const useBracketStore = defineStore('bracket', () => {
       logger.error('Failed to persist updated player details to Dexie', err);
     }
 
-    showNotification(`Roster details updated for ${updates.name || 'player'}.`);
+    showNotification(
+      translate('bracket.notifications.rosterUpdated', { name: updates.name || translate('common.player') })
+    );
     return { success: true };
   }
 

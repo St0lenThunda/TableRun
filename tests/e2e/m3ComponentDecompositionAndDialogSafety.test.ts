@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { t } from '../../src/i18n';
 
 const CHAMPS_DIR = path.resolve(__dirname, '../../src/packages/champs-league');
 const COMPONENTS_DIR = path.resolve(CHAMPS_DIR, 'components');
@@ -110,40 +111,49 @@ describe('Milestone 3 Component Decomposition & Dialog Safety Suite', () => {
     it('ChampsLeagueModal.vue integrates ConfirmModal for Sheet Reset, Demo Overwrite, and Sign Out', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsLeagueModal.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Reset Match Scoresheet?');
-      expect(content).toContain('Load Demo Scoresheet?');
-      expect(content).toContain('Unassign Device & Sign Out?');
+      expect(content).toContain('league.champs.confirm.resetSheetTitle');
+      expect(content).toContain('league.champs.confirm.demoTitle');
+      expect(content).toContain('league.champs.confirm.signOutTitle');
+      expect(t('league.champs.confirm.resetSheetTitle')).toBe('Reset Match Scoresheet?');
+      expect(t('league.champs.confirm.demoTitle')).toBe('Load Demo Scoresheet?');
+      expect(t('league.champs.confirm.signOutTitle')).toBe('Unassign Device & Sign Out?');
     });
 
     it('ChampsTeamPickerModal.vue integrates ConfirmModal for Device Unassign', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsTeamPickerModal.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Unassign Device?');
+      expect(content).toContain('league.champs.confirm.unassignTitle');
+      expect(t('league.champs.confirm.unassignTitle')).toBe('Unassign Device?');
     });
 
     it('ChampsLineupApprovalModal.vue integrates ConfirmModal for Discard Lineup Proposal', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsLineupApprovalModal.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Discard Lineup Proposal?');
+      expect(content).toContain('league.champs.confirm.discardLineupTitle');
+      expect(t('league.champs.confirm.discardLineupTitle')).toBe('Discard Lineup Proposal?');
     });
 
     it('ChampsChangingOfTheGuardModal.vue integrates ConfirmModal for Cancel Handover Request', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsChangingOfTheGuardModal.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Cancel Captain Handover?');
+      expect(content).toContain('league.champs.confirm.cancelGuardTitle');
+      expect(t('league.champs.confirm.cancelGuardTitle')).toBe('Cancel Captain Handover?');
     });
 
     it('ChampsNewSheetModal.vue integrates ConfirmModal for Active Match Overwrite Guard', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsNewSheetModal.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Overwrite Active Match Scoresheet?');
+      expect(content).toContain('league.champs.confirm.overwriteSheetTitle');
+      expect(t('league.champs.confirm.overwriteSheetTitle')).toBe('Overwrite Active Match Scoresheet?');
     });
 
     it('ChampsDuesHistoryTable.vue integrates ConfirmModal for Reset Ledger and Void Payment', () => {
       const content = fs.readFileSync(path.resolve(COMPONENTS_DIR, 'ChampsDuesHistoryTable.vue'), 'utf-8');
       expect(content).toContain('ConfirmModal');
-      expect(content).toContain('Reset Dues Ledger?');
-      expect(content).toContain('Void Dues Payment?');
+      expect(content).toContain('league.champs.confirm.resetLedgerTitle');
+      expect(content).toContain('league.champs.confirm.voidPaymentTitle');
+      expect(t('league.champs.confirm.resetLedgerTitle')).toBe('Reset Dues Ledger?');
+      expect(t('league.champs.confirm.voidPaymentTitle')).toBe('Void Dues Payment?');
     });
   });
 

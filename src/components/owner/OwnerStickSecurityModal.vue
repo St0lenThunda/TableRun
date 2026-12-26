@@ -22,11 +22,13 @@ import {
   LEASE_DURATION_DAYS,
   type StickCodePurpose,
 } from '../../engine/license/licenseGuard';
+import { useAppI18n } from '../../i18n';
 import './ownerStick.css';
 
 const props = defineProps<{ deviceId: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 const sync = useOwnerStickSync();
 
@@ -38,11 +40,11 @@ const enrollCode = ref('');
 const pushNote = ref<{ kind: 'ok' | 'warn'; text: string } | null>(null);
 
 /** Describes what each code does, in the words the owner will say on the phone. */
-const CODE_ROWS: { purpose: StickCodePurpose; title: string; help: string }[] = [
-  { purpose: 'KILL', title: 'Kill code', help: 'Type on the stick (works with Wi-Fi unplugged) to lock it immediately.' },
-  { purpose: 'UNLOCK', title: 'Unlock code', help: 'After payment: clears a lock. Lease is unchanged.' },
-  { purpose: 'RENEW', title: 'Renewal code', help: `Clears a lock AND grants ${LEASE_DURATION_DAYS} more days offline.` },
-];
+const codeRows = computed<{ purpose: StickCodePurpose; title: string; help: string }[]>(() => [
+  { purpose: 'KILL', title: t('owner.stickSecurity.killTitle'), help: t('owner.stickSecurity.killHelp') },
+  { purpose: 'UNLOCK', title: t('owner.stickSecurity.unlockTitle'), help: t('owner.stickSecurity.unlockHelp') },
+  { purpose: 'RENEW', title: t('owner.stickSecurity.renewTitle'), help: t('owner.stickSecurity.renewHelp', { days: LEASE_DURATION_DAYS }) },
+]);
 
 /** Derives this month's codes from the stick key (minting a key for legacy devices). */
 async function loadCodes(): Promise<void> {
@@ -60,7 +62,7 @@ async function push(successText: string, options?: { resetProvision?: boolean })
     ? { kind: 'ok', text: successText }
     : {
         kind: 'warn',
-        text: 'Saved locally, but the relay was unreachable, so the stick has NOT been told yet. Retry when online - or use the offline codes below.',
+        text: t('owner.stickSecurity.pushUnreachable'),
       };
 }
 
@@ -69,7 +71,7 @@ async function resetProvisioning(): Promise<void> {
   if (!device.value) return;
   await ownerStore.setStickSuspended(props.deviceId, false);
   await push(
-    'Provisioning lock cleared and stick reinstated. Re-open its box QR on the target TV stick.',
+    t('owner.stickSecurity.resetOk'),
     { resetProvision: true }
   );
 }
@@ -79,7 +81,7 @@ async function toggleSuspend(): Promise<void> {
   if (!device.value) return;
   const next = !device.value.suspended;
   await ownerStore.setStickSuspended(props.deviceId, next);
-  await push(next ? 'Suspend sent. The stick locks on its next check-in (≤ 30 s).' : 'Reinstated. The stick unlocks on its next check-in.');
+  await push(next ? t('owner.stickSecurity.suspendOk') : t('owner.stickSecurity.reinstateOk'));
 }
 
 /** Turns lease auto-renewal on/off (off arms the dead-man's switch). */
@@ -87,7 +89,7 @@ async function toggleAutoRenew(): Promise<void> {
   if (!device.value) return;
   const next = !device.value.autoRenew;
   await ownerStore.setStickAutoRenew(props.deviceId, next);
-  await push(next ? 'Auto-renew ON: online check-ins keep the lease fresh.' : 'Auto-renew OFF: the lease will run out unless renewed.');
+  await push(next ? t('owner.stickSecurity.autoRenewOnOk') : t('owner.stickSecurity.autoRenewOffOk'));
 }
 
 /** Enrolls an unprovisioned TV displaying a 6-digit code directly into this stick slot. */
@@ -98,12 +100,12 @@ async function enrollTv(): Promise<void> {
     enrollCode.value = '';
     pushNote.value = {
       kind: 'ok',
-      text: `Enrolled TV into ${device.value.serialNumber}! The TV will unlock within 3 seconds.`,
+      text: t('owner.stickSecurity.enrollOk', { serial: device.value.serialNumber || '' }),
     };
   } else {
     pushNote.value = {
       kind: 'warn',
-      text: res.error || 'Could not enroll TV with that code.',
+      text: res.error || t('owner.stickSecurity.enrollErr'),
     };
   }
 }
@@ -111,20 +113,20 @@ async function enrollTv(): Promise<void> {
 /** Gives the stick a fresh lease right now (e.g. after the customer paid). */
 async function extendLease(): Promise<void> {
   await ownerStore.updateHardwareDevice(props.deviceId, { leaseExpiresAt: renewLease(Date.now()) });
-  await push(`Lease extended by ${LEASE_DURATION_DAYS} days.`);
+  await push(t('owner.stickSecurity.leaseExtendedOk', { days: LEASE_DURATION_DAYS }));
 }
 </script>
 
 <template>
-  <div v-if="device" class="owner-pin-overlay" role="dialog" aria-label="Stick license controls">
+  <div v-if="device" class="owner-pin-overlay" role="dialog" :aria-label="t('owner.stickSecurity.dialogAria')">
     <div class="owner-pin-card" style="max-width: 480px; width: 100%; text-align: left; max-height: 92dvh; overflow-y: auto">
       <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px">
         <div>
-          <h3 style="font-size: 18px; font-weight: 800; margin: 0">Codes &amp; Lock</h3>
+          <h3 style="font-size: 18px; font-weight: 800; margin: 0">{{ t('owner.stickSecurity.title') }}</h3>
           <span style="font-family: monospace; font-size: 13px; color: #60a5fa">{{ device.serialNumber }}</span>
           <span style="font-size: 12px; color: #cbd5e1"> • {{ device.name }}</span>
         </div>
-        <button type="button" class="owner-btn owner-btn-secondary" aria-label="Close" @click="emit('close')">
+        <button type="button" class="owner-btn owner-btn-secondary" :aria-label="t('owner.common.close')" @click="emit('close')">
           <X :size="16" />
         </button>
       </div>
@@ -138,7 +140,7 @@ async function extendLease(): Promise<void> {
             inputmode="numeric"
             maxlength="7"
             class="owner-input"
-            placeholder="TV 6-digit code (e.g. 482-910)"
+            :placeholder="t('owner.stickSecurity.enrollPlaceholder')"
             style="flex: 1; min-height: 44px; font-family: monospace; font-weight: 700;"
           />
           <button
@@ -148,7 +150,7 @@ async function extendLease(): Promise<void> {
             :disabled="sync.isPushing.value"
             @click="enrollTv"
           >
-            Enroll TV
+            {{ t('owner.stickSecurity.enrollBtn') }}
           </button>
         </div>
 
@@ -162,25 +164,25 @@ async function extendLease(): Promise<void> {
         >
           <Unlock v-if="device.suspended" :size="16" />
           <Lock v-else :size="16" />
-          {{ device.suspended ? 'Reinstate Stick' : 'Suspend Stick (Remote Kill)' }}
+          {{ device.suspended ? t('owner.stickSecurity.reinstateBtn') : t('owner.stickSecurity.suspendBtn') }}
         </button>
         <div style="display: flex; gap: 8px">
           <button type="button" class="owner-btn owner-btn-secondary" style="flex: 1; min-height: 44px; justify-content: center" @click="toggleAutoRenew">
-            Auto-renew: <strong style="margin-left: 4px">{{ device.autoRenew ? 'ON' : 'OFF' }}</strong>
+            {{ t('owner.stickSecurity.autoRenew') }} <strong style="margin-left: 4px">{{ device.autoRenew ? t('owner.common.on') : t('owner.common.off') }}</strong>
           </button>
           <button type="button" class="owner-btn owner-btn-secondary" style="flex: 1; min-height: 44px; justify-content: center" @click="extendLease">
-            +{{ LEASE_DURATION_DAYS }} days
+            {{ t('owner.stickSecurity.extendDays', { days: LEASE_DURATION_DAYS }) }}
           </button>
         </div>
         <button
           type="button"
           class="owner-btn owner-btn-secondary"
           style="min-height: 44px; justify-content: center"
-          title="Clear single-use device binding after wiping or re-flashing a stick"
+          :title="t('owner.stickSecurity.resetProvisionTitle')"
           @click="resetProvisioning"
         >
           <RotateCcw :size="15" />
-          Reset Provisioning / Clear Device Lock
+          {{ t('owner.stickSecurity.resetProvisionBtn') }}
         </button>
         <div v-if="pushNote" class="stick-note" :class="pushNote.kind === 'ok' ? 'is-ok' : 'is-warn'" role="status">
           {{ pushNote.text }}
@@ -189,16 +191,16 @@ async function extendLease(): Promise<void> {
 
       <!-- Offline codes -->
       <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 6px">
-        <strong style="font-size: 14px">Offline codes for {{ billingPeriod(Date.now()) }}</strong>
+        <strong style="font-size: 14px">{{ t('owner.stickSecurity.offlineCodesHeading', { period: billingPeriod(Date.now()) }) }}</strong>
         <button type="button" class="owner-btn owner-btn-secondary" style="min-height: 44px" @click="revealed = !revealed">
           <EyeOff v-if="revealed" :size="14" />
           <Eye v-else :size="14" />
-          {{ revealed ? 'Hide' : 'Reveal' }}
+          {{ revealed ? t('owner.stickSecurity.hide') : t('owner.stickSecurity.reveal') }}
         </button>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px; width: 100%">
-        <div v-for="row in CODE_ROWS" :key="row.purpose" class="stick-code-row">
+        <div v-for="row in codeRows" :key="row.purpose" class="stick-code-row">
           <div class="stick-code-label">
             <strong style="color: #f8fafc">{{ row.title }}</strong><br />
             {{ row.help }}
@@ -209,7 +211,7 @@ async function extendLease(): Promise<void> {
         </div>
       </div>
       <p style="font-size: 11px; color: #94a3b8; margin: 10px 0 0">
-        Codes rotate monthly (last month's still works for a few days). Treat the kill code like a master key.
+        {{ t('owner.stickSecurity.footnote') }}
       </p>
     </div>
   </div>

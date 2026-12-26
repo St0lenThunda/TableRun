@@ -11,6 +11,7 @@ import type { Match, Player } from '../../types/bracket';
 import { useTableStore } from '../../stores/tableStore';
 import { useBracketStore } from '../../stores/bracketStore';
 import { Award, Radio, Plus, ArrowUpDown } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
 const props = defineProps<{
   match: Match;
@@ -19,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'select', match: Match): void;
 }>();
+
+const { t } = useAppI18n();
 
 const tableStore = useTableStore();
 const bracketStore = useBracketStore();
@@ -108,7 +111,7 @@ function handleSlotSwapClick(slot: 1 | 2, event: MouseEvent): void {
   if (!bracketStore.pendingSlotSwap) {
     const player = slot === 1 ? props.match.player1.player : props.match.player2.player;
     const isBye = slot === 1 ? props.match.player1.isBye : props.match.player2.isBye;
-    const name = player?.name || (isBye ? 'BYE' : 'Slot');
+    const name = player?.name || (isBye ? t('common.bye') : t('bracket.slot'));
     bracketStore.initiateSlotSwap(props.match.id, slot, name);
   } else if (isSlotSource(slot)) {
     bracketStore.cancelSlotSwap();
@@ -254,7 +257,7 @@ async function handleDrop(event: DragEvent) {
       }
     ]"
     :draggable="isDraggableOnDevice && (match.status === 'READY' || match.status === 'ASSIGNED')"
-    :title="isClickable ? (match.status === 'COMPLETED' ? 'Click to edit score' : 'Click to record score') : undefined"
+    :title="isClickable ? (match.status === 'COMPLETED' ? t('bracket.matchCard.clickEdit') : t('bracket.matchCard.clickRecord')) : undefined"
     @click="handleClick"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
@@ -272,7 +275,7 @@ async function handleDrop(event: DragEvent) {
         v-if="match.tableName"
         type="button"
         class="table-indicator is-assigned"
-        :title="`Table: ${match.tableName}. Click for Table Quick View.`"
+        :title="t('bracket.matchCard.tableTooltip', { table: match.tableName })"
         @click.stop="handleTableIndicatorClick(match.tableId)"
       >
         <Radio :size="10" class="pulse-icon" />
@@ -284,11 +287,11 @@ async function handleDrop(event: DragEvent) {
         v-else-if="match.status === 'READY'"
         type="button"
         class="table-indicator is-unassigned"
-        title="Ready for play. Click to allocate table or drag card."
+        :title="t('bracket.matchCard.tableUnassignedTooltip')"
         @click.stop="handleUnassignedTableClick"
       >
         <Plus :size="9" class="plus-icon" />
-        <span>Table ?</span>
+        <span>{{ t('bracket.matchCard.tableQuestion') }}</span>
       </button>
     </div>
 
@@ -312,7 +315,7 @@ async function handleDrop(event: DragEvent) {
           type="button"
           class="btn-slot-swap"
           :class="{ 'is-active-swap': isSlotSource(1) }"
-          :title="isSlotSource(1) ? 'Cancel swap' : (isSwapActive ? 'Place competitor here' : 'Swap competitor slot')"
+          :title="isSlotSource(1) ? t('bracket.matchCard.cancelSwap') : (isSwapActive ? t('bracket.matchCard.placeHere') : t('bracket.matchCard.swapSlot'))"
           @click="handleSlotSwapClick(1, $event)"
         >
           <ArrowUpDown :size="12" />
@@ -324,13 +327,13 @@ async function handleDrop(event: DragEvent) {
           </span>
 
           <span class="player-name">
-            {{ match.player1.player?.name ?? (match.player1.isBye ? 'BYE' : 'Waiting...') }}
+            {{ match.player1.player?.name ?? (match.player1.isBye ? t('common.bye') : t('common.waiting')) }}
           </span>
 
           <span
             v-if="shouldShowRating(match.player1.player)"
             class="fargo-badge"
-            :title="bracketStore.activeTournament?.handicapType === 'APA' ? 'APA Skill Level' : 'FargoRate'"
+            :title="bracketStore.activeTournament?.handicapType === 'APA' ? t('bracket.matchCard.apaSkillTitle') : t('bracket.matchCard.fargoRateTitle')"
           >
             {{ formatRating(match.player1.player) }}
           </span>
@@ -363,7 +366,7 @@ async function handleDrop(event: DragEvent) {
           type="button"
           class="btn-slot-swap"
           :class="{ 'is-active-swap': isSlotSource(2) }"
-          :title="isSlotSource(2) ? 'Cancel swap' : (isSwapActive ? 'Place competitor here' : 'Swap competitor slot')"
+          :title="isSlotSource(2) ? t('bracket.matchCard.cancelSwap') : (isSwapActive ? t('bracket.matchCard.placeHere') : t('bracket.matchCard.swapSlot'))"
           @click="handleSlotSwapClick(2, $event)"
         >
           <ArrowUpDown :size="12" />
@@ -375,13 +378,13 @@ async function handleDrop(event: DragEvent) {
           </span>
 
           <span class="player-name">
-            {{ match.player2.player?.name ?? (match.player2.isBye ? 'BYE' : 'Waiting...') }}
+            {{ match.player2.player?.name ?? (match.player2.isBye ? t('common.bye') : t('common.waiting')) }}
           </span>
 
           <span
             v-if="shouldShowRating(match.player2.player)"
             class="fargo-badge"
-            :title="bracketStore.activeTournament?.handicapType === 'APA' ? 'APA Skill Level' : 'FargoRate'"
+            :title="bracketStore.activeTournament?.handicapType === 'APA' ? t('bracket.matchCard.apaSkillTitle') : t('bracket.matchCard.fargoRateTitle')"
           >
             {{ formatRating(match.player2.player) }}
           </span>
@@ -396,7 +399,7 @@ async function handleDrop(event: DragEvent) {
 
     <!-- Drop overlay hint when dragging a table over -->
     <div v-if="isDragOver" class="drop-table-overlay">
-      <span>Drop Table to Assign</span>
+      <span>{{ t('bracket.matchCard.dropTableAssign') }}</span>
     </div>
   </div>
 </template>

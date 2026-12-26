@@ -28,7 +28,9 @@ import {
 } from 'lucide-vue-next';
 import { useTvShowcase } from '../../composables/useTvShowcase';
 import { useQrTargetUrl } from '../../composables/useQrTargetUrl';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const { qrDataUrl, generateQrCode, targetUrl } = useQrTargetUrl();
 
 onMounted(() => {
@@ -74,7 +76,7 @@ function resolveIcon(name?: string) {
     class="stadium-marquee-banner"
     :class="activeSlide.badgeColor"
     role="region"
-    aria-label="Commercial Sponsor and League Honors Marquee"
+    :aria-label="t('display.marqueeRegionAria')"
     @mouseenter="pauseRotation"
     @mouseleave="resumeRotation"
   >
@@ -100,7 +102,7 @@ function resolveIcon(name?: string) {
                 class="marquee-added-money"
               >
                 <DollarSign :size="11" />
-                <span>+${{ activeSlide.sponsorData.addedMoneyContribution }} ADDED</span>
+                <span>{{ t('display.addedMoneyBadge', { amount: activeSlide.sponsorData.addedMoneyContribution }) }}</span>
               </span>
             </div>
 
@@ -128,14 +130,14 @@ function resolveIcon(name?: string) {
             <!-- TableRun Official QR Connect Banner -->
             <div v-if="activeSlide.showTournamentQr" class="tablerun-qr-showcase-strip">
               <div class="showcase-qr-box">
-                <img v-if="qrDataUrl" :src="qrDataUrl" alt="Scan QR code" class="showcase-qr-img" />
+                <img v-if="qrDataUrl" :src="qrDataUrl" :alt="t('display.scanQrAlt')" class="showcase-qr-img" />
                 <QrCode v-else :size="24" class="text-cyan-400" />
               </div>
               <div class="showcase-qr-details">
                 <div class="showcase-qr-badge">
                   <span class="beacon-pulse"></span>
-                  <span>POINT PHONE CAMERA TO CONNECT</span>
-                  <span class="showcase-astp-tag">ASTP</span>
+                  <span>{{ t('display.pointCameraConnect') }}</span>
+                  <span class="showcase-astp-tag">{{ t('display.astpShort') }}</span>
                 </div>
                 <span class="deal-text">{{ activeSlide.description }}</span>
               </div>
@@ -145,7 +147,7 @@ function resolveIcon(name?: string) {
             <div v-else-if="activeSlide.type === 'SPONSOR'" class="promo-callout-strip">
               <div v-if="activeSlide.tag" class="promo-code-card">
                 <Tag :size="13" />
-                <span class="code-label">PROMO:</span>
+                <span class="code-label">{{ t('display.promoLabel') }}</span>
                 <span class="code-highlight">{{ activeSlide.tag }}</span>
               </div>
               <div v-if="activeSlide.contactInfo" class="contact-card">
@@ -171,12 +173,12 @@ function resolveIcon(name?: string) {
                 type="button"
                 class="btn-pause-pill"
                 :class="{ paused: isPaused }"
-                :title="isPaused ? 'Resume rotation' : 'Pause on this slide'"
+                :title="isPaused ? t('display.resumeSlideTitle') : t('display.pauseSlideTitle')"
                 @click.stop="togglePlayPause"
               >
                 <Play v-if="isPaused" :size="11" />
                 <Pause v-else :size="11" />
-                <span>{{ isPaused ? 'PAUSED' : 'AUTO' }}</span>
+                <span>{{ isPaused ? t('common.paused').toUpperCase() : t('common.auto') }}</span>
               </button>
             </div>
 
@@ -184,8 +186,8 @@ function resolveIcon(name?: string) {
               <button
                 type="button"
                 class="arrow-btn"
-                aria-label="Previous slide"
-                title="Previous slide"
+                :aria-label="t('display.previousSlide')"
+                :title="t('display.previousSlide')"
                 @click.stop="prevSlide"
               >
                 <ChevronLeft :size="16" />
@@ -193,8 +195,8 @@ function resolveIcon(name?: string) {
               <button
                 type="button"
                 class="arrow-btn"
-                aria-label="Next slide"
-                title="Next slide"
+                :aria-label="t('display.nextSlide')"
+                :title="t('display.nextSlide')"
                 @click.stop="nextSlide"
               >
                 <ChevronRight :size="16" />
@@ -209,7 +211,7 @@ function resolveIcon(name?: string) {
                 type="button"
                 class="dot-indicator"
                 :class="{ active: idx === currentIndex }"
-                :aria-label="`Jump to slide ${idx + 1}`"
+                :aria-label="t('display.jumpToSlide', { index: idx + 1 })"
                 @click.stop="goToSlide(idx)"
               ></button>
             </div>

@@ -8,6 +8,7 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
 import { useTvPairing } from '../../../composables/useTvPairing';
@@ -25,22 +26,9 @@ import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import OrnateFiligreeFrame from '../../../components/common/OrnateFiligreeFrame.vue';
 import { getActiveChannelId } from '../../../services/syncChannel';
 import type { LeagueScheduleFixture } from '../types';
-import {
-  X,
-  Sparkles,
-  RotateCcw,
-  Printer,
-  FileSpreadsheet,
-  Trophy,
-  Calendar,
-  DollarSign,
-  Users,
-  Smartphone,
-  Tv,
-  LogOut,
-  Radio,
-} from 'lucide-vue-next';
+import { X, Sparkles, RotateCcw, Printer, FileSpreadsheet, Trophy, Calendar, DollarSign, Users, Smartphone, Tv, LogOut, Radio } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const { openPairModal } = useTvPairing();
 const {
@@ -141,95 +129,95 @@ function handleCloseModal(): void {
             <div class="brand-icon-pill">
               <FileSpreadsheet :size="18" />
             </div>
-            <h2 class="main-title">Champ's 8-Ball League</h2>
+            <h2 class="main-title">{{ t('league.champs.modal.title', { discipline: t('glossary.eightBall') }) }}</h2>
           </div>
 
           <div class="modal-actions">
             <!-- Venue Room Channel Picker Button -->
             <button
               class="action-btn room-picker-btn"
-              :title="`Active League Room: ${activeRoomChannel} (Tap to switch venue or event room)`"
+              :title="t('league.champs.modal.roomTitle', { channel: activeRoomChannel })"
               @click="isChannelPickerOpen = true"
             >
               <Radio :size="14" class="text-emerald-400" />
-              <span>Room</span>
+              <span>{{ t('league.champs.modal.roomBtn') }}</span>
             </button>
 
             <!-- TV Screen Pairing Button -->
             <button
               class="action-btn tv-pair-btn"
-              title="Pair an Overhead Bar TV Screen to this League Match"
+              :title="t('league.champs.modal.pairTvTitle')"
               @click="openPairModal('LEAGUE')"
             >
               <Tv :size="14" class="text-emerald-400" />
-              <span>Pair TV</span>
+              <span>{{ t('league.champs.modal.pairTvBtn') }}</span>
             </button>
 
             <!-- Team & Role Selector Pill Button -->
             <button
               class="action-btn team-picker-btn"
-              :title="hasSession ? `${sessionPlayerName} (${isCaptain ? 'Captain' : 'Player'}) - Tap to switch` : 'Select your team & role'"
+              :title="hasSession ? t('league.champs.modal.teamPickerTitleActive', { name: sessionPlayerName, role: isCaptain ? t('league.champs.roles.captain') : t('league.champs.roles.player') }) : t('league.champs.modal.teamPickerTitleEmpty')"
               @click="openTeamPicker"
             >
               <Users :size="14" class="text-sky-400" />
-              <span>{{ hasSession ? (isCaptain ? '🛡️ Captain' : '👤 Player') : 'Pick Team' }}</span>
+              <span>{{ hasSession ? (isCaptain ? t('league.champs.roles.captainBadge') : t('league.champs.roles.playerBadge')) : t('league.champs.roles.pickTeam') }}</span>
             </button>
 
             <!-- Unassign Device / Sign Out Button -->
             <button
               v-if="hasSession"
               class="action-btn unassign-device-btn"
-              title="Sign out and unassign this device to start fresh"
+              :title="t('league.champs.modal.signOutTitle')"
               @click="handleUnassignDevice"
             >
               <LogOut :size="14" class="text-rose-400" />
-              <span>Sign Out</span>
+              <span>{{ t('league.champs.modal.signOutBtn') }}</span>
             </button>
 
             <!-- Captain Preview Toggle -->
             <button
               v-if="mainMode === 'scorecard' && isCaptain"
               class="action-btn preview-toggle-btn"
-              :title="showCaptainPlayerPreview ? 'Return to Captain Scoring Matrix' : 'Preview Live Player View'"
+              :title="showCaptainPlayerPreview ? t('league.champs.modal.previewToMatrixTitle') : t('league.champs.modal.previewToPlayerTitle')"
               @click="showCaptainPlayerPreview = !showCaptainPlayerPreview"
             >
               <Smartphone :size="14" class="text-cyan-400" />
-              <span>{{ showCaptainPlayerPreview ? 'Captain View' : 'Player View' }}</span>
+              <span>{{ showCaptainPlayerPreview ? t('league.champs.modal.captainView') : t('league.champs.modal.playerView') }}</span>
             </button>
 
             <button
               v-if="mainMode === 'scorecard'"
               class="action-btn demo-btn"
-              title="Load the real-world photo score sheet demo"
+              :title="t('league.champs.modal.demoTitle')"
               @click="handleTriggerDemo"
             >
               <Sparkles :size="14" class="text-amber-300" />
-              <span>Demo</span>
+              <span>{{ t('league.champs.modal.demoBtn') }}</span>
             </button>
 
             <button
               v-if="mainMode === 'scorecard'"
               class="action-btn btn-text-hide"
-              title="Reset to blank match"
+              :title="t('league.champs.modal.resetTitle')"
               @click="isResetModalOpen = true"
             >
               <RotateCcw :size="14" />
-              <span>Reset</span>
+              <span>{{ t('league.champs.modal.resetBtn') }}</span>
             </button>
 
             <button
               class="action-btn btn-text-hide"
-              title="Print or export PDF"
+              :title="t('league.champs.modal.printTitle')"
               @click="handlePrint"
             >
               <Printer :size="14" />
-              <span>Print</span>
+              <span>{{ t('league.champs.modal.printBtn') }}</span>
             </button>
 
             <button
               class="close-btn"
-              title="Close League Suite"
-              aria-label="Close"
+              :title="t('league.champs.modal.closeTitle')"
+              :aria-label="t('common.close')"
               @click="handleCloseModal"
             >
               <X :size="20" />
@@ -238,7 +226,7 @@ function handleCloseModal(): void {
         </div>
 
         <!-- Row 2: Horizontal Scrollable Segmented Pill Dock -->
-        <div class="mode-toggles" role="tablist" aria-label="League Navigation Modes">
+        <div class="mode-toggles" role="tablist" :aria-label="t('league.champs.modal.navAria')">
           <button
             type="button"
             role="tab"
@@ -248,7 +236,7 @@ function handleCloseModal(): void {
             @click="mainMode = 'scorecard'"
           >
             <FileSpreadsheet :size="15" />
-            <span>Score Sheet</span>
+            <span>{{ t('league.champs.modal.tabScorecard') }}</span>
           </button>
           <button
             type="button"
@@ -259,7 +247,7 @@ function handleCloseModal(): void {
             @click="mainMode = 'schedule'"
           >
             <Calendar :size="15" class="text-sky-400" />
-            <span>14-Wk Schedule</span>
+            <span>{{ t('league.champs.modal.tabSchedule') }}</span>
           </button>
           <button
             type="button"
@@ -270,7 +258,7 @@ function handleCloseModal(): void {
             @click="mainMode = 'season'"
           >
             <Trophy :size="15" class="text-amber-300" />
-            <span>Standings & Honors</span>
+            <span>{{ t('league.champs.modal.tabSeason') }}</span>
           </button>
           <button
             type="button"
@@ -281,7 +269,7 @@ function handleCloseModal(): void {
             @click="mainMode = 'dues'"
           >
             <DollarSign :size="15" class="text-emerald-400" />
-            <span>Dues & Cash</span>
+            <span>{{ t('league.champs.modal.tabDues') }}</span>
           </button>
         </div>
       </div>
@@ -331,8 +319,8 @@ function handleCloseModal(): void {
 
         <!-- Printout Brand Baseline -->
         <div class="print-branding-bar">
-          <span>TableRun • ASTP - Another Stolen Thunda Product</span>
-          <span>Official League Tournament System</span>
+          <span>{{ t('league.champs.modal.printBrand') }}</span>
+          <span>{{ t('league.champs.modal.printSystem') }}</span>
         </div>
       </div>
 
@@ -354,10 +342,10 @@ function handleCloseModal(): void {
       <!-- Reset Match Scoresheet Confirmation Modal -->
       <ConfirmModal
         :is-open="isResetModalOpen"
-        title="Reset Match Scoresheet?"
-        message="This will clear all rack scores, achievement badges, and captain signatures for the active match. Are you sure?"
-        confirm-text="Reset Scoresheet"
-        cancel-text="Keep Match"
+        :title="t('league.champs.confirm.resetSheetTitle')"
+        :message="t('league.champs.confirm.resetSheetMsg')"
+        :confirm-text="t('league.champs.confirm.resetSheetConfirm')"
+        :cancel-text="t('league.champs.confirm.resetSheetCancel')"
         :is-destructive="true"
         @confirm="handleConfirmReset"
         @cancel="isResetModalOpen = false"
@@ -366,10 +354,10 @@ function handleCloseModal(): void {
       <!-- Load Demo Scoresheet Confirmation Modal -->
       <ConfirmModal
         :is-open="isDemoConfirmOpen"
-        title="Load Demo Scoresheet?"
-        message="You have live scores entered in the active match. Loading the demo will overwrite those racks. Continue?"
-        confirm-text="Load Demo"
-        cancel-text="Cancel"
+        :title="t('league.champs.confirm.demoTitle')"
+        :message="t('league.champs.confirm.demoMsg')"
+        :confirm-text="t('league.champs.confirm.demoConfirm')"
+        :cancel-text="t('league.champs.confirm.demoCancel')"
         :is-destructive="true"
         @confirm="handleConfirmDemo"
         @cancel="isDemoConfirmOpen = false"
@@ -378,10 +366,10 @@ function handleCloseModal(): void {
       <!-- Unassign Device & Sign Out Confirmation Modal -->
       <ConfirmModal
         :is-open="isSignOutModalOpen"
-        title="Unassign Device & Sign Out?"
-        message="This will release your current captain or player session on this device. You can re-claim or switch teams afterward."
-        confirm-text="Sign Out"
-        cancel-text="Stay Connected"
+        :title="t('league.champs.confirm.signOutTitle')"
+        :message="t('league.champs.confirm.signOutMsg')"
+        :confirm-text="t('league.champs.confirm.signOutConfirm')"
+        :cancel-text="t('league.champs.confirm.signOutCancel')"
         :is-destructive="true"
         @confirm="handleConfirmSignOut"
         @cancel="isSignOutModalOpen = false"

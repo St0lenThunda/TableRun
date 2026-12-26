@@ -9,9 +9,10 @@
  * installing any app. Includes an interactive click/tap zoom modal for close-up scanning.
  */
 
-import { ref, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useQrTargetUrl } from '../../composables/useQrTargetUrl';
 import { useBracketStore } from '../../stores/bracketStore';
+import { useAppI18n } from '../../i18n';
 import {
   QrCode,
   Sparkles,
@@ -33,12 +34,16 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   variant: 'default',
-  title: 'Connect to Tournament',
-  subtitle: 'Scan for live bracket & calls',
+  title: undefined,
+  subtitle: undefined,
 });
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const { targetUrl, qrDataUrl, generateQrCode, handleCopyLink, isCopied } = useQrTargetUrl();
+
+const resolvedTitle = computed(() => props.title ?? t('display.qrDockTitle'));
+const resolvedSubtitle = computed(() => props.subtitle ?? t('display.qrDockSubtitle'));
 
 /** Controls the visibility of the high-resolution close-up QR modal */
 const isZoomModalOpen = ref<boolean>(false);
@@ -60,8 +65,8 @@ watch(targetUrl, () => {
       :class="[`is-${variant}`]"
       role="button"
       tabindex="0"
-      :aria-label="`TableRun live tournament connect portal. Scan QR code or click to enlarge. URL: ${targetUrl}`"
-      :title="`Scan or click to view tournament QR code (${targetUrl})`"
+      :aria-label="t('display.qrDockAria', { url: targetUrl })"
+      :title="t('display.qrDockTooltip', { url: targetUrl })"
       @click="isZoomModalOpen = true"
       @keydown.enter="isZoomModalOpen = true"
     >
@@ -70,7 +75,7 @@ watch(targetUrl, () => {
         <img
           v-if="qrDataUrl"
           :src="qrDataUrl"
-          alt="Scan QR code to connect to live tournament"
+          :alt="t('display.qrDockScanAlt')"
           class="dock-qr-img"
         />
         <div v-else class="dock-qr-placeholder">
@@ -86,16 +91,16 @@ watch(targetUrl, () => {
             <span class="beacon-dot"></span>
             <span>⚡ TableRun</span>
           </span>
-          <span class="dock-live-tag">LIVE BRACKET</span>
+          <span class="dock-live-tag">{{ t('display.liveBracketTag') }}</span>
         </div>
 
         <div class="dock-title-row">
-          <span class="dock-title-text">{{ title }}</span>
+          <span class="dock-title-text">{{ resolvedTitle }}</span>
         </div>
 
         <div class="dock-sub-row">
-          <span class="dock-sub-text">{{ subtitle }}</span>
-          <span class="dock-astp-pill" title="ASTP - Another Stolen Thunda Product">ASTP</span>
+          <span class="dock-sub-text">{{ resolvedSubtitle }}</span>
+          <span class="dock-astp-pill" :title="t('display.astpFull')">{{ t('display.astpShort') }}</span>
         </div>
       </div>
     </div>
@@ -108,7 +113,7 @@ watch(targetUrl, () => {
           class="tv-qr-modal-overlay"
           role="dialog"
           aria-modal="true"
-          aria-label="Enlarged Tournament Connection QR Code"
+          :aria-label="t('display.qrModalAria')"
           @click.self="isZoomModalOpen = false"
         >
           <div class="tv-qr-modal-card">
@@ -116,7 +121,7 @@ watch(targetUrl, () => {
             <button
               type="button"
               class="tv-qr-close-btn"
-              aria-label="Close QR Modal"
+              :aria-label="t('display.closeQrModal')"
               @click="isZoomModalOpen = false"
             >
               <X :size="20" />
@@ -125,14 +130,14 @@ watch(targetUrl, () => {
             <!-- Brand Header -->
             <div class="modal-header-brand">
               <Sparkles :size="14" class="text-cyan-400" />
-              <span>TABLERUN TOURNAMENT NETWORK</span>
+              <span>{{ t('display.qrNetworkHeader') }}</span>
             </div>
 
             <h2 class="modal-title">
-              {{ bracketStore.activeTournament?.name || 'Live Pool Tournament' }}
+              {{ bracketStore.activeTournament?.name || t('display.qrModalDefaultTitle') }}
             </h2>
             <p class="modal-subtitle">
-              Scan with your phone's camera to view real-time bracket scores, table calls, and queue alerts.
+              {{ t('display.qrModalSubtitle') }}
             </p>
 
             <!-- Jumbo 240x240px Scannable Matrix -->
@@ -140,7 +145,7 @@ watch(targetUrl, () => {
               <img
                 v-if="qrDataUrl"
                 :src="qrDataUrl"
-                alt="Enlarged tournament connection QR code"
+                :alt="t('display.qrEnlargedAlt')"
                 class="modal-qr-img"
               />
               <div v-else class="dock-qr-placeholder">
@@ -151,7 +156,7 @@ watch(targetUrl, () => {
             <!-- Zero-Friction Instructions -->
             <div class="modal-instructions-pill">
               <Smartphone :size="15" />
-              <span>100% Free · No App Download Required</span>
+              <span>{{ t('display.qrNoAppNeeded') }}</span>
             </div>
 
             <!-- Shareable URL Box with 1-Tap Copy -->
@@ -165,13 +170,13 @@ watch(targetUrl, () => {
               >
                 <Check v-if="isCopied" :size="14" />
                 <Copy v-else :size="14" />
-                <span>{{ isCopied ? 'Copied' : 'Copy' }}</span>
+                <span>{{ isCopied ? t('common.copied') : t('common.copy') }}</span>
               </button>
             </div>
 
             <!-- Signature ASTP Brand Attribution -->
             <div class="modal-astp-provenance">
-              ⚡ ASTP • Another Stolen Thunda Product
+              {{ t('display.astpProvenance') }}
             </div>
           </div>
         </div>
@@ -179,4 +184,3 @@ watch(targetUrl, () => {
     </Teleport>
   </div>
 </template>
-

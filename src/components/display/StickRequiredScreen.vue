@@ -12,13 +12,28 @@ import { Tv, ShieldAlert, ArrowLeft, RefreshCw } from 'lucide-vue-next';
 import { useDisplayStore } from '../../stores/displayStore';
 import { requestStickEnrollCode, pollStickEnrollCode } from '../../services/stickService';
 import { provisionStickFromCredentials } from '../../composables/useStickRuntime';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const display = useDisplayStore();
 
 const enrollCode = ref<string | null>(null);
-const statusText = ref<string>('Waiting for owner enrollment from #owner...');
+const enrollState = ref<'waiting' | 'requesting' | 'offline' | 'instructions'>('waiting');
 const isLoading = ref<boolean>(false);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+const statusText = computed(() => {
+  switch (enrollState.value) {
+    case 'requesting':
+      return t('display.stickEnrollRequesting');
+    case 'offline':
+      return t('display.stickEnrollOffline');
+    case 'instructions':
+      return t('display.stickEnrollInstructions');
+    default:
+      return t('display.stickEnrollWaiting');
+  }
+});
 
 const formattedCode = computed(() => {
   if (!enrollCode.value || enrollCode.value.length !== 6) return '--- ---';
@@ -27,16 +42,16 @@ const formattedCode = computed(() => {
 
 async function loadEnrollCode(): Promise<void> {
   isLoading.value = true;
-  statusText.value = 'Requesting 6-digit enrollment code...';
+  enrollState.value = 'requesting';
   const res = await requestStickEnrollCode();
   isLoading.value = false;
   if (!res) {
     enrollCode.value = null;
-    statusText.value = 'Offline or relay unreachable. Connect Wi-Fi and tap Refresh Code.';
+    enrollState.value = 'offline';
     return;
   }
   enrollCode.value = res.code;
-  statusText.value = 'In #owner → Hardware → Codes & Lock, enter this code to enroll this stick.';
+  enrollState.value = 'instructions';
 }
 
 async function pollOnce(): Promise<void> {
@@ -76,16 +91,16 @@ onUnmounted(() => {
       </div>
 
       <h1 id="stick-req-title" class="stick-gate-title">
-        TableRun TV Stick Required
+        {{ t('display.stickRequiredTitle') }}
       </h1>
 
       <p class="stick-gate-desc">
-        Overhead Bar TV Signage (<code>#display</code>) is restricted to provisioned
-        <strong>TableRun Streaming Sticks</strong> (<code>TR-STICK-###</code>).
+        {{ t('display.stickRequiredDescPre') }}<code>#display</code>{{ t('display.stickRequiredDescMid') }}
+        <strong>{{ t('display.stickRequiredDescStrong') }}</strong> (<code>TR-STICK-###</code>){{ t('display.stickRequiredDescEnd') }}
       </p>
 
       <div class="stick-enroll-box">
-        <span class="stick-enroll-label">6-DIGIT STICK ENROLL CODE</span>
+        <span class="stick-enroll-label">{{ t('display.stickEnrollLabel') }}</span>
         <div class="stick-enroll-code">{{ formattedCode }}</div>
         <p class="stick-enroll-hint">{{ statusText }}</p>
       </div>
@@ -93,11 +108,11 @@ onUnmounted(() => {
       <div class="stick-gate-actions">
         <button type="button" class="stick-gate-secondary-btn" :disabled="isLoading" @click="loadEnrollCode">
           <RefreshCw :size="16" />
-          <span>Refresh Code</span>
+          <span>{{ t('display.stickRefreshCode') }}</span>
         </button>
         <button type="button" class="stick-gate-home-btn" @click="handleReturnHome">
           <ArrowLeft :size="16" />
-          <span>Return to TableRun</span>
+          <span>{{ t('display.stickReturnHome') }}</span>
         </button>
       </div>
     </div>

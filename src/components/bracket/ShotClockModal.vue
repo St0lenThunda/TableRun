@@ -8,7 +8,9 @@
 import { onMounted, onUnmounted } from 'vue';
 import { useShotClockStore } from '../../stores/shotClockStore';
 import ShotClockWidget from './ShotClockWidget.vue';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const shotClockStore = useShotClockStore();
 
 function handleKeydown(e: KeyboardEvent) {
@@ -38,7 +40,7 @@ onUnmounted(() => {
         class="shot-clock-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label="Match Shot Clock"
+        :aria-label="t('bracket.shotClock.modalAria')"
         @click.self="shotClockStore.closeClock()"
       >
         <ShotClockWidget

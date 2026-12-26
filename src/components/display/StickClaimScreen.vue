@@ -11,7 +11,9 @@ import QRCode from 'qrcode';
 import { ScanLine } from 'lucide-vue-next';
 import { useStickRuntime } from '../../composables/useStickRuntime';
 import { buildStickClaimUrl } from '../../engine/license/licenseGuard';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const stick = useStickRuntime();
 const qrDataUrl = ref('');
 
@@ -38,18 +40,16 @@ watch(() => stick.identity.value?.stickId, renderQr);
 <template>
   <div class="stick-fullscreen" role="dialog" aria-labelledby="stick-claim-title">
     <div class="stick-card">
-      <span class="stick-badge"><ScanLine :size="16" /> Ready for Venue Assignment</span>
-      <h1 id="stick-claim-title" class="stick-title">Scan to Set Up This Screen</h1>
+      <span class="stick-badge"><ScanLine :size="16" /> {{ t('display.stickClaimBadge') }}</span>
+      <h1 id="stick-claim-title" class="stick-title">{{ t('display.stickClaimTitle') }}</h1>
       <p class="stick-sub">
-        Open your phone camera, scan the code, and pick the venue and screen name. This TV will
-        configure itself within seconds - no remote typing needed.
+        {{ t('display.stickClaimSub') }}
       </p>
-      <img v-if="qrDataUrl" :src="qrDataUrl" class="stick-qr" alt="QR code to claim this stick" />
+      <img v-if="qrDataUrl" :src="qrDataUrl" class="stick-qr" :alt="t('display.stickClaimQrAlt')" />
       <div v-if="stick.identity.value" class="stick-id">{{ stick.identity.value.stickId }}</div>
       <button type="button" class="stick-btn" @click="stick.dismissClaim()">
-        Use classic 6-digit pairing instead
+        {{ t('display.stickClaimFallback') }}
       </button>
     </div>
   </div>
 </template>
-

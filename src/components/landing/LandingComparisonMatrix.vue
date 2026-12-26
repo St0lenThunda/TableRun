@@ -12,8 +12,24 @@
  *   narrow viewports (`@container (width < 760px)`) with injected `::before` labels.
  */
 
+import { computed } from 'vue'
 import { CheckCircle2, AlertTriangle, XCircle, Sparkles } from 'lucide-vue-next'
 import { LANDING_COMPARISON_ROWS, type ComparisonCellStatus } from '../../data/landingFeatures'
+import { useAppI18n } from '../../i18n'
+import { localizeComparisonRow } from './landingI18n'
+
+const { t } = useAppI18n()
+
+const localizedRows = computed(() =>
+  LANDING_COMPARISON_ROWS.map((row) => localizeComparisonRow(row, t))
+)
+
+const tableStyleVars = computed(() => ({
+  '--label-2': JSON.stringify(t('landing.compare.brand')),
+  '--label-3': JSON.stringify(t('landing.compare.challonge')),
+  '--label-4': JSON.stringify(t('landing.compare.digitalPool')),
+  '--label-5': JSON.stringify(t('landing.compare.paperCharts')),
+}))
 
 const STATUS_ICON_MAP: Record<ComparisonCellStatus, any> = {
   win: CheckCircle2,
@@ -25,10 +41,10 @@ const STATUS_ICON_MAP: Record<ComparisonCellStatus, any> = {
 <template>
   <section id="compare" class="comparison-section">
     <div class="section-header">
-      <div class="section-tag">HEAD-TO-HEAD FIELD COMPARISON</div>
-      <h2 class="section-title">How TableRun Stacks Up Against the Competition</h2>
+      <div class="section-tag">{{ t('landing.compare.tag') }}</div>
+      <h2 class="section-title">{{ t('landing.compare.title') }}</h2>
       <p class="section-desc">
-        Generic esports brackets and cloud apps weren't built for dim pool rooms, basement Wi-Fi, or physical table queues.
+        {{ t('landing.compare.desc') }}
       </p>
     </div>
 
@@ -39,27 +55,27 @@ const STATUS_ICON_MAP: Record<ComparisonCellStatus, any> = {
       aria-labelledby="comparison-table-caption"
       class="comparison-table-wrapper"
     >
-      <table class="comparison-table">
+      <table class="comparison-table" :style="tableStyleVars">
         <caption id="comparison-table-caption" class="sr-only">
-          Operational feature comparison between TableRun, Challonge, DigitalPool, and Paper Wall Charts
+          {{ t('landing.compare.caption') }}
         </caption>
         <thead>
           <tr>
-            <th scope="col" class="col-feature">Operational Capability</th>
+            <th scope="col" class="col-feature">{{ t('landing.compare.colCapability') }}</th>
             <th scope="col" class="col-tablerun">
               <div class="th-brand">
                 <Sparkles :size="14" class="brand-sparkle" aria-hidden="true" />
-                <span>TableRun</span>
-                <span class="th-pill">POOL HALL OS</span>
+                <span>{{ t('landing.compare.brand') }}</span>
+                <span class="th-pill">{{ t('landing.compare.brandPill') }}</span>
               </div>
             </th>
-            <th scope="col" class="col-competitor">Challonge</th>
-            <th scope="col" class="col-competitor">DigitalPool</th>
-            <th scope="col" class="col-competitor">Paper Wall Charts</th>
+            <th scope="col" class="col-competitor">{{ t('landing.compare.challonge') }}</th>
+            <th scope="col" class="col-competitor">{{ t('landing.compare.digitalPool') }}</th>
+            <th scope="col" class="col-competitor">{{ t('landing.compare.paperCharts') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in LANDING_COMPARISON_ROWS" :key="row.id">
+          <tr v-for="row in localizedRows" :key="row.id">
             <th scope="row" class="row-feature-th">
               <span class="row-category-tag">{{ row.categoryTag }}</span>
               <span class="row-feature-name">{{ row.feature }}</span>

@@ -3,11 +3,14 @@
  * @file TableCallAlertModal.vue
  * @description High-priority sensory modal for active table calls.
  * Displays when a player's match is assigned to a table. The phone continuously
- * vibrates every 2.2 seconds and ONLY STOPS when the player taps "I'M ON MY WAY (CONFIRM)".
+ * vibrates every 2.2 seconds and ONLY STOPS when the player taps the confirm button.
  */
 
 import { isAlertActive, activeAlertTableLabel, confirmAlert } from '../../utils/hapticFeedback';
+import { useAppI18n } from '../../i18n';
 import { Vibrate, CheckCircle2 } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 function handleConfirm() {
   confirmAlert();
@@ -38,15 +41,15 @@ function handleConfirm() {
           <div class="alert-content">
             <div class="alert-eyebrow">
               <span class="blinking-dot"></span>
-              <span>URGENT TABLE CALL</span>
+              <span>{{ t('player.urgentTableCall') }}</span>
             </div>
 
             <h2 id="table-alert-title" class="alert-title">
-              {{ activeAlertTableLabel || 'Your Table is Ready' }}
+              {{ activeAlertTableLabel || t('player.tableReadyFallback') }}
             </h2>
 
             <p class="alert-desc">
-              Your match has been called! Report to the table with your cue. Phone will buzz until you confirm.
+              {{ t('player.tableCallDesc') }}
             </p>
           </div>
 
@@ -58,7 +61,7 @@ function handleConfirm() {
             @click="handleConfirm"
           >
             <CheckCircle2 :size="22" class="check-icon" />
-            <span class="btn-text">I'M ON MY WAY (CONFIRM)</span>
+            <span class="btn-text">{{ t('player.confirmOnMyWay') }}</span>
           </button>
         </div>
       </div>
@@ -220,6 +223,7 @@ function handleConfirm() {
 /* Big Tactile Confirmation Button */
 .btn-confirm-presence {
   width: 100%;
+  min-height: 44px;
   padding: 1rem 1.25rem;
   border: none;
   border-radius: 14px;

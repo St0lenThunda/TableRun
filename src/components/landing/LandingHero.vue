@@ -10,6 +10,7 @@
 import { useSetupStore } from '../../stores/setupStore'
 import { useOwnerStore } from '../../stores/ownerStore'
 import { useLeagueStore } from '../../stores/leagueStore'
+import { useAppI18n } from '../../i18n'
 import {
   Sparkles,
   Zap,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-vue-next'
 import LandingPlaygroundWidget from './LandingPlaygroundWidget.vue'
 
+const { t } = useAppI18n()
 const setupStore = useSetupStore()
 const ownerStore = useOwnerStore()
 const champsLeagueStore = useLeagueStore()
@@ -49,19 +51,17 @@ function handleOpenLeague() {
     <!-- Badge -->
     <div class="hero-badge">
       <Sparkles :size="14" class="badge-icon" />
-      <span>TableRun v0.14.0 • The Modern Tournament &amp; League Operating System</span>
+      <span>{{ t('landing.hero.badge') }}</span>
     </div>
 
     <!-- Main Title & Copy -->
     <h1 class="hero-title">
-      Run Flawless Tournaments.<br />
-      <span class="gradient-text">Eliminate Venue Chaos.</span>
+      {{ t('landing.hero.titleLine1') }}<br />
+      <span class="gradient-text">{{ t('landing.hero.titleLine2') }}</span>
     </h1>
 
     <p class="hero-subtitle">
-      Professional double and single elimination brackets with intelligent automated table allocation,
-      real-time wireless Bar TV signage, and instant mobile phone updates for players.
-      Engineered for pool halls, league operators, and tournament directors.
+      {{ t('landing.hero.subtitle') }}
     </p>
 
     <!-- Call to Action Buttons -->
@@ -72,18 +72,18 @@ function handleOpenLeague() {
         @click="handleCreateTournament"
       >
         <Sparkles :size="16" />
-        <span>Create Tournament</span>
+        <span>{{ t('landing.hero.createTournament') }}</span>
       </button>
 
       <button
         v-if="ownerStore.isLeagueEntitled"
         type="button"
         class="btn-cta league"
-        title="Open Champ's 8-Ball League score sheets, 14-week schedule & dues ledger"
+        :title="t('landing.hero.leagueSuiteTitle', { eightBall: t('glossary.eightBall') })"
         @click="handleOpenLeague"
       >
         <FileSpreadsheet :size="15" />
-        <span>League Suite</span>
+        <span>{{ t('landing.hero.leagueSuite') }}</span>
       </button>
     </div>
 
@@ -94,22 +94,22 @@ function handleOpenLeague() {
     <div class="hero-badges-bar">
       <div class="badge-item">
         <Zap :size="14" class="text-emerald" />
-        <span>Auto-Assign Tables</span>
+        <span>{{ t('landing.hero.pillAutoAssign') }}</span>
       </div>
       <div class="badge-divider"></div>
       <div class="badge-item">
         <Tv :size="14" class="text-cyan" />
-        <span>Overhead Bar TV Kiosk</span>
+        <span>{{ t('landing.hero.pillTvKiosk') }}</span>
       </div>
       <div class="badge-divider"></div>
       <div class="badge-item">
         <Smartphone :size="14" class="text-purple" />
-        <span>Player Phone Sync</span>
+        <span>{{ t('landing.hero.pillPhoneSync') }}</span>
       </div>
       <div class="badge-divider"></div>
       <div class="badge-item">
         <ShieldCheck :size="14" class="text-amber" />
-        <span>100% Offline PWA</span>
+        <span>{{ t('landing.hero.pillOfflinePwa') }}</span>
       </div>
     </div>
   </section>

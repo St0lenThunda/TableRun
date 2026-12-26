@@ -7,6 +7,9 @@
 
 import type { Player } from '../../types/bracket';
 import { Minus, Plus, Trophy } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   player: Player | null;
@@ -33,11 +36,11 @@ const emit = defineEmits<{
       <span v-if="player?.seed" class="seed-tag">
         #{{ player.seed }}
       </span>
-      <h4 class="player-name">{{ player?.name ?? `Player ${slotNumber}` }}</h4>
+      <h4 class="player-name">{{ player?.name ?? t('bracket.scoreModal.playerFallback', { slot: slotNumber }) }}</h4>
     </div>
 
     <div v-if="player?.fargoRate" class="rating-sub">
-      FargoRate {{ player.fargoRate }}
+      {{ t('bracket.scoreModal.fargoRate', { rate: player.fargoRate }) }}
     </div>
 
     <!-- Rack Score Counter Controls -->
@@ -46,7 +49,7 @@ const emit = defineEmits<{
         type="button"
         class="counter-btn"
         :disabled="score <= 0"
-        aria-label="Subtract rack"
+        :aria-label="t('bracket.scoreModal.subRackAria')"
         @click="emit('decrement')"
       >
         <Minus :size="18" />
@@ -57,7 +60,7 @@ const emit = defineEmits<{
       <button
         type="button"
         class="counter-btn"
-        aria-label="Add rack"
+        :aria-label="t('bracket.scoreModal.addRackAria')"
         @click="emit('increment')"
       >
         <Plus :size="18" />
@@ -71,7 +74,7 @@ const emit = defineEmits<{
       @click="emit('quick-win')"
     >
       <Trophy :size="14" />
-      <span>Declare Winner</span>
+      <span>{{ t('bracket.scoreModal.declareWinner') }}</span>
     </button>
   </div>
 </template>

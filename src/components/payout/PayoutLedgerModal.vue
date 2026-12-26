@@ -14,7 +14,9 @@ import PayoutChopTab from './tabs/PayoutChopTab.vue';
 import VictoryCardButton from './VictoryCardButton.vue';
 import OrnateFiligreeFrame from '../common/OrnateFiligreeFrame.vue';
 import { DollarSign, X, Layers, Settings, Scale } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const payoutStore = usePayoutStore();
 const bracketStore = useBracketStore();
 
@@ -44,18 +46,18 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             </div>
             <div>
               <div class="header-title-row">
-                <h2 class="modal-title">Pot Manager</h2>
+                <h2 class="modal-title">{{ t('payout.modal.title') }}</h2>
                 <span class="purse-pill">
-                  ${{ summary.netPrizePurse.toLocaleString() }} Net Purse
+                  {{ t('payout.modal.netPursePill', { amount: summary.netPrizePurse.toLocaleString() }) }}
                 </span>
               </div>
               <p class="modal-subtitle">
-                Prize purse allocation, physical cash bill rounding, and late-night chop negotiations.
+                {{ t('payout.modal.subtitle') }}
               </p>
             </div>
           </div>
 
-          <button class="btn-close" aria-label="Close Modal" @click="handleClose">
+          <button class="btn-close" :aria-label="t('payout.modal.closeAria')" @click="handleClose">
             <X :size="18" />
           </button>
         </header>
@@ -68,7 +70,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             @click="setTab('LEDGER')"
           >
             <Layers :size="16" />
-            <span>Live Pot &amp; Payouts</span>
+            <span>{{ t('payout.modal.tabLedger') }}</span>
           </button>
 
           <button
@@ -77,7 +79,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             @click="setTab('SETUP')"
           >
             <Settings :size="16" />
-            <span>Purse Setup</span>
+            <span>{{ t('payout.modal.tabSetup') }}</span>
           </button>
 
           <button
@@ -86,7 +88,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
             @click="setTab('CHOP')"
           >
             <Scale :size="16" />
-            <span>Late-Night Chop</span>
+            <span>{{ t('payout.modal.tabChop') }}</span>
             <span v-if="summary.chopAgreement?.isActive" class="tab-dot" />
           </button>
         </nav>
@@ -102,7 +104,7 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
           style="padding: 10px 24px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;"
         >
           <span style="font-size: 11px; color: #94a3b8;">
-            Score &amp; math tracker only — TableRun does not hold, transmit, or wager funds.
+            {{ t('payout.modal.complianceNote') }}
           </span>
           <VictoryCardButton v-if="summary.chopAgreement?.isActive || bracketStore.activeTournament?.status === 'COMPLETED'" />
         </footer>

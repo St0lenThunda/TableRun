@@ -66,6 +66,7 @@ export const DEFAULT_PRIMARY_VENUE: VenueProfile = {
   tdAdminFeeDefault: 5,
   adRevSharePercent: 50,
   isPrimary: true,
+  defaultDisplayLocale: 'en',
   notes: '[DEMO SEED] Replace with your venue door code and shift notes.',
   createdAt: 1761600000000,
   updatedAt: 1761600000000,

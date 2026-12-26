@@ -27,6 +27,9 @@ import {
 } from 'lucide-vue-next'
 import type { LandingFeatureItem, LandingFeatureAction } from '../../data/landingFeatures'
 import { useOwnerStore } from '../../stores/ownerStore'
+import { useAppI18n } from '../../i18n'
+
+const { t } = useAppI18n()
 
 defineProps<{
   feature: LandingFeatureItem
@@ -77,10 +80,10 @@ const ICON_MAP: Record<string, any> = {
     <details class="feature-disclosure" name="landing-feature-card">
       <summary class="feature-reveal-summary" :class="`summary-${feature.badgeColor}`">
         <span class="summary-label-closed">
-          Reveal {{ feature.bulletPoints.length }} Technical Specs
+          {{ t('landing.features.revealSpecs', { count: feature.bulletPoints.length }) }}
         </span>
         <span class="summary-label-open">
-          Hide Technical Specs
+          {{ t('landing.features.hideSpecs') }}
         </span>
       </summary>
 

@@ -15,8 +15,11 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { ShieldAlert, ShieldCheck, User, Check } from 'lucide-vue-next';
 import './champsCaptains.css';
+
+const { t } = useAppI18n();
 
 /**
  * Props for ChampsCaptainAcceptanceCard.
@@ -72,16 +75,16 @@ const isActionDisabled = computed<boolean>(() => {
   >
     <div class="warning-title-row">
       <ShieldAlert :size="18" class="text-amber-400" />
-      <h4 class="warning-title">Captain Scoring Responsibility</h4>
+      <h4 class="warning-title">{{ t('league.champs.acceptance.warningTitle') }}</h4>
     </div>
     <p class="warning-copy">
-      As the <strong>first player</strong> to connect for {{ teamName }}, you have official responsibility as <strong>Team Captain</strong>:
+      {{ t('league.champs.acceptance.warningIntroPre') }}<strong>{{ t('league.champs.acceptance.warningIntroMid') }}</strong>{{ t('league.champs.acceptance.warningIntroPost', { team: teamName }) }}<strong>{{ t('league.champs.acceptance.warningTeamCaptain') }}</strong>:
     </p>
     <ul class="warning-list">
-      <li>Setting tonight's 3-player lineup and handicaps</li>
-      <li>Submitting and scoring live racks for your team</li>
-      <li>Authorizing Changing of the Guard if you leave early</li>
-      <li>Signing the official match scorecard at the end of the night</li>
+      <li>{{ t('league.champs.acceptance.ruleLineup') }}</li>
+      <li>{{ t('league.champs.acceptance.ruleScoring') }}</li>
+      <li>{{ t('league.champs.acceptance.ruleGuard') }}</li>
+      <li>{{ t('league.champs.acceptance.ruleSign') }}</li>
     </ul>
 
     <div class="captain-actions-row">
@@ -92,7 +95,7 @@ const isActionDisabled = computed<boolean>(() => {
         @click="emit('accept-captain')"
       >
         <ShieldCheck :size="16" />
-        <span>I Accept Captain Responsibility</span>
+        <span>{{ t('league.champs.acceptance.acceptBtn') }}</span>
       </button>
 
       <button
@@ -102,7 +105,7 @@ const isActionDisabled = computed<boolean>(() => {
         @click="emit('join-as-player')"
       >
         <User :size="15" />
-        <span>I am just a Player (Pass Captaincy)</span>
+        <span>{{ t('league.champs.acceptance.passBtn') }}</span>
       </button>
     </div>
   </div>
@@ -111,13 +114,13 @@ const isActionDisabled = computed<boolean>(() => {
   <div v-else class="player-join-card">
     <div class="join-info-header">
       <ShieldCheck :size="18" class="text-emerald-400" />
-      <h4 class="join-title">Captain Active: {{ establishedCaptainName }}</h4>
+      <h4 class="join-title">{{ t('league.champs.roles.captainActive', { name: establishedCaptainName ?? '' }) }}</h4>
     </div>
     <p class="join-copy">
-      <strong>{{ establishedCaptainName }}</strong> has already claimed Captain responsibility for this team and is managing the official scoresheet.
+      <strong>{{ establishedCaptainName }}</strong> {{ t('league.champs.acceptance.joinCopyPre') }}
     </p>
     <p class="join-copy-sub">
-      You will connect in <strong>Player Mode</strong> to track live match scores, see active table matchups, and view the full scoresheet in real time.
+      {{ t('league.champs.acceptance.joinSubPre') }}<strong>{{ t('league.champs.acceptance.joinSubStrong') }}</strong>{{ t('league.champs.acceptance.joinSubPost') }}
     </p>
 
     <button
@@ -127,7 +130,7 @@ const isActionDisabled = computed<boolean>(() => {
       @click="emit('join-as-player')"
     >
       <Check :size="16" />
-      <span>Connect as Team Player</span>
+      <span>{{ t('league.champs.acceptance.connectBtn') }}</span>
     </button>
   </div>
 </template>

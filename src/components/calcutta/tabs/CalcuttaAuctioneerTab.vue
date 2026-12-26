@@ -9,6 +9,7 @@
 import { ref, computed, watch } from 'vue';
 import { useCalcuttaStore } from '../../../stores/calcuttaStore';
 import BiddingArena from './BiddingArena.vue';
+import { useAppI18n } from '../../../i18n';
 import {
   Gavel,
   ChevronLeft,
@@ -20,6 +21,7 @@ import {
   Sparkles,
 } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const calcuttaStore = useCalcuttaStore();
 
 const activeLot = computed(() => calcuttaStore.activeLot);
@@ -54,6 +56,23 @@ function handleSold() {
 function handlePass() {
   calcuttaStore.passActiveLot();
 }
+
+function formatLotStatus(status: string): string {
+  switch (status) {
+    case 'UPCOMING':
+      return t('calcutta.statuses.UPCOMING');
+    case 'ON_BLOCK':
+      return t('calcutta.statuses.ON_BLOCK');
+    case 'ACTIVE':
+      return t('calcutta.statuses.ACTIVE');
+    case 'SOLD':
+      return t('calcutta.statuses.SOLD');
+    case 'PASSED':
+      return t('calcutta.statuses.PASSED');
+    default:
+      return status;
+  }
+}
 </script>
 
 <template>
@@ -64,14 +83,14 @@ function handlePass() {
       <div class="block-header">
         <div class="lot-counter">
           <Gavel :size="16" class="text-amber" />
-          <span>LOT {{ activeIndex + 1 }} OF {{ lots.length }}</span>
+          <span>{{ t('calcutta.auctioneer.lotCounter', { current: activeIndex + 1, total: lots.length }) }}</span>
         </div>
 
         <div class="lot-status-badge" :class="'status-' + activeLot.status.toLowerCase()">
           <CheckCircle2 v-if="activeLot.status === 'SOLD'" :size="14" />
           <XCircle v-else-if="activeLot.status === 'PASSED'" :size="14" />
           <Clock v-else :size="14" />
-          <span>{{ activeLot.status }}</span>
+          <span>{{ formatLotStatus(activeLot.status) }}</span>
         </div>
       </div>
 
@@ -83,9 +102,9 @@ function handlePass() {
         <div class="hero-info">
           <h3 class="player-name">{{ activeLot.playerName }}</h3>
           <div class="pill-row">
-            <span v-if="activeLot.seed" class="seed-pill">Seed #{{ activeLot.seed }}</span>
+            <span v-if="activeLot.seed" class="seed-pill">{{ t('calcutta.auctioneer.seedPill', { seed: activeLot.seed }) }}</span>
             <span v-if="activeLot.rating" class="rating-pill">
-              Fargo {{ activeLot.rating }}
+              {{ t('calcutta.auctioneer.fargoPill', { rating: activeLot.rating }) }}
             </span>
           </div>
         </div>
@@ -106,7 +125,7 @@ function handlePass() {
       <!-- Action Footer -->
       <div class="block-footer">
         <button type="button" class="btn-pass" @click="handlePass">
-          <span>Pass Lot (No Bids)</span>
+          <span>{{ t('calcutta.auctioneer.passLot') }}</span>
         </button>
 
         <div class="nav-cluster">
@@ -135,7 +154,7 @@ function handlePass() {
           @click="handleSold"
         >
           <Gavel :size="18" />
-          <span>SOLD FOR ${{ currentBid }}!</span>
+          <span>{{ t('calcutta.auctioneer.soldFor', { amount: currentBid }) }}</span>
         </button>
       </div>
     </div>
@@ -143,12 +162,12 @@ function handlePass() {
     <!-- Empty State -->
     <div v-else class="empty-block">
       <Sparkles :size="32" class="text-cyan" />
-      <div class="empty-title">No Competitor Lots Available</div>
+      <div class="empty-title">{{ t('calcutta.auctioneer.emptyTitle') }}</div>
       <div class="empty-desc">
-        Click below to synchronize auction lots from your tournament bracket roster.
+        {{ t('calcutta.auctioneer.emptyDesc') }}
       </div>
       <button class="btn-sync" @click="calcuttaStore.syncFromRoster">
-        Synchronize Roster
+        {{ t('calcutta.auctioneer.syncRoster') }}
       </button>
     </div>
   </div>

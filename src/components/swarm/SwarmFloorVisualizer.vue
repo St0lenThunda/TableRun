@@ -24,20 +24,12 @@
 
 import { ref, computed } from 'vue';
 import { useSwarmStore } from '../../stores/swarmStore';
-import type { TableSize, TableStatus } from '../../engine/swarm/core/types';
+import type { TableStatus } from '../../engine/swarm/core/types';
 import { hapticKeyTap } from '../../utils/hapticFeedback';
+import { useAppI18n } from '../../i18n';
+import { formatTableSize } from './swarmFormatting';
 import {
-  Users,
-  Volume2,
-  Zap,
-  Timer,
-  CheckCircle,
-  Radio,
-  Activity,
-  Bookmark,
-  Wrench,
-  Maximize2,
-  AlertTriangle,
+  Users, Volume2, Zap, Timer, CheckCircle, Radio, Activity, Bookmark, Wrench, Maximize2, AlertTriangle,
 } from 'lucide-vue-next';
 import './swarmFloorVisualizer.css';
 
@@ -59,6 +51,7 @@ const emit = defineEmits<{
   (e: 'inspect-table', tableId: string): void;
 }>();
 
+const { t } = useAppI18n();
 const swarmStore = useSwarmStore();
 
 /** Selected venue tab filter for multi-venue halls */
@@ -91,10 +84,10 @@ const capacityPercent = computed<number>(() => {
 /** Qualitative acoustic level descriptor (45 to 85+ dB) */
 const acousticDescriptor = computed<{ label: string; class: string }>(() => {
   const db = currentVenue.value?.ambientNoiseDb ?? 45;
-  if (db < 55) return { label: 'QUIET', class: 'acoustic-quiet' };
-  if (db < 70) return { label: 'MODERATE', class: 'acoustic-moderate' };
-  if (db < 80) return { label: 'BOISTEROUS', class: 'acoustic-boisterous' };
-  return { label: 'ROARING', class: 'acoustic-roaring' };
+  if (db < 55) return { label: t('swarm.floor.acousticQuiet'), class: 'acoustic-quiet' };
+  if (db < 70) return { label: t('swarm.floor.acousticModerate'), class: 'acoustic-moderate' };
+  if (db < 80) return { label: t('swarm.floor.acousticBoisterous'), class: 'acoustic-boisterous' };
+  return { label: t('swarm.floor.acousticRoaring'), class: 'acoustic-roaring' };
 });
 
 /** Number of lit bars in the 5-segment VU meter */
@@ -112,14 +105,14 @@ function getPlayersAtTable(tableId: string) {
   return swarmStore.activeAgents.filter((a) => a.currentTableId === tableId);
 }
 
-/** Formats table size label into human-readable pool hall notation */
-function formatTableSize(size: TableSize): string {
-  switch (size) {
-    case '7ft': return '7ft Bar Box';
-    case '8ft': return '8ft Pro-8';
-    case '9ft': return '9ft Tournament';
-    case '10ft': return '10ft Big Foot';
-    default: return size;
+/** Translates normalized table operational status label */
+function formatStatusLabel(status?: TableStatus): string {
+  switch (getTableStatus(status)) {
+    case 'IN_MATCH': return t('swarm.floor.status.inMatch');
+    case 'WARMUP': return t('swarm.floor.status.warmup');
+    case 'RESERVED': return t('swarm.floor.status.reserved');
+    case 'MAINTENANCE': return t('swarm.floor.status.maintenance');
+    default: return t('swarm.floor.status.available');
   }
 }
 
@@ -157,27 +150,27 @@ function handleInspectTable(tableId: string): void {
 </script>
 
 <template>
-  <section class="swarm-floor-visualizer" aria-label="Autonomous Pool Hall Floorplan">
+  <section class="swarm-floor-visualizer" :aria-label="t('swarm.floor.sectionAria')">
     <!-- 1. Header with Brand Badge & Simulation Clock -->
     <header class="floor-header">
       <div class="floor-title-group">
-        <h2 class="floor-title">Pool Hall Floorplan</h2>
-        <div class="astp-badge" title="ASTP — Another Stolen Thunda Product">
+        <h2 class="floor-title">{{ t('swarm.floor.title') }}</h2>
+        <div class="astp-badge" :title="t('swarm.deck.astpTitle')">
           <Zap :size="12" class="astp-bolt" aria-hidden="true" />
-          <span class="astp-code">ASTP</span>
+          <span class="astp-code">{{ t('swarm.deck.astpCode') }}</span>
           <span class="astp-divider" aria-hidden="true">•</span>
-          <span class="astp-label">Another Stolen Thunda Product</span>
+          <span class="astp-label">{{ t('swarm.deck.astpLabel') }}</span>
         </div>
       </div>
 
       <div class="floor-clock-chip">
-        <span class="clock-label">VIRTUAL CLOCK</span>
+        <span class="clock-label">{{ t('swarm.floor.virtualClock') }}</span>
         <span class="clock-value">{{ swarmStore.formattedVirtualClock }}</span>
       </div>
     </header>
 
     <!-- 2. Multi-Venue Navigation Tabs (if fleet has > 1 venue) -->
-    <nav v-if="venueFleet.length > 1" class="venue-tabs-bar" aria-label="Venue fleet selection">
+    <nav v-if="venueFleet.length > 1" class="venue-tabs-bar" :aria-label="t('swarm.floor.venueTabsAria')">
       <button
         v-for="venue in venueFleet"
         :key="venue.id"
@@ -187,7 +180,7 @@ function handleInspectTable(tableId: string): void {
         @click="selectedVenueId = venue.id"
       >
         <span class="venue-tab-name">{{ venue.name }}</span>
-        <span class="venue-tab-count">{{ venue.tableCount }} Tables</span>
+        <span class="venue-tab-count">{{ t('swarm.floor.tablesCount', { count: venue.tableCount }) }}</span>
       </button>
     </nav>
 
@@ -197,7 +190,7 @@ function handleInspectTable(tableId: string): void {
       <div class="hud-card capacity-gauge-card">
         <div class="hud-card-header">
           <div class="hud-icon-wrap text-cyan"><Users :size="16" aria-hidden="true" /></div>
-          <span class="hud-label">Room Capacity</span>
+          <span class="hud-label">{{ t('swarm.floor.roomCapacity') }}</span>
         </div>
         <div class="hud-metric-row">
           <span class="hud-main-val">{{ currentVenue.currentOccupancy }} / {{ currentVenue.capacity }}</span>
@@ -212,14 +205,14 @@ function handleInspectTable(tableId: string): void {
       <div class="hud-card acoustic-meter-card">
         <div class="hud-card-header">
           <div class="hud-icon-wrap text-amber"><Volume2 :size="16" aria-hidden="true" /></div>
-          <span class="hud-label">Ambient Acoustics</span>
+          <span class="hud-label">{{ t('swarm.floor.ambientAcoustics') }}</span>
         </div>
         <div class="hud-metric-row">
-          <span class="hud-main-val">{{ currentVenue.ambientNoiseDb }} dB</span>
+          <span class="hud-main-val">{{ t('swarm.floor.dbUnit', { db: currentVenue.ambientNoiseDb }) }}</span>
           <span class="hud-status-pill" :class="acousticDescriptor.class">{{ acousticDescriptor.label }}</span>
         </div>
         <!-- 5-Segment LED VU Meter -->
-        <div class="vu-meter-bar" aria-label="Acoustic decibel VU meter">
+        <div class="vu-meter-bar" :aria-label="t('swarm.floor.vuMeterAria')">
           <span
             v-for="bar in 5"
             :key="bar"
@@ -234,10 +227,10 @@ function handleInspectTable(tableId: string): void {
     <div class="floorplan-container">
       <div v-if="displayedTables.length === 0" class="floor-empty-state">
         <AlertTriangle :size="32" class="text-amber" />
-        <p class="empty-text">No active tables registered in this venue fleet.</p>
+        <p class="empty-text">{{ t('swarm.floor.emptyFleet') }}</p>
       </div>
 
-      <div v-else class="floorplan-grid" role="grid" aria-label="Overhead Billiard Tables">
+      <div v-else class="floorplan-grid" role="grid" :aria-label="t('swarm.floor.gridAria')">
         <!-- Physical Overhead Table Card -->
         <article
           v-for="table in displayedTables"
@@ -250,7 +243,7 @@ function handleInspectTable(tableId: string): void {
           ]"
           role="button"
           tabindex="0"
-          :aria-label="`Table #${table.tableNumber}, ${formatTableSize(table.size)}, Status: ${getTableStatus(table.status)}`"
+          :aria-label="t('swarm.floor.tableCardAria', { number: table.tableNumber, size: formatTableSize(table.size, t), status: formatStatusLabel(table.status) })"
           @click="handleSelectTable(table.id)"
           @keydown.enter.prevent="handleSelectTable(table.id)"
           @keydown.space.prevent="handleSelectTable(table.id)"
@@ -270,14 +263,14 @@ function handleInspectTable(tableId: string): void {
               <!-- Overhead Table Identity -->
               <div class="table-identity-bar">
                 <span class="table-number-badge">#{{ table.tableNumber }}</span>
-                <span class="table-size-tag">{{ formatTableSize(table.size) }}</span>
+                <span class="table-size-tag">{{ formatTableSize(table.size, t) }}</span>
                 <span class="table-status-pill" :class="`pill-${getTableStatus(table.status).toLowerCase().replace('_', '-')}`">
                   <Radio v-if="table.status === 'IN_MATCH'" :size="10" class="pulse-icon" />
                   <CheckCircle v-else-if="table.status === 'AVAILABLE'" :size="10" />
                   <Activity v-else-if="table.status === 'WARMUP'" :size="10" />
                   <Bookmark v-else-if="table.status === 'RESERVED'" :size="10" />
                   <Wrench v-else-if="table.status === 'MAINTENANCE'" :size="10" />
-                  <span>{{ getTableStatus(table.status).replace('_', ' ') }}</span>
+                  <span>{{ formatStatusLabel(table.status) }}</span>
                 </span>
               </div>
 
@@ -286,16 +279,16 @@ function handleInspectTable(tableId: string): void {
                 <!-- SCENARIO A: Table IN_MATCH -->
                 <div v-if="table.status === 'IN_MATCH'" class="match-active-slot">
                   <div class="match-competitors-row">
-                    <span class="player-name-chip">{{ table.player1Name ?? getPlayersAtTable(table.id)[0]?.name ?? 'Player 1' }}</span>
+                    <span class="player-name-chip">{{ table.player1Name ?? getPlayersAtTable(table.id)[0]?.name ?? t('swarm.floor.player1Fallback') }}</span>
                     <span class="match-score-pill">{{ table.score1 ?? 0 }} - {{ table.score2 ?? 0 }}</span>
-                    <span class="player-name-chip">{{ table.player2Name ?? getPlayersAtTable(table.id)[1]?.name ?? 'Player 2' }}</span>
+                    <span class="player-name-chip">{{ table.player2Name ?? getPlayersAtTable(table.id)[1]?.name ?? t('swarm.floor.player2Fallback') }}</span>
                   </div>
 
                   <!-- Shot Clock Countdown Bar -->
                   <div class="shot-clock-strip">
                     <div class="shot-clock-label-row">
-                      <span class="clock-icon-text"><Timer :size="11" class="text-amber" /><span>Shot Clock</span></span>
-                      <span class="clock-sec-val">{{ table.shotClockSec ?? 30 }}s</span>
+                      <span class="clock-icon-text"><Timer :size="11" class="text-amber" /><span>{{ t('swarm.floor.shotClock') }}</span></span>
+                      <span class="clock-sec-val">{{ t('swarm.floor.secondsShort', { sec: table.shotClockSec ?? 30 }) }}</span>
                     </div>
                     <div class="shot-clock-track">
                       <div class="shot-clock-fill" :style="{ width: `${table.shotClockPct ?? 75}%` }"></div>
@@ -305,26 +298,26 @@ function handleInspectTable(tableId: string): void {
 
                 <!-- SCENARIO B: Table AVAILABLE -->
                 <div v-else-if="table.status === 'AVAILABLE'" class="match-idle-slot slot-available">
-                  <span class="idle-headline">Open Table</span>
-                  <span class="idle-sub">Ready for match dispatch</span>
+                  <span class="idle-headline">{{ t('swarm.floor.openTable') }}</span>
+                  <span class="idle-sub">{{ t('swarm.floor.readyDispatch') }}</span>
                 </div>
 
                 <!-- SCENARIO C: Table WARMUP -->
                 <div v-else-if="table.status === 'WARMUP'" class="match-idle-slot slot-warmup">
-                  <span class="idle-headline">Player Warmup</span>
-                  <span class="idle-sub">Practice drills underway</span>
+                  <span class="idle-headline">{{ t('swarm.floor.warmupTitle') }}</span>
+                  <span class="idle-sub">{{ t('swarm.floor.warmupSub') }}</span>
                 </div>
 
                 <!-- SCENARIO D: Table RESERVED -->
                 <div v-else-if="table.status === 'RESERVED'" class="match-idle-slot slot-reserved">
-                  <span class="idle-headline">Reserved</span>
-                  <span class="idle-sub">Staged for upcoming round</span>
+                  <span class="idle-headline">{{ t('swarm.floor.reservedTitle') }}</span>
+                  <span class="idle-sub">{{ t('swarm.floor.reservedSub') }}</span>
                 </div>
 
                 <!-- SCENARIO E: Table MAINTENANCE -->
                 <div v-else-if="table.status === 'MAINTENANCE'" class="match-idle-slot slot-maintenance">
-                  <span class="idle-headline">Felt Maintenance</span>
-                  <span class="idle-sub">Re-felting & leveling</span>
+                  <span class="idle-headline">{{ t('swarm.floor.maintenanceTitle') }}</span>
+                  <span class="idle-sub">{{ t('swarm.floor.maintenanceSub') }}</span>
                 </div>
               </div>
             </div>
@@ -334,7 +327,7 @@ function handleInspectTable(tableId: string): void {
           <footer class="table-card-footer">
             <div class="cloth-wear-block">
               <div class="cloth-wear-label-row">
-                <span class="cloth-title">Cloth Felt</span>
+                <span class="cloth-title">{{ t('swarm.floor.clothFelt') }}</span>
                 <span class="cloth-pct" :class="getClothHealthClass(table.clothWear)">
                   {{ getClothWearPercent(table.clothWear) }}% • {{ (table.clothSpeed ?? 1.0).toFixed(2) }}x
                 </span>
@@ -352,8 +345,8 @@ function handleInspectTable(tableId: string): void {
             <button
               type="button"
               class="btn-inspect-table"
-              title="Inspect table and match details"
-              aria-label="Inspect table details"
+              :title="t('swarm.floor.inspectTitle')"
+              :aria-label="t('swarm.floor.inspectAria')"
               @click.stop="handleInspectTable(table.id)"
             >
               <Maximize2 :size="15" />

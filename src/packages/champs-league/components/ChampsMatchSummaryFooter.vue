@@ -16,9 +16,12 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import type { ChampMatchSheet } from '../types';
 import { PenTool, CheckCircle, Lock, Clock, Send, FileText } from 'lucide-vue-next';
 import './champsMatrix.css';
+
+const { t } = useAppI18n();
 
 interface Props {
   sheet: ChampMatchSheet;
@@ -57,11 +60,11 @@ function handleSign(team: 'home' | 'away'): void {
     <div class="summary-half home-summary">
       <div class="totals-grid">
         <div class="total-row">
-          <span class="label">Total Match Points:</span>
+          <span class="label">{{ t('league.champs.summaryFooter.totalMatchPoints') }}</span>
           <span class="total-val">{{ props.sheet.totalMatchPoints.home }}</span>
         </div>
         <div class="total-row">
-          <span class="label">Total Round Wins:</span>
+          <span class="label">{{ t('league.champs.summaryFooter.totalRoundWins') }}</span>
           <span class="total-val">{{ props.sheet.totalRoundWins.home }}</span>
         </div>
       </div>
@@ -69,22 +72,22 @@ function handleSign(team: 'home' | 'away'): void {
       <div
         class="signature-box"
         :class="{ 'read-only': props.isEffectiveReadOnly || !props.isMatchFinished }"
-        :title="!props.isMatchFinished ? 'Signatures are only certified at the end of the match after Round 4' : 'Click to sign final scoresheet'"
+        :title="!props.isMatchFinished ? t('league.champs.summaryFooter.sigLockedTitle') : t('league.champs.summaryFooter.sigClickTitle')"
         @click="handleSign('home')"
       >
-        <div class="sig-label">Home Captain Final Certification</div>
+        <div class="sig-label">{{ t('league.champs.summaryFooter.homeCertLabel') }}</div>
         <div v-if="props.sheet.homeCaptainSignature" class="signed-display">
           <CheckCircle class="w-4 h-4 text-emerald-400" />
-          <span>{{ props.sheet.homeCaptainSignature.startsWith('data:') ? 'Final Signature Verified' : props.sheet.homeCaptainSignature }}</span>
+          <span>{{ props.sheet.homeCaptainSignature.startsWith('data:') ? t('league.champs.summaryFooter.finalSigVerified') : props.sheet.homeCaptainSignature }}</span>
         </div>
         <div v-else-if="!props.isMatchFinished" class="sig-locked-pill">
           <Lock :size="12" />
-          <span>End of Match Only (Rounds 1-4 Complete)</span>
+          <span>{{ t('league.champs.summaryFooter.endOfMatchOnly') }}</span>
         </div>
         <div v-else class="unsigned-cta" style="flex-direction: column; gap: 6px; align-items: flex-start;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <PenTool class="w-4 h-4 text-cyan-400" />
-            <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+            <span>{{ props.isEffectiveReadOnly ? t('league.champs.summaryFooter.awaitingFinalSig') : t('league.champs.summaryFooter.signFinalScore') }}</span>
           </div>
           <button
             v-if="!props.isEffectiveReadOnly"
@@ -93,7 +96,7 @@ function handleSign(team: 'home' | 'away'): void {
             @click.stop="emit('attestPaper', 'home')"
           >
             <FileText :size="13" />
-            <span>Home on Paper (Attest)</span>
+            <span>{{ t('league.champs.summaryFooter.homeOnPaper') }}</span>
           </button>
         </div>
       </div>
@@ -103,11 +106,11 @@ function handleSign(team: 'home' | 'away'): void {
     <div class="summary-half away-summary">
       <div class="totals-grid">
         <div class="total-row">
-          <span class="label">Total Match Points:</span>
+          <span class="label">{{ t('league.champs.summaryFooter.totalMatchPoints') }}</span>
           <span class="total-val">{{ props.sheet.totalMatchPoints.away }}</span>
         </div>
         <div class="total-row">
-          <span class="label">Total Round Wins:</span>
+          <span class="label">{{ t('league.champs.summaryFooter.totalRoundWins') }}</span>
           <span class="total-val">{{ props.sheet.totalRoundWins.away }}</span>
         </div>
       </div>
@@ -115,22 +118,22 @@ function handleSign(team: 'home' | 'away'): void {
       <div
         class="signature-box"
         :class="{ 'read-only': props.isEffectiveReadOnly || !props.isMatchFinished }"
-        :title="!props.isMatchFinished ? 'Signatures are only certified at the end of the match after Round 4' : 'Click to sign final scoresheet'"
+        :title="!props.isMatchFinished ? t('league.champs.summaryFooter.sigLockedTitle') : t('league.champs.summaryFooter.sigClickTitle')"
         @click="handleSign('away')"
       >
-        <div class="sig-label">Away Captain Final Certification</div>
+        <div class="sig-label">{{ t('league.champs.summaryFooter.awayCertLabel') }}</div>
         <div v-if="props.sheet.awayCaptainSignature" class="signed-display">
           <CheckCircle class="w-4 h-4 text-emerald-400" />
-          <span>{{ props.sheet.awayCaptainSignature.startsWith('data:') ? 'Final Signature Verified' : props.sheet.awayCaptainSignature }}</span>
+          <span>{{ props.sheet.awayCaptainSignature.startsWith('data:') ? t('league.champs.summaryFooter.finalSigVerified') : props.sheet.awayCaptainSignature }}</span>
         </div>
         <div v-else-if="!props.isMatchFinished" class="sig-locked-pill">
           <Lock :size="12" />
-          <span>End of Match Only (Rounds 1-4 Complete)</span>
+          <span>{{ t('league.champs.summaryFooter.endOfMatchOnly') }}</span>
         </div>
         <div v-else class="unsigned-cta" style="flex-direction: column; gap: 6px; align-items: flex-start;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <PenTool class="w-4 h-4 text-cyan-400" />
-            <span>{{ props.isEffectiveReadOnly ? 'Awaiting Final Signature' : 'Sign Final Match Score' }}</span>
+            <span>{{ props.isEffectiveReadOnly ? t('league.champs.summaryFooter.awaitingFinalSig') : t('league.champs.summaryFooter.signFinalScore') }}</span>
           </div>
           <button
             v-if="!props.isEffectiveReadOnly"
@@ -139,7 +142,7 @@ function handleSign(team: 'home' | 'away'): void {
             @click.stop="emit('attestPaper', 'away')"
           >
             <FileText :size="13" />
-            <span>Opponent on Paper (Attest)</span>
+            <span>{{ t('league.champs.summaryFooter.awayOnPaper') }}</span>
           </button>
         </div>
       </div>
@@ -149,7 +152,7 @@ function handleSign(team: 'home' | 'away'): void {
     <div v-if="isMatchFinished" style="grid-column: 1 / -1; display: flex; justify-content: center; padding-top: 6px;">
       <div v-if="sheet.submittedAt" class="signed-display" style="min-height: 44px; padding: 8px 16px; border-radius: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);">
         <CheckCircle class="w-4 h-4 text-emerald-400" />
-        <span>Official Match Submitted ({{ new Date(sheet.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }})</span>
+        <span>{{ t('league.champs.summaryFooter.officialSubmitted', { time: new Date(sheet.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) }}</span>
       </div>
       <button
         v-else-if="isCertified && !isEffectiveReadOnly"
@@ -158,7 +161,7 @@ function handleSign(team: 'home' | 'away'): void {
         @click="emit('submitMatch')"
       >
         <Send :size="16" />
-        <span>Submit Official Match</span>
+        <span>{{ t('league.champs.summaryFooter.submitOfficialMatch') }}</span>
       </button>
     </div>
   </div>
@@ -166,7 +169,7 @@ function handleSign(team: 'home' | 'away'): void {
   <!-- Round Navigation Hint for Rounds 1-3 on Mobile (<768px) -->
   <div v-else class="round-nav-footer-hint">
     <Clock :size="13" />
-    <span>Round {{ (props.selectedMobileRound as number) + 1 }} of 4 in progress · Final captain signatures are certified after all 4 rounds finish.</span>
+    <span>{{ t('league.champs.summaryFooter.mobileHint', { round: (props.selectedMobileRound as number) + 1 }) }}</span>
   </div>
 </template>
 

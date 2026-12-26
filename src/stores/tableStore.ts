@@ -12,6 +12,7 @@ import type { BilliardTable } from '../db';
 import { db, DEFAULT_VENUE_TABLES, toPlainRecord } from '../db';
 import { useBracketStore } from './bracketStore';
 import { logger } from '../utils/logger';
+import { t as translate } from '../i18n';
 
 export const useTableStore = defineStore('tables', () => {
   const bracketStore = useBracketStore();
@@ -97,7 +98,7 @@ export const useTableStore = defineStore('tables', () => {
       if (persisted.length > 0) {
         tables.value = persisted.map((t) => ({
           ...t,
-          name: t.name && t.name.trim() !== '' ? t.name : `Table ${t.tableNumber} (${t.size})`,
+          name: t.name && t.name.trim() !== '' ? t.name : `${translate('common.table')} ${t.tableNumber} (${t.size})`,
         }));
       } else {
         const initial = DEFAULT_VENUE_TABLES.map((t) => ({ ...t }));
@@ -131,7 +132,7 @@ export const useTableStore = defineStore('tables', () => {
 
     const resolvedTableName = table.name && table.name.trim() !== ''
       ? table.name
-      : `Table ${table.tableNumber} (${table.size})`;
+      : `${translate('common.table')} ${table.tableNumber} (${table.size})`;
     table.name = resolvedTableName;
 
     // If table was running another match, detach it first
@@ -166,10 +167,15 @@ export const useTableStore = defineStore('tables', () => {
       logger.error('Failed to persist table assignment to Dexie', err);
     }
 
-    const p1 = match.player1.player?.name || 'TBD';
-    const p2 = match.player2.player?.name || 'TBD';
-    const tableLabel = table.name && table.name.trim() !== '' ? table.name : `Table ${table.tableNumber}`;
-    bracketStore.notificationMessage = `${p1} vs ${p2} assigned to ${tableLabel} (${match.code})!`;
+    const p1 = match.player1.player?.name || translate('common.tbd');
+    const p2 = match.player2.player?.name || translate('common.tbd');
+    const tableLabel = table.name && table.name.trim() !== '' ? table.name : `${translate('common.table')} ${table.tableNumber}`;
+    bracketStore.notificationMessage = translate('bracket.notifications.tableAssigned', {
+      p1,
+      p2,
+      table: tableLabel,
+      code: match.code,
+    });
     return true;
   }
 
@@ -339,18 +345,23 @@ export const useTableStore = defineStore('tables', () => {
       const match = readyMatches[i];
       const table = openTables[i];
       await assignMatchToTable(table.id, match.id);
-      const p1 = match.player1.player?.name || 'TBD';
-      const p2 = match.player2.player?.name || 'TBD';
-      const tableLabel = table.name && table.name.trim() !== '' ? table.name : `Table ${table.tableNumber}`;
+      const p1 = match.player1.player?.name || translate('common.tbd');
+      const p2 = match.player2.player?.name || translate('common.tbd');
+      const tableLabel = table.name && table.name.trim() !== '' ? table.name : `${translate('common.table')} ${table.tableNumber}`;
       assignments.push(`${p1} vs ${p2} → ${tableLabel}`);
       assignedCount++;
     }
 
     if (assignedCount > 0) {
       if (assignedCount === 1) {
-        bracketStore.notificationMessage = `Auto-Assigned: ${assignments[0]}`;
+        bracketStore.notificationMessage = translate('bracket.notifications.autoAssignedOne', {
+          assignment: assignments[0],
+        });
       } else {
-        bracketStore.notificationMessage = `Auto-Assigned (${assignedCount}): ${assignments.join(' • ')}`;
+        bracketStore.notificationMessage = translate('bracket.notifications.autoAssignedMany', {
+          count: assignedCount,
+          assignments: assignments.join(' • '),
+        });
       }
     }
 
@@ -399,7 +410,7 @@ export const useTableStore = defineStore('tables', () => {
     const nextNum = tables.value.reduce((max, t) => Math.max(max, t.tableNumber), 0) + 1;
     return await addTable({
       tableNumber: nextNum,
-      name: `Table ${nextNum} (${size})`,
+      name: `${translate('common.table')} ${nextNum} (${size})`,
       size,
     });
   }
@@ -496,7 +507,10 @@ export const useTableStore = defineStore('tables', () => {
       logger.error('Failed to persist table relocation to Dexie', err);
     }
 
-    bracketStore.notificationMessage = `Moved match ${match.code} to ${toTable.name}`;
+    bracketStore.notificationMessage = translate('bracket.notifications.movedMatch', {
+      code: match.code,
+      table: toTable.name,
+    });
     logger.info(`Transferred match ${match.code} from ${fromTable.name} to ${toTable.name}`);
     return true;
   }

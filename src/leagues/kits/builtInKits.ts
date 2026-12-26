@@ -5,6 +5,7 @@
  */
 
 import type { LeagueRuleKit } from '../types';
+import { t as defaultTranslate, type MessageKey } from '../../i18n';
 
 export const CHAMPS_8BALL_10PT_KIT: LeagueRuleKit = {
   id: 'champs-8ball-10pt',
@@ -108,3 +109,31 @@ export const BUILT_IN_LEAGUE_KITS: LeagueRuleKit[] = [
   APA_8BALL_POINTS_KIT,
   CUSTOM_LEAGUE_KIT,
 ];
+
+const KIT_KEY_MAP = {
+  'champs-8ball-10pt': 'champs8ball10pt',
+  'bca-8ball-standard': 'bca8ballStandard',
+  'apa-8ball-points': 'apa8ballPoints',
+  'custom-league': 'customLeague',
+} as const;
+
+/**
+ * Returns a localized copy of a built-in LeagueRuleKit using `league.kits.*` keys.
+ *
+ * @param kit - Source LeagueRuleKit definition
+ * @param translate - Optional translation function
+ * @returns LeagueRuleKit with localized `name`, `shortLabel`, and `description`
+ */
+export function getLocalizedLeagueKit(
+  kit: LeagueRuleKit,
+  translate: (key: MessageKey) => string = defaultTranslate,
+): LeagueRuleKit {
+  const key = KIT_KEY_MAP[kit.id as keyof typeof KIT_KEY_MAP];
+  if (!key) return kit;
+  return {
+    ...kit,
+    name: translate(`league.kits.${key}.name` as MessageKey),
+    shortLabel: translate(`league.kits.${key}.shortLabel` as MessageKey),
+    description: translate(`league.kits.${key}.description` as MessageKey),
+  };
+}

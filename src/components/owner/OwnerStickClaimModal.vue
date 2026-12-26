@@ -13,8 +13,10 @@ import { CheckCircle2, ScanLine, X } from 'lucide-vue-next';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useOwnerStickSync } from '../../composables/useOwnerStickSync';
 import type { StickFeed, StickOverscan } from '../../types/stick';
+import { useAppI18n } from '../../i18n';
 import './ownerStick.css';
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 const sync = useOwnerStickSync();
 
@@ -29,16 +31,16 @@ const feed = ref<StickFeed>('AUTO');
 const overscan = ref<StickOverscan>('MINIMAL');
 const phase = ref<'FORM' | 'SENT' | 'QUEUED'>('FORM');
 
-const FEEDS: { value: StickFeed; label: string }[] = [
-  { value: 'AUTO', label: 'Auto' },
-  { value: 'TOURNAMENT', label: 'Tourney' },
-  { value: 'LEAGUE', label: 'League' },
-];
+const feeds = computed<{ value: StickFeed; label: string }[]>(() => [
+  { value: 'AUTO', label: t('owner.stickClaim.feedAuto') },
+  { value: 'TOURNAMENT', label: t('owner.stickClaim.feedTourney') },
+  { value: 'LEAGUE', label: t('owner.stickClaim.feedLeague') },
+]);
 
 /** Suggests a screen name from the chosen venue until the owner types their own. */
 function suggestName(): string {
   const venue = ownerStore.venues.find((v) => v.id === venueId.value);
-  return `${venue?.name ?? 'Venue'} Overhead TV`;
+  return t('owner.hardware.overheadTvSuffix', { venue: venue?.name ?? 'Venue' });
 }
 
 onMounted(() => {
@@ -66,13 +68,13 @@ function close(): void {
 </script>
 
 <template>
-  <div class="owner-pin-overlay" role="dialog" aria-label="Claim stick">
+  <div class="owner-pin-overlay" role="dialog" :aria-label="t('owner.stickClaim.dialogAria')">
     <div class="owner-pin-card" style="max-width: 440px; width: 100%; text-align: left; max-height: 92dvh; overflow-y: auto">
       <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px">
         <h3 style="font-size: 18px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px">
-          <ScanLine :size="18" /> Claim Stick
+          <ScanLine :size="18" /> {{ t('owner.stickClaim.title') }}
         </h3>
-        <button type="button" class="owner-btn owner-btn-secondary" aria-label="Close" @click="close">
+        <button type="button" class="owner-btn owner-btn-secondary" :aria-label="t('owner.stickClaim.closeAria')" @click="close">
           <X :size="16" />
         </button>
       </div>
@@ -80,37 +82,39 @@ function close(): void {
       <!-- Unknown stick -->
       <template v-if="!device">
         <div class="stick-note is-warn">
-          <strong>{{ ownerStore.pendingClaimStickId }}</strong> is not in this device's inventory. Open the Owner Admin
-          on the phone or laptop that minted it, or import your backup first.
+          <strong>{{ ownerStore.pendingClaimStickId }}</strong> {{ t('owner.stickClaim.unknownStick') }}
         </div>
-        <button type="button" class="owner-btn owner-btn-secondary" style="margin-top: 14px" @click="close">Close</button>
+        <button type="button" class="owner-btn owner-btn-secondary" style="margin-top: 14px" @click="close">
+          {{ t('owner.common.close') }}
+        </button>
       </template>
 
       <!-- Success -->
       <template v-else-if="phase !== 'FORM'">
         <div class="stick-note" :class="phase === 'SENT' ? 'is-ok' : 'is-warn'" role="status">
           <template v-if="phase === 'SENT'">
-            <CheckCircle2 :size="14" style="vertical-align: -2px" /> Sent! <strong>{{ device.serialNumber }}</strong> will
-            switch to <strong>{{ screenName }}</strong> within about 30 seconds.
+            <CheckCircle2 :size="14" style="vertical-align: -2px" /> {{ t('owner.stickClaim.sentPre') }}
+            <strong>{{ device.serialNumber }}</strong> {{ t('owner.stickClaim.sentMid') }}
+            <strong>{{ screenName }}</strong> {{ t('owner.stickClaim.sentPost') }}
           </template>
           <template v-else>
-            Saved locally, but the relay was unreachable. Reconnect and open this stick's <strong>Codes &amp; Lock</strong>
-            sheet to retry the push.
+            {{ t('owner.stickClaim.queuedPre') }} <strong>{{ t('owner.stickClaim.queuedStrong') }}</strong>
+            {{ t('owner.stickClaim.queuedPost') }}
           </template>
         </div>
         <button type="button" class="owner-btn owner-btn-primary" style="margin-top: 14px; min-height: 48px" @click="close">
-          Done
+          {{ t('owner.common.done') }}
         </button>
       </template>
 
       <!-- Form -->
       <template v-else>
         <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 12px">
-          Setting up <strong style="font-family: monospace; color: #60a5fa">{{ device.serialNumber }}</strong>
+          {{ t('owner.stickClaim.settingUp') }} <strong style="font-family: monospace; color: #60a5fa">{{ device.serialNumber }}</strong>
         </p>
 
         <div class="owner-form-group" style="width: 100%">
-          <label class="owner-label">Venue</label>
+          <label class="owner-label">{{ t('owner.stickClaim.venue') }}</label>
           <select v-model="venueId" class="owner-input" @change="screenName = suggestName()">
             <option v-for="venue in ownerStore.venues" :key="venue.id" :value="venue.id">
               {{ venue.name }} ({{ venue.slug }})
@@ -119,15 +123,15 @@ function close(): void {
         </div>
 
         <div class="owner-form-group" style="width: 100%">
-          <label class="owner-label">Screen name</label>
-          <input v-model="screenName" class="owner-input" placeholder="North Overhead TV" />
+          <label class="owner-label">{{ t('owner.stickClaim.screenName') }}</label>
+          <input v-model="screenName" class="owner-input" :placeholder="t('owner.stickClaim.screenPlaceholder')" />
         </div>
 
         <div class="owner-form-group" style="width: 100%">
-          <label class="owner-label">Feed</label>
+          <label class="owner-label">{{ t('owner.stickClaim.feed') }}</label>
           <div class="stick-segment">
             <button
-              v-for="option in FEEDS"
+              v-for="option in feeds"
               :key="option.value"
               type="button"
               :class="{ 'is-active': feed === option.value }"
@@ -139,17 +143,17 @@ function close(): void {
         </div>
 
         <div class="owner-form-group" style="width: 100%">
-          <label class="owner-label">TV overscan</label>
+          <label class="owner-label">{{ t('owner.stickClaim.tvOverscan') }}</label>
           <select v-model="overscan" class="owner-input">
-            <option value="MINIMAL">Minimal (most TVs)</option>
-            <option value="SAFE">Safe (projectors, old TVs)</option>
-            <option value="AUTO">Auto</option>
-            <option value="NONE">None</option>
+            <option value="MINIMAL">{{ t('owner.stickClaim.overscanMinimal') }}</option>
+            <option value="SAFE">{{ t('owner.stickClaim.overscanSafe') }}</option>
+            <option value="AUTO">{{ t('owner.stickClaim.overscanAuto') }}</option>
+            <option value="NONE">{{ t('owner.stickClaim.overscanNone') }}</option>
           </select>
         </div>
 
         <button type="button" class="owner-btn owner-btn-amber" style="width: 100%; min-height: 52px; justify-content: center; margin-top: 8px" @click="assign">
-          <CheckCircle2 :size="16" /> Assign &amp; Beam to Stick
+          <CheckCircle2 :size="16" /> {{ t('owner.stickClaim.assignBtn') }}
         </button>
       </template>
     </div>

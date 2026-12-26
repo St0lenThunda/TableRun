@@ -10,12 +10,25 @@
  * and CTA footer align cleanly across all 4 cards regardless of copy length.
  */
 
+import { computed } from 'vue'
 import { ShieldCheck, CheckCircle2, Sparkles, Tv, Trophy } from 'lucide-vue-next'
 import {
   LANDING_PRICING_PLEDGES,
   LANDING_PRICING_TIERS,
   type LandingPricingTier,
 } from '../../data/landingFeatures'
+import { useAppI18n } from '../../i18n'
+import { localizePricingPledge, localizePricingTier } from './landingI18n'
+
+const { t } = useAppI18n()
+
+const localizedPledges = computed(() =>
+  LANDING_PRICING_PLEDGES.map((p) => localizePricingPledge(p, t))
+)
+
+const localizedTiers = computed(() =>
+  LANDING_PRICING_TIERS.map((tier) => localizePricingTier(tier, t))
+)
 
 const props = defineProps<{
   isLeagueEntitled?: boolean
@@ -44,7 +57,7 @@ function handleTierAction(tier: LandingPricingTier) {
 
 function getTierCtaLabel(tier: LandingPricingTier): string {
   if (tier.ctaAction === 'open-league' && !props.isLeagueEntitled) {
-    return 'Start Free Venue Trial'
+    return t('landing.pricing.startFreeTrial')
   }
   return tier.ctaLabel
 }
@@ -53,18 +66,17 @@ function getTierCtaLabel(tier: LandingPricingTier): string {
 <template>
   <section id="pricing" class="pricing-section">
     <div class="pricing-header">
-      <div class="pricing-tag">TRANSPARENT COMMERCIAL ARCHITECTURE</div>
-      <h2 class="pricing-title">Fair, Cost-Anchored Pricing. Zero Mid-Tournament Traps.</h2>
+      <div class="pricing-tag">{{ t('landing.pricing.tag') }}</div>
+      <h2 class="pricing-title">{{ t('landing.pricing.title') }}</h2>
       <p class="pricing-desc">
-        Whether you run a casual 16-player tavern bracket, travel as an independent Tournament Director,
-        or operate a 24-table commercial pool room, every tier works 100% offline.
+        {{ t('landing.pricing.desc') }}
       </p>
     </div>
 
     <!-- The 3 Anti-Subscription Pledges -->
-    <div class="pledge-strip" role="list" aria-label="Anti-Subscription Pledges">
+    <div class="pledge-strip" role="list" :aria-label="t('landing.pricing.pledgesAria')">
       <div
-        v-for="pledge in LANDING_PRICING_PLEDGES"
+        v-for="pledge in localizedPledges"
         :key="pledge.id"
         role="listitem"
         class="pledge-card"
@@ -80,7 +92,7 @@ function getTierCtaLabel(tier: LandingPricingTier): string {
     <!-- 4-Tier Subgrid Pricing Cards -->
     <div class="pricing-cards-grid">
       <article
-        v-for="tier in LANDING_PRICING_TIERS"
+        v-for="tier in localizedTiers"
         :key="tier.id"
         class="pricing-card"
         :class="[

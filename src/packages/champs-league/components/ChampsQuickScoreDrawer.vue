@@ -7,19 +7,15 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { inferOpponentRackScore } from '../engine/champsLeagueEngine';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Trophy,
-  Zap,
-  Target,
-} from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Trophy, Zap, Target } from 'lucide-vue-next';
 import { hapticKeyTap, hapticConfirm, hapticFeat } from '../../../utils/hapticFeedback';
 
 import './champsQuickScoreDrawer.css';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 
 const matchup = computed(() => store.currentMatchup);
@@ -110,14 +106,14 @@ function prevRack(): void {
     <!-- Drawer Top Banner -->
     <div class="drawer-header">
       <div class="match-indicator">
-        <span class="round-badge">Round {{ selection.roundIndex + 1 }}</span>
-        <span class="rack-badge">Game {{ selection.rackIndex + 1 }} of 3</span>
+        <span class="round-badge">{{ t('league.champs.quickDrawer.roundBadge', { round: selection.roundIndex + 1 }) }}</span>
+        <span class="rack-badge">{{ t('league.champs.quickDrawer.gameOfThree', { game: selection.rackIndex + 1 }) }}</span>
       </div>
       <div class="break-indicator" :class="matchup.homeBreaks ? 'home-break' : 'away-break'">
-        <span>{{ matchup.homeBreaks ? `${homePlayer.name} Breaks` : `${awayPlayer.name} Breaks` }}</span>
+        <span>{{ t('league.champs.quickDrawer.playerBreaks', { player: matchup.homeBreaks ? homePlayer.name : awayPlayer.name }) }}</span>
       </div>
       <button class="done-btn" @click="store.closeDrawer">
-        Done
+        {{ t('common.done') }}
       </button>
     </div>
 
@@ -126,19 +122,19 @@ function prevRack(): void {
       <!-- Home Shooter Column -->
       <div class="shooter-card home">
         <div class="shooter-meta">
-          <div class="team-label">Home · {{ store.activeSheet.homeTeam.name }}</div>
+          <div class="team-label">{{ t('league.champs.quickDrawer.homeLabel', { team: store.activeSheet.homeTeam.name }) }}</div>
           <div class="player-name">{{ homePlayer.name }}</div>
-          <div class="handicap-pill">Handicap {{ homePlayer.handicap }}</div>
+          <div class="handicap-pill">{{ t('league.champs.quickDrawer.handicapPill', { hdcp: homePlayer.handicap }) }}</div>
         </div>
 
         <div class="score-display">
           <span class="big-score">{{ matchup.homeScore ?? '-' }}</span>
-          <span class="score-label">Points</span>
+          <span class="score-label">{{ t('league.champs.quickDrawer.pointsLabel') }}</span>
         </div>
 
         <button class="win-btn" @click="quickWin('home')">
           <Trophy class="w-4 h-4" />
-          <span>Winner (10 pts)</span>
+          <span>{{ t('league.champs.quickDrawer.winner10') }}</span>
         </button>
 
         <div class="keypad">
@@ -160,21 +156,21 @@ function prevRack(): void {
             :class="{ active: matchup.homeBadges.isTenZero }"
             @click="handleToggleBadge('home', 'isTenZero')"
           >
-            10-0
+            {{ t('league.champs.quickDrawer.badgeTenZero') }}
           </button>
           <button
             class="badge-chip"
             :class="{ active: matchup.homeBadges.isERO }"
             @click="handleToggleBadge('home', 'isERO')"
           >
-            <Zap class="w-3 h-3 inline mr-1" />ERO
+            <Zap class="w-3 h-3 inline mr-1" />{{ t('league.champs.quickDrawer.badgeEro') }}
           </button>
           <button
             class="badge-chip"
             :class="{ active: matchup.homeBadges.isEightBallBreak }"
             @click="handleToggleBadge('home', 'isEightBallBreak')"
           >
-            <Target class="w-3 h-3 inline mr-1" />8-Break
+            <Target class="w-3 h-3 inline mr-1" />{{ t('league.champs.quickDrawer.badgeEightBreak') }}
           </button>
         </div>
       </div>
@@ -182,19 +178,19 @@ function prevRack(): void {
       <!-- Away Shooter Column -->
       <div class="shooter-card away">
         <div class="shooter-meta">
-          <div class="team-label">Away · {{ store.activeSheet.awayTeam.name }}</div>
+          <div class="team-label">{{ t('league.champs.quickDrawer.awayLabel', { team: store.activeSheet.awayTeam.name }) }}</div>
           <div class="player-name">{{ awayPlayer.name }}</div>
-          <div class="handicap-pill">Handicap {{ awayPlayer.handicap }}</div>
+          <div class="handicap-pill">{{ t('league.champs.quickDrawer.handicapPill', { hdcp: awayPlayer.handicap }) }}</div>
         </div>
 
         <div class="score-display">
           <span class="big-score">{{ matchup.awayScore ?? '-' }}</span>
-          <span class="score-label">Points</span>
+          <span class="score-label">{{ t('league.champs.quickDrawer.pointsLabel') }}</span>
         </div>
 
         <button class="win-btn away-win" @click="quickWin('away')">
           <Trophy class="w-4 h-4" />
-          <span>Winner (10 pts)</span>
+          <span>{{ t('league.champs.quickDrawer.winner10') }}</span>
         </button>
 
         <div class="keypad">
@@ -216,21 +212,21 @@ function prevRack(): void {
             :class="{ active: matchup.awayBadges.isTenZero }"
             @click="handleToggleBadge('away', 'isTenZero')"
           >
-            10-0
+            {{ t('league.champs.quickDrawer.badgeTenZero') }}
           </button>
           <button
             class="badge-chip"
             :class="{ active: matchup.awayBadges.isERO }"
             @click="handleToggleBadge('away', 'isERO')"
           >
-            <Zap class="w-3 h-3 inline mr-1" />ERO
+            <Zap class="w-3 h-3 inline mr-1" />{{ t('league.champs.quickDrawer.badgeEro') }}
           </button>
           <button
             class="badge-chip"
             :class="{ active: matchup.awayBadges.isEightBallBreak }"
             @click="handleToggleBadge('away', 'isEightBallBreak')"
           >
-            <Target class="w-3 h-3 inline mr-1" />8-Break
+            <Target class="w-3 h-3 inline mr-1" />{{ t('league.champs.quickDrawer.badgeEightBreak') }}
           </button>
         </div>
       </div>
@@ -240,11 +236,11 @@ function prevRack(): void {
     <div class="drawer-footer">
       <button class="nav-btn" @click="prevRack">
         <ChevronLeft class="w-4 h-4" />
-        <span>Previous Game</span>
+        <span>{{ t('league.champs.quickDrawer.prevGame') }}</span>
       </button>
       <div class="spacer" />
       <button class="nav-btn next" @click="nextRack">
-        <span>Next Game</span>
+        <span>{{ t('league.champs.quickDrawer.nextGame') }}</span>
         <ChevronRight class="w-4 h-4" />
       </button>
     </div>

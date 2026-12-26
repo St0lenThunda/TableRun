@@ -28,6 +28,9 @@ import {
   DollarSign,
 } from 'lucide-vue-next';
 import { useTvShowcase } from '../../composables/useTvShowcase';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 const {
   slides,
@@ -79,7 +82,7 @@ async function copyPromo(code: string) {
     class="portal-marquee-card"
     :class="activeSlide.badgeColor"
     role="region"
-    aria-label="Commercial Sponsor and League Honors Marquee"
+    :aria-label="t('display.marqueeRegionAria')"
     @mouseenter="pauseRotation"
     @mouseleave="resumeRotation"
   >
@@ -99,7 +102,7 @@ async function copyPromo(code: string) {
           class="added-money-chip"
         >
           <DollarSign :size="10" />
-          <span>+${{ activeSlide.sponsorData.addedMoneyContribution }} Added</span>
+          <span>{{ t('display.addedMoneyBadge', { amount: activeSlide.sponsorData.addedMoneyContribution }) }}</span>
         </span>
       </div>
 
@@ -109,12 +112,12 @@ async function copyPromo(code: string) {
           type="button"
           class="pause-pill-btn"
           :class="{ paused: isPaused }"
-          :title="isPaused ? 'Resume rotation' : 'Pause on this slide'"
+          :title="isPaused ? t('display.resumeSlideTitle') : t('display.pauseSlideTitle')"
           @click.stop="togglePlayPause"
         >
           <Play v-if="isPaused" :size="9" />
           <Pause v-else :size="9" />
-          <span>{{ isPaused ? 'PAUSED' : 'AUTO' }}</span>
+          <span>{{ isPaused ? t('common.paused').toUpperCase() : t('common.auto') }}</span>
         </button>
       </div>
     </div>
@@ -156,19 +159,19 @@ async function copyPromo(code: string) {
               @click.stop
             >
               <Phone :size="11" />
-              <span>Call</span>
+              <span>{{ t('player.call') }}</span>
             </a>
 
             <button
               v-if="activeSlide.tag"
               type="button"
               class="action-pill promo-pill"
-              :title="`Click to copy code ${activeSlide.tag}`"
+              :title="t('player.copyCodeTitle', { code: activeSlide.tag })"
               @click.stop="copyPromo(activeSlide.tag)"
             >
               <Check v-if="copiedCode === activeSlide.tag" :size="11" />
               <Tag v-else :size="11" />
-              <span>{{ copiedCode === activeSlide.tag ? 'Copied!' : `Code: ${activeSlide.tag}` }}</span>
+              <span>{{ copiedCode === activeSlide.tag ? t('player.copiedExclaim') : t('player.codeLabel', { code: activeSlide.tag }) }}</span>
             </button>
 
             <a
@@ -179,7 +182,7 @@ async function copyPromo(code: string) {
               class="action-pill visit-pill"
               @click.stop
             >
-              <span>Visit</span>
+              <span>{{ t('player.visit') }}</span>
               <ExternalLink :size="10" />
             </a>
           </div>
@@ -192,7 +195,7 @@ async function copyPromo(code: string) {
       <button
         type="button"
         class="nav-btn"
-        aria-label="Previous slide"
+        :aria-label="t('display.previousSlide')"
         @click.stop="prevSlide"
       >
         <ChevronLeft :size="13" />
@@ -205,6 +208,7 @@ async function copyPromo(code: string) {
           type="button"
           class="dot-pill"
           :class="{ active: idx === currentIndex }"
+          :aria-label="t('display.jumpToSlide', { index: idx + 1 })"
           @click.stop="goToSlide(idx)"
         ></button>
       </div>
@@ -212,7 +216,7 @@ async function copyPromo(code: string) {
       <button
         type="button"
         class="nav-btn"
-        aria-label="Next slide"
+        :aria-label="t('display.nextSlide')"
         @click.stop="nextSlide"
       >
         <ChevronRight :size="13" />

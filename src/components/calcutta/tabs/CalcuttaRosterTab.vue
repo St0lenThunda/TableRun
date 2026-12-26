@@ -9,7 +9,9 @@ import { ref, computed } from 'vue';
 import { useCalcuttaStore } from '../../../stores/calcuttaStore';
 import type { CalcuttaLotStatus } from '../../../types/calcutta';
 import { Gavel, CheckCircle2, XCircle, Clock } from 'lucide-vue-next';
+import { useAppI18n } from '../../../i18n';
 
+const { t } = useAppI18n();
 const calcuttaStore = useCalcuttaStore();
 
 const filter = ref<'ALL' | CalcuttaLotStatus>('ALL');
@@ -35,6 +37,23 @@ function handlePutOnBlock(playerId: string) {
   calcuttaStore.selectLot(playerId);
   calcuttaStore.activeTab = 'AUCTION';
 }
+
+function formatLotStatus(status: string): string {
+  switch (status) {
+    case 'UPCOMING':
+      return t('calcutta.statuses.UPCOMING');
+    case 'ON_BLOCK':
+      return t('calcutta.statuses.ON_BLOCK');
+    case 'ACTIVE':
+      return t('calcutta.statuses.ACTIVE');
+    case 'SOLD':
+      return t('calcutta.statuses.SOLD');
+    case 'PASSED':
+      return t('calcutta.statuses.PASSED');
+    default:
+      return status;
+  }
+}
 </script>
 
 <template>
@@ -42,15 +61,15 @@ function handlePutOnBlock(playerId: string) {
     <!-- Quick Stats Metrics -->
     <div class="stats-row">
       <div class="stat-box">
-        <span class="stat-label">Lots Sold:</span>
+        <span class="stat-label">{{ t('calcutta.roster.lotsSold') }}</span>
         <span class="stat-val text-cyan">{{ soldCount }} / {{ calcuttaStore.lots.length }}</span>
       </div>
       <div class="stat-box">
-        <span class="stat-label">Total Auction Purse:</span>
+        <span class="stat-label">{{ t('calcutta.roster.totalPot') }}</span>
         <span class="stat-val text-emerald">${{ totalGross.toLocaleString() }}</span>
       </div>
       <div class="stat-box">
-        <span class="stat-label">Average Winning Bid:</span>
+        <span class="stat-label">{{ t('calcutta.roster.avgBid') }}</span>
         <span class="stat-val text-amber">${{ avgBid }}</span>
       </div>
     </div>
@@ -62,28 +81,28 @@ function handlePutOnBlock(playerId: string) {
         :class="{ active: filter === 'ALL' }"
         @click="filter = 'ALL'"
       >
-        All Lots ({{ calcuttaStore.lots.length }})
+        {{ t('calcutta.roster.allLots', { count: calcuttaStore.lots.length }) }}
       </button>
       <button
         class="filter-btn"
         :class="{ active: filter === 'SOLD' }"
         @click="filter = 'SOLD'"
       >
-        Sold ({{ soldCount }})
+        {{ t('calcutta.roster.soldCount', { count: soldCount }) }}
       </button>
       <button
         class="filter-btn"
         :class="{ active: filter === 'UPCOMING' }"
         @click="filter = 'UPCOMING'"
       >
-        Upcoming
+        {{ t('calcutta.roster.upcoming') }}
       </button>
       <button
         class="filter-btn"
         :class="{ active: filter === 'PASSED' }"
         @click="filter = 'PASSED'"
       >
-        Passed
+        {{ t('calcutta.roster.passed') }}
       </button>
     </div>
 
@@ -92,14 +111,14 @@ function handlePutOnBlock(playerId: string) {
       <table class="lots-table">
         <thead>
           <tr>
-            <th class="th-num">#</th>
-            <th class="th-player">Competitor</th>
-            <th class="th-rating">Rating</th>
-            <th class="th-status">Status</th>
-            <th class="th-bid">Winning Bid</th>
-            <th class="th-bidder">Buyer</th>
-            <th class="th-buyback">50% Buy-Back</th>
-            <th class="th-action">Action</th>
+            <th class="th-num">{{ t('calcutta.roster.colNum') }}</th>
+            <th class="th-player">{{ t('calcutta.roster.colCompetitor') }}</th>
+            <th class="th-rating">{{ t('calcutta.roster.colRating') }}</th>
+            <th class="th-status">{{ t('calcutta.roster.colStatus') }}</th>
+            <th class="th-bid">{{ t('calcutta.roster.colBid') }}</th>
+            <th class="th-bidder">{{ t('calcutta.roster.colBuyer') }}</th>
+            <th class="th-buyback">{{ t('calcutta.roster.colBuyback') }}</th>
+            <th class="th-action">{{ t('calcutta.roster.colAction') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -114,14 +133,14 @@ function handlePutOnBlock(playerId: string) {
               <span v-if="lot.seed" class="seed-tag">#{{ lot.seed }}</span>
             </td>
             <td class="td-rating">
-              {{ lot.rating ? `Fargo ${lot.rating}` : '—' }}
+              {{ lot.rating ? t('calcutta.roster.fargoValue', { rating: lot.rating }) : '—' }}
             </td>
             <td class="td-status">
               <span class="status-chip" :class="'chip-' + lot.status.toLowerCase()">
                 <CheckCircle2 v-if="lot.status === 'SOLD'" :size="12" />
                 <XCircle v-else-if="lot.status === 'PASSED'" :size="12" />
                 <Clock v-else :size="12" />
-                <span>{{ lot.status }}</span>
+                <span>{{ formatLotStatus(lot.status) }}</span>
               </span>
             </td>
             <td class="td-bid">
@@ -133,17 +152,17 @@ function handlePutOnBlock(playerId: string) {
               <span v-else class="text-slate">—</span>
             </td>
             <td class="td-buyback">
-              <span v-if="lot.playerEquity > 0" class="buyback-badge">YES (50%)</span>
-              <span v-else class="no-badge">NO</span>
+              <span v-if="lot.playerEquity > 0" class="buyback-badge">{{ t('calcutta.roster.yes50') }}</span>
+              <span v-else class="no-badge">{{ t('calcutta.roster.no') }}</span>
             </td>
             <td class="td-action">
               <button
                 class="btn-block"
-                title="Put this competitor on the auction block"
+                :title="t('calcutta.roster.blockTitle')"
                 @click="handlePutOnBlock(lot.playerId)"
               >
                 <Gavel :size="13" />
-                <span>Block</span>
+                <span>{{ t('calcutta.roster.blockBtn') }}</span>
               </button>
             </td>
           </tr>

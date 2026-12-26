@@ -6,6 +6,7 @@
  */
 
 import { AlertTriangle, X } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
 interface Props {
   isOpen: boolean;
@@ -17,10 +18,12 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  confirmText: 'Confirm',
-  cancelText: 'Cancel',
+  confirmText: '',
+  cancelText: '',
   isDestructive: false,
 });
+
+const { t } = useAppI18n();
 
 const emit = defineEmits<{
   (e: 'confirm'): void;
@@ -48,7 +51,7 @@ const emit = defineEmits<{
             <button
               class="close-button"
               type="button"
-              aria-label="Close dialog"
+              :aria-label="t('commonModals.confirm.closeDialog')"
               @click="emit('cancel')"
             >
               <X :size="18" />
@@ -67,7 +70,7 @@ const emit = defineEmits<{
               class="btn btn-secondary"
               @click="emit('cancel')"
             >
-              {{ cancelText }}
+              {{ cancelText || t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -75,7 +78,7 @@ const emit = defineEmits<{
               :class="isDestructive ? 'btn-danger' : 'btn-primary'"
               @click="emit('confirm')"
             >
-              {{ confirmText }}
+              {{ confirmText || t('common.confirm') }}
             </button>
           </div>
         </div>

@@ -16,6 +16,7 @@ import { useTvPairing } from '../../composables/useTvPairing';
 import { useBracketStore } from '../../stores/bracketStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useAppI18n } from '../../i18n';
 import QRCode from 'qrcode';
 import {
   Tv,
@@ -33,6 +34,8 @@ const emit = defineEmits<{
   (e: 'paired', channel: string): void;
 }>();
 
+const { t } = useAppI18n();
+
 const {
   pairingCode,
   formattedCode,
@@ -42,7 +45,6 @@ const {
   requestPairCode,
 } = useTvPairing();
 
-// Watch for successful pairing and notify parent container
 watch(pairStatus, (status) => {
   if (status === 'PAIRED' && pairedChannel.value) {
     emit('paired', pairedChannel.value);
@@ -109,17 +111,17 @@ async function handleStartDemo(): Promise<void> {
             </div>
             <div class="header-titles">
               <div class="title-row">
-                <h2 class="title">Pair This Screen</h2>
+                <h2 class="title">{{ t('display.pairScreenHeading') }}</h2>
                 <span class="live-kiosk-pill">
                   <span class="pulse-dot"></span>
-                  {{ displayStore.effectiveTvFeed === 'LEAGUE' ? 'League Night Signage' : 'TV Kiosk' }}
+                  {{ displayStore.effectiveTvFeed === 'LEAGUE' ? t('display.leagueNightSignage') : t('display.tvKiosk') }}
                 </span>
               </div>
               <p class="subtitle">
                 {{
                   displayStore.effectiveTvFeed === 'LEAGUE'
-                    ? "Connect this television to live Champ's 8-Ball League in seconds without typing passwords."
-                    : "Connect this television to a live tournament in seconds without typing passwords."
+                    ? t('display.pairSubtitleLeague')
+                    : t('display.pairSubtitleTourney')
                 }}
               </p>
             </div>
@@ -131,10 +133,10 @@ async function handleStartDemo(): Promise<void> {
           <!-- WING 1: Option 1 - Phone 6-Digit Code Entry -->
           <section class="cockpit-wing wing-code">
             <div class="wing-header">
-              <span class="step-badge">Option 1</span>
+              <span class="step-badge">{{ t('display.optionNumber', { number: 1 }) }}</span>
               <h3 class="wing-title">
                 <Smartphone :size="14" />
-                <span>Enter on Phone</span>
+                <span>{{ t('display.enterOnPhone') }}</span>
               </h3>
             </div>
 
@@ -142,17 +144,17 @@ async function handleStartDemo(): Promise<void> {
             <div class="code-box-wrapper">
               <div v-if="isRequestingCode" class="code-loading">
                 <RefreshCw :size="18" class="spin-icon" />
-                <span>Generating TV Code...</span>
+                <span>{{ t('display.generatingTvCode') }}</span>
               </div>
               <div v-else-if="pairStatus === 'PAIRED'" class="code-paired">
                 <CheckCircle2 :size="20" class="text-emerald" />
-                <span class="paired-text">Screen Paired! Loading...</span>
+                <span class="paired-text">{{ t('display.screenPairedLoading') }}</span>
               </div>
               <div v-else-if="pairStatus === 'EXPIRED'" class="code-expired">
-                <span>Code Expired</span>
+                <span>{{ t('display.codeExpired') }}</span>
                 <button type="button" class="btn-refresh" @click="handleRefresh">
                   <RefreshCw :size="13" />
-                  <span>Get New Code</span>
+                  <span>{{ t('display.getNewCode') }}</span>
                 </button>
               </div>
               <div v-else class="code-box">
@@ -162,46 +164,46 @@ async function handleStartDemo(): Promise<void> {
 
             <!-- Concise 3-Step Guide -->
             <ol class="step-list">
-              <li>Open <strong>TableRun</strong> on phone.</li>
+              <li>{{ t('display.pairStep1Pre') }}<strong>{{ t('display.pairStep1Strong') }}</strong>{{ t('display.pairStep1Post') }}</li>
               <li>
                 <span v-if="displayStore.effectiveTvFeed === 'LEAGUE'">
-                  Tap <strong>Pair TV</strong> in <strong>#league</strong> suite.
+                  {{ t('display.pairStep2League', { action: t('display.pairStep2LeagueAction'), target: t('display.pairStep2LeagueTarget') }) }}
                 </span>
                 <span v-else>
-                  Tap <strong>🎱 Menu</strong> &rarr; <strong>Pair Bar TV</strong>.
+                  {{ t('display.pairStep2Tourney', { menu: t('display.pairStep2TourneyMenu'), action: t('display.pairStep2TourneyAction') }) }}
                 </span>
               </li>
-              <li>Type the 6-digit code above.</li>
+              <li>{{ t('display.pairStep3') }}</li>
             </ol>
           </section>
 
           <!-- Divider: Vertical on widescreen, horizontal on mobile -->
           <div class="cockpit-divider">
             <div class="divider-line"></div>
-            <span class="divider-pill">OR</span>
+            <span class="divider-pill">{{ t('display.orDivider') }}</span>
             <div class="divider-line"></div>
           </div>
 
           <!-- WING 2: Option 2 - Instant QR Camera Scan -->
           <section class="cockpit-wing wing-qr">
             <div class="wing-header">
-              <span class="step-badge badge-qr">Option 2</span>
+              <span class="step-badge badge-qr">{{ t('display.optionNumber', { number: 2 }) }}</span>
               <h3 class="wing-title">
                 <Camera :size="14" />
-                <span>Scan QR Code</span>
+                <span>{{ t('display.scanQrCode') }}</span>
               </h3>
             </div>
 
             <div class="qr-box-wrapper">
               <div class="qr-container">
-                <img v-if="qrDataUrl" :src="qrDataUrl" alt="Scan to pair TV" class="qr-img" />
+                <img v-if="qrDataUrl" :src="qrDataUrl" :alt="t('display.scanToPairAlt')" class="qr-img" />
                 <div v-else class="qr-placeholder">
                   <QrCode :size="28" />
                 </div>
               </div>
               <div class="qr-instructions">
-                <p class="qr-highlight">Instant Camera Connect</p>
-                <p class="qr-sub">Point phone camera to pair instantly with zero typing.</p>
+                <p class="qr-highlight">{{ t('display.instantCameraConnect') }}</p>
+                <p class="qr-sub">{{ t('display.qrCameraSub') }}</p>
               </div>
             </div>
           </section>
@@ -209,10 +211,10 @@ async function handleStartDemo(): Promise<void> {
 
         <!-- Action Bar Footer: Demo Mode Trigger -->
         <footer class="card-footer-strip">
-          <span class="footer-hint">Setting up later?</span>
+          <span class="footer-hint">{{ t('display.settingUpLater') }}</span>
           <button type="button" class="btn-demo" @click="handleStartDemo">
             <Sparkles :size="13" />
-            <span>Launch Demo Scoreboard</span>
+            <span>{{ t('display.launchDemoScoreboard') }}</span>
           </button>
         </footer>
       </div>

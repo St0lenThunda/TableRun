@@ -8,6 +8,9 @@
  */
 import { ref } from 'vue';
 import type { TimelineEntry } from '../../engine/swarm/core';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   /** Save points, oldest first. */
@@ -44,35 +47,35 @@ function onImport(): void {
 </script>
 
 <template>
-  <section class="snap-panel" aria-label="Simulation snapshots">
+  <section class="snap-panel" :aria-label="t('swarm.snapshots.sectionAria')">
     <header class="snap-head">
-      <h3>Save Points</h3>
-      <button class="snap-btn snap-btn--ghost" :disabled="!entries.length" @click="emit('clear')">Clear</button>
+      <h3>{{ t('swarm.snapshots.title') }}</h3>
+      <button class="snap-btn snap-btn--ghost" :disabled="!entries.length" @click="emit('clear')">{{ t('swarm.snapshots.clear') }}</button>
     </header>
 
     <form class="snap-row" @submit.prevent="onCapture">
-      <input v-model="label" class="snap-input" type="text" placeholder="Label (optional)" aria-label="Save point label" />
-      <button class="snap-btn snap-btn--primary" type="submit">Save</button>
+      <input v-model="label" class="snap-input" type="text" :placeholder="t('swarm.snapshots.labelPlaceholder')" :aria-label="t('swarm.snapshots.labelAria')" />
+      <button class="snap-btn snap-btn--primary" type="submit">{{ t('swarm.snapshots.save') }}</button>
     </form>
 
     <TransitionGroup name="slide-up" tag="ul" class="snap-list">
       <li v-for="e in [...entries].reverse()" :key="e.id" class="snap-item">
         <span class="snap-meta"><strong>{{ e.label }}</strong> · t={{ e.virtualTimestamp }}ms</span>
         <span class="snap-actions">
-          <button class="snap-btn" @click="emit('restore', e.id)">Restore</button>
-          <button class="snap-btn snap-btn--ghost" @click="emit('export', e.id)">Export</button>
+          <button class="snap-btn" @click="emit('restore', e.id)">{{ t('swarm.snapshots.restore') }}</button>
+          <button class="snap-btn snap-btn--ghost" @click="emit('export', e.id)">{{ t('swarm.snapshots.export') }}</button>
         </span>
       </li>
     </TransitionGroup>
 
     <p v-if="!entries.length" class="snap-empty">
-      No save points yet. Tap <strong>Save</strong> before the moment you want to be able to rewind to.
+      {{ t('swarm.snapshots.emptyPre') }} <strong>{{ t('swarm.snapshots.emptyStrong') }}</strong> {{ t('swarm.snapshots.emptyPost') }}
     </p>
 
     <details class="snap-import">
-      <summary>Import snapshot JSON</summary>
-      <textarea v-model="importText" class="snap-input snap-textarea" rows="4" placeholder="Paste exported snapshot JSON" aria-label="Snapshot JSON"></textarea>
-      <button class="snap-btn snap-btn--primary" :disabled="!importText.trim()" @click="onImport">Import &amp; Restore</button>
+      <summary>{{ t('swarm.snapshots.importSummary') }}</summary>
+      <textarea v-model="importText" class="snap-input snap-textarea" rows="4" :placeholder="t('swarm.snapshots.importPlaceholder')" :aria-label="t('swarm.snapshots.importAria')"></textarea>
+      <button class="snap-btn snap-btn--primary" :disabled="!importText.trim()" @click="onImport">{{ t('swarm.snapshots.importBtn') }}</button>
     </details>
 
     <Transition name="fade-in">

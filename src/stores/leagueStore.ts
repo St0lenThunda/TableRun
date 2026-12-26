@@ -16,6 +16,7 @@ import {
   getLeagueKit,
   hasLeagueKit,
   getDefaultLeagueKit,
+  getLocalizedLeagueKit,
   type LeagueRuleKit,
   type GenericLeagueConfig,
 } from '../leagues';
@@ -62,8 +63,8 @@ export const useLeagueStore = defineStore('league', () => {
   const activeLeagueConfig = ref<GenericLeagueConfig | null>(readStoredConfig());
   const isSetupModalOpen = ref<boolean>(false);
 
-  /** Currently active LeagueRuleKit metadata & rules. */
-  const activeKit = computed<LeagueRuleKit>(() => getLeagueKit(activeKitId.value));
+  /** Currently active LeagueRuleKit metadata & rules (localized reactively). */
+  const activeKit = computed<LeagueRuleKit>(() => getLocalizedLeagueKit(getLeagueKit(activeKitId.value)));
 
   /** Display name for the active league (custom config name or kit name). */
   const activeLeagueName = computed<string>(

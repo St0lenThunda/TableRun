@@ -18,7 +18,9 @@ import MobileRoundNavigator from './MobileRoundNavigator.vue';
 import SubBracketPills from './SubBracketPills.vue';
 import DualBracketLanes, { type LaneFocus } from './DualBracketLanes.vue';
 import { Trophy, Award, Flame, AlertCircle } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const canvasRef = ref<HTMLElement | null>(null);
 const stageRef = ref<HTMLElement | null>(null);
@@ -107,17 +109,17 @@ function scrollToRound(index: number) {
         <div class="champion-text">
           <div class="champion-badge">
             <Award :size="14" />
-            <span>TOURNAMENT CHAMPION</span>
+            <span>{{ t('bracket.tree.championBanner') }}</span>
           </div>
 
           <h1 class="champion-name">{{ bracketStore.champion.name }}</h1>
 
           <div class="champion-sub">
             <span v-if="bracketStore.champion.fargoRate" class="sub-fargo">
-              FargoRate {{ bracketStore.champion.fargoRate }}
+              {{ t('bracket.tree.fargoLabel', { rate: bracketStore.champion.fargoRate }) }}
             </span>
             <span v-if="bracketStore.runnerUp" class="sub-runner-up">
-              Defeated {{ bracketStore.runnerUp.name }} in Championship
+              {{ t('bracket.tree.defeatedRunnerUp', { name: bracketStore.runnerUp.name }) }}
             </span>
           </div>
         </div>
@@ -176,7 +178,7 @@ function scrollToRound(index: number) {
           <template v-else>
             <div v-if="displayRounds.length === 0" class="empty-state">
               <AlertCircle :size="32" />
-              <p>No matches generated yet. Click a preset above to seed the tournament.</p>
+              <p>{{ t('bracket.tree.emptyState') }}</p>
             </div>
 
             <RoundColumn
@@ -198,12 +200,11 @@ function scrollToRound(index: number) {
       <div class="finals-header">
         <div class="finals-tag">
           <Flame :size="16" />
-          <span>TRUE DOUBLE ELIMINATION CHAMPIONSHIP</span>
+          <span>{{ t('bracket.tree.finalsHeaderTag') }}</span>
         </div>
-        <h2>Grand Finals Arena</h2>
+        <h2>{{ t('bracket.tree.finalsHeading') }}</h2>
         <p class="finals-explanation">
-          The Winners Bracket Champion faces the Losers Bracket Champion. If the Losers Champion wins Match 1,
-          both players will have 1 loss, triggering the sudden-death Grand Finals Reset!
+          {{ t('bracket.tree.finalsExplanation') }}
         </p>
       </div>
 
@@ -216,10 +217,10 @@ function scrollToRound(index: number) {
         >
           <div class="finals-card-label">
             <span v-if="fMatch.bracketType === 'FINALS_RESET'" class="sudden-death-pill">
-              🔥 SUDDEN DEATH RESET
+              {{ t('bracket.tree.suddenDeathReset') }}
             </span>
             <span v-else class="championship-pill">
-              🏆 MATCH 1
+              {{ t('bracket.tree.match1') }}
             </span>
           </div>
 

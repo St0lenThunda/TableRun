@@ -13,19 +13,14 @@
  */
 
 import { ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsCaptains } from '../composables/useChampsCaptains';
 import { useChampsSession } from '../composables/useChampsSession';
-import {
-  ShieldCheck,
-  ShieldAlert,
-  UserCheck,
-  RefreshCw,
-  X,
-  Check,
-  LogOut,
-} from 'lucide-vue-next';
+import { ShieldCheck, ShieldAlert, UserCheck, RefreshCw, X, Check, LogOut } from 'lucide-vue-next';
 import './champsCaptains.css';
+
+const { t } = useAppI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -98,7 +93,7 @@ function cancelClaim(): void {
     class="captain-status-bar"
     :class="{ 'is-collapsed': !isExpanded && !claimingTeam }"
     role="region"
-    aria-label="Dual Captain Authorization Status"
+    :aria-label="t('league.champs.captainBar.regionAria')"
   >
     <button
       type="button"
@@ -110,12 +105,12 @@ function cancelClaim(): void {
         <ShieldCheck v-if="areCaptainsConnected" :size="15" class="text-emerald-400" />
         <ShieldAlert v-else :size="15" class="text-amber-400" />
         <span>
-          Home: <strong>{{ homeCaptain?.name || 'Unclaimed' }}</strong> · Away: <strong>{{ awayCaptain?.name || 'Unclaimed' }}</strong>
+          {{ t('league.champs.roles.home') }}: <strong>{{ homeCaptain?.name || t('league.champs.roles.unclaimed') }}</strong> · {{ t('league.champs.roles.away') }}: <strong>{{ awayCaptain?.name || t('league.champs.roles.unclaimed') }}</strong>
         </span>
       </span>
       <span class="captain-collapsed-right">
         <span class="captain-conn-badge" :class="areCaptainsConnected ? 'connected' : 'waiting'">
-          {{ areCaptainsConnected ? 'Connected' : 'Waiting' }}
+          {{ areCaptainsConnected ? t('league.champs.captainBar.connected') : t('league.champs.captainBar.waiting') }}
         </span>
         <span class="banner-chevron" aria-hidden="true">{{ isExpanded || claimingTeam ? '▼' : '▶' }}</span>
       </span>
@@ -127,7 +122,7 @@ function cancelClaim(): void {
       <div v-if="homeCaptain" class="captain-pill home claimed">
         <ShieldCheck :size="18" class="text-cyan-400" />
         <div>
-          <span class="captain-role-tag">Home Captain</span>
+          <span class="captain-role-tag">{{ t('league.champs.roles.homeCaptain') }}</span>
           <div class="captain-name">{{ homeCaptain.name }}</div>
         </div>
       </div>
@@ -138,11 +133,11 @@ function cancelClaim(): void {
         @click="startClaim('home')"
       >
         <UserCheck :size="16" />
-        <span>Claim Home Captain</span>
+        <span>{{ t('league.champs.captainBar.claimHome') }}</span>
       </button>
       <div v-else class="captain-pill home unclaimed">
         <ShieldAlert :size="16" class="text-slate-400" />
-        <span class="text-xs text-slate-400">Captain Unclaimed</span>
+        <span class="text-xs text-slate-400">{{ t('league.champs.roles.captainUnclaimed') }}</span>
       </div>
     </div>
 
@@ -155,7 +150,7 @@ function cancelClaim(): void {
         <ShieldCheck v-if="areCaptainsConnected" :size="14" />
         <ShieldAlert v-else :size="14" />
         <span>
-          {{ areCaptainsConnected ? 'Dual Captains Connected' : 'Waiting for Captains' }}
+          {{ areCaptainsConnected ? t('league.champs.captainBar.dualConnected') : t('league.champs.captainBar.waitingCaptains') }}
         </span>
       </div>
 
@@ -164,21 +159,21 @@ function cancelClaim(): void {
         v-if="!readOnly"
         type="button"
         class="btn-changing-guard"
-        title="Replace an active captain if they have to leave early"
+        :title="t('league.champs.captainBar.changingOfGuardTitle')"
         @click="emit('openChangingOfTheGuard')"
       >
         <RefreshCw :size="13" />
-        <span>Changing of the Guard</span>
+        <span>{{ t('league.champs.captainBar.changingOfGuard') }}</span>
       </button>
       <button
         v-else
         type="button"
         class="btn-changing-guard"
-        title="Switch Team or Player Profile"
+        :title="t('league.champs.captainBar.switchProfileTitle')"
         @click="emit('openTeamPicker')"
       >
         <RefreshCw :size="13" />
-        <span>Switch Profile</span>
+        <span>{{ t('league.champs.roles.switchProfile') }}</span>
       </button>
 
       <!-- Unassign / Sign Out Trigger -->
@@ -186,11 +181,11 @@ function cancelClaim(): void {
         v-if="hasSession"
         type="button"
         class="btn-unassign-guard"
-        title="Sign out and unassign this device so you can start clean as a new device"
+        :title="t('league.champs.captainBar.unassignTitle')"
         @click="clearSession(true)"
       >
         <LogOut :size="13" class="text-rose-400" />
-        <span>Unassign Device</span>
+        <span>{{ t('league.champs.captainBar.unassignDevice') }}</span>
       </button>
     </div>
 
@@ -199,7 +194,7 @@ function cancelClaim(): void {
       <div v-if="awayCaptain" class="captain-pill away claimed">
         <ShieldCheck :size="18" class="text-amber-400" />
         <div>
-          <span class="captain-role-tag">Away Captain</span>
+          <span class="captain-role-tag">{{ t('league.champs.roles.awayCaptain') }}</span>
           <div class="captain-name">{{ awayCaptain.name }}</div>
         </div>
       </div>
@@ -210,11 +205,11 @@ function cancelClaim(): void {
         @click="startClaim('away')"
       >
         <UserCheck :size="16" />
-        <span>Claim Away Captain</span>
+        <span>{{ t('league.champs.captainBar.claimAway') }}</span>
       </button>
       <div v-else class="captain-pill away unclaimed">
         <ShieldAlert :size="16" class="text-slate-400" />
-        <span class="text-xs text-slate-400">Captain Unclaimed</span>
+        <span class="text-xs text-slate-400">{{ t('league.champs.roles.captainUnclaimed') }}</span>
       </div>
     </div>
     </div>
@@ -226,9 +221,9 @@ function cancelClaim(): void {
       @click.self="cancelClaim"
     >
       <div class="claim-dialog-box">
-        <h4>Claim {{ claimingTeam === 'home' ? 'Home' : 'Away' }} Captaincy</h4>
+        <h4>{{ t('league.champs.captainBar.claimTitle', { side: claimingTeam === 'home' ? t('league.champs.roles.home') : t('league.champs.roles.away') }) }}</h4>
         <p class="claim-subtext">
-          Confirm your name or select from the {{ claimingTeam === 'home' ? store.activeSheet.homeTeam.name : store.activeSheet.awayTeam.name }} roster:
+          {{ t('league.champs.captainBar.claimSubtext', { team: claimingTeam === 'home' ? store.activeSheet.homeTeam.name : store.activeSheet.awayTeam.name }) }}
         </p>
 
         <div class="roster-quick-pick">
@@ -247,13 +242,13 @@ function cancelClaim(): void {
         <input
           v-model="claimPlayerName"
           class="custom-name-input"
-          placeholder="Or type custom captain name..."
+          :placeholder="t('league.champs.captainBar.customNamePlaceholder')"
         />
 
         <div class="claim-dialog-actions">
           <button type="button" class="btn-cancel-claim" @click="cancelClaim">
             <X :size="14" />
-            <span>Cancel</span>
+            <span>{{ t('common.cancel') }}</span>
           </button>
           <button
             type="button"
@@ -262,7 +257,7 @@ function cancelClaim(): void {
             @click="submitClaim"
           >
             <Check :size="14" />
-            <span>Confirm Captaincy</span>
+            <span>{{ t('league.champs.captainBar.confirmCaptaincy') }}</span>
           </button>
         </div>
       </div>
@@ -270,119 +265,4 @@ function cancelClaim(): void {
   </div>
 </template>
 
-<style scoped>
-.claim-inline-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(8px);
-  z-index: 999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.claim-dialog-box {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
-  padding: 20px;
-  max-width: 420px;
-  width: 90vw;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-  color: #f8fafc;
-}
-
-.claim-dialog-box h4 {
-  margin: 0 0 6px 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #67e8f9;
-}
-
-.claim-subtext {
-  font-size: 13px;
-  color: #94a3b8;
-  margin: 0 0 14px 0;
-}
-
-.roster-quick-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.pick-player-btn {
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 44px;
-  transition: all 0.15s ease;
-}
-
-.pick-player-btn.active {
-  background: rgba(6, 182, 212, 0.25);
-  border-color: #06b6d4;
-  color: #67e8f9;
-}
-
-.custom-name-input {
-  width: 100%;
-  box-sizing: border-box;
-  background: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-  margin-bottom: 16px;
-  min-height: 44px;
-}
-
-.claim-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.btn-cancel-claim {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  color: #94a3b8;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 44px;
-}
-
-.btn-confirm-claim {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  background: #06b6d4;
-  border: none;
-  color: #082f49;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 44px;
-}
-
-.btn-confirm-claim:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>
+<style scoped src="./champsCaptainStatusBar.css"></style>

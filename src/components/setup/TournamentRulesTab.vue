@@ -11,6 +11,9 @@
 import { RefreshCw } from 'lucide-vue-next';
 import type { BracketFormat, GameDiscipline } from '../../types/bracket';
 import { generateRandomChannelSlug } from '../../utils/channelSlug';
+import { useAppI18n, formatDisciplineLabel } from '../../i18n';
+
+const { t } = useAppI18n();
 
 const name = defineModel<string>('name', { required: true });
 const format = defineModel<BracketFormat>('format', { required: true });
@@ -28,21 +31,21 @@ function handleRegenerateSlug(): void {
   <div class="tab-pane">
     <!-- Tournament Name -->
     <div class="form-group">
-      <label for="t-name">Tournament Title</label>
+      <label for="t-name">{{ t('setup.rules.titleLabel') }}</label>
       <input
         id="t-name"
         v-model="name"
         type="text"
         class="form-input"
-        placeholder="e.g. Friday Night 8-Ball Open"
+        :placeholder="t('setup.rules.titlePlaceholder')"
       />
     </div>
 
     <!-- Venue Broadcast Channel Slug (For Pre-Printed Table Tents & Coasters) -->
     <div class="form-group">
       <div class="slug-label-row">
-        <label for="t-slug">Venue Broadcast Channel Slug</label>
-        <span class="slug-tip">Matches physical acrylic tents & coasters</span>
+        <label for="t-slug">{{ t('setup.rules.slugLabel') }}</label>
+        <span class="slug-tip">{{ t('setup.rules.slugTip') }}</span>
       </div>
       <div class="slug-input-group">
         <input
@@ -50,41 +53,41 @@ function handleRegenerateSlug(): void {
           v-model="channelSlug"
           type="text"
           class="form-input slug-input"
-          placeholder="e.g. champs-billiards-8ball"
-          title="Broadcast channel slug for player phones and physical table tents"
+          :placeholder="t('setup.rules.slugPlaceholder')"
+          :title="t('setup.rules.slugTitle')"
         />
         <button
           type="button"
           class="btn-regen-slug"
-          title="Generate fresh random cue-sports slug"
+          :title="t('setup.rules.newSlugTitle')"
           @click="handleRegenerateSlug"
         >
           <RefreshCw :size="13" />
-          <span>New Slug</span>
+          <span>{{ t('setup.rules.newSlug') }}</span>
         </button>
       </div>
       <small class="slug-help">
-        Keep this matching your venue's pre-printed QR tents so players never need to rescan new paper.
+        {{ t('setup.rules.slugHelp') }}
       </small>
     </div>
 
     <!-- Rating Mode: Flat Race vs Handicapped (Default on Left) -->
     <div class="form-group">
-      <label>Rating & Handicap Mode</label>
+      <label>{{ t('setup.rules.ratingLabel') }}</label>
       <div class="radio-cards">
         <label class="radio-card" :class="{ selected: handicapType === 'NONE' }">
           <input v-model="handicapType" type="radio" value="NONE" />
           <div class="radio-info">
-            <strong>🍺 Flat Race (Unrated Bar Tourney)</strong>
-            <small>Walk-ins play equal scratch race. Zero ratings needed.</small>
+            <strong>{{ t('setup.rules.flatTitle') }}</strong>
+            <small>{{ t('setup.rules.flatDesc') }}</small>
           </div>
         </label>
 
         <label class="radio-card" :class="{ selected: handicapType === 'FARGO' }">
           <input v-model="handicapType" type="radio" value="FARGO" />
           <div class="radio-info">
-            <strong>🎯 Handicapped (Fargo / Skill Levels)</strong>
-            <small>Equalizer races based on FargoRate or APA tiers.</small>
+            <strong>{{ t('setup.rules.handicapTitle') }}</strong>
+            <small>{{ t('setup.rules.handicapDesc') }}</small>
           </div>
         </label>
       </div>
@@ -92,21 +95,21 @@ function handleRegenerateSlug(): void {
 
     <!-- Bracket Format (Default on Left: True Double Elimination) -->
     <div class="form-group">
-      <label>Bracket Format</label>
+      <label>{{ t('setup.rules.formatLabel') }}</label>
       <div class="radio-cards">
         <label class="radio-card" :class="{ selected: format === 'DOUBLE_ELIMINATION' }">
           <input v-model="format" type="radio" value="DOUBLE_ELIMINATION" />
           <div class="radio-info">
-            <strong>True Double Elimination</strong>
-            <small>Winners & Losers brackets + Grand Finals Reset</small>
+            <strong>{{ t('setup.rules.doubleElimTitle') }}</strong>
+            <small>{{ t('setup.rules.doubleElimDesc') }}</small>
           </div>
         </label>
 
         <label class="radio-card" :class="{ selected: format === 'SINGLE_ELIMINATION' }">
           <input v-model="format" type="radio" value="SINGLE_ELIMINATION" />
           <div class="radio-info">
-            <strong>Single Elimination</strong>
-            <small>Classic binary knockout tree</small>
+            <strong>{{ t('setup.rules.singleElimTitle') }}</strong>
+            <small>{{ t('setup.rules.singleElimDesc') }}</small>
           </div>
         </label>
       </div>
@@ -115,18 +118,18 @@ function handleRegenerateSlug(): void {
     <!-- Discipline & Race Row (Default on Left: 8-Ball) -->
     <div class="form-row">
       <div class="form-group">
-        <label for="t-discipline">Discipline</label>
+        <label for="t-discipline">{{ t('setup.rules.disciplineLabel') }}</label>
         <select id="t-discipline" v-model="discipline" class="form-select">
-          <option value="8-BALL">8-Ball (Default)</option>
-          <option value="9-BALL">9-Ball</option>
-          <option value="10-BALL">10-Ball</option>
-          <option value="STRAIGHT_POOL">Straight Pool (14.1)</option>
-          <option value="ONE_POCKET">One Pocket</option>
+          <option value="8-BALL">{{ t('setup.rules.eightBallDefault', { label: formatDisciplineLabel('8-BALL', t) }) }}</option>
+          <option value="9-BALL">{{ formatDisciplineLabel('9-BALL', t) }}</option>
+          <option value="10-BALL">{{ formatDisciplineLabel('10-BALL', t) }}</option>
+          <option value="STRAIGHT_POOL">{{ formatDisciplineLabel('STRAIGHT_POOL', t) }}</option>
+          <option value="ONE_POCKET">{{ formatDisciplineLabel('ONE_POCKET', t) }}</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="t-race">Default Race-To</label>
+        <label for="t-race">{{ t('setup.rules.raceLabel') }}</label>
         <input
           id="t-race"
           v-model.number="raceTo"

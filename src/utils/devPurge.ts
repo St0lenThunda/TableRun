@@ -62,6 +62,8 @@ export const KNOWN_TABLERUN_STORAGE_KEYS = [
   'tablerun_payout_config',
   'tablerun_calcutta_state',
   'tablerun_auto_assign_tables',
+  'tablerun_device_locale',
+  'tablerun_tv_display_locale',
 ] as const;
 
 /**

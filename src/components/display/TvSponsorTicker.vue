@@ -7,8 +7,10 @@
 
 import { computed, onMounted, onUnmounted } from 'vue';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useAppI18n } from '../../i18n';
 import { ShieldCheck, Tag, Trophy } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const sponsorStore = useSponsorStore();
 
 let tickerIntervalId: number | null = null;
@@ -32,7 +34,7 @@ const currentSponsor = computed(() => sponsorStore.activeTickerSponsor);
   <div v-if="currentSponsor" class="tv-ticker-strip">
     <div class="ticker-badge">
       <ShieldCheck :size="12" class="text-cyan" />
-      <span>VENUE SPONSOR</span>
+      <span>{{ t('display.venueSponsor') }}</span>
     </div>
 
     <div class="ticker-content">
@@ -47,7 +49,7 @@ const currentSponsor = computed(() => sponsorStore.activeTickerSponsor);
 
       <span v-if="currentSponsor.addedMoneyContribution" class="ticker-added">
         <Trophy :size="10" />
-        +${{ currentSponsor.addedMoneyContribution }} Added Money
+        {{ t('display.addedMoneyLabel', { amount: currentSponsor.addedMoneyContribution }) }}
       </span>
     </div>
   </div>

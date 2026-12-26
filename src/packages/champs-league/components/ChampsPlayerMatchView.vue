@@ -12,22 +12,17 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
+import { buildPlayerScheduledRacks, isMatchingShooterName } from './champsPlayerMatchHelpers';
 import ChampsMatrixView from './ChampsMatrixView.vue';
-import {
-  User,
-  ShieldCheck,
-  FileSpreadsheet,
-  ArrowLeft,
-  RefreshCw,
-} from 'lucide-vue-next';
+import { User, ShieldCheck, FileSpreadsheet, ArrowLeft, RefreshCw } from 'lucide-vue-next';
 import './champsPlayerMatch.css';
 
-const emit = defineEmits<{
-  (e: 'open-team-picker'): void;
-}>();
+const emit = defineEmits<{ (e: 'open-team-picker'): void }>();
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const { sessionPlayerName, sessionTeam, getTeamCaptainName } = useChampsSession();
 
@@ -56,66 +51,18 @@ const myTeamCaptainName = computed(() => {
   return getTeamCaptainName(sessionTeam.value);
 });
 
-/**
- * Checks whether a shooter name matches the currently logged-in device player.
- *
- * @param name - Shooter display name from the lineup
- */
 function isMyShooter(name?: string): boolean {
-  if (!name || !sessionPlayerName.value) return false;
-  return name.trim().toLowerCase() === sessionPlayerName.value.trim().toLowerCase();
+  return isMatchingShooterName(name, sessionPlayerName.value);
 }
 
-/**
- * Computes the logged-in player's personal 4-round schedule for tonight's match.
- * Gives teammates on #player immediate visibility into who they play next and who breaks.
- */
-const myScheduledRacks = computed(() => {
-  if (!sessionPlayerName.value) return [];
-  const results: Array<{
-    roundNumber: number;
-    rackNumber: number;
-    opponentName: string;
-    opponentHandicap: number;
-    iBreak: boolean;
-    myScore: number | null;
-    opponentScore: number | null;
-    isCurrentRound: boolean;
-  }> = [];
-
-  sheet.value.rounds.forEach((r, rIdx) => {
-    r.matchups.forEach((m, rackIdx) => {
-      const homeShooter = sheet.value.homeTeam.players[m.homePlayerIndex];
-      const awayShooter = sheet.value.awayTeam.players[m.awayPlayerIndex];
-
-      if (isMyShooter(homeShooter?.name)) {
-        results.push({
-          roundNumber: r.roundNumber,
-          rackNumber: rackIdx + 1,
-          opponentName: awayShooter?.name || 'Opponent',
-          opponentHandicap: awayShooter?.handicap || 7,
-          iBreak: r.homeBreaks,
-          myScore: m.homeScore,
-          opponentScore: m.awayScore,
-          isCurrentRound: rIdx === activeRoundIndex.value,
-        });
-      } else if (isMyShooter(awayShooter?.name)) {
-        results.push({
-          roundNumber: r.roundNumber,
-          rackNumber: rackIdx + 1,
-          opponentName: homeShooter?.name || 'Opponent',
-          opponentHandicap: homeShooter?.handicap || 7,
-          iBreak: !r.homeBreaks,
-          myScore: m.awayScore,
-          opponentScore: m.homeScore,
-          isCurrentRound: rIdx === activeRoundIndex.value,
-        });
-      }
-    });
-  });
-
-  return results;
-});
+const myScheduledRacks = computed(() =>
+  buildPlayerScheduledRacks(
+    sheet.value,
+    sessionPlayerName.value,
+    activeRoundIndex.value,
+    t('league.champs.playerMatch.opponentFallback'),
+  ),
+);
 
 function toggleViewScoresheet(): void {
   displayMode.value = displayMode.value === 'card' ? 'matrix' : 'card';
@@ -131,9 +78,9 @@ function toggleViewScoresheet(): void {
           <User :size="14" />
         </div>
         <div class="player-info-text">
-          <span class="player-name-line">{{ sessionPlayerName || 'Team Player' }}</span>
+          <span class="player-name-line">{{ sessionPlayerName || t('league.champs.playerMatch.teamPlayerFallback') }}</span>
           <span class="player-role-line">
-            {{ sessionTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name }} • Player
+            {{ t('league.champs.playerMatch.playerSubline', { team: sessionTeam === 'home' ? sheet.homeTeam.name : sheet.awayTeam.name }) }}
           </span>
         </div>
       </div>
@@ -142,18 +89,18 @@ function toggleViewScoresheet(): void {
         <!-- Captain Indicator -->
         <div v-if="myTeamCaptainName" class="captain-status-badge">
           <ShieldCheck :size="13" class="text-emerald-400" />
-          <span>Captain: {{ myTeamCaptainName }}</span>
+          <span>{{ t('league.champs.playerMatch.captainLabel', { name: myTeamCaptainName }) }}</span>
         </div>
 
         <!-- Switch Profile / Re-pick Team -->
         <button
           type="button"
           class="btn-switch-profile"
-          title="Switch Team or Player Profile"
+          :title="t('league.champs.playerMatch.switchTeamTitle')"
           @click="emit('open-team-picker')"
         >
           <RefreshCw :size="12" />
-          <span>Switch Team</span>
+          <span>{{ t('league.champs.playerMatch.switchTeam') }}</span>
         </button>
 
         <!-- Toggle Whole Scoresheet Button -->
@@ -164,7 +111,7 @@ function toggleViewScoresheet(): void {
           @click="toggleViewScoresheet"
         >
           <FileSpreadsheet :size="13" />
-          <span>{{ displayMode === 'card' ? 'View Whole Scoresheet' : 'Live Match View' }}</span>
+          <span>{{ displayMode === 'card' ? t('league.champs.playerMatch.viewWholeSheet') : t('league.champs.playerMatch.liveMatchView') }}</span>
         </button>
       </div>
     </div>
@@ -174,7 +121,7 @@ function toggleViewScoresheet(): void {
       <div class="spectator-matrix-banner">
         <div class="banner-left">
           <FileSpreadsheet :size="16" class="text-amber-400" />
-          <span>Viewing Official 4-Round Scoresheet (Spectator Mode)</span>
+          <span>{{ t('league.champs.playerMatch.spectatorBanner') }}</span>
         </div>
         <button
           type="button"
@@ -182,7 +129,7 @@ function toggleViewScoresheet(): void {
           @click="displayMode = 'card'"
         >
           <ArrowLeft :size="13" />
-          <span>Back to Live Match State</span>
+          <span>{{ t('league.champs.playerMatch.backToLiveState') }}</span>
         </button>
       </div>
 
@@ -194,33 +141,32 @@ function toggleViewScoresheet(): void {
       <!-- Live Battle Scoreboard Card -->
       <div class="live-battle-card">
         <div class="battle-team home">
-          <span class="team-label">HOME</span>
+          <span class="team-label">{{ t('league.champs.roles.homeUpper') }}</span>
           <h3 class="team-name">{{ sheet.homeTeam.name }}</h3>
-          <span class="team-hdcp">Team Hdcp: {{ sheet.homeTotalHandicap }}</span>
+          <span class="team-hdcp">{{ t('league.champs.playerMatch.teamHdcp', { hdcp: sheet.homeTotalHandicap }) }}</span>
           <div class="team-big-score">{{ sheet.totalMatchPoints.home }}</div>
-          <span class="team-rounds-won">{{ sheet.totalRoundWins.home }} Rounds Won</span>
+          <span class="team-rounds-won">{{ t('league.champs.playerMatch.roundsWon', { count: sheet.totalRoundWins.home }) }}</span>
         </div>
 
         <div class="battle-vs-divider">
-          <span class="vs-text">VS</span>
-          <div class="match-race-tag">4 Rounds</div>
+          <span class="vs-text">{{ t('common.vs') }}</span>
+          <div class="match-race-tag">{{ t('league.champs.playerMatch.fourRounds') }}</div>
         </div>
 
         <div class="battle-team away">
-          <span class="team-label">AWAY</span>
+          <span class="team-label">{{ t('league.champs.roles.awayUpper') }}</span>
           <h3 class="team-name">{{ sheet.awayTeam.name }}</h3>
-          <span class="team-hdcp">Team Hdcp: {{ sheet.awayTotalHandicap }}</span>
+          <span class="team-hdcp">{{ t('league.champs.playerMatch.teamHdcp', { hdcp: sheet.awayTotalHandicap }) }}</span>
           <div class="team-big-score">{{ sheet.totalMatchPoints.away }}</div>
-          <span class="team-rounds-won">{{ sheet.totalRoundWins.away }} Rounds Won</span>
+          <span class="team-rounds-won">{{ t('league.champs.playerMatch.roundsWon', { count: sheet.totalRoundWins.away }) }}</span>
         </div>
       </div>
 
       <!-- Handicap Differential Alert Banner -->
       <div v-if="handicapDiff > 0" class="handicap-bonus-banner">
-        <span>Handicap Differential:</span>
+        <span>{{ t('league.champs.playerMatch.hdcpDiffLabel') }}</span>
         <strong>
-          {{ sheet.homeTotalHandicap > sheet.awayTotalHandicap ? sheet.awayTeam.name : sheet.homeTeam.name }}
-          receives +{{ handicapDiff }} bonus points per round
+          {{ t('league.champs.playerMatch.hdcpDiffDesc', { team: sheet.homeTotalHandicap > sheet.awayTotalHandicap ? sheet.awayTeam.name : sheet.homeTeam.name, diff: handicapDiff }) }}
         </strong>
       </div>
 
@@ -229,14 +175,14 @@ function toggleViewScoresheet(): void {
         <div class="round-card-header">
           <div class="round-header-left">
             <span class="round-live-dot"></span>
-            <span class="round-badge">ROUND {{ activeRound.roundNumber }} OF 4</span>
+            <span class="round-badge">{{ t('league.champs.playerMatch.roundOfFour', { round: activeRound.roundNumber }) }}</span>
             <span class="round-break-info">
-              Break Shot: <strong>{{ activeRound.homeBreaks ? sheet.homeTeam.name : sheet.awayTeam.name }}</strong>
+              {{ t('league.champs.playerMatch.breakShot') }} <strong>{{ activeRound.homeBreaks ? sheet.homeTeam.name : sheet.awayTeam.name }}</strong>
             </span>
           </div>
 
           <div class="round-score-pill">
-            Round Pts: {{ activeRound.homeTotalRoundPoints }} - {{ activeRound.awayTotalRoundPoints }}
+            {{ t('league.champs.playerMatch.roundPts', { home: activeRound.homeTotalRoundPoints, away: activeRound.awayTotalRoundPoints }) }}
           </div>
         </div>
 
@@ -261,7 +207,7 @@ function toggleViewScoresheet(): void {
                   v-if="isMyShooter(sheet.homeTeam.players[matchup.homePlayerIndex]?.name)"
                   class="you-pill-badge"
                 >
-                  YOU
+                  {{ t('league.champs.playerMatch.youBadge') }}
                 </span>
               </div>
               <span class="shooter-hdcp">({{ sheet.homeTeam.players[matchup.homePlayerIndex]?.handicap }})</span>
@@ -274,7 +220,7 @@ function toggleViewScoresheet(): void {
 
             <!-- Score Pill -->
             <div class="rack-score-center">
-              <span class="rack-num-tag">Rack {{ rackIdx + 1 }}</span>
+              <span class="rack-num-tag">{{ t('league.champs.playerMatch.rackLabel', { rack: t('glossary.rack'), number: rackIdx + 1 }) }}</span>
               <div class="rack-score-display">
                 <span :class="{ 'score-win': (matchup.homeScore || 0) > (matchup.awayScore || 0) }">
                   {{ matchup.homeScore !== null ? matchup.homeScore : '-' }}
@@ -293,7 +239,7 @@ function toggleViewScoresheet(): void {
                   v-if="isMyShooter(sheet.awayTeam.players[matchup.awayPlayerIndex]?.name)"
                   class="you-pill-badge"
                 >
-                  YOU
+                  {{ t('league.champs.playerMatch.youBadge') }}
                 </span>
                 <span class="shooter-name">{{ sheet.awayTeam.players[matchup.awayPlayerIndex]?.name }}</span>
               </div>
@@ -310,7 +256,7 @@ function toggleViewScoresheet(): void {
 
       <!-- Personal Player Schedule Card (When Logged-In Shooter is in Lineup) -->
       <div v-if="myScheduledRacks.length > 0" class="my-racks-section">
-        <h4 class="section-title">Your Matchups Tonight ({{ sessionPlayerName }})</h4>
+        <h4 class="section-title">{{ t('league.champs.playerMatch.yourMatchups', { player: sessionPlayerName }) }}</h4>
         <div class="my-racks-grid">
           <div
             v-for="item in myScheduledRacks"
@@ -319,13 +265,13 @@ function toggleViewScoresheet(): void {
             :class="{ active: item.isCurrentRound }"
           >
             <div class="my-rack-top">
-              <span class="my-rack-round">R{{ item.roundNumber }} • Rack {{ item.rackNumber }}</span>
+              <span class="my-rack-round">{{ t('league.champs.playerMatch.roundRackBadge', { round: item.roundNumber, rack: t('glossary.rack'), number: item.rackNumber }) }}</span>
               <span class="my-rack-role" :class="{ breaking: item.iBreak }">
-                {{ item.iBreak ? 'You Break' : 'You Rack' }}
+                {{ item.iBreak ? t('league.champs.playerMatch.youBreak') : t('league.champs.playerMatch.youRack', { rack: t('glossary.rack') }) }}
               </span>
             </div>
             <div class="my-rack-vs">
-              vs <strong>{{ item.opponentName }}</strong> (Hdcp {{ item.opponentHandicap }})
+              {{ t('league.champs.playerMatch.vsPrefix') }} <strong>{{ item.opponentName }}</strong> {{ t('league.champs.playerMatch.hdcpParen', { hdcp: item.opponentHandicap }) }}
             </div>
             <div class="my-rack-score">
               <template v-if="item.myScore !== null && item.opponentScore !== null">
@@ -334,7 +280,7 @@ function toggleViewScoresheet(): void {
                 </span>
               </template>
               <span v-else class="pending-tag">
-                {{ item.isCurrentRound ? 'Up Now' : 'Upcoming' }}
+                {{ item.isCurrentRound ? t('league.champs.playerMatch.upNow') : t('league.champs.playerMatch.upcoming') }}
               </span>
             </div>
           </div>
@@ -349,13 +295,13 @@ function toggleViewScoresheet(): void {
           @click="displayMode = 'matrix'"
         >
           <FileSpreadsheet :size="16" />
-          <span>View Whole Official 4-Round Scoresheet</span>
+          <span>{{ t('league.champs.playerMatch.viewWholeCta') }}</span>
         </button>
       </div>
 
       <!-- Quick 4-Round Summary Grid -->
       <div class="rounds-overview-section">
-        <h4 class="section-title">Match Rounds Overview</h4>
+        <h4 class="section-title">{{ t('league.champs.playerMatch.roundsOverview') }}</h4>
         <div class="rounds-cards-grid">
           <div
             v-for="r in sheet.rounds"
@@ -364,8 +310,8 @@ function toggleViewScoresheet(): void {
             :class="{ active: r.roundNumber === activeRound.roundNumber }"
           >
             <div class="overview-round-head">
-              <span class="ov-title">Round {{ r.roundNumber }}</span>
-              <span class="ov-break">Break: {{ r.homeBreaks ? 'Home' : 'Away' }}</span>
+              <span class="ov-title">{{ t('league.champs.playerMatch.roundTitle', { round: r.roundNumber }) }}</span>
+              <span class="ov-break">{{ t('league.champs.playerMatch.breakSide', { side: r.homeBreaks ? t('league.champs.roles.home') : t('league.champs.roles.away') }) }}</span>
             </div>
             <div class="ov-scores-line">
               <span class="ov-home-score">{{ r.homeTotalRoundPoints }}</span>
@@ -373,10 +319,10 @@ function toggleViewScoresheet(): void {
               <span class="ov-away-score">{{ r.awayTotalRoundPoints }}</span>
             </div>
             <div class="ov-winner-tag">
-              <span v-if="r.winner === 'home'" class="winner-pill home">{{ sheet.homeTeam.name }} Won</span>
-              <span v-else-if="r.winner === 'away'" class="winner-pill away">{{ sheet.awayTeam.name }} Won</span>
-              <span v-else-if="r.winner === 'tie'" class="winner-pill tie">Tied Round</span>
-              <span v-else class="winner-pill pending">In Progress</span>
+              <span v-if="r.winner === 'home'" class="winner-pill home">{{ t('league.champs.playerMatch.teamWon', { team: sheet.homeTeam.name }) }}</span>
+              <span v-else-if="r.winner === 'away'" class="winner-pill away">{{ t('league.champs.playerMatch.teamWon', { team: sheet.awayTeam.name }) }}</span>
+              <span v-else-if="r.winner === 'tie'" class="winner-pill tie">{{ t('league.champs.playerMatch.tiedRound') }}</span>
+              <span v-else class="winner-pill pending">{{ t('league.champs.playerMatch.inProgress') }}</span>
             </div>
           </div>
         </div>

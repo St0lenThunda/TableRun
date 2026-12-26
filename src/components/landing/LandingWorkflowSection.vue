@@ -5,51 +5,52 @@
  * tournament operations from manual chaos to automated precision.
  */
 
+import { computed } from 'vue'
 import {
   FileSpreadsheet,
   Zap,
   Radio,
   ArrowRight,
 } from 'lucide-vue-next'
+import { useAppI18n } from '../../i18n'
 
-const steps = [
+const { t } = useAppI18n()
+
+const steps = computed(() => [
   {
     stepNumber: '01',
-    title: 'Configure & Seed Roster',
-    description:
-      'Choose Single or Double Elimination. Set game discipline, race lengths, and handicap scales (FargoRate / APA). Add players or let TableRun shuffle blind draws.',
+    title: t('landing.workflow.step1Title'),
+    description: t('landing.workflow.step1Desc'),
     icon: FileSpreadsheet,
-    badge: '60-SECOND SETUP',
+    badge: t('landing.workflow.step1Badge'),
     accentColor: 'cyan',
   },
   {
     stepNumber: '02',
-    title: 'Automate Venue Tables',
-    description:
-      'Input your venue table count. Enable Auto-Assign to continuously pair waiting matches to tables the millisecond a match finishes. Zero downtime between racks.',
+    title: t('landing.workflow.step2Title'),
+    description: t('landing.workflow.step2Desc', { racks: t('glossary.racks') }),
     icon: Zap,
-    badge: 'ZERO DELAYS',
+    badge: t('landing.workflow.step2Badge'),
     accentColor: 'emerald',
   },
   {
     stepNumber: '03',
-    title: 'Broadcast on TVs & Phones',
-    description:
-      'Put the live scoreboard on wall TVs with the #display kiosk. Players scan the venue QR code to view match calls and table assignments on their smartphones with #player.',
+    title: t('landing.workflow.step3Title'),
+    description: t('landing.workflow.step3Desc'),
     icon: Radio,
-    badge: 'VENUE-WIDE SYNC',
+    badge: t('landing.workflow.step3Badge'),
     accentColor: 'purple',
   },
-]
+])
 </script>
 
 <template>
   <section id="workflow" class="workflow-section">
     <div class="section-header">
-      <div class="section-tag">ORGANIZER WORKFLOW</div>
-      <h2 class="section-title">From Registration to Champion in 3 Steps</h2>
+      <div class="section-tag">{{ t('landing.workflow.tag') }}</div>
+      <h2 class="section-title">{{ t('landing.workflow.title') }}</h2>
       <p class="section-desc">
-        How tournament directors run 30+ player brackets smoothly with zero paperwork.
+        {{ t('landing.workflow.desc') }}
       </p>
     </div>
 

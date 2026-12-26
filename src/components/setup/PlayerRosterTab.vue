@@ -16,8 +16,11 @@ import { parseRosterText } from '../../engine/bracket';
 import { Plus, Trash2, ClipboardPaste, Check, DollarSign, CheckCircle2, Clock } from 'lucide-vue-next';
 import { playCashChink } from '../../utils/audioSynthesizer';
 import { useSponsorStore } from '../../stores/sponsorStore';
+import { useAppI18n } from '../../i18n';
 import './playerRoster.css';
 import './rosterFinancials.css';
+
+const { t } = useAppI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -177,14 +180,14 @@ function handleBatchImport() {
   <div class="tab-pane">
     <!-- Tournament Financials & Prize Purse (Default Free on Left) -->
     <div class="financials-card">
-      <label class="group-label">Tournament Financials & Entry Fees</label>
+      <label class="group-label">{{ t('setup.roster.financialsLabel') }}</label>
       <div class="radio-cards">
         <!-- DEFAULT ON LEFT: Free / Casual Event -->
         <label class="radio-card" :class="{ selected: trackFinancials === false }">
           <input v-model="trackFinancials" type="radio" :value="false" />
           <div class="radio-info">
-            <strong>🍺 Free / Casual Event</strong>
-            <small>No fees or prize calculations. Casual bracket play.</small>
+            <strong>{{ t('setup.roster.freeTitle') }}</strong>
+            <small>{{ t('setup.roster.freeDesc') }}</small>
           </div>
         </label>
 
@@ -192,8 +195,8 @@ function handleBatchImport() {
         <label class="radio-card" :class="{ selected: trackFinancials === true }">
           <input v-model="trackFinancials" type="radio" :value="true" />
           <div class="radio-info">
-            <strong>💵 Track Financials & Prize Purse</strong>
-            <small>Collect entry fees at sign-up and auto-calculate payouts & prize pots.</small>
+            <strong>{{ t('setup.roster.paidTitle') }}</strong>
+            <small>{{ t('setup.roster.paidDesc') }}</small>
           </div>
         </label>
       </div>
@@ -201,7 +204,7 @@ function handleBatchImport() {
       <!-- Entry Fee Config Box (shown when trackFinancials is enabled) -->
       <div v-if="trackFinancials" class="financial-config-box">
         <div class="fee-row">
-          <label for="t-entry-fee" class="fee-label">Entry Fee Per Player:</label>
+          <label for="t-entry-fee" class="fee-label">{{ t('setup.roster.entryFeeLabel') }}</label>
           <div class="input-with-symbol">
             <span class="currency-symbol">$</span>
             <input
@@ -230,7 +233,7 @@ function handleBatchImport() {
         </div>
         <div class="financial-hint">
           <DollarSign :size="12" class="text-emerald" />
-          <span>Payment status is tracked per player below. All dues must be settled to launch.</span>
+          <span>{{ t('setup.roster.hint') }}</span>
         </div>
       </div>
     </div>
@@ -238,7 +241,7 @@ function handleBatchImport() {
     <!-- Roster Presets & Action Toolbar -->
     <div class="roster-toolbar">
       <span class="roster-sub">
-        {{ isFlatRace ? 'Enter walk-in player names (no ratings required).' : 'Enter player names and ratings.' }}
+        {{ isFlatRace ? t('setup.roster.flatHelper') : t('setup.roster.ratedHelper') }}
       </span>
       <div class="quick-presets">
         <button
@@ -248,7 +251,7 @@ function handleBatchImport() {
           @click="isPasteOpen = !isPasteOpen"
         >
           <ClipboardPaste :size="13" />
-          <span>{{ isPasteOpen ? 'Close Paste' : 'Paste Sign-up List' }}</span>
+          <span>{{ isPasteOpen ? t('setup.roster.closePaste') : t('setup.roster.pasteList') }}</span>
         </button>
         <button
           type="button"
@@ -257,14 +260,14 @@ function handleBatchImport() {
           style="min-height: 44px;"
           @click="handleToggleDemoMode"
         >
-          <span>Demo: {{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
+          <span>{{ t('setup.roster.demoStatus', { state: sponsorStore.isDemoMode ? t('common.on') : t('common.off') }) }}</span>
         </button>
         <template v-if="sponsorStore.isDemoMode">
-          <button type="button" class="btn-chip highlight" @click="loadQuickPreset(8)">8 Names (Default)</button>
-          <button type="button" class="btn-chip" @click="loadQuickPreset(16)">16 Names</button>
-          <button type="button" class="btn-chip" @click="loadQuickPreset(30)">30 Names</button>
+          <button type="button" class="btn-chip highlight" @click="loadQuickPreset(8)">{{ t('setup.roster.preset8') }}</button>
+          <button type="button" class="btn-chip" @click="loadQuickPreset(16)">{{ t('setup.roster.preset16') }}</button>
+          <button type="button" class="btn-chip" @click="loadQuickPreset(30)">{{ t('setup.roster.preset30') }}</button>
         </template>
-        <button type="button" class="btn-chip danger" @click="players = []">Clear All</button>
+        <button type="button" class="btn-chip danger" @click="players = []">{{ t('setup.roster.clearAll') }}</button>
       </div>
     </div>
 
@@ -280,27 +283,27 @@ function handleBatchImport() {
       <div class="pot-stats">
         <DollarSign :size="15" class="text-emerald" :class="{ 'sparkle-icon': isPotSparkling }" />
         <span class="pot-amount" :class="{ 'pot-glow': isPotSparkling }">${{ totalCollected }}</span>
-        <span class="pot-progress">collected of ${{ projectedPot }} projected ({{ paidCount }}/{{ players.length }} Paid)</span>
+        <span class="pot-progress">{{ t('setup.roster.collectedStats', { projected: projectedPot, paid: paidCount, total: players.length }) }}</span>
       </div>
       <button
         v-if="unpaidCount > 0"
         type="button"
         class="btn-chip emerald"
-        title="Mark all registered players as paid"
+        :title="t('setup.roster.markAllPaidTitle')"
         @click="markAllPaid"
       >
         <Check :size="12" />
-        <span>Mark All Paid (${{ entryFee }})</span>
+        <span>{{ t('setup.markAllPaidBtn', { fee: entryFee }) }}</span>
       </button>
     </div>
 
     <!-- Bulk Paste Box -->
     <div v-if="isPasteOpen" class="paste-drawer">
-      <label class="paste-label">Paste list of names (one per line, format: "Name Fargo SL"):</label>
+      <label class="paste-label">{{ t('setup.roster.pasteLabel') }}</label>
       <textarea
         v-model="pasteText"
         rows="4"
-        placeholder="Shane Van Boening 720 7&#10;Joshua Filler 710 7&#10;Local Joe 520 5"
+        :placeholder="t('setup.roster.pastePlaceholder')"
         class="paste-textarea"
       ></textarea>
       <div class="paste-actions">
@@ -310,7 +313,7 @@ function handleBatchImport() {
           :disabled="!pasteText.trim()"
           @click="handleBatchImport"
         >
-          Import Roster
+          {{ t('setup.roster.importRoster') }}
         </button>
       </div>
     </div>
@@ -321,7 +324,7 @@ function handleBatchImport() {
       <input
         v-model="newPlayerName"
         type="text"
-        :placeholder="isFlatRace ? 'Enter Walk-in Name... (Press Enter)' : 'Player Full Name'"
+        :placeholder="isFlatRace ? t('setup.roster.walkInPlaceholder') : t('setup.roster.fullNamePlaceholder')"
         class="form-input flex-2"
         @keyup.enter="addSinglePlayer"
       />
@@ -331,14 +334,14 @@ function handleBatchImport() {
         <input
           v-model.number="newPlayerFargo"
           type="number"
-          placeholder="FargoRate"
+          :placeholder="t('setup.roster.fargoPlaceholder')"
           class="form-input flex-1"
           @keyup.enter="addSinglePlayer"
         />
         <input
           v-model.number="newPlayerSkill"
           type="number"
-          placeholder="SL (2-7)"
+          :placeholder="t('setup.roster.slPlaceholder')"
           class="form-input flex-1"
           @keyup.enter="addSinglePlayer"
         />
@@ -350,11 +353,11 @@ function handleBatchImport() {
         type="button"
         class="fee-toggle-btn"
         :class="newPlayerPaid ? 'is-paid' : 'is-unpaid'"
-        :title="newPlayerPaid ? 'Player marked as paid' : 'Player owes entry fee'"
+        :title="newPlayerPaid ? t('setup.roster.paidTitleTip') : t('setup.roster.unpaidTitleTip')"
         @click="newPlayerPaid = !newPlayerPaid"
       >
         <component :is="newPlayerPaid ? CheckCircle2 : Clock" :size="13" />
-        <span>{{ newPlayerPaid ? `Paid $${entryFee}` : 'Unpaid' }}</span>
+        <span>{{ newPlayerPaid ? t('setup.roster.paidAmount', { fee: entryFee }) : t('setup.roster.unpaid') }}</span>
       </button>
 
       <button
@@ -364,14 +367,14 @@ function handleBatchImport() {
         @click="addSinglePlayer"
       >
         <Plus :size="16" />
-        <span>Add</span>
+        <span>{{ t('setup.roster.addBtn') }}</span>
       </button>
     </div>
 
     <!-- Roster Table List -->
     <div class="roster-list-box">
       <div v-if="players.length === 0" class="empty-roster">
-        No players entered yet. Add walk-ins above or click "Paste Sign-up List".
+        {{ t('setup.roster.emptyRoster') }}
       </div>
 
       <div
@@ -395,17 +398,17 @@ function handleBatchImport() {
             p.hasPaid ? 'is-paid' : 'is-unpaid',
             { 'sparkle-pill': sparklingPlayerId === p.id }
           ]"
-          :title="p.hasPaid ? 'Click to mark unpaid' : 'Click to mark paid'"
+          :title="p.hasPaid ? t('setup.roster.clickMarkUnpaid') : t('setup.roster.clickMarkPaid')"
           @click="togglePaid(p)"
         >
           <component :is="p.hasPaid ? CheckCircle2 : Clock" :size="12" />
-          <span>{{ p.hasPaid ? `Paid ($${entryFee})` : 'Unpaid' }}</span>
+          <span>{{ p.hasPaid ? t('setup.roster.paidPill', { fee: entryFee }) : t('setup.roster.unpaid') }}</span>
         </button>
 
         <button
           type="button"
           class="btn-delete-item"
-          title="Remove player"
+          :title="t('setup.roster.removePlayerTitle')"
           @click="removePlayer(index)"
         >
           <Trash2 :size="14" />

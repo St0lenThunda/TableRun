@@ -6,6 +6,9 @@
  */
 
 import { CheckCircle2, Zap } from 'lucide-vue-next'
+import { useAppI18n } from '../../i18n'
+
+const { t } = useAppI18n()
 </script>
 
 <template>
@@ -14,29 +17,29 @@ import { CheckCircle2, Zap } from 'lucide-vue-next'
       <div class="footer-left">
         <div class="brand-group-sm">
           <div class="ball-icon-sm"><span>8</span></div>
-          <span class="footer-brand">TableRun</span>
+          <span class="footer-brand">{{ t('landing.footer.brand') }}</span>
         </div>
         <p class="footer-tagline">
-          Professional Billiards &amp; Competitive Sports Tournament Operating System.
+          {{ t('landing.footer.tagline') }}
         </p>
       </div>
 
       <div class="footer-right">
         <div class="footer-badges-row">
-          <div class="astp-badge" title="ASTP — Another Stolen Thunda Product">
+          <div class="astp-badge" :title="t('landing.footer.astpTitle')">
             <Zap :size="12" class="astp-bolt" aria-hidden="true" />
-            <span class="astp-code">ASTP</span>
+            <span class="astp-code">{{ t('landing.footer.astpCode') }}</span>
             <span class="astp-divider" aria-hidden="true">•</span>
-            <span class="astp-label">Another Stolen Thunda Product</span>
+            <span class="astp-label">{{ t('landing.footer.astpLabel') }}</span>
           </div>
 
           <div class="footer-pill">
             <CheckCircle2 :size="13" class="text-emerald" />
-            <span>100% Client-Side &amp; Offline Ready (IndexedDB)</span>
+            <span>{{ t('landing.footer.offlinePill') }}</span>
           </div>
         </div>
         <span class="footer-copyright">
-          Designed for Pool Halls, League Operators &amp; Tournament Directors
+          {{ t('landing.footer.copyright') }}
         </span>
       </div>
     </div>

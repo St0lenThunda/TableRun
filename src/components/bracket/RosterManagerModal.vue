@@ -10,6 +10,7 @@ import { ref, computed } from 'vue';
 import { useBracketStore } from '../../stores/bracketStore';
 import type { Player } from '../../types/bracket';
 import { Users, X, Edit3, UserCheck, Check, AlertCircle } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
 defineProps<{
   isOpen: boolean;
@@ -19,6 +20,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const searchQuery = ref('');
 const activeEditId = ref<string | null>(null);
@@ -87,7 +89,7 @@ async function handleCommit(player: Player): Promise<void> {
   const trimmedName = formName.value.trim();
 
   if (!trimmedName) {
-    formError.value = 'Player name is required.';
+    formError.value = t('bracket.rosterModal.nameRequiredError');
     return;
   }
 
@@ -101,13 +103,13 @@ async function handleCommit(player: Player): Promise<void> {
   if (editMode.value === 'EDIT') {
     const res = await bracketStore.updatePlayerDetails(player.id, updates);
     if (!res.success) {
-      formError.value = res.error || 'Failed to update player details.';
+      formError.value = res.error || t('bracket.notifications.updatePlayerFailed');
       return;
     }
   } else {
     const res = await bracketStore.substitutePlayer(player.id, updates);
     if (!res.success) {
-      formError.value = res.error || 'Failed to substitute player.';
+      formError.value = res.error || t('bracket.notifications.subFailed');
       return;
     }
   }
@@ -140,9 +142,9 @@ function handleClose(): void {
                 <Users :size="20" />
               </div>
               <div class="roster-titles">
-                <h2>Tournament Roster</h2>
+                <h2>{{ t('bracket.rosterModal.title') }}</h2>
                 <span class="roster-count-badge">
-                  {{ bracketStore.players.length }} Competitors Enrolled
+                  {{ t('bracket.rosterModal.enrolledCount', { count: bracketStore.players.length }) }}
                 </span>
               </div>
             </div>
@@ -150,7 +152,7 @@ function handleClose(): void {
             <button
               type="button"
               class="roster-close-btn"
-              title="Close Roster Manager"
+              :title="t('bracket.rosterModal.closeTitle')"
               @click="handleClose"
             >
               <X :size="20" />
@@ -163,7 +165,7 @@ function handleClose(): void {
               v-model="searchQuery"
               type="text"
               class="roster-search-input"
-              placeholder="Search by name, nickname, or seed..."
+              :placeholder="t('bracket.rosterModal.searchPlaceholder')"
             />
           </div>
 
@@ -196,7 +198,7 @@ function handleClose(): void {
                         class="status-tag"
                         :class="isPlayerUnplayed(player.id) ? 'unplayed' : 'active'"
                       >
-                        {{ isPlayerUnplayed(player.id) ? 'Unplayed' : 'In Progress' }}
+                        {{ isPlayerUnplayed(player.id) ? t('bracket.rosterModal.unplayed') : t('bracket.rosterModal.inProgress') }}
                       </span>
                     </div>
                   </div>
@@ -207,21 +209,21 @@ function handleClose(): void {
                   <button
                     type="button"
                     class="btn-roster-action btn-roster-edit"
-                    title="Correct spelling, nickname, or rating"
+                    :title="t('bracket.rosterModal.editTitle')"
                     @click="startEdit(player)"
                   >
                     <Edit3 :size="13" />
-                    <span>Edit</span>
+                    <span>{{ t('bracket.rosterModal.edit') }}</span>
                   </button>
 
                   <button
                     type="button"
                     class="btn-roster-action btn-roster-sub"
-                    title="Substitute walk-in player"
+                    :title="t('bracket.rosterModal.substituteTitle')"
                     @click="startSubstitute(player)"
                   >
                     <UserCheck :size="13" />
-                    <span>Substitute</span>
+                    <span>{{ t('bracket.rosterModal.substitute') }}</span>
                   </button>
                 </div>
               </div>
@@ -233,34 +235,34 @@ function handleClose(): void {
               >
                 <div class="editor-form-row">
                   <div class="editor-field-group">
-                    <label>{{ editMode === 'SUB' ? 'Walk-In Player Name' : 'Correct Player Name' }}</label>
+                    <label>{{ editMode === 'SUB' ? t('bracket.rosterModal.walkInLabel') : t('bracket.rosterModal.correctNameLabel') }}</label>
                     <input
                       v-model="formName"
                       type="text"
                       class="editor-input"
-                      placeholder="e.g. Alex Pagulayan"
+                      :placeholder="t('bracket.rosterModal.namePlaceholder')"
                       autofocus
                     />
                   </div>
 
                   <div class="editor-field-group">
-                    <label>FargoRate / SL</label>
+                    <label>{{ t('bracket.rosterModal.fargoSlLabel') }}</label>
                     <input
                       v-model.number="formRating"
                       type="number"
                       class="editor-input"
-                      placeholder="e.g. 720"
+                      :placeholder="t('bracket.rosterModal.ratingPlaceholder')"
                     />
                   </div>
                 </div>
 
                 <div class="editor-field-group">
-                  <label>Nickname (Optional)</label>
+                  <label>{{ t('bracket.rosterModal.nicknameLabel') }}</label>
                   <input
                     v-model="formNickname"
                     type="text"
                     class="editor-input"
-                    placeholder="e.g. The Lion"
+                    :placeholder="t('bracket.rosterModal.nicknamePlaceholder')"
                   />
                 </div>
 
@@ -275,7 +277,7 @@ function handleClose(): void {
                     class="btn-editor-cancel"
                     @click="cancelEdit"
                   >
-                    Cancel
+                    {{ t('common.cancel') }}
                   </button>
 
                   <button
@@ -284,7 +286,7 @@ function handleClose(): void {
                     @click="handleCommit(player)"
                   >
                     <Check :size="14" />
-                    <span>{{ editMode === 'SUB' ? 'Confirm Walk-In' : 'Save Changes' }}</span>
+                    <span>{{ editMode === 'SUB' ? t('bracket.rosterModal.confirmWalkIn') : t('bracket.rosterModal.saveChanges') }}</span>
                   </button>
                 </div>
               </div>

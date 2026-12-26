@@ -8,23 +8,22 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsDuesStore } from '../stores/champsDuesStore';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import type { DuesPaymentMethod, DuesCategory } from '../types';
 import { CHAMPS_TEAM_DIRECTORY } from '../engine/champsScheduleEngine';
 import {
-  PlusCircle,
-  DollarSign,
-  Users,
-  User,
-  CheckCircle2,
-} from 'lucide-vue-next';
+  CHAMPS_CASH_METHODS,
+  CHAMPS_TEAM_FEE_PRESETS,
+  CHAMPS_PLAYER_FEE_PRESETS,
+  CHAMPS_QUICK_NOTE_TAG_KEYS,
+} from './champsDuesEntryPresets';
+import { PlusCircle, DollarSign, Users, User, CheckCircle2 } from 'lucide-vue-next';
 import './champsDuesEntryForm.css';
 
-const props = defineProps<{
-  initialTeamNumber?: number;
-}>();
-
+const props = defineProps<{ initialTeamNumber?: number }>();
+const { t } = useAppI18n();
 const duesStore = useChampsDuesStore();
 const leagueStore = useChampsLeagueStore();
 
@@ -38,34 +37,6 @@ const selectedMethod = ref<DuesPaymentMethod>('CASH');
 const paymentWeek = ref<number>(duesStore.currentWeek);
 const paymentNotes = ref<string>('');
 const successNotice = ref<string | null>(null);
-
-const cashMethods: Array<{ id: DuesPaymentMethod; label: string; icon: string }> = [
-  { id: 'CASH', label: 'Cash in Hand', icon: '💵' },
-  { id: 'CASH_ENVELOPE', label: 'Cash Envelope', icon: '✉️' },
-];
-
-interface FeePreset {
-  label: string;
-  amount: number;
-  category: DuesCategory;
-  note: string;
-}
-
-const teamPresets: FeePreset[] = [
-  { label: '$20 (1 Wk)', amount: 20.0, category: 'WEEKLY_TEAM', note: '$15 players + $5 table' },
-  { label: '$40 (2 Wk)', amount: 40.0, category: 'WEEKLY_TEAM', note: '2 Wks dues ($40)' },
-  { label: '$5 (Table)', amount: 5.0, category: 'TABLE_FEE', note: 'Team table fee ($5)' },
-  { label: '$105 (3 Starts)', amount: 105.0, category: 'PLAYER_START', note: '3 starters start fee' },
-];
-
-const playerPresets: FeePreset[] = [
-  { label: '$5 (Night)', amount: 5.0, category: 'PLAYER_WEEKLY', note: 'Player night dues ($5)' },
-  { label: '$35 (Start Fee)', amount: 35.0, category: 'PLAYER_START', note: 'Player start fee ($35)' },
-  { label: '$10 (Sub Fee)', amount: 10.0, category: 'SUB_START', note: 'Sub 1st-time fee ($10)' },
-  { label: '$20 (Team)', amount: 20.0, category: 'WEEKLY_TEAM', note: 'Full team envelope' },
-];
-
-const quickTags = ['$20 Bill (Exact)', 'Two $10 Bills', 'Behind Bar Box', 'Handed to TD'];
 
 const availableRosterPlayers = computed<string[]>(() => {
   const teamRoster = leagueStore.seasonStats.teamRosters.find(
@@ -94,9 +65,13 @@ function submitPayment(): void {
       paymentNotes.value,
       paymentCategory.value
     );
-    successNotice.value = `Recorded $${paymentAmount.value.toFixed(2)} cash for #${selectedTeamNumber.value} ${CHAMPS_TEAM_DIRECTORY[selectedTeamNumber.value]}`;
+    successNotice.value = t('league.champs.dues.recordedTeamSuccess', {
+      amount: paymentAmount.value.toFixed(2),
+      num: selectedTeamNumber.value,
+      team: CHAMPS_TEAM_DIRECTORY[selectedTeamNumber.value],
+    });
   } else {
-    const pName = selectedPlayerName.value.trim() || 'Team Member';
+    const pName = selectedPlayerName.value.trim() || t('league.champs.dues.teamMemberFallback');
     duesStore.recordPlayerPayment(
       selectedTeamNumber.value,
       pName,
@@ -106,7 +81,11 @@ function submitPayment(): void {
       paymentNotes.value,
       paymentCategory.value
     );
-    successNotice.value = `Recorded $${paymentAmount.value.toFixed(2)} cash from ${pName} (#${selectedTeamNumber.value})`;
+    successNotice.value = t('league.champs.dues.recordedPlayerSuccess', {
+      amount: paymentAmount.value.toFixed(2),
+      player: pName,
+      num: selectedTeamNumber.value,
+    });
   }
 
   paymentNotes.value = '';
@@ -131,7 +110,7 @@ defineExpose({
     <div class="form-header">
       <h4 class="form-title">
         <PlusCircle class="w-4 h-4 text-emerald-400" />
-        <span>Record Dues Payment</span>
+        <span>{{ t('league.champs.dues.entryTitle') }}</span>
       </h4>
 
       <!-- Mode Toggle: Team vs Player -->
@@ -143,7 +122,7 @@ defineExpose({
           @click="entryMode = 'team'"
         >
           <Users class="w-3.5 h-3.5" />
-          <span>By Team</span>
+          <span>{{ t('league.champs.dues.byTeam') }}</span>
         </button>
         <button
           type="button"
@@ -152,7 +131,7 @@ defineExpose({
           @click="entryMode = 'player'"
         >
           <User class="w-3.5 h-3.5" />
-          <span>By Individual</span>
+          <span>{{ t('league.champs.dues.byIndividual') }}</span>
         </button>
       </div>
     </div>
@@ -160,11 +139,11 @@ defineExpose({
     <form class="form-body" @submit.prevent="submitPayment">
       <!-- Target Team Selector -->
       <div class="field-group">
-        <label class="field-label">Target Team</label>
+        <label class="field-label">{{ t('league.champs.dues.targetTeam') }}</label>
         <select
           v-model="selectedTeamNumber"
           class="form-select"
-          aria-label="Target Team"
+          :aria-label="t('league.champs.dues.targetTeam')"
         >
           <option
             v-for="(name, num) in CHAMPS_TEAM_DIRECTORY"
@@ -178,15 +157,15 @@ defineExpose({
 
       <!-- Player Selector (Only in Player Mode) -->
       <div v-if="entryMode === 'player'" class="field-group">
-        <label class="field-label">Team Member / Sub</label>
+        <label class="field-label">{{ t('league.champs.dues.teamMemberSub') }}</label>
         <div class="flex gap-2">
           <select
             v-if="availableRosterPlayers.length > 0"
             v-model="selectedPlayerName"
             class="form-select flex-1"
-            aria-label="Roster Member"
+            :aria-label="t('league.champs.dues.rosterMemberAria')"
           >
-            <option value="">-- Choose Roster Member --</option>
+            <option value="">{{ t('league.champs.dues.chooseMember') }}</option>
             <option
               v-for="p in availableRosterPlayers"
               :key="p"
@@ -199,8 +178,8 @@ defineExpose({
             v-model="selectedPlayerName"
             type="text"
             class="form-input flex-1"
-            placeholder="Or type custom shooter / sub name"
-            aria-label="Custom Shooter Name"
+            :placeholder="t('league.champs.dues.customShooterPlaceholder')"
+            :aria-label="t('league.champs.dues.customShooterAria')"
           />
         </div>
       </div>
@@ -208,28 +187,28 @@ defineExpose({
       <!-- Payment Amount & Quick Presets -->
       <div class="field-group">
         <div class="flex justify-between items-center mb-1">
-          <label class="field-label">Amount ($ Cash)</label>
+          <label class="field-label">{{ t('league.champs.dues.amountCash') }}</label>
           <div class="flex gap-1.5 flex-wrap">
             <template v-if="entryMode === 'team'">
               <button
-                v-for="preset in teamPresets"
-                :key="preset.label"
+                v-for="preset in CHAMPS_TEAM_FEE_PRESETS"
+                :key="preset.labelKey"
                 type="button"
                 class="preset-btn"
-                @click="setPreset(preset.amount, preset.category, preset.note)"
+                @click="setPreset(preset.amount, preset.category, t(preset.noteKey))"
               >
-                {{ preset.label }}
+                {{ t(preset.labelKey) }}
               </button>
             </template>
             <template v-else>
               <button
-                v-for="preset in playerPresets"
-                :key="preset.label"
+                v-for="preset in CHAMPS_PLAYER_FEE_PRESETS"
+                :key="preset.labelKey"
                 type="button"
                 class="preset-btn"
-                @click="setPreset(preset.amount, preset.category, preset.note)"
+                @click="setPreset(preset.amount, preset.category, t(preset.noteKey))"
               >
-                {{ preset.label }}
+                {{ t(preset.labelKey) }}
               </button>
             </template>
           </div>
@@ -242,7 +221,7 @@ defineExpose({
             step="0.01"
             min="0"
             class="form-input flex-1 font-mono font-bold text-base"
-            aria-label="Payment Amount"
+            :aria-label="t('league.champs.dues.amountAria')"
           />
           <div class="category-pill">
             {{ paymentCategory }}
@@ -253,12 +232,12 @@ defineExpose({
       <!-- Payment Method: Strictly Cash Channels -->
       <div class="field-group">
         <div class="flex justify-between items-center mb-1">
-          <label class="field-label">Cash Channel</label>
-          <span class="cash-policy-badge">💵 Strictly Cash Policy</span>
+          <label class="field-label">{{ t('league.champs.dues.cashChannel') }}</label>
+          <span class="cash-policy-badge">{{ t('league.champs.dues.strictlyCash') }}</span>
         </div>
         <div class="methods-grid">
           <button
-            v-for="method in cashMethods"
+            v-for="method in CHAMPS_CASH_METHODS"
             :key="method.id"
             type="button"
             class="method-btn"
@@ -266,7 +245,7 @@ defineExpose({
             @click="selectedMethod = method.id"
           >
             <span>{{ method.icon }}</span>
-            <span>{{ method.label }}</span>
+            <span>{{ t(method.labelKey) }}</span>
           </button>
         </div>
       </div>
@@ -274,48 +253,48 @@ defineExpose({
       <!-- Week & Notes -->
       <div class="grid grid-cols-2 gap-2">
         <div class="field-group">
-          <label class="field-label">Scheduled Week</label>
+          <label class="field-label">{{ t('league.champs.dues.scheduledWeek') }}</label>
           <select
             v-model="paymentWeek"
             class="form-select"
-            aria-label="Scheduled Week"
+            :aria-label="t('league.champs.dues.scheduledWeek')"
           >
             <option v-for="w in 14" :key="w" :value="w">
-              Week {{ w }}
+              {{ t('league.champs.dues.weekOption', { week: w }) }}
             </option>
           </select>
         </div>
 
         <div class="field-group">
-          <label class="field-label">Envelope # / Notes</label>
+          <label class="field-label">{{ t('league.champs.dues.envNotes') }}</label>
           <input
             v-model="paymentNotes"
             type="text"
             class="form-input"
-            placeholder="e.g. Env #14 or 2x$10"
-            aria-label="Payment Notes"
+            :placeholder="t('league.champs.dues.envNotesPlaceholder')"
+            :aria-label="t('league.champs.dues.notesAria')"
           />
         </div>
       </div>
 
       <!-- Quick Cash Notes Tags -->
       <div class="cash-tags-row">
-        <span class="text-xs text-slate-500 font-semibold mr-1">Quick Tags:</span>
+        <span class="text-xs text-slate-500 font-semibold mr-1">{{ t('league.champs.dues.quickTagsLabel') }}</span>
         <button
-          v-for="tag in quickTags"
-          :key="tag"
+          v-for="tagKey in CHAMPS_QUICK_NOTE_TAG_KEYS"
+          :key="tagKey"
           type="button"
           class="tag-btn"
-          @click="paymentNotes = tag"
+          @click="paymentNotes = t(tagKey)"
         >
-          {{ tag }}
+          {{ t(tagKey) }}
         </button>
       </div>
 
       <!-- Submit Button -->
       <button type="submit" class="submit-pay-btn">
         <DollarSign class="w-4 h-4" />
-        <span>Record Cash Payment (${{ paymentAmount.toFixed(2) }})</span>
+        <span>{{ t('league.champs.dues.submitCashBtn', { amount: paymentAmount.toFixed(2) }) }}</span>
       </button>
 
       <!-- Success Alert -->

@@ -9,6 +9,7 @@
  */
 
 import { computed } from 'vue';
+import { t } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import {
   createRoundLineupProposal,
@@ -39,7 +40,7 @@ export function useChampsRoundLineups() {
   function proposeRoundChange(
     roundNumber: number,
     matchups: [LeagueRackMatchup, LeagueRackMatchup, LeagueRackMatchup],
-    initiatedBy: string = 'Team Captain',
+    initiatedBy: string = t('league.champs.roles.captain'),
     note?: string,
   ): void {
     const proposal = createRoundLineupProposal(
@@ -73,7 +74,7 @@ export function useChampsRoundLineups() {
 
     const name = captainName
       || (captainRole === 'home' ? store.activeSheet.homeCaptain?.name : store.activeSheet.awayCaptain?.name)
-      || `${captainRole === 'home' ? 'Home' : 'Away'} Captain`;
+      || (captainRole === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain'));
 
     const updated = recordRoundLineupApproval(proposal, captainRole, name, signatureData);
 

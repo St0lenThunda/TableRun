@@ -6,8 +6,10 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const stats = computed(() => store.seasonStats);
 </script>
@@ -15,18 +17,18 @@ const stats = computed(() => store.seasonStats);
 <template>
   <div class="tab-content">
     <div class="section-header">
-      <h3 class="section-title">Team Standings · {{ stats.seasonName }}</h3>
-      <span class="week-pill">Week {{ stats.currentWeek }}</span>
+      <h3 class="section-title">{{ t('league.champs.stats.standingsTitle', { season: stats.seasonName }) }}</h3>
+      <span class="week-pill">{{ t('league.champs.stats.weekPill', { week: stats.currentWeek }) }}</span>
     </div>
 
     <div class="table-card">
       <table class="stats-table">
         <thead>
           <tr>
-            <th class="text-center w-12">Rank</th>
-            <th>Team</th>
-            <th class="text-right">Round Points</th>
-            <th class="text-right">Owes</th>
+            <th class="text-center w-12">{{ t('league.champs.stats.colRank') }}</th>
+            <th>{{ t('league.champs.stats.colTeam') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colRoundPoints') }}</th>
+            <th class="text-right">{{ t('league.champs.stats.colOwes') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -57,7 +59,7 @@ const stats = computed(() => store.seasonStats);
         </tbody>
       </table>
       <div class="table-footnote">
-        * If a (-) appears before the amount owed, the team overpaid by that amount.
+        {{ t('league.champs.stats.standingsFootnote') }}
       </div>
     </div>
   </div>

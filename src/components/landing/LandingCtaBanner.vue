@@ -6,6 +6,9 @@
  */
 
 import { Sparkles, Trophy } from 'lucide-vue-next'
+import { useAppI18n } from '../../i18n'
+
+const { t } = useAppI18n()
 
 defineProps<{
   isLeagueEntitled?: boolean
@@ -21,10 +24,9 @@ defineEmits<{
   <section class="bottom-cta-section">
     <div class="bottom-cta-card">
       <div class="cta-glow"></div>
-      <h2 class="bottom-cta-title">Ready to Elevate Your Next Tournament or League?</h2>
+      <h2 class="bottom-cta-title">{{ t('landing.cta.title') }}</h2>
       <p class="bottom-cta-desc">
-        Free forever up to 16 players, zero mid-tournament lockouts, and 100% offline-ready.
-        Set up your bracket or 14-week league season in 60 seconds and let TableRun manage the room.
+        {{ t('landing.cta.desc') }}
       </p>
 
       <div class="bottom-cta-buttons">
@@ -34,7 +36,7 @@ defineEmits<{
           @click="$emit('createTournament')"
         >
           <Sparkles :size="16" />
-          <span>Create Tournament Now</span>
+          <span>{{ t('landing.cta.createBtn') }}</span>
         </button>
 
         <button
@@ -44,7 +46,7 @@ defineEmits<{
           @click="$emit('openLeague')"
         >
           <Trophy :size="15" />
-          <span>Open League Night Suite</span>
+          <span>{{ t('landing.cta.leagueBtn') }}</span>
         </button>
       </div>
     </div>

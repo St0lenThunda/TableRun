@@ -14,6 +14,7 @@ import { getActiveChannelId, getChannelSecret, setOwnChannelId } from '../servic
 import { reconnectSyncChannel, broadcastStateUpdate } from '../services/syncService';
 import { useDisplayStore } from '../stores/displayStore';
 import { useLeagueStore } from '../stores/leagueStore';
+import { t as translate } from '../i18n';
 import { logger } from '../utils/logger';
 
 // Shared Singleton State (SSOT) across Director modals and TV kiosk screens
@@ -33,10 +34,14 @@ const claimError = ref<string | null>(null);
 const claimSuccess = ref<boolean>(false);
 const preferredFeed = ref<'TOURNAMENT' | 'LEAGUE' | null>(null);
 
+/**
+ * Composable managing TV screen 6-digit pairing state and director claim actions.
+ *
+ * @returns Reactive pairing code state, polling lifecycle controls, and claim actions
+ */
 export function useTvPairing() {
-
   /**
-   * Formats a 6-digit code with a middle hyphen for scannability across a bar (e.g. '849-201').
+   * Formats a 6-digit code with a middle hyphen for scannability across a bar (e.g. '849 - 201').
    */
   const formattedCode = computed<string>(() => {
     if (!pairingCode.value || pairingCode.value.length !== 6) return '------';
@@ -125,6 +130,7 @@ export function useTvPairing() {
    * @param code - 6-digit numeric string from the TV screen
    * @param targetChannel - Optional channel ID (defaults to active tournament channel)
    * @param targetFeed - Optional explicit TV broadcast feed ('TOURNAMENT' | 'LEAGUE')
+   * @returns True when the pairing claim succeeded
    */
   async function claimPairCode(
     code: string,
@@ -133,7 +139,7 @@ export function useTvPairing() {
   ): Promise<boolean> {
     const cleanCode = code.replace(/[-\s]/g, '').trim();
     if (!/^\d{6}$/.test(cleanCode)) {
-      claimError.value = 'Please enter a valid 6-digit pairing code.';
+      claimError.value = translate('display.pairInvalidCodeError');
       return false;
     }
 
@@ -182,11 +188,11 @@ export function useTvPairing() {
         return true;
       } else {
         const errData = (await res.json()) as { error?: string };
-        claimError.value = errData.error || 'Pairing code not found or expired.';
+        claimError.value = errData.error || translate('display.pairCodeNotFoundError');
         return false;
       }
-    } catch (err) {
-      claimError.value = 'Network error while attempting to pair TV screen.';
+    } catch {
+      claimError.value = translate('display.pairNetworkError');
       return false;
     } finally {
       isClaiming.value = false;

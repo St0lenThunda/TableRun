@@ -6,7 +6,10 @@
  */
 
 import { ref, onMounted } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { PenTool, RotateCcw, Check, X } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   team: 'home' | 'away';
@@ -127,17 +130,16 @@ function handleSave(): void {
         <div class="title-group">
           <PenTool class="w-5 h-5 text-emerald-400" />
           <h3 class="title">
-            Sign Score Sheet · {{ team === 'home' ? 'Home' : 'Away' }} Captain
+            {{ t('league.champs.signaturePad.title', { role: team === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain') }) }}
           </h3>
         </div>
-        <button class="close-btn" @click="emit('cancel')" title="Cancel">
+        <button class="close-btn" @click="emit('cancel')" :title="t('common.cancel')">
           <X class="w-5 h-5" />
         </button>
       </div>
 
       <p class="subtitle">
-        {{ teamName }} {{ captainName ? `(${captainName})` : '' }}: Sign below to certify
-        all 4 rounds and score totals.
+        {{ t('league.champs.signaturePad.subtitle', { team: teamName, captain: captainName ? `(${captainName})` : '' }) }}
       </p>
 
       <div class="canvas-container">
@@ -155,18 +157,18 @@ function handleSave(): void {
           @touchend.prevent="stopDrawing"
         />
         <div class="guide-line">
-          <span>X — Captain Signature</span>
+          <span>{{ t('league.champs.signaturePad.guideLine') }}</span>
         </div>
       </div>
 
       <div class="actions">
         <button class="btn-clear" @click="clearCanvas">
           <RotateCcw class="w-4 h-4" />
-          <span>Clear</span>
+          <span>{{ t('league.champs.signaturePad.clearBtn') }}</span>
         </button>
         <div class="spacer" />
         <button class="btn-cancel" @click="emit('cancel')">
-          Cancel
+          {{ t('common.cancel') }}
         </button>
         <button
           class="btn-confirm"
@@ -174,194 +176,11 @@ function handleSave(): void {
           @click="handleSave"
         >
           <Check class="w-4 h-4" />
-          <span>Adopt Signature</span>
+          <span>{{ t('league.champs.signaturePad.adoptBtn') }}</span>
         </button>
       </div>
     </div>
   </div>
 </template>
 
-<style scoped>
-.signature-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.signature-card {
-  background: #0f172a;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 14px;
-  width: 90%;
-  max-width: 480px;
-  padding: 1.25rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-}
-
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.close-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 6px;
-}
-
-.close-btn:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.subtitle {
-  font-size: 0.8rem;
-  color: #94a3b8;
-  margin-bottom: 1rem;
-}
-
-.canvas-container {
-  background: #020617;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.sig-canvas {
-  width: 100%;
-  height: 140px;
-  touch-action: none;
-  cursor: crosshair;
-}
-
-.guide-line {
-  position: absolute;
-  bottom: 18px;
-  left: 20px;
-  right: 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  pointer-events: none;
-  display: flex;
-  justify-content: flex-start;
-}
-
-.guide-line span {
-  font-size: 0.65rem;
-  color: rgba(255, 255, 255, 0.35);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  transform: translateY(-4px);
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.spacer {
-  flex: 1;
-}
-
-.btn-clear,
-.btn-cancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
-  padding: 0.5rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 44px;
-}
-
-.btn-clear:hover,
-.btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.btn-confirm {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  background: #10b981;
-  border: 1px solid #059669;
-  color: #022c22;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
-  min-height: 44px;
-  transition: all 0.15s ease;
-}
-
-.btn-confirm:hover:not(:disabled) {
-  background: #34d399;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
-}
-
-.btn-confirm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (max-width: 480px) {
-  .signature-card {
-    width: 95%;
-    padding: 1rem 0.75rem;
-  }
-
-  .actions {
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .btn-confirm {
-    width: 100%;
-    order: 3;
-  }
-
-  .spacer {
-    display: none;
-  }
-
-  .btn-clear, .btn-cancel {
-    flex: 1;
-  }
-}
-</style>
+<style scoped src="./champsSignaturePad.css"></style>

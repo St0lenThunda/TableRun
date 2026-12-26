@@ -8,6 +8,7 @@
 
 import { computed } from 'vue';
 import type { TournamentVictorySummary, VictoryHonoree } from '../../engine/payout/victorySummary';
+import { formatDisciplineLabel, useAppI18n } from '../../i18n';
 import OrnateFiligreeFrame from '../common/OrnateFiligreeFrame.vue';
 import { Sparkles, DollarSign, LayoutGrid } from 'lucide-vue-next';
 import './tvChampionSpotlight.css';
@@ -19,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'dismiss'): void;
 }>();
+
+const { t, locale } = useAppI18n();
 
 interface PodiumSlot {
   rank: 1 | 2 | 3;
@@ -37,10 +40,39 @@ const podiumSlots = computed<PodiumSlot[]>(() => {
   if (third) ordered.push({ rank: 3, honoree: third, topTone: 'bronze' });
   return ordered;
 });
+
+const localizedHeadline = computed(() =>
+  props.summary.isChop ? t('display.coChampionsPotSplit') : t('display.tournamentChampion'),
+);
+
+const localizedDiscipline = computed(() =>
+  formatDisciplineLabel(props.summary.disciplineLabel, t),
+);
+
+function localizeHonoreeRole(roleLabel: string): string {
+  switch (roleLabel) {
+    case '1ST PLACE • CHAMPION':
+      return t('display.championRoleFirst');
+    case '2ND PLACE':
+      return t('display.championRoleSecond');
+    case '3RD PLACE':
+      return t('display.championRoleThird');
+    case 'HOT SEAT • CO-CHAMP':
+      return t('display.championRoleHotSeat');
+    case 'FINALIST • CO-CHAMP':
+      return t('display.championRoleFinalist');
+    case 'CO-CHAMPION':
+      return t('display.championRoleCoChamp');
+    default:
+      return roleLabel;
+  }
+}
+
+const numberLocale = computed(() => (locale.value === 'es' ? 'es-ES' : undefined));
 </script>
 
 <template>
-  <section class="tv-spotlight-overlay" aria-label="Tournament Champion Spotlight">
+  <section class="tv-spotlight-overlay" :aria-label="t('display.spotlightAria')">
     <div class="spotlight-confetti" aria-hidden="true">
       <span v-for="n in 14" :key="n" class="confetti-piece" :style="{ '--i': n }" />
     </div>
@@ -50,13 +82,19 @@ const podiumSlots = computed<PodiumSlot[]>(() => {
 
       <div class="spotlight-brand-pill">
         <Sparkles :size="16" />
-        <span>TABLERUN OFFICIAL RESULT</span>
+        <span>{{ t('display.officialResultBadge') }}</span>
         <Sparkles :size="16" />
       </div>
 
-      <h1 class="spotlight-headline">{{ summary.headline }}</h1>
+      <h1 class="spotlight-headline">{{ localizedHeadline }}</h1>
       <p class="spotlight-tourney-meta">
-        {{ summary.tournamentName }} • {{ summary.disciplineLabel }} • {{ summary.playerCount }} Players
+        {{
+          t('display.spotlightMeta', {
+            tournament: summary.tournamentName,
+            discipline: localizedDiscipline,
+            count: summary.playerCount,
+          })
+        }}
       </p>
 
       <div class="spotlight-pills-row">
@@ -65,7 +103,7 @@ const podiumSlots = computed<PodiumSlot[]>(() => {
         </div>
         <div v-if="summary.netPrizePurse > 0" class="spotlight-purse-pill">
           <DollarSign :size="18" />
-          <span>${{ summary.netPrizePurse.toLocaleString() }} Total Prize Purse</span>
+          <span>{{ t('display.totalPrizePurse', { amount: summary.netPrizePurse.toLocaleString(numberLocale) }) }}</span>
         </div>
       </div>
 
@@ -84,7 +122,7 @@ const podiumSlots = computed<PodiumSlot[]>(() => {
             </div>
             <div class="podium-player-name">{{ slot.honoree.playerName }}</div>
             <div v-if="slot.honoree.amount !== null && slot.honoree.amount > 0" class="podium-player-payout">
-              ${{ slot.honoree.amount.toLocaleString() }}
+              ${{ slot.honoree.amount.toLocaleString(numberLocale) }}
             </div>
           </div>
 
@@ -130,20 +168,20 @@ const podiumSlots = computed<PodiumSlot[]>(() => {
         >
           <div class="honoree-role">
             <span v-if="typeof h.seed === 'number'" class="honoree-seed">#{{ h.seed }}</span>
-            <span>{{ h.roleLabel }}</span>
+            <span>{{ localizeHonoreeRole(h.roleLabel) }}</span>
           </div>
           <div class="honoree-name">{{ h.playerName }}</div>
           <div v-if="h.amount !== null && h.amount > 0" class="honoree-amount">
-            ${{ h.amount.toLocaleString() }}
+            ${{ h.amount.toLocaleString(numberLocale) }}
           </div>
         </article>
       </div>
 
       <div class="spotlight-footer">
-        <span class="fomo-cta">See you at the next tournament! Scan the QR code to join.</span>
+        <span class="fomo-cta">{{ t('display.spotlightFomoCta') }}</span>
         <button type="button" class="btn-dismiss-spotlight" @click="emit('dismiss')">
           <LayoutGrid :size="16" />
-          <span>View Tables</span>
+          <span>{{ t('display.viewTables') }}</span>
         </button>
       </div>
     </div>

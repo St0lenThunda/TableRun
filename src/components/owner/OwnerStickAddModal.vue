@@ -7,6 +7,7 @@
 import { ref, watch } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import type { HardwareDeviceType, KioskBrowserType, HardwareStockStatus } from '../../types/owner';
+import { useAppI18n } from '../../i18n';
 import { CheckCircle2 } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -17,6 +18,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 
 const draftStatus = ref<HardwareStockStatus>(props.initialMode);
@@ -36,8 +38,8 @@ function initDraft(mode: HardwareStockStatus): void {
   const nextNum = ownerStore.hardwareList.length + 1;
   draftSerial.value = `TR-STICK-${String(nextNum).padStart(3, '0')}`;
   if (mode === 'IN_STOCK') {
-    draftName.value = `onn. 4K Stock Unit #${nextNum}`;
-    draftScreen.value = 'Trunk Kit / Ready to Deploy';
+    draftName.value = t('owner.stickAdd.stockUnitName', { num: nextNum });
+    draftScreen.value = t('owner.hardware.trunkReady');
     draftFeed.value = 'AUTO';
   } else {
     draftName.value = '';
@@ -60,7 +62,7 @@ async function handleAddDevice(): Promise<void> {
     status: draftStatus.value,
     name: draftName.value.trim(),
     deviceType: draftType.value,
-    assignedScreen: draftScreen.value.trim() || (isStock ? 'Warehouse / Trunk Stock' : 'Bar Overhead TV'),
+    assignedScreen: draftScreen.value.trim() || (isStock ? t('owner.stickAdd.fallbackStock') : t('owner.stickAdd.fallbackBarTv')),
     serialNumber: draftSerial.value.trim() || undefined,
     unitCost: draftUnitCost.value || 20,
     preconfigured: draftPreconfigured.value,
@@ -78,62 +80,62 @@ async function handleAddDevice(): Promise<void> {
   <div class="owner-pin-overlay">
     <div class="owner-pin-card" style="max-width: 460px; text-align: left;">
       <h3 style="font-size: 18px; font-weight: 800; margin: 0 0 14px 0;">
-        {{ draftStatus === 'IN_STOCK' ? 'Add Media Stick to Warehouse Stock' : 'Provision Stick to Venue' }}
+        {{ draftStatus === 'IN_STOCK' ? t('owner.stickAdd.titleStock') : t('owner.stickAdd.titleDeploy') }}
       </h3>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%;">
         <div class="owner-form-group">
-          <label class="owner-label">Allocation</label>
+          <label class="owner-label">{{ t('owner.stickAdd.allocation') }}</label>
           <select v-model="draftStatus" class="owner-input">
-            <option value="IN_STOCK">Warehouse / Trunk Stock</option>
-            <option value="DEPLOYED">Deployed at {{ ownerStore.activeVenue?.name }}</option>
+            <option value="IN_STOCK">{{ t('owner.stickAdd.optStock') }}</option>
+            <option value="DEPLOYED">{{ t('owner.stickAdd.optDeployed', { venue: ownerStore.activeVenue?.name || '' }) }}</option>
           </select>
         </div>
         <div class="owner-form-group">
-          <label class="owner-label">Asset Tag / Serial</label>
+          <label class="owner-label">{{ t('owner.stickAdd.assetTag') }}</label>
           <input v-model="draftSerial" class="owner-input" placeholder="TR-STICK-005" />
         </div>
       </div>
 
       <div class="owner-form-group" style="width: 100%;">
-        <label class="owner-label">Device Nickname</label>
-        <input v-model="draftName" class="owner-input" placeholder="e.g. onn. 4K Stock Unit #5" />
+        <label class="owner-label">{{ t('owner.stickAdd.deviceNickname') }}</label>
+        <input v-model="draftName" class="owner-input" :placeholder="t('owner.stickAdd.nicknamePlaceholder')" />
       </div>
 
       <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; width: 100%;">
         <div class="owner-form-group">
-          <label class="owner-label">Hardware Model</label>
+          <label class="owner-label">{{ t('owner.stickAdd.hardwareModel') }}</label>
           <select v-model="draftType" class="owner-input">
-            <option value="ONN_GOOGLE_TV">Walmart onn. Google TV 4K ($20)</option>
-            <option value="FIRE_TV_STICK">Amazon Fire TV Stick 4K ($28)</option>
-            <option value="CHROMECAST">Google Chromecast 4K</option>
-            <option value="SMART_TV_BROWSER">Smart TV Native Browser</option>
-            <option value="IPAD_TABLET">iPad / Tablet Display</option>
-            <option value="OTHER">Other Generic HDMI Stick</option>
+            <option value="ONN_GOOGLE_TV">{{ t('owner.stickAdd.modelOnn') }}</option>
+            <option value="FIRE_TV_STICK">{{ t('owner.stickAdd.modelFire') }}</option>
+            <option value="CHROMECAST">{{ t('owner.stickAdd.modelChromecast') }}</option>
+            <option value="SMART_TV_BROWSER">{{ t('owner.stickAdd.modelSmartTv') }}</option>
+            <option value="IPAD_TABLET">{{ t('owner.stickAdd.modelIpad') }}</option>
+            <option value="OTHER">{{ t('owner.stickAdd.modelOther') }}</option>
           </select>
         </div>
         <div class="owner-form-group">
-          <label class="owner-label">Unit Cost ($)</label>
+          <label class="owner-label">{{ t('owner.stickAdd.unitCost') }}</label>
           <input v-model.number="draftUnitCost" type="number" class="owner-input" />
         </div>
       </div>
 
       <div class="owner-form-group" style="width: 100%;">
-        <label class="owner-label">{{ draftStatus === 'IN_STOCK' ? 'Storage / Box Status' : 'Assigned Screen Location' }}</label>
-        <input v-model="draftScreen" class="owner-input" placeholder="e.g. Trunk Kit or Main Bar Overheads" />
+        <label class="owner-label">{{ draftStatus === 'IN_STOCK' ? t('owner.stickAdd.storageStatus') : t('owner.stickAdd.assignedLocation') }}</label>
+        <input v-model="draftScreen" class="owner-input" :placeholder="t('owner.stickAdd.locationPlaceholder')" />
       </div>
 
       <div class="owner-form-group" style="width: 100%;">
-        <label class="owner-label">Notes</label>
-        <input v-model="draftNotes" class="owner-input" placeholder="e.g. Pre-flashed with TV Bro, includes HDMI coupler" />
+        <label class="owner-label">{{ t('owner.stickAdd.notes') }}</label>
+        <input v-model="draftNotes" class="owner-input" :placeholder="t('owner.stickAdd.notesPlaceholder')" />
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 10px; width: 100%; margin-top: 16px;">
         <button type="button" class="owner-btn owner-btn-secondary" @click="emit('close')">
-          Cancel
+          {{ t('owner.common.cancel') }}
         </button>
         <button type="button" class="owner-btn owner-btn-primary" @click="handleAddDevice">
-          <CheckCircle2 :size="16" /> {{ draftStatus === 'IN_STOCK' ? 'Add to Stock' : 'Deploy Device' }}
+          <CheckCircle2 :size="16" /> {{ draftStatus === 'IN_STOCK' ? t('owner.stickAdd.addToStockBtn') : t('owner.stickAdd.deployBtn') }}
         </button>
       </div>
     </div>

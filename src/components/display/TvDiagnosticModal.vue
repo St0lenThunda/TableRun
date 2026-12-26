@@ -3,15 +3,17 @@
  * @file TvDiagnosticModal.vue
  * @description Real-time diagnostic telemetry modal for the 4K Bar TV Signage Kiosk.
  * Displays channel slugs, live SSE/polling sync status, active tournament & bracket metrics,
- * hardware display specs, and local Dexie cache health.
+ * hardware display specs, TV language override, and local Dexie cache health.
  */
 
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { useTvDiagnostics } from '../../composables/useTvDiagnostics';
 import { useTvViewport } from '../../composables/useTvViewport';
 import { useDisplayStore } from '../../stores/displayStore';
+import { formatDisciplineLabel, formatMatchFormatLabel, useAppI18n } from '../../i18n';
 import { purgeAllDevData } from '../../utils/devPurge';
 import ConfirmModal from '../common/ConfirmModal.vue';
+import LanguageSelector from '../common/LanguageSelector.vue';
 import {
   Activity,
   RefreshCw,
@@ -33,6 +35,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+const { t, locale } = useAppI18n();
 
 const {
   activeSlug,
@@ -64,7 +68,6 @@ async function handlePurgeData(): Promise<void> {
   await purgeAllDevData({ reload: true });
 }
 
-// Update telemetry when modal opens
 watch(
   () => props.isOpen,
   (open) => {
@@ -105,20 +108,18 @@ onUnmounted(() => {
             <Activity :size="20" class="pulse-icon" />
           </div>
           <div>
-            <h2 id="diag-title" class="diag-title">Display Telemetry & Diagnostics</h2>
-            <p class="diag-subtitle">Real-time health, sync relay, and bracket metadata for TV screens</p>
+            <h2 id="diag-title" class="diag-title">{{ t('display.diagTitle') }}</h2>
+            <p class="diag-subtitle">{{ t('display.diagSubtitle') }}</p>
           </div>
         </div>
 
         <div class="header-right">
-          <!-- Connection Status Pill -->
           <div class="status-pill" :class="connectionStatus.variant">
             <span class="status-dot"></span>
             <span class="status-text">{{ connectionStatus.label }}</span>
           </div>
 
-          <!-- Close Button -->
-          <button type="button" class="btn-close" aria-label="Close Diagnostics" @click="emit('close')">
+          <button type="button" class="btn-close" :aria-label="t('display.closeDiagnostics')" @click="emit('close')">
             <X :size="18" />
           </button>
         </div>
@@ -130,46 +131,50 @@ onUnmounted(() => {
         <section class="diag-card network-card">
           <div class="card-title-row">
             <div class="card-icon"><Radio :size="16" /></div>
-            <h3 class="card-title">Channel & Sync Relay</h3>
+            <h3 class="card-title">{{ t('display.channelSyncRelay') }}</h3>
             <button
               type="button"
               class="btn-icon-refresh"
               :class="{ spinning: isRefreshing }"
-              title="Force Re-Sync Tournament State"
+              :title="t('display.forceResyncTitle')"
               @click="forceResync"
             >
               <RefreshCw :size="14" />
-              <span>Force Re-Sync</span>
+              <span>{{ t('display.forceResync') }}</span>
             </button>
           </div>
 
           <div class="info-grid">
             <div class="info-item">
-              <span class="info-label">Channel Slug</span>
+              <span class="info-label">{{ t('display.channelSlug') }}</span>
               <div class="slug-pill-wrapper">
                 <span class="slug-value">{{ activeSlug }}</span>
                 <span class="slug-badge" :class="slugSource === 'URL_QUERY' ? 'badge-url' : 'badge-storage'">
-                  {{ slugSource === 'URL_QUERY' ? '?channel= (URL)' : 'Local Storage' }}
+                  {{ slugSource === 'URL_QUERY' ? t('display.urlQuerySource') : t('display.localStorageSource') }}
                 </span>
               </div>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Host LAN Address</span>
+              <span class="info-label">{{ t('display.hostLanAddress') }}</span>
               <span class="info-value font-mono">{{ networkIp }}</span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Sync Connection Mode</span>
+              <span class="info-label">{{ t('display.syncConnectionMode') }}</span>
               <span class="info-value" :class="syncTelemetry.hasSseConnection ? 'text-success' : 'text-info'">
-                {{ syncTelemetry.hasSseConnection ? 'SSE Stream (Real-Time Push)' : 'HTTP Delta Poller (1.5s interval)' }}
+                {{ syncTelemetry.hasSseConnection ? t('display.sseStreamPush') : t('display.httpDeltaPoller') }}
               </span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Last State Update</span>
+              <span class="info-label">{{ t('display.lastStateUpdate') }}</span>
               <span class="info-value font-mono">
-                {{ syncTelemetry.lastKnownTimestamp ? new Date(syncTelemetry.lastKnownTimestamp).toLocaleTimeString() : 'No updates received yet' }}
+                {{
+                  syncTelemetry.lastKnownTimestamp
+                    ? new Date(syncTelemetry.lastKnownTimestamp).toLocaleTimeString(locale === 'es' ? 'es-ES' : undefined)
+                    : t('display.noUpdatesYet')
+                }}
               </span>
             </div>
           </div>
@@ -179,29 +184,44 @@ onUnmounted(() => {
         <section class="diag-card tournament-card">
           <div class="card-title-row">
             <div class="card-icon"><Trophy :size="16" /></div>
-            <h3 class="card-title">Active Tournament & Bracket</h3>
-            <span v-if="tournamentSummary.hasActiveTournament" class="badge-active">ACTIVE</span>
-            <span v-else class="badge-idle">UNPAIRED / IDLE</span>
+            <h3 class="card-title">{{ t('display.activeTournamentBracket') }}</h3>
+            <span v-if="tournamentSummary.hasActiveTournament" class="badge-active">{{ t('display.statusActiveUpper') }}</span>
+            <span v-else class="badge-idle">{{ t('display.statusIdleUpper') }}</span>
           </div>
 
           <div class="info-grid">
             <div class="info-item full-width">
-              <span class="info-label">Tournament Name</span>
+              <span class="info-label">{{ t('display.tournamentNameLabel') }}</span>
               <span class="info-value font-bold">{{ tournamentSummary.name }}</span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Discipline / Game</span>
-              <span class="info-value">{{ tournamentSummary.discipline }}</span>
+              <span class="info-label">{{ t('display.disciplineGameLabel') }}</span>
+              <span class="info-value">
+                {{
+                  tournamentSummary.hasActiveTournament
+                    ? formatDisciplineLabel(tournamentSummary.discipline, t)
+                    : tournamentSummary.discipline
+                }}
+              </span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Format / Race</span>
-              <span class="info-value">{{ tournamentSummary.format }} (Race to {{ tournamentSummary.raceTo }})</span>
+              <span class="info-label">{{ t('display.formatRaceLabel') }}</span>
+              <span class="info-value">
+                {{
+                  tournamentSummary.hasActiveTournament
+                    ? t('display.formatWithRace', {
+                        format: formatMatchFormatLabel(tournamentSummary.format, t),
+                        race: t('common.raceTo', { count: tournamentSummary.raceTo }),
+                      })
+                    : tournamentSummary.format
+                }}
+              </span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Bracket Progress</span>
+              <span class="info-label">{{ t('display.bracketProgressLabel') }}</span>
               <div class="progress-box">
                 <div class="progress-bar-bg">
                   <div class="progress-bar-fill" :style="{ width: `${tournamentSummary.progressPercent}%` }"></div>
@@ -211,20 +231,26 @@ onUnmounted(() => {
             </div>
 
             <div class="info-item">
-              <span class="info-label">Match Statistics</span>
+              <span class="info-label">{{ t('display.matchStatsLabel') }}</span>
               <span class="info-value">
-                {{ tournamentSummary.completedMatches }} / {{ tournamentSummary.totalMatches }} Completed
-                ({{ tournamentSummary.inProgressMatches }} Live, {{ tournamentSummary.readyQueueCount }} Queued)
+                {{
+                  t('display.matchStatsSummary', {
+                    completed: tournamentSummary.completedMatches,
+                    total: tournamentSummary.totalMatches,
+                    live: tournamentSummary.inProgressMatches,
+                    queued: tournamentSummary.readyQueueCount,
+                  })
+                }}
               </span>
             </div>
 
             <div class="info-item">
-              <span class="info-label">Registered Roster</span>
-              <span class="info-value">{{ tournamentSummary.totalPlayers }} Players</span>
+              <span class="info-label">{{ t('display.registeredRoster') }}</span>
+              <span class="info-value">{{ t('display.playersCount', { count: tournamentSummary.totalPlayers }) }}</span>
             </div>
 
             <div v-if="tournamentSummary.champion" class="info-item">
-              <span class="info-label">Tournament Champion</span>
+              <span class="info-label">{{ t('display.tournamentChampion') }}</span>
               <span class="info-value text-amber font-bold">🏆 {{ tournamentSummary.champion }}</span>
             </div>
           </div>
@@ -232,94 +258,114 @@ onUnmounted(() => {
 
         <!-- Grid 3: Venue Table Allocations & Display Hardware -->
         <div class="dual-grid">
-          <!-- Tables Card -->
           <section class="diag-card">
             <div class="card-title-row">
               <div class="card-icon"><Layers :size="16" /></div>
-              <h3 class="card-title">Table Allocation Shelf</h3>
+              <h3 class="card-title">{{ t('display.tableAllocationShelf') }}</h3>
             </div>
             <div class="metrics-row">
               <div class="metric-block">
                 <span class="metric-num">{{ tableSummary.total }}</span>
-                <span class="metric-lbl">Total</span>
+                <span class="metric-lbl">{{ t('display.totalLabel') }}</span>
               </div>
               <div class="metric-block text-success">
                 <span class="metric-num">{{ tableSummary.active }}</span>
-                <span class="metric-lbl">In Play</span>
+                <span class="metric-lbl">{{ t('display.inPlayLabel') }}</span>
               </div>
               <div class="metric-block text-cyan">
                 <span class="metric-num">{{ tableSummary.open }}</span>
-                <span class="metric-lbl">Available</span>
+                <span class="metric-lbl">{{ t('display.availableLabel') }}</span>
               </div>
             </div>
           </section>
 
-          <!-- Display Hardware Card -->
           <section class="diag-card">
             <div class="card-title-row">
               <div class="card-icon"><Monitor :size="16" /></div>
-              <h3 class="card-title">Display & Viewport</h3>
+              <h3 class="card-title">{{ t('display.displayViewport') }}</h3>
             </div>
             <div class="info-grid">
               <div class="info-item">
-                <span class="info-label">TV Tier</span>
+                <span class="info-label">{{ t('display.tvTierLabel') }}</span>
                 <span class="info-value font-bold" :class="resolutionTier === 'COMPACT_720P' ? 'text-amber' : resolutionTier === 'ULTRA_4K' ? 'text-cyan' : 'text-success'">
-                  {{ resolutionTier === 'COMPACT_720P' ? '720p HD Compact' : resolutionTier === 'ULTRA_4K' ? '4K UHD Stadium' : '1080p FHD Standard' }}
+                  {{
+                    resolutionTier === 'COMPACT_720P'
+                      ? t('display.tierCompact720')
+                      : resolutionTier === 'ULTRA_4K'
+                        ? t('display.tierUltra4k')
+                        : t('display.tierFhd1080')
+                  }}
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">CSS Viewport</span>
+                <span class="info-label">{{ t('display.cssViewport') }}</span>
                 <span class="info-value font-mono">{{ displayEnvironment.viewport }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">Hardware Render Buffer</span>
-                <span class="info-value font-mono">{{ telemetry.physicalWidth }} × {{ telemetry.physicalHeight }} (DPR {{ telemetry.devicePixelRatio }}x)</span>
+                <span class="info-label">{{ t('display.hardwareRenderBuffer') }}</span>
+                <span class="info-value font-mono">
+                  {{
+                    t('display.dprLabel', {
+                      width: telemetry.physicalWidth,
+                      height: telemetry.physicalHeight,
+                      dpr: telemetry.devicePixelRatio,
+                    })
+                  }}
+                </span>
               </div>
               <div class="info-item">
-                <span class="info-label">Display Mode</span>
-                <span class="info-value">{{ displayEnvironment.isFullscreen ? 'Native Fullscreen' : 'Windowed / Browser' }}</span>
+                <span class="info-label">{{ t('display.displayModeLabel') }}</span>
+                <span class="info-value">
+                  {{ displayEnvironment.isFullscreen ? t('display.nativeFullscreen') : t('display.windowedBrowser') }}
+                </span>
+              </div>
+              <div class="info-item full-width">
+                <span class="info-label">{{ t('common.tvLanguage') }}</span>
+                <div style="margin-top: 4px;">
+                  <LanguageSelector scope="display" compact />
+                </div>
               </div>
             </div>
 
             <!-- Interactive Overscan Safe Zone Selector -->
             <div class="overscan-control-group">
-              <span class="overscan-title">Overscan Safe Inset (Bezel Protection):</span>
+              <span class="overscan-title">{{ t('display.overscanTitle') }}</span>
               <div class="overscan-buttons">
                 <button
                   type="button"
                   class="btn-overscan"
                   :class="{ 'is-active': displayStore.tvOverscanMode === 'AUTO' }"
-                  title="Automatically enable 2.5% safe margin on TVs / 720p viewports"
+                  :title="t('display.overscanAutoTitle')"
                   @click="displayStore.setTvOverscanMode('AUTO')"
                 >
-                  Auto
+                  {{ t('display.overscanAuto') }}
                 </button>
                 <button
                   type="button"
                   class="btn-overscan"
                   :class="{ 'is-active': displayStore.tvOverscanMode === 'NONE' }"
-                  title="0% margin (for 1:1 Pixel Match / Computer Monitors)"
+                  :title="t('display.overscanNoneTitle')"
                   @click="displayStore.setTvOverscanMode('NONE')"
                 >
-                  0% (Off)
+                  {{ t('display.overscanNone') }}
                 </button>
                 <button
                   type="button"
                   class="btn-overscan"
                   :class="{ 'is-active': displayStore.tvOverscanMode === 'MINIMAL' }"
-                  title="2.5% safe inset (covers standard HDMI overscan)"
+                  :title="t('display.overscanMinimalTitle')"
                   @click="displayStore.setTvOverscanMode('MINIMAL')"
                 >
-                  2.5%
+                  {{ t('display.overscanMinimal') }}
                 </button>
                 <button
                   type="button"
                   class="btn-overscan"
                   :class="{ 'is-active': displayStore.tvOverscanMode === 'SAFE' }"
-                  title="5.0% SMPTE Title Safe Area (for heavily cropped TVs)"
+                  :title="t('display.overscanSafeTitle')"
                   @click="displayStore.setTvOverscanMode('SAFE')"
                 >
-                  5.0%
+                  {{ t('display.overscanSafe') }}
                 </button>
               </div>
             </div>
@@ -330,33 +376,33 @@ onUnmounted(() => {
         <section class="diag-card">
           <div class="card-title-row">
             <div class="card-icon"><HardDrive :size="16" /></div>
-            <h3 class="card-title">Local-First Storage Health (IndexedDB)</h3>
+            <h3 class="card-title">{{ t('display.localStorageHealth') }}</h3>
             <button
               type="button"
               class="btn-icon-purge"
-              title="Wipe IndexedDB and reset local development state"
+              :title="t('display.purgeDevDataTitle')"
               :disabled="isPurging"
               @click="isPurgeModalOpen = true"
             >
               <Trash2 :size="13" />
-              <span>Purge Dev Data</span>
+              <span>{{ t('display.purgeDevData') }}</span>
             </button>
           </div>
           <div class="cache-pills">
             <div class="cache-pill">
-              <span class="cache-label">Tournaments</span>
+              <span class="cache-label">{{ t('display.tournamentsLabel') }}</span>
               <span class="cache-count font-mono">{{ dexieCounts.tournaments }}</span>
             </div>
             <div class="cache-pill">
-              <span class="cache-label">Matches</span>
+              <span class="cache-label">{{ t('display.matchesLabel') }}</span>
               <span class="cache-count font-mono">{{ dexieCounts.matches }}</span>
             </div>
             <div class="cache-pill">
-              <span class="cache-label">Players</span>
+              <span class="cache-label">{{ t('common.players') }}</span>
               <span class="cache-count font-mono">{{ dexieCounts.players }}</span>
             </div>
             <div class="cache-pill">
-              <span class="cache-label">Tables</span>
+              <span class="cache-label">{{ t('common.tables') }}</span>
               <span class="cache-count font-mono">{{ dexieCounts.tables }}</span>
             </div>
           </div>
@@ -368,7 +414,7 @@ onUnmounted(() => {
         <div class="footer-left">
           <button type="button" class="btn-footer btn-copy" @click="copyDiagnosticsReport">
             <Copy :size="14" />
-            <span>Copy Full JSON Report</span>
+            <span>{{ t('display.copyFullJson') }}</span>
           </button>
           <span v-if="copyFeedback" class="copy-alert">
             <Check :size="14" class="text-success" />
@@ -377,11 +423,11 @@ onUnmounted(() => {
         </div>
 
         <div class="footer-right">
-          <button type="button" class="btn-footer btn-unlink" title="Disconnect and regenerate fresh channel slug" @click="unlinkScreenChannel">
-            <span>Unlink / Re-Pair TV</span>
+          <button type="button" class="btn-footer btn-unlink" :title="t('display.unlinkTitle')" @click="unlinkScreenChannel">
+            <span>{{ t('display.unlinkRePair') }}</span>
           </button>
           <button type="button" class="btn-footer btn-primary" @click="emit('close')">
-            <span>Close (Esc)</span>
+            <span>{{ t('display.closeEsc') }}</span>
           </button>
         </div>
       </footer>
@@ -390,10 +436,10 @@ onUnmounted(() => {
     <!-- Confirmation Modal for Dev Data Purge -->
     <ConfirmModal
       :is-open="isPurgeModalOpen"
-      title="Purge All Dev Data & Reset?"
-      message="This will permanently wipe all local tournaments, league scoresheets, rosters, TV pairings, and cached data from this browser (IndexedDB + LocalStorage). This action cannot be undone."
-      confirm-text="Wipe & Reset"
-      cancel-text="Cancel"
+      :title="t('display.purgeConfirmTitle')"
+      :message="t('display.purgeConfirmMsg')"
+      :confirm-text="t('display.purgeConfirmBtn')"
+      :cancel-text="t('common.cancel')"
       :is-destructive="true"
       @confirm="handlePurgeData"
       @cancel="isPurgeModalOpen = false"

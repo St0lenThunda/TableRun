@@ -8,13 +8,12 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
-import {
-  PlusCircle,
-  UserCheck,
-  Users,
-} from 'lucide-vue-next';
+import { PlusCircle, UserCheck, Users } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 import ChampsCaptainStatusBar from './ChampsCaptainStatusBar.vue';
 import ChampsViewModeBanner from './ChampsViewModeBanner.vue';
 import ChampsMatrixTeamsStrip from './ChampsMatrixTeamsStrip.vue';
@@ -129,13 +128,13 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
         @click="toggleSheetHeader"
       >
         <span class="sheet-hud-summary">
-          <span class="sheet-hud-table">Tbl {{ sheet.tableNumber || 1 }}</span>
+          <span class="sheet-hud-table">{{ t('league.champs.matrix.tableShort', { table: sheet.tableNumber || 1 }) }}</span>
           <span class="sheet-hud-score">{{ sheet.totalMatchPoints.home }} - {{ sheet.totalMatchPoints.away }}</span>
           <span class="sheet-hud-title">{{ sheet.leagueTitle }}</span>
         </span>
         <span class="sheet-hud-right">
           <span class="status-pill" :class="sheet.status">
-            {{ sheet.status === 'signed' ? 'Official · Signed' : sheet.status === 'completed' ? 'All Racks Scored' : 'In Progress' }}
+            {{ sheet.status === 'signed' ? t('league.champs.matrix.statusSigned') : sheet.status === 'completed' ? t('league.champs.matrix.statusCompleted') : t('league.champs.matrix.statusInProgress') }}
           </span>
           <span class="banner-chevron" aria-hidden="true">{{ isSheetHeaderExpanded ? '▼' : '▶' }}</span>
         </span>
@@ -144,26 +143,26 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       <div v-show="isSheetHeaderExpanded" class="sheet-header">
       <div class="header-inputs-cluster">
         <div class="date-field">
-          <label>Date:</label>
+          <label>{{ t('league.champs.matrix.dateLabel') }}</label>
           <input v-model="sheet.date" type="date" class="date-input" :disabled="isEffectiveReadOnly" />
         </div>
         <div class="table-field">
-          <label>Table:</label>
+          <label>{{ t('league.champs.matrix.tableLabel') }}</label>
           <select
             :value="sheet.tableNumber || 1"
             class="table-select-input"
             :disabled="isEffectiveReadOnly"
-            title="Adjust table assignment for this match"
+            :title="t('league.champs.matrix.tableTitle')"
             @change="handleTableChange"
           >
-            <option v-for="t in venueTableCount" :key="t" :value="t">Table {{ t }}</option>
+            <option v-for="tNum in venueTableCount" :key="tNum" :value="tNum">{{ t('league.champs.matrix.tableOption', { table: tNum }) }}</option>
           </select>
         </div>
       </div>
 
       <div class="title-block">
         <h2 class="league-title">{{ sheet.leagueTitle }}</h2>
-        <span class="sheet-subtitle">Official 3-Player · 4-Round · 10-Point Match Sheet</span>
+        <span class="sheet-subtitle">{{ t('league.champs.matrix.subtitle') }}</span>
       </div>
 
       <div class="status-indicator">
@@ -171,44 +170,44 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
           v-if="!isEffectiveReadOnly"
           type="button"
           class="btn-new-sheet"
-          title="Start new official scoresheet with automatically populated rosters & handicaps"
+          :title="t('league.champs.matrix.newMatchTitle')"
           @click="isNewSheetOpen = true"
         >
           <PlusCircle :size="14" />
-          <span>New Match</span>
+          <span>{{ t('league.champs.matrix.newMatchBtn') }}</span>
         </button>
         <button
           v-if="!isEffectiveReadOnly"
           type="button"
           class="btn-new-sheet btn-promote-action"
-          title="Promote a substitute to official permanent roster and record dues adjustment"
+          :title="t('league.champs.matrix.promoteSubTitle')"
           @click="openPromoteSub('home')"
         >
           <UserCheck :size="14" />
-          <span>Promote Sub</span>
+          <span>{{ t('league.champs.matrix.promoteSubBtn') }}</span>
         </button>
         <button
           v-if="!isEffectiveReadOnly"
           type="button"
           class="btn-new-sheet btn-lineup-action"
           :class="{ active: isLineupManagerOpen }"
-          title="Open or close the Team Lineups & Starters manager"
+          :title="t('league.champs.matrix.lineupsTitle')"
           @click="isLineupManagerOpen = !isLineupManagerOpen"
         >
           <Users :size="14" />
-          <span>{{ isLineupManagerOpen ? 'Hide Lineups' : 'Lineups' }}</span>
+          <span>{{ isLineupManagerOpen ? t('league.champs.matrix.hideLineups') : t('league.champs.matrix.lineups') }}</span>
         </button>
         <span
           v-if="isEffectiveReadOnly"
           class="status-pill read-only-pill"
         >
-          {{ store.isHistoricalView ? 'Archive Review' : 'Spectator Mode' }}
+          {{ store.isHistoricalView ? t('league.champs.matrix.archiveReview') : t('league.champs.matrix.spectatorMode') }}
         </span>
         <span
           class="status-pill"
           :class="sheet.status"
         >
-          {{ sheet.status === 'signed' ? 'Official · Signed' : sheet.status === 'completed' ? 'All Racks Scored' : 'In Progress' }}
+          {{ sheet.status === 'signed' ? t('league.champs.matrix.statusSigned') : sheet.status === 'completed' ? t('league.champs.matrix.statusCompleted') : t('league.champs.matrix.statusInProgress') }}
         </span>
       </div>
     </div>
@@ -245,7 +244,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
     />
 
     <!-- Mobile Round Switcher Bar (<768px Viewport) -->
-    <div class="mobile-round-bar" role="tablist" aria-label="Select Round to View">
+    <div class="mobile-round-bar" role="tablist" :aria-label="t('league.champs.matrix.selectRoundAria')">
       <button
         v-for="(r, idx) in sheet.rounds"
         :key="`round-tab-${idx}`"
@@ -256,7 +255,7 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
         :class="{ active: selectedMobileRound === idx }"
         @click="selectedMobileRound = idx"
       >
-        <span>Round {{ r.roundNumber }}</span>
+        <span>{{ t('league.champs.matrix.roundTab', { round: r.roundNumber }) }}</span>
         <span class="round-tab-score">
           {{ r.homeTotalRoundPoints }} - {{ r.awayTotalRoundPoints }}
         </span>
@@ -269,8 +268,8 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
         :class="{ active: selectedMobileRound === 'ALL' }"
         @click="selectedMobileRound = 'ALL'"
       >
-        <span>All 4</span>
-        <span class="round-tab-score">Full View</span>
+        <span>{{ t('league.champs.matrix.all4') }}</span>
+        <span class="round-tab-score">{{ t('league.champs.matrix.fullView') }}</span>
       </button>
     </div>
 
@@ -298,13 +297,13 @@ function handleRackClick(roundIndex: number, rackIndex: number) {
       :is-match-finished="isMatchFinished"
       :selected-mobile-round="selectedMobileRound"
       @open-signature="(team) => emit('openSignature', team)"
-      @attest-paper="(team) => store.signSheet(team, 'Verified vs. Paper Sheet')"
+      @attest-paper="(team) => store.signSheet(team, t('league.champs.summaryFooter.paperAttestedValue'))"
       @submit-match="store.submitOfficialMatch()"
     />
 
     <!-- Printable Scorecard Branding Footer -->
     <div class="print-brand-tag">
-      TableRun • ASTP - Another Stolen Thunda Product
+      {{ t('league.champs.matrix.printBrand') }}
     </div>
 
     <!-- Modals: Changing of the Guard, Round Lineup Adjuster, and New Sheet -->

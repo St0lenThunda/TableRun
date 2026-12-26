@@ -10,6 +10,7 @@
  */
 
 import { ref, onMounted, onUnmounted } from 'vue';
+import { useAppI18n } from '../../i18n';
 
 const props = defineProps<{
   /** Result text to show under the boxes (e.g. "Code not recognised"). */
@@ -26,6 +27,8 @@ const emit = defineEmits<{
   /** Fired on any key press so a parent can postpone auto-closing. */
   (e: 'activity'): void;
 }>();
+
+const { t } = useAppI18n();
 
 /** Digits typed so far (max 6 - the length of a stick code). */
 const digits = ref('');
@@ -75,7 +78,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 
 <template>
   <div class="stick-code">
-    <div class="stick-code-boxes" aria-label="Six digit service code">
+    <div class="stick-code-boxes" :aria-label="t('display.stickCodeAria')">
       <div
         v-for="i in CODE_LENGTH"
         :key="i"
@@ -92,7 +95,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
           v-if="key === 'back'"
           type="button"
           class="stick-key"
-          aria-label="Delete last digit"
+          :aria-label="t('display.stickCodeDeleteAria')"
           @click="backspace"
         >
           ⌫
@@ -101,7 +104,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
           v-else-if="key === 'go'"
           type="button"
           class="stick-key is-go"
-          aria-label="Submit code"
+          :aria-label="t('display.stickCodeSubmitAria')"
           :disabled="digits.length !== CODE_LENGTH || busy"
           @click="confirm"
         >
@@ -123,4 +126,3 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
     </div>
   </div>
 </template>
-

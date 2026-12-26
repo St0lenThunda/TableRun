@@ -17,7 +17,10 @@
  * Satisfies the >= 44x44px touch target guideline with expanded hit padding.
  */
 
+import { useAppI18n } from '../../../i18n';
 import { Plus, Edit2 } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 interface Props {
   /** The rack score (0-10) or null if unplayed */
@@ -58,17 +61,17 @@ const emit = defineEmits<{
     :disabled="props.readOnly"
     :aria-label="
       props.readOnly
-        ? `Rack score: ${props.score !== null ? props.score : 'Unplayed'} (Read-only)`
+        ? t('league.champs.scoreCell.ariaReadOnly', { rack: t('glossary.rack'), score: props.score !== null ? props.score : t('league.champs.scoreCell.unplayed') })
         : props.score !== null
-        ? `Edit score of ${props.score}`
-        : 'Enter score for this rack'
+        ? t('league.champs.scoreCell.ariaEdit', { score: props.score })
+        : t('league.champs.scoreCell.ariaEnter', { rack: t('glossary.rack').toLowerCase() })
     "
     :title="
       props.readOnly
-        ? 'Spectator View (Scores locked to table captain)'
+        ? t('league.champs.scoreCell.titleReadOnly')
         : props.score !== null
-        ? 'Tap to edit score for this rack'
-        : 'Tap to enter score for this rack'
+        ? t('league.champs.scoreCell.titleEdit', { rack: t('glossary.rack').toLowerCase() })
+        : t('league.champs.scoreCell.titleEnter', { rack: t('glossary.rack').toLowerCase() })
     "
     @click.stop="emit('click')"
   >
@@ -81,7 +84,7 @@ const emit = defineEmits<{
     <!-- Unplayed & Authorized state: clear [+ Score] affordance -->
     <template v-else-if="!props.readOnly">
       <Plus :size="11" class="score-plus-icon" aria-hidden="true" />
-      <span class="score-prompt-text">Score</span>
+      <span class="score-prompt-text">{{ t('league.champs.scoreCell.scorePrompt') }}</span>
     </template>
 
     <!-- Unplayed & Read-Only state: subtle dash -->

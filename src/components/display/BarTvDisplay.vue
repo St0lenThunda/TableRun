@@ -13,6 +13,8 @@ import { useSponsorStore } from '../../stores/sponsorStore';
 import { usePayoutStore } from '../../stores/payoutStore';
 import { useLeagueStore } from '../../stores/leagueStore';
 import { buildTournamentVictorySummary } from '../../engine/payout/victorySummary';
+import { formatDisciplineLabel, readUrlLangParam, useAppI18n } from '../../i18n';
+import LanguageSelector from '../common/LanguageSelector.vue';
 import TvChampionSpotlight from './TvChampionSpotlight.vue';
 import { useTvViewport } from '../../composables/useTvViewport';
 import { useStickRuntime } from '../../composables/useStickRuntime';
@@ -41,6 +43,7 @@ import {
   Info,
 } from 'lucide-vue-next';
 
+const { t, locale } = useAppI18n();
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const displayStore = useDisplayStore();
@@ -66,38 +69,36 @@ let clockIntervalId: number | null = null;
 
 function updateClock() {
   const now = new Date();
-  currentTime.value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const timeLocale = locale.value === 'es' ? 'es-ES' : undefined;
+  currentTime.value = now.toLocaleTimeString(timeLocale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 }
 
 const isPairingViewOpen = ref(false);
 
 function handleTvKeyDown(e: KeyboardEvent) {
-  // Toggle diagnostics modal when pressing 'D' on keyboard or TV remote
   if (e.key === 'd' || e.key === 'D') {
     displayStore.toggleDiagnostics();
   }
-  // Toggle bottom commercial ads marquee when pressing 'A' on keyboard or TV remote
   if (e.key === 'a' || e.key === 'A') {
     displayStore.toggleTvAds();
   }
-  // Toggle broadcast feed between Tournament and League when pressing 'L'
   if (e.key === 'l' || e.key === 'L') {
     displayStore.toggleTvDisplayFeed();
   }
-  // Toggle Pairing Screen when pressing 'P' on keyboard or TV remote
   if (e.key === 'p' || e.key === 'P') {
     isPairingViewOpen.value = !isPairingViewOpen.value;
   }
-  // Toggle table layout between 2-Up Jumbo and All-Table Grid when pressing 'T'
   if (e.key === 't' || e.key === 'T') {
     displayStore.toggleTvTableLayout();
   }
-  // Pause / resume 7-second carousel rotation when pressing Spacebar
   if (e.key === ' ') {
     e.preventDefault();
     displayStore.toggleTvRotationPause();
   }
-  // Manual previous / next table cycling via arrow keys
   if (e.key === 'ArrowRight') {
     carousel.nextPage();
   } else if (e.key === 'ArrowLeft') {
@@ -131,6 +132,17 @@ const championName = computed(() => {
   return bracketStore.champion.name;
 });
 
+const localizedTableRangeLabel = computed(() => {
+  const total = tableStore.tables.length;
+  if (total === 0) return t('display.noTables');
+  if (displayStore.tvTableLayout === 'GRID_ALL') {
+    return t('display.allTablesCount', { count: total });
+  }
+  const start = carousel.currentPage.value * 2 + 1;
+  const end = Math.min(total, (carousel.currentPage.value + 1) * 2);
+  return t('display.tablesRange', { start, end, total });
+});
+
 /**
  * Evaluates whether the currently selected broadcast feed has active match content loaded.
  * In LEAGUE mode, checks `champsStore.activeSheet`; in TOURNAMENT mode, checks `bracketStore.activeTournament`.
@@ -143,37 +155,22 @@ const hasActiveBroadcastContent = computed<boolean>(() => {
 });
 
 /**
- * Handles pairing completion from TvPairingScreen.
- * Seamlessly transitions from the rendezvous pairing screen into the live 4K Bar TV scoreboard.
- *
- * In commercial pool halls, TV sticks (like onn. Google TV running TV Bro) often boot to the default
- * kiosk URL `tablerun.netlify.app/#display`. When the tournament director claims the TV's code on mobile,
- * this function:
- * 1. Confirms the pair visually for 800ms.
- * 2. If the active tournament or league sheet is already in memory, immediately drops the pairing overlay.
- * 3. If state is still in-flight over Netlify serverless Blobs, retries state fetches.
- * 4. As a guaranteed hard fallback for low-power Android WebViews, executes a clean location reload
- *    with `?channel=...&feed=league#display` so the cold-boot lifecycle re-hydrates IndexedDB cleanly.
+ * Handles pairing completion from TvPairingScreen, preserving `?lang=` across any fallback reload.
  *
  * @param channel - The paired cue-sports channel slug
  */
 async function handleScreenPaired(channel: string): Promise<void> {
-  // Give the viewer a brief visual moment (800ms) to see the green success confirmation
   await new Promise((resolve) => setTimeout(resolve, 800));
 
-  // Auto-switch feed to LEAGUE if no tournament is running and a league sheet is active
   if (!bracketStore.activeTournament && champsStore.activeSheet && displayStore.tvDisplayFeed === 'AUTO') {
     displayStore.setTvDisplayFeed('LEAGUE');
   }
 
-  // Fast path: If the tournament or league snapshot is already in memory, reveal scoreboard instantly
   if (hasActiveBroadcastContent.value) {
     isPairingViewOpen.value = false;
     return;
   }
 
-  // Adaptive polling: Attempt up to 3 quick state fetches (spaced 700ms apart)
-  // to allow the director's device to finish publishing its snapshot to Netlify Blobs
   for (let attempt = 1; attempt <= 3; attempt++) {
     const restored = await fetchRemoteTournamentState();
     if (!bracketStore.activeTournament && champsStore.activeSheet && displayStore.tvDisplayFeed === 'AUTO') {
@@ -186,13 +183,12 @@ async function handleScreenPaired(channel: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 700));
   }
 
-  // Deterministic fallback for low-power TV sticks / TV Bro browser:
-  // Force a clean document reload with the new channel query parameter so App.vue
-  // runs its cold-boot lifecycle.
   if (typeof window !== 'undefined') {
     const isLeague = displayStore.effectiveTvFeed === 'LEAGUE';
     const feedQuery = isLeague ? '&feed=league' : '';
-    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}${feedQuery}#display`;
+    const activeLang = readUrlLangParam(window.location.search, window.location.hash);
+    const langQuery = activeLang ? `&lang=${encodeURIComponent(activeLang)}` : '';
+    const targetUrl = `${window.location.origin}${window.location.pathname}?channel=${encodeURIComponent(channel)}${feedQuery}${langQuery}#display`;
     if (window.location.href !== targetUrl) {
       window.location.replace(targetUrl);
     } else {
@@ -216,29 +212,36 @@ async function handleScreenPaired(channel: string): Promise<void> {
 
         <div class="tv-event-meta">
           <h2 class="tv-tournament-title" :title="bracketStore.activeTournament?.name">
-            {{ bracketStore.activeTournament ? bracketStore.activeTournament.name : '4K Bar TV Signage Kiosk' }}
+            {{ bracketStore.activeTournament ? bracketStore.activeTournament.name : t('display.kioskTitle') }}
           </h2>
           <div class="tv-badges">
             <template v-if="bracketStore.activeTournament">
               <span class="tv-meta-tag format-tag">
-                {{ bracketStore.activeTournament.format === 'DOUBLE_ELIMINATION' ? 'DOUBLE ELIMINATION' : 'KNOCKOUT' }}
+                {{
+                  bracketStore.activeTournament.format === 'DOUBLE_ELIMINATION'
+                    ? t('display.doubleElimination')
+                    : t('display.knockout')
+                }}
               </span>
               <span class="tv-meta-tag discipline-tag">
-                {{ bracketStore.activeTournament.discipline }}
+                {{ formatDisciplineLabel(bracketStore.activeTournament.discipline, t) }}
               </span>
-              <span class="tv-meta-tag race-tag">
-                RACE TO {{ bracketStore.activeTournament.defaultRaceTo ?? 3 }}
+              <span class="tv-meta-tag race-tag" style="text-transform: uppercase;">
+                {{ t('common.raceTo', { count: bracketStore.activeTournament.defaultRaceTo ?? 3 }) }}
               </span>
             </template>
             <template v-else>
-              <span class="tv-meta-tag format-tag">PAIRING RENDEZVOUS</span>
-              <span class="tv-meta-tag race-tag">LIVE KIOSK</span>
+              <span class="tv-meta-tag format-tag">{{ t('display.pairingRendezvous') }}</span>
+              <span class="tv-meta-tag race-tag">{{ t('display.liveKiosk') }}</span>
             </template>
           </div>
         </div>
       </div>
 
       <div class="tv-header-right">
+        <!-- Venue #display TV Language Switcher (isolated from personal deviceLocale) -->
+        <LanguageSelector scope="display" compact />
+
         <!-- Live Real-Time Clock -->
         <div class="tv-live-clock">
           <Clock :size="15" class="clock-icon" />
@@ -250,22 +253,22 @@ async function handleScreenPaired(channel: string): Promise<void> {
           type="button"
           class="tv-control-btn btn-ads"
           :class="{ 'is-active': displayStore.isTvAdsVisible }"
-          :title="displayStore.isTvAdsVisible ? 'Hide Bottom Ads Marquee (Press A)' : 'Show Bottom Ads Marquee (Press A)'"
+          :title="displayStore.isTvAdsVisible ? t('display.adsToggleTitleHide') : t('display.adsToggleTitleShow')"
           @click="displayStore.toggleTvAds()"
         >
           <Sparkles :size="14" />
-          <span class="btn-text">Ads: {{ displayStore.isTvAdsVisible ? 'ON' : 'OFF' }}</span>
+          <span class="btn-text">{{ t('display.adsLabel', { state: displayStore.isTvAdsVisible ? t('common.on') : t('common.off') }) }}</span>
         </button>
 
         <!-- Telemetry & Diagnostic Modal Trigger -->
         <button
           type="button"
           class="tv-control-btn btn-diag"
-          title="Display Telemetry & Diagnostics (Press D)"
+          :title="t('display.diagTitle')"
           @click="displayStore.openDiagnostics()"
         >
           <Activity :size="15" />
-          <span class="btn-text">Diag</span>
+          <span class="btn-text">{{ t('display.diagButton') }}</span>
         </button>
 
         <!-- Self-Aware Stick Info & Offline Code HUD Trigger -->
@@ -274,22 +277,22 @@ async function handleScreenPaired(channel: string): Promise<void> {
           type="button"
           class="tv-control-btn"
           :class="{ 'is-active': stick.hudVisible.value }"
-          title="Show Stick Status, Lease & Offline Codes (Press I)"
+          :title="t('display.stickTitle')"
           @click="stick.toggleHud()"
         >
           <Info :size="15" />
-          <span class="btn-text">Stick</span>
+          <span class="btn-text">{{ t('display.stickButton') }}</span>
         </button>
 
         <!-- TV Screen Pairing Toggle -->
         <button
           type="button"
           class="tv-control-btn"
-          title="Pair this Screen to a Tournament"
+          :title="t('display.pairScreenTitle')"
           @click="isPairingViewOpen = !isPairingViewOpen"
         >
           <Tv :size="15" />
-          <span class="btn-text">{{ isPairingViewOpen ? 'Scoreboard' : 'Pair' }}</span>
+          <span class="btn-text">{{ isPairingViewOpen ? t('display.scoreboardButton') : t('display.pairButton') }}</span>
         </button>
 
         <!-- Toggle between Tournament Bracket and League Night Broadcast Feeds -->
@@ -297,12 +300,12 @@ async function handleScreenPaired(channel: string): Promise<void> {
           type="button"
           class="tv-control-btn btn-feed"
           :class="{ 'is-league': displayStore.effectiveTvFeed === 'LEAGUE' }"
-          :title="`Switch Display Feed (Press L) — Currently showing ${displayStore.effectiveTvFeed}`"
+          :title="t('display.switchFeedTitle', { feed: displayStore.effectiveTvFeed === 'LEAGUE' ? t('display.feedLeague') : t('display.feedTourney') })"
           @click="displayStore.toggleTvDisplayFeed()"
         >
           <Shield v-if="displayStore.effectiveTvFeed === 'LEAGUE'" :size="14" class="text-amber-400" />
           <Trophy v-else :size="14" class="text-sky-400" />
-          <span class="btn-text">{{ displayStore.effectiveTvFeed === 'LEAGUE' ? 'League' : 'Tourney' }}</span>
+          <span class="btn-text">{{ displayStore.effectiveTvFeed === 'LEAGUE' ? t('display.feedLeague') : t('display.feedTourney') }}</span>
         </button>
 
         <!-- Toggle 2-Up Jumbo vs All-Table Grid (Press T) -->
@@ -310,19 +313,20 @@ async function handleScreenPaired(channel: string): Promise<void> {
           v-if="displayStore.effectiveTvFeed !== 'LEAGUE'"
           type="button"
           class="tv-control-btn btn-layout"
-          :title="displayStore.tvTableLayout === 'PAGED_2' ? 'Switch to All-Table Grid (Press T)' : 'Switch to 2-Up Jumbo (Press T)'"
+          :title="displayStore.tvTableLayout === 'PAGED_2' ? t('display.switchLayoutToGrid') : t('display.switchLayoutToTwoUp')"
           @click="displayStore.toggleTvTableLayout()"
         >
           <Columns v-if="displayStore.tvTableLayout === 'PAGED_2'" :size="14" />
           <LayoutGrid v-else :size="14" />
-          <span class="btn-text">{{ displayStore.tvTableLayout === 'PAGED_2' ? '2-Up' : 'Grid' }}</span>
+          <span class="btn-text">{{ displayStore.tvTableLayout === 'PAGED_2' ? t('display.layoutTwoUp') : t('display.layoutGrid') }}</span>
         </button>
 
         <!-- Fullscreen Toggle -->
         <button
           type="button"
           class="tv-control-btn"
-          :title="displayStore.isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen (F11)'"
+          :title="displayStore.isFullscreen ? t('display.exitFullscreen') : t('display.enterFullscreen')"
+          :aria-label="displayStore.isFullscreen ? t('display.exitFullscreen') : t('display.enterFullscreen')"
           @click="displayStore.toggleFullscreen"
         >
           <Minimize v-if="displayStore.isFullscreen" :size="16" />
@@ -333,11 +337,11 @@ async function handleScreenPaired(channel: string): Promise<void> {
         <button
           type="button"
           class="tv-control-btn btn-exit"
-          title="Return to Bracket View"
+          :title="t('display.exitTvMode')"
           @click="displayStore.toggleTvMode(false)"
         >
           <ArrowLeft :size="15" />
-          <span class="btn-text">Exit</span>
+          <span class="btn-text">{{ t('display.exitButton') }}</span>
         </button>
       </div>
     </header>
@@ -363,7 +367,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
         <div v-if="championName" class="champion-banner">
           <Trophy :size="20" class="trophy-bounce" />
           <div class="champ-text-group">
-            <span class="champ-sub">TOURNAMENT CHAMPION</span>
+            <span class="champ-sub">{{ t('display.tournamentChampion') }}</span>
             <span class="champ-name">{{ championName }}</span>
           </div>
           <Sparkles :size="18" class="champ-sparkle" />
@@ -373,7 +377,7 @@ async function handleScreenPaired(channel: string): Promise<void> {
         <TvCarouselPagination
           :current-page="carousel.currentPage.value"
           :total-pages="carousel.totalPages.value"
-          :table-range-label="carousel.tableRangeLabel.value"
+          :table-range-label="localizedTableRangeLabel"
           :rotation-progress="carousel.rotationProgress.value"
           :is-rotation-active="carousel.isRotationActive.value"
           @next="carousel.nextPage"

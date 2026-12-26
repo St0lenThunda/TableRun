@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import { useShotClock } from '../../composables/useShotClock';
 import { isSoundMuted } from '../../utils/audioSynthesizer';
 import type { Match } from '../../types/bracket';
+import { useAppI18n } from '../../i18n';
 import {
   Play,
   Pause,
@@ -21,6 +22,8 @@ import {
   Clock,
   User,
 } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   match?: Match | null;
@@ -67,15 +70,15 @@ function toggleSound() {
     <!-- Header Bar -->
     <div class="clock-header">
       <div class="header-title-group">
-        <span class="clock-tag">OFFICIAL SHOT CLOCK</span>
+        <span class="clock-tag">{{ t('bracket.shotClock.officialTag') }}</span>
         <h4 class="clock-title">
-          {{ tableName ? tableName : (match ? `Match ${match.code}` : 'Table Timer') }}
+          {{ tableName ? tableName : (match ? t('bracket.shotClock.matchCode', { code: match.code }) : t('bracket.shotClock.tableTimer')) }}
         </h4>
       </div>
 
       <div class="header-controls">
         <!-- Match Stopwatch -->
-        <div class="match-elapsed" title="Match Elapsed Time">
+        <div class="match-elapsed" :title="t('bracket.shotClock.elapsedTitle')">
           <Clock :size="12" />
           <span>{{ clock.formattedMatchElapsed }}</span>
         </div>
@@ -84,7 +87,7 @@ function toggleSound() {
         <button
           type="button"
           class="btn-icon"
-          :title="isSoundMuted ? 'Unmute Audio Cues' : 'Mute Audio Cues'"
+          :title="isSoundMuted ? t('bracket.shotClock.unmuteTitle') : t('bracket.shotClock.muteTitle')"
           @click="toggleSound"
         >
           <VolumeX v-if="isSoundMuted" :size="14" class="text-muted" />
@@ -95,7 +98,7 @@ function toggleSound() {
         <button
           type="button"
           class="btn-icon btn-close"
-          title="Close Shot Clock"
+          :title="t('bracket.shotClock.closeTitle')"
           @click="emit('close')"
         >
           <X :size="15" />
@@ -112,8 +115,8 @@ function toggleSound() {
         @click="clock.switchShooter(1)"
       >
         <User :size="11" />
-        <span class="shooter-name">{{ match.player1.player?.name ?? 'Player 1' }}</span>
-        <div class="ext-dots" title="Extensions remaining">
+        <span class="shooter-name">{{ match.player1.player?.name ?? t('bracket.floorView.player1') }}</span>
+        <div class="ext-dots" :title="t('bracket.shotClock.extRemainingTitle')">
           <span
             v-for="i in 1"
             :key="i"
@@ -123,7 +126,7 @@ function toggleSound() {
         </div>
       </button>
 
-      <span class="vs-label">VS</span>
+      <span class="vs-label">{{ t('common.vs') }}</span>
 
       <button
         type="button"
@@ -132,8 +135,8 @@ function toggleSound() {
         @click="clock.switchShooter(2)"
       >
         <User :size="11" />
-        <span class="shooter-name">{{ match.player2.player?.name ?? 'Player 2' }}</span>
-        <div class="ext-dots" title="Extensions remaining">
+        <span class="shooter-name">{{ match.player2.player?.name ?? t('bracket.floorView.player2') }}</span>
+        <div class="ext-dots" :title="t('bracket.shotClock.extRemainingTitle')">
           <span
             v-for="i in 1"
             :key="i"
@@ -175,11 +178,11 @@ function toggleSound() {
         <!-- Center Numerical Digits & Status -->
         <div class="timer-digits-wrapper" @click="clock.toggle">
           <span class="timer-digits">{{ clock.formattedCountdown }}</span>
-          <span v-if="clock.isExpired.value" class="status-sub alert-expired">TIME FOUL</span>
-          <span v-else-if="clock.isExtensionActive.value" class="status-sub alert-ext">+30s EXT</span>
-          <span v-else-if="clock.isPaused.value" class="status-sub text-muted">PAUSED</span>
-          <span v-else-if="clock.isRunning.value" class="status-sub text-cyan">COUNTDOWN</span>
-          <span v-else class="status-sub text-muted">READY</span>
+          <span v-if="clock.isExpired.value" class="status-sub alert-expired">{{ t('bracket.shotClock.timeFoul') }}</span>
+          <span v-else-if="clock.isExtensionActive.value" class="status-sub alert-ext">{{ t('bracket.shotClock.extBadge') }}</span>
+          <span v-else-if="clock.isPaused.value" class="status-sub text-muted">{{ t('common.paused').toUpperCase() }}</span>
+          <span v-else-if="clock.isRunning.value" class="status-sub text-cyan">{{ t('bracket.shotClock.countdown') }}</span>
+          <span v-else class="status-sub text-muted">{{ t('common.ready').toUpperCase() }}</span>
         </div>
       </div>
     </div>
@@ -195,29 +198,29 @@ function toggleSound() {
       >
         <Pause v-if="clock.isRunning.value" :size="16" />
         <Play v-else :size="16" />
-        <span>{{ clock.isRunning.value ? 'Pause [Space]' : 'Start [Space]' }}</span>
+        <span>{{ clock.isRunning.value ? t('bracket.shotClock.pauseSpace') : t('bracket.shotClock.startSpace') }}</span>
       </button>
 
       <!-- Standard 30s Reset -->
       <button
         type="button"
         class="action-btn btn-secondary"
-        title="Reset clock to 30 seconds [R]"
+        :title="t('bracket.shotClock.shot30Title')"
         @click="clock.reset(30)"
       >
         <RotateCcw :size="13" />
-        <span>30s Shot [R]</span>
+        <span>{{ t('bracket.shotClock.shot30') }}</span>
       </button>
 
       <!-- 60s Break Reset -->
       <button
         type="button"
         class="action-btn btn-secondary"
-        title="Reset to 60-second break clock [B]"
+        :title="t('bracket.shotClock.break60Title')"
         @click="clock.resetToBreak"
       >
         <Zap :size="13" />
-        <span>60s Break [B]</span>
+        <span>{{ t('bracket.shotClock.break60') }}</span>
       </button>
 
       <!-- Call +30s Extension -->
@@ -228,11 +231,11 @@ function toggleSound() {
           (clock.activeShooter.value === 1 && clock.player1Extensions.value <= 0) ||
           (clock.activeShooter.value === 2 && clock.player2Extensions.value <= 0)
         "
-        title="Award +30 seconds extension [E]"
+        :title="t('bracket.shotClock.ext30Title')"
         @click="clock.callExtension()"
       >
         <PlusCircle :size="13" />
-        <span>+30s Ext [E]</span>
+        <span>{{ t('bracket.shotClock.ext30') }}</span>
       </button>
     </div>
   </div>

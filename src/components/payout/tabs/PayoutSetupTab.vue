@@ -9,8 +9,10 @@
 import { computed } from 'vue';
 import { usePayoutStore } from '../../../stores/payoutStore';
 import type { PayoutScheduleType } from '../../../types/payout';
+import { useAppI18n } from '../../../i18n';
 import { DollarSign, Percent, ShieldCheck, Sparkles, Building2 } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const payoutStore = usePayoutStore();
 
 const summary = computed(() => payoutStore.summary);
@@ -18,15 +20,15 @@ const config = computed(() => payoutStore.config);
 
 const ALL_SCHEDULE_OPTIONS: ReadonlyArray<{
   value: PayoutScheduleType;
-  label: string;
+  count: number;
   minPlayers: number;
 }> = [
-  { value: 'TOP_2', label: 'Top 2', minPlayers: 2 },
-  { value: 'TOP_3', label: 'Top 3', minPlayers: 3 },
-  { value: 'TOP_4', label: 'Top 4', minPlayers: 4 },
-  { value: 'TOP_5', label: 'Top 5', minPlayers: 5 },
-  { value: 'TOP_8', label: 'Top 8', minPlayers: 8 },
-  { value: 'TOP_16', label: 'Top 16', minPlayers: 16 },
+  { value: 'TOP_2', count: 2, minPlayers: 2 },
+  { value: 'TOP_3', count: 3, minPlayers: 3 },
+  { value: 'TOP_4', count: 4, minPlayers: 4 },
+  { value: 'TOP_5', count: 5, minPlayers: 5 },
+  { value: 'TOP_8', count: 8, minPlayers: 8 },
+  { value: 'TOP_16', count: 16, minPlayers: 16 },
 ];
 
 const visibleScheduleOptions = computed(() => {
@@ -70,27 +72,27 @@ function handleScheduleType(type: PayoutScheduleType) {
     <!-- Top Financial Metrics Summary -->
     <div class="metrics-row">
       <div class="metric-card gross">
-        <div class="metric-label">Gross Entry Pot</div>
+        <div class="metric-label">{{ t('payout.setup.grossEntry') }}</div>
         <div class="metric-val">${{ summary.grossEntryPot.toLocaleString() }}</div>
-        <div class="metric-sub">{{ summary.playerCount }} players × ${{ config.entryFee }}</div>
+        <div class="metric-sub">{{ t('payout.setup.playersTimesFee', { count: summary.playerCount, fee: config.entryFee }) }}</div>
       </div>
 
       <div class="metric-card added">
-        <div class="metric-label">Sponsor Added</div>
+        <div class="metric-label">{{ t('payout.setup.sponsorAdded') }}</div>
         <div class="metric-val">+${{ summary.addedMoney.toLocaleString() }}</div>
-        <div class="metric-sub">Venue / Sponsor Cash</div>
+        <div class="metric-sub">{{ t('payout.setup.venueSponsorCash') }}</div>
       </div>
 
       <div class="metric-card deductions">
-        <div class="metric-label">Total Deductions</div>
+        <div class="metric-label">{{ t('payout.setup.totalDeductions') }}</div>
         <div class="metric-val">-${{ summary.totalDeductions.toLocaleString() }}</div>
-        <div class="metric-sub">Green fees + Admin</div>
+        <div class="metric-sub">{{ t('payout.setup.greenAdmin') }}</div>
       </div>
 
       <div class="metric-card net">
-        <div class="metric-label">Net Prize Purse</div>
+        <div class="metric-label">{{ t('payout.setup.netPurse') }}</div>
         <div class="metric-val text-cyan">${{ summary.netPrizePurse.toLocaleString() }}</div>
-        <div class="metric-sub">100% Guaranteed to Players</div>
+        <div class="metric-sub">{{ t('payout.setup.guaranteed') }}</div>
       </div>
     </div>
 
@@ -100,7 +102,7 @@ function handleScheduleType(type: PayoutScheduleType) {
       <div class="field-group">
         <label class="field-label">
           <DollarSign class="field-icon" :size="16" />
-          <span>Player Entry Fee ($)</span>
+          <span>{{ t('payout.setup.entryFeeLabel') }}</span>
         </label>
         <input
           type="number"
@@ -110,14 +112,14 @@ function handleScheduleType(type: PayoutScheduleType) {
           :value="config.entryFee"
           @input="handleNumberChange('entryFee', ($event.target as HTMLInputElement).value)"
         />
-        <div class="field-desc">Cost per player to enter the tournament.</div>
+        <div class="field-desc">{{ t('payout.setup.entryFeeDesc') }}</div>
       </div>
 
       <!-- Sponsor Added Money -->
       <div class="field-group">
         <label class="field-label">
           <Sparkles class="field-icon text-amber" :size="16" />
-          <span>Sponsor Added Money ($)</span>
+          <span>{{ t('payout.setup.addedMoneyLabel') }}</span>
         </label>
         <input
           type="number"
@@ -127,14 +129,14 @@ function handleScheduleType(type: PayoutScheduleType) {
           :value="config.addedMoney"
           @input="handleNumberChange('addedMoney', ($event.target as HTMLInputElement).value)"
         />
-        <div class="field-desc">Extra cash contributed by pool room or sponsors.</div>
+        <div class="field-desc">{{ t('payout.setup.addedMoneyDesc') }}</div>
       </div>
 
       <!-- Venue Green Fee Deduction -->
       <div class="field-group">
         <label class="field-label">
           <Building2 class="field-icon" :size="16" />
-          <span>Venue Green Fee ($/Player)</span>
+          <span>{{ t('payout.setup.greenFeeLabel') }}</span>
         </label>
         <input
           type="number"
@@ -144,18 +146,18 @@ function handleScheduleType(type: PayoutScheduleType) {
           :value="config.venueGreenFeePerPlayer"
           @input="handleNumberChange('venueGreenFeePerPlayer', ($event.target as HTMLInputElement).value)"
         />
-        <div class="field-desc">Table rental fee deducted per competitor for the venue.</div>
+        <div class="field-desc">{{ t('payout.setup.greenFeeDesc') }}</div>
       </div>
 
       <!-- Director Admin Fee (% & $) -->
       <div class="field-group">
         <label class="field-label">
           <Percent class="field-icon" :size="16" />
-          <span>Director Admin Fee</span>
+          <span>{{ t('payout.setup.adminFeeLabel') }}</span>
         </label>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div>
-            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">Percent (%)</span>
+            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">{{ t('payout.setup.percentLabel') }}</span>
             <input
               type="number"
               min="0"
@@ -167,7 +169,7 @@ function handleScheduleType(type: PayoutScheduleType) {
             />
           </div>
           <div>
-            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">Dollars ($)</span>
+            <span style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;">{{ t('payout.setup.dollarsLabel') }}</span>
             <input
               type="number"
               min="0"
@@ -178,7 +180,7 @@ function handleScheduleType(type: PayoutScheduleType) {
             />
           </div>
         </div>
-        <div class="field-desc">Tournament director administrative deduction (if any).</div>
+        <div class="field-desc">{{ t('payout.setup.adminFeeDesc') }}</div>
       </div>
     </div>
 
@@ -188,7 +190,7 @@ function handleScheduleType(type: PayoutScheduleType) {
       <div class="selector-box">
         <div class="selector-title">
           <ShieldCheck :size="16" class="text-cyan" />
-          <span>Payout Curve Depth</span>
+          <span>{{ t('payout.setup.curveDepthLabel') }}</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <button
@@ -197,7 +199,7 @@ function handleScheduleType(type: PayoutScheduleType) {
             :class="{ active: config.scheduleType === 'AUTO' }"
             @click="handleScheduleType('AUTO')"
           >
-            Auto (Best Fit)
+            {{ t('payout.setup.autoBestFit') }}
           </button>
           <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
             <button
@@ -208,7 +210,7 @@ function handleScheduleType(type: PayoutScheduleType) {
               :class="{ active: config.scheduleType === opt.value }"
               @click="handleScheduleType(opt.value)"
             >
-              {{ opt.label }}
+              {{ t('payout.setup.topN', { count: opt.count }) }}
             </button>
           </div>
         </div>
@@ -218,7 +220,7 @@ function handleScheduleType(type: PayoutScheduleType) {
       <div class="selector-box">
         <div class="selector-title">
           <DollarSign :size="16" class="text-emerald" />
-          <span>Physical Cash Bill Rounding</span>
+          <span>{{ t('payout.setup.billRoundingLabel') }}</span>
         </div>
         <div class="btn-group">
           <button
@@ -226,25 +228,25 @@ function handleScheduleType(type: PayoutScheduleType) {
             :class="{ active: config.roundToBill === 1 }"
             @click="handleRoundToBill(1)"
           >
-            $1 Exact
+            {{ t('payout.setup.bill1') }}
           </button>
           <button
             class="seg-btn"
             :class="{ active: config.roundToBill === 5 }"
             @click="handleRoundToBill(5)"
           >
-            $5 Bills
+            {{ t('payout.setup.bill5') }}
           </button>
           <button
             class="seg-btn"
             :class="{ active: config.roundToBill === 10 }"
             @click="handleRoundToBill(10)"
           >
-            $10 Bills
+            {{ t('payout.setup.bill10') }}
           </button>
         </div>
         <div class="helper-text">
-          Breakage remainder is automatically balanced to 1st Place to ensure ledger accuracy.
+          {{ t('payout.setup.roundingHelper') }}
         </div>
       </div>
     </div>

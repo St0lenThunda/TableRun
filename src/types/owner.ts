@@ -5,6 +5,8 @@
  * management, and offline financial ledgers.
  */
 
+import type { SupportedLocale } from '../i18n/schema';
+
 /**
  * Commercial software license tiers available for venue operations.
  */
@@ -88,6 +90,8 @@ export interface VenueProfile {
   adRevSharePercent?: number;
   /** Whether this venue is currently active on this local TableRun device */
   isPrimary?: boolean;
+  /** Default Bar TV (`#display`) language configured for this venue */
+  defaultDisplayLocale?: SupportedLocale;
   /** Operational notes (e.g., "Door code: 4421, Bartender shift starts 5pm") */
   notes?: string;
   /** Creation timestamp in milliseconds */

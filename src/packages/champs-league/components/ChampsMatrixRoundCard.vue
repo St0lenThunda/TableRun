@@ -9,10 +9,13 @@
  * round actions (lineup pairing adjustment and mid-match player substitution).
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { LeagueRound, LeagueTeam } from '../types';
 import ChampsScoreCell from './ChampsScoreCell.vue';
 import { Sliders, ArrowRightLeft } from 'lucide-vue-next';
 import './champsMatrix.css';
+
+const { t } = useAppI18n();
 
 /**
  * Type alias for compatibility with external references.
@@ -62,7 +65,7 @@ const emit = defineEmits<{
  */
 function getPlayer(team: 'home' | 'away', index: number) {
   const target = team === 'home' ? props.homeTeam : props.awayTeam;
-  return target.players[index] || { name: 'Player', handicap: 5 };
+  return target.players[index] || { name: t('common.player'), handicap: 5 };
 }
 
 /**
@@ -81,9 +84,9 @@ function handleRackClick(rackIndex: number): void {
     <!-- Round Action & Break Indicator Header Bar -->
     <div class="round-block-bar">
       <div class="round-num-title">
-        <span class="round-label">Round {{ round.roundNumber }}</span>
+        <span class="round-label">{{ t('league.champs.matrix.roundTab', { round: round.roundNumber }) }}</span>
         <span class="break-notice">
-          {{ round.homeBreaks ? `${homeTeam.name} Breaks` : `${awayTeam.name} Breaks` }}
+          {{ t('league.champs.matrix.breaksLabel', { team: round.homeBreaks ? homeTeam.name : awayTeam.name }) }}
         </span>
       </div>
       <div class="round-actions-group">
@@ -91,21 +94,21 @@ function handleRackClick(rackIndex: number): void {
           v-if="!readOnly"
           type="button"
           class="btn-round-adjust-lineup"
-          :title="`Adjust player pairings for Round ${round.roundNumber} with dual captain approval`"
+          :title="t('league.champs.matrix.pairingsTitle', { round: round.roundNumber })"
           @click="emit('adjust-lineup', round.roundNumber)"
         >
           <Sliders :size="13" />
-          <span>Pairings</span>
+          <span>{{ t('league.champs.matrix.pairingsBtn') }}</span>
         </button>
         <button
           v-if="!readOnly"
           type="button"
           class="btn-round-adjust-lineup btn-sub-action"
-          :title="`Mid-match player substitution starting Round ${round.roundNumber} forward (e.g. late arrival or emergency)`"
+          :title="t('league.champs.matrix.subPlayerTitle', { round: round.roundNumber })"
           @click="emit('sub-player', round.roundNumber, 'home')"
         >
           <ArrowRightLeft :size="13" />
-          <span>Sub Player</span>
+          <span>{{ t('league.champs.matrix.subPlayerBtn') }}</span>
         </button>
       </div>
     </div>
@@ -113,10 +116,10 @@ function handleRackClick(rackIndex: number): void {
     <!-- Home Half Table -->
     <div class="round-half home-half">
       <div class="half-header">
-        <span class="role-tag">{{ round.homeBreaks ? 'Break | Lineup' : 'Rack | Match' }}</span>
-        <span class="col-hdcp">Handicap</span>
-        <span class="col-pts">Points</span>
-        <span class="col-badges">10-0 · ERO · 8OB</span>
+        <span class="role-tag">{{ round.homeBreaks ? t('league.champs.matrix.breakLineup') : t('league.champs.matrix.rackMatch', { rack: t('glossary.rack') }) }}</span>
+        <span class="col-hdcp">{{ t('league.champs.matrix.handicapCol') }}</span>
+        <span class="col-pts">{{ t('league.champs.matrix.pointsCol') }}</span>
+        <span class="col-badges">{{ t('league.champs.matrix.badgesCol') }}</span>
       </div>
 
       <div
@@ -151,10 +154,10 @@ function handleRackClick(rackIndex: number): void {
       <!-- Round Footer -->
       <div class="round-footer home-footer">
         <div class="hdcp-bonus" v-if="round.homeHandicapPoints > 0">
-          +{{ round.homeHandicapPoints }} Handicap
+          {{ t('league.champs.matrix.hdcpBonus', { pts: round.homeHandicapPoints }) }}
         </div>
         <div class="round-points-tally">
-          <span class="tally-label">Round {{ round.roundNumber }} Points:</span>
+          <span class="tally-label">{{ t('league.champs.matrix.roundPointsLabel', { round: round.roundNumber }) }}</span>
           <span class="tally-score" :class="{ winner: round.winner === 'home' }">
             {{ round.homeTotalRoundPoints }}
           </span>
@@ -165,10 +168,10 @@ function handleRackClick(rackIndex: number): void {
     <!-- Away Half Table -->
     <div class="round-half away-half">
       <div class="half-header">
-        <span class="role-tag">{{ !round.homeBreaks ? 'Break | Lineup' : 'Rack | Match' }}</span>
-        <span class="col-hdcp">Handicap</span>
-        <span class="col-pts">Points</span>
-        <span class="col-badges">10-0 · ERO · 8OB</span>
+        <span class="role-tag">{{ !round.homeBreaks ? t('league.champs.matrix.breakLineup') : t('league.champs.matrix.rackMatch', { rack: t('glossary.rack') }) }}</span>
+        <span class="col-hdcp">{{ t('league.champs.matrix.handicapCol') }}</span>
+        <span class="col-pts">{{ t('league.champs.matrix.pointsCol') }}</span>
+        <span class="col-badges">{{ t('league.champs.matrix.badgesCol') }}</span>
       </div>
 
       <div
@@ -203,10 +206,10 @@ function handleRackClick(rackIndex: number): void {
       <!-- Round Footer -->
       <div class="round-footer away-footer">
         <div class="hdcp-bonus" v-if="round.awayHandicapPoints > 0">
-          +{{ round.awayHandicapPoints }} Handicap
+          {{ t('league.champs.matrix.hdcpBonus', { pts: round.awayHandicapPoints }) }}
         </div>
         <div class="round-points-tally">
-          <span class="tally-label">Round {{ round.roundNumber }} Points:</span>
+          <span class="tally-label">{{ t('league.champs.matrix.roundPointsLabel', { round: round.roundNumber }) }}</span>
           <span class="tally-score" :class="{ winner: round.winner === 'away' }">
             {{ round.awayTotalRoundPoints }}
           </span>

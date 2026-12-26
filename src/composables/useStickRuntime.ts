@@ -22,6 +22,7 @@ import { useDisplayStore } from '../stores/displayStore';
 import { reconnectSyncChannel } from '../services/syncService';
 import { getActiveChannelId } from '../services/syncChannel';
 import { postStickCheckin } from '../services/stickService';
+import { t as translate } from '../i18n';
 import {
   applyCodePurpose,
   applyRemoteControl,
@@ -260,6 +261,9 @@ function startRuntimeLoops(): void {
 
 /**
  * Provisions the current browser directly from owner-beamed credentials (Option B: 6-digit TV enroll).
+ *
+ * @param stickId - Hardware unit identifier (e.g. 'TR-STICK-005')
+ * @param stickKey - Secret HMAC provisioning key
  */
 export function provisionStickFromCredentials(stickId: string, stickKey: string): void {
   adoptIdentity({ stickId, stickKey });
@@ -307,11 +311,11 @@ export interface StickCodeResult {
  * Verifies a typed code and applies it to the license. Works with zero network.
  *
  * @param entered - Raw digits typed on the remote (dashes/spaces tolerated)
- * @returns Outcome plus a TV-friendly message
+ * @returns Outcome plus a localized TV-friendly message
  */
 export async function submitStickCode(entered: string): Promise<StickCodeResult> {
   const id = identity.value;
-  if (!id) return { ok: false, purpose: null, message: 'This screen is not a TableRun stick.' };
+  if (!id) return { ok: false, purpose: null, message: translate('display.stickNotAStick') };
 
   const actionNow = Date.now();
   const backoff = readJson<{ failures: number; lockedUntil: number }>(CODE_BACKOFF_KEY) ?? {
@@ -320,7 +324,11 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
   };
   if (backoff.lockedUntil > actionNow) {
     const waitSec = Math.ceil((backoff.lockedUntil - actionNow) / 1000);
-    return { ok: false, purpose: null, message: `Too many failed codes. Wait ${waitSec}s before trying again.` };
+    return {
+      ok: false,
+      purpose: null,
+      message: translate('display.stickBackoffWait', { seconds: waitSec }),
+    };
   }
 
   const purpose = await verifyStickCode(id.stickKey, entered, actionNow);
@@ -332,7 +340,7 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
       nextLockedUntil = actionNow + Math.min(MAX_CODE_BACKOFF_MS, BASE_CODE_BACKOFF_MS * Math.pow(2, exp));
     }
     writeJson(CODE_BACKOFF_KEY, { failures: nextFailures, lockedUntil: nextLockedUntil });
-    return { ok: false, purpose: null, message: 'Code not recognised. Check the digits and try again.' };
+    return { ok: false, purpose: null, message: translate('display.stickCodeUnrecognized') };
   }
 
   writeJson(CODE_BACKOFF_KEY, { failures: 0, lockedUntil: 0 });
@@ -342,15 +350,17 @@ export async function submitStickCode(entered: string): Promise<StickCodeResult>
   now.value = actionTime;
 
   const messages: Record<StickCodePurpose, string> = {
-    KILL: 'Stick locked.',
-    UNLOCK: 'Stick unlocked.',
-    RENEW: 'License renewed for another 35 days.',
+    KILL: translate('display.stickCodeKillOk'),
+    UNLOCK: translate('display.stickCodeUnlockOk'),
+    RENEW: translate('display.stickCodeRenewOk'),
   };
   return { ok: true, purpose, message: messages[purpose] };
 }
 
 /**
  * Public composable. Returns reactive views of the singleton state plus actions.
+ *
+ * @returns Reactive stick runtime state and HUD/claim controls
  */
 export function useStickRuntime() {
   /** True once this browser has a stick identity. */
@@ -399,4 +409,3 @@ export function useStickRuntime() {
     submitStickCode,
   };
 }
-

@@ -5,7 +5,17 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import {
+  DEVICE_LOCALE_STORAGE_KEY,
+  TV_DISPLAY_LOCALE_STORAGE_KEY,
+  normalizeLocale,
+  readUrlLangParam,
+  resolveDeviceLocale,
+  resolveEffectiveLocale,
+  syncI18nLocale,
+  type SupportedLocale,
+} from '../i18n'
 
 export type MobileDirectorViewMode = 'FLOOR' | 'BRACKET';
 export type TvOverscanMode = 'AUTO' | 'NONE' | 'MINIMAL' | 'SAFE';
@@ -20,6 +30,96 @@ export const useDisplayStore = defineStore('display', () => {
   const isFullscreen = ref<boolean>(false)
   const isMobileMenuOpen = ref<boolean>(false)
   const isDiagnosticsOpen = ref<boolean>(false)
+
+  function readStoredTvDisplayLocale(): SupportedLocale | null {
+    if (typeof localStorage === 'undefined') return null
+    try {
+      return normalizeLocale(localStorage.getItem(TV_DISPLAY_LOCALE_STORAGE_KEY))
+    } catch {
+      return null
+    }
+  }
+
+  const deviceLocale = ref<SupportedLocale>(resolveDeviceLocale())
+  const tvDisplayLocale = ref<SupportedLocale | null>(readStoredTvDisplayLocale())
+  const syncedVenueDisplayLocale = ref<SupportedLocale | null>(null)
+  const urlLangOverride = ref<SupportedLocale | null>(
+    typeof window !== 'undefined' && window.location
+      ? readUrlLangParam(window.location.search, window.location.hash)
+      : null
+  )
+
+  /**
+   * Active effective locale for the current route (`#display` uses Bar TV precedence;
+   * all personal views use `deviceLocale`).
+   */
+  const effectiveLocale = computed<SupportedLocale>(() =>
+    resolveEffectiveLocale({
+      isTvMode: isTvMode.value,
+      deviceLocale: deviceLocale.value,
+      tvDisplayLocale: tvDisplayLocale.value,
+      venueDisplayLocale: syncedVenueDisplayLocale.value,
+      urlLang: urlLangOverride.value,
+    })
+  )
+
+  watch(
+    effectiveLocale,
+    (next) => {
+      syncI18nLocale(next)
+    },
+    { immediate: true, flush: 'sync' }
+  )
+
+  /**
+   * Sets the personal device locale and persists it to `tablerun_device_locale`.
+   *
+   * @param locale - Target personal device locale (`'en'` or `'es'`)
+   */
+  function setDeviceLocale(locale: SupportedLocale): void {
+    deviceLocale.value = locale
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(DEVICE_LOCALE_STORAGE_KEY, locale)
+      } catch {
+        // Ignore storage exceptions
+      }
+    }
+    syncI18nLocale(effectiveLocale.value)
+  }
+
+  /**
+   * Sets an explicit local Bar TV (`#display`) stick override in `tablerun_tv_display_locale`
+   * without touching personal `tablerun_device_locale`.
+   *
+   * @param locale - Target TV display locale or `null` to clear the stick override
+   */
+  function setTvDisplayLocale(locale: SupportedLocale | null): void {
+    tvDisplayLocale.value = locale
+    if (typeof localStorage !== 'undefined') {
+      try {
+        if (locale) {
+          localStorage.setItem(TV_DISPLAY_LOCALE_STORAGE_KEY, locale)
+        } else {
+          localStorage.removeItem(TV_DISPLAY_LOCALE_STORAGE_KEY)
+        }
+      } catch {
+        // Ignore storage exceptions
+      }
+    }
+    syncI18nLocale(effectiveLocale.value)
+  }
+
+  /**
+   * Updates the synced venue default `#display` locale received from `VenueProfile`
+   * or `syncService` without overwriting `tablerun_tv_display_locale` or `tablerun_device_locale`.
+   *
+   * @param locale - Venue display locale or `null` when unconfigured
+   */
+  function setSyncedVenueDisplayLocale(locale: SupportedLocale | null): void {
+    syncedVenueDisplayLocale.value = locale
+    syncI18nLocale(effectiveLocale.value)
+  }
 
   // Reactive detection of mobile phone viewport (<768px)
   const isMobileViewport = ref<boolean>(
@@ -392,6 +492,7 @@ export const useDisplayStore = defineStore('display', () => {
    */
   function initDisplayRoute(): void {
     if (typeof window !== 'undefined') {
+      urlLangOverride.value = readUrlLangParam(window.location.search, window.location.hash)
       // Check query parameter for feed override: ?feed=league or ?feed=tournament (in search or hash)
       const urlParams = new URLSearchParams(window.location.search)
       let feedOverride = urlParams.get('feed')?.toLowerCase()
@@ -406,6 +507,7 @@ export const useDisplayStore = defineStore('display', () => {
       }
 
       function syncFromHash(rawHash: string): void {
+        urlLangOverride.value = readUrlLangParam(window.location.search, rawHash)
         if (rawHash.includes('?')) {
           const hashParams = new URLSearchParams(rawHash.split('?')[1])
           const hashFeed = hashParams.get('feed')?.toLowerCase()
@@ -485,6 +587,14 @@ export const useDisplayStore = defineStore('display', () => {
     toggleTvTableLayout,
     isTvRotationPaused,
     toggleTvRotationPause,
+    deviceLocale,
+    tvDisplayLocale,
+    syncedVenueDisplayLocale,
+    urlLangOverride,
+    effectiveLocale,
+    setDeviceLocale,
+    setTvDisplayLocale,
+    setSyncedVenueDisplayLocale,
     initDisplayRoute,
   }
 })

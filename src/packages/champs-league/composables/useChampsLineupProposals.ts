@@ -13,6 +13,7 @@
  */
 
 import { computed, type ComputedRef, type WritableComputedRef } from 'vue';
+import { t } from '../../../i18n';
 import type {
   ChampMatchSheet,
   LeaguePlayer,
@@ -101,7 +102,7 @@ export function useChampsLineupProposals(
       activeSheetRef.value,
       team,
       { [team]: newOrder },
-      initiatedBy || (team === 'home' ? 'Home Captain' : 'Away Captain'),
+      initiatedBy || (team === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain')),
       note,
     );
 
@@ -143,7 +144,7 @@ export function useChampsLineupProposals(
       (captainRole === 'home'
         ? activeSheetRef.value.homeCaptain?.name || activeSheetRef.value.homeTeam.players[0]?.name
         : activeSheetRef.value.awayCaptain?.name || activeSheetRef.value.awayTeam.players[0]?.name) ||
-      'Captain';
+      t('league.champs.roles.captain');
 
     const updatedProposal = recordCaptainApproval(currentProposal, captainRole, name, signatureData);
 
@@ -174,9 +175,9 @@ export function useChampsLineupProposals(
    */
   function approveBothLineups(sharedSignerName?: string): boolean {
     if (!pendingLineupProposal.value) return false;
-    const homeDone = approveLineup('home', sharedSignerName || activeSheetRef.value.homeCaptain?.name || 'Home Captain');
+    const homeDone = approveLineup('home', sharedSignerName || activeSheetRef.value.homeCaptain?.name || t('league.champs.roles.homeCaptain'));
     if (homeDone) return true;
-    return approveLineup('away', sharedSignerName || activeSheetRef.value.awayCaptain?.name || 'Away Captain');
+    return approveLineup('away', sharedSignerName || activeSheetRef.value.awayCaptain?.name || t('league.champs.roles.awayCaptain'));
   }
 
   /**

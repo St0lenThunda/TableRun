@@ -13,6 +13,7 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useShotClockStore } from '../../stores/shotClockStore';
 import { getEligibleSlotPlayers } from '../../engine/bracket';
 import { X, CheckCircle, Timer, Users } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 import './scoreModal.css';
 
 const props = defineProps<{
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   (e: 'submit', payload: { matchId: string; score1: number; score2: number }): void;
 }>();
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const shotClockStore = useShotClockStore();
 
@@ -147,7 +149,7 @@ function validateFinal(): boolean {
       (props.match?.player2.player && props.match?.player1.isBye),
   );
   if (!hasBye && score1.value === score2.value) {
-    errorMessage.value = 'Match cannot end in a tie. One competitor must be declared winner to advance.';
+    errorMessage.value = t('bracket.scoreModal.tieError');
     return false;
   }
   errorMessage.value = null;
@@ -193,11 +195,11 @@ function handleSubmit(): void {
             <div>
               <div class="header-tags">
                 <span class="match-code-tag">{{ match.code }}</span>
-                <span class="race-tag">Race to {{ raceTo }}</span>
+                <span class="race-tag">{{ t('common.raceTo', { count: raceTo }) }}</span>
                 <span v-if="match.tableName" class="table-tag">🎱 {{ match.tableName }}</span>
                 <span class="live-sync-tag" :class="{ saving: isLiveSaving }">
                   <span class="live-dot" />
-                  <span>{{ isLiveSaving ? 'Saving rack...' : 'Live Rack Autosaved' }}</span>
+                  <span>{{ isLiveSaving ? t('bracket.scoreModal.savingRack') : t('bracket.scoreModal.liveAutosaved') }}</span>
                 </span>
               </div>
               <h3 class="modal-title">{{ match.label }}</h3>
@@ -208,27 +210,27 @@ function handleSubmit(): void {
                 v-if="match.status !== 'COMPLETED'"
                 type="button"
                 class="btn-open-clock"
-                :title="isEditingPlayers ? 'Done editing matchup' : 'Edit Slot 1 / Slot 2 players for this match'"
+                :title="isEditingPlayers ? t('bracket.scoreModal.doneEditTitle') : t('bracket.scoreModal.editPlayersTitle')"
                 @click="isEditingPlayers = !isEditingPlayers"
               >
                 <Users :size="13" />
-                <span>{{ isEditingPlayers ? 'Done Players' : 'Edit Players' }}</span>
+                <span>{{ isEditingPlayers ? t('bracket.scoreModal.donePlayers') : t('bracket.scoreModal.editPlayers') }}</span>
               </button>
 
               <button
                 type="button"
                 class="btn-open-clock"
-                title="Launch Official 30s/60s Match Shot Clock"
+                :title="t('bracket.scoreModal.shotClockTitle')"
                 @click="handleOpenShotClock"
               >
                 <Timer :size="13" />
-                <span>Shot Clock</span>
+                <span>{{ t('bracket.scoreModal.shotClock') }}</span>
               </button>
 
               <button
                 type="button"
                 class="close-btn"
-                aria-label="Close"
+                :aria-label="t('common.close')"
                 @click="handleCloseInProgress"
               >
                 <X :size="20" />
@@ -242,26 +244,26 @@ function handleSubmit(): void {
             style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px; margin-bottom: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px;"
           >
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #94a3b8;">
-              <span>SLOT 1 PLAYER</span>
+              <span>{{ t('bracket.scoreModal.slot1Label') }}</span>
               <select
                 :value="getSlotSelectValue(1)"
                 style="min-height: 44px; padding: 6px 10px; border-radius: 8px; background: #020617; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); font-size: 13px; font-weight: 600;"
                 @change="handleSlotPlayerChange(1, $event)"
               >
-                <option value="">TBD (Waiting...)</option>
-                <option value="__BYE__">BYE</option>
+                <option value="">{{ t('bracket.scoreModal.tbdWaiting') }}</option>
+                <option value="__BYE__">{{ t('common.bye') }}</option>
                 <option v-for="p in slot1Options" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
             </label>
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #94a3b8;">
-              <span>SLOT 2 PLAYER</span>
+              <span>{{ t('bracket.scoreModal.slot2Label') }}</span>
               <select
                 :value="getSlotSelectValue(2)"
                 style="min-height: 44px; padding: 6px 10px; border-radius: 8px; background: #020617; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); font-size: 13px; font-weight: 600;"
                 @change="handleSlotPlayerChange(2, $event)"
               >
-                <option value="">TBD (Waiting...)</option>
-                <option value="__BYE__">BYE</option>
+                <option value="">{{ t('bracket.scoreModal.tbdWaiting') }}</option>
+                <option value="__BYE__">{{ t('common.bye') }}</option>
                 <option v-for="p in slot2Options" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
             </label>
@@ -284,7 +286,7 @@ function handleSubmit(): void {
 
             <!-- VS Badge -->
             <div class="vs-badge">
-              <span>VS</span>
+              <span>{{ t('common.vs') }}</span>
             </div>
 
             <!-- Player 2 -->
@@ -311,21 +313,21 @@ function handleSubmit(): void {
             <button
               type="button"
               class="btn btn-secondary"
-              title="Keep match running on table with saved scores"
+              :title="t('bracket.scoreModal.keepInProgressTitle')"
               @click="handleCloseInProgress"
             >
-              Keep In Progress & Close
+              {{ t('bracket.scoreModal.keepInProgress') }}
             </button>
 
             <button
               type="button"
               class="btn btn-submit"
               :disabled="score1 === score2"
-              :title="score1 === score2 ? 'Scores cannot be tied to conclude match' : 'Conclude match, advance winner, and free table'"
+              :title="score1 === score2 ? t('bracket.scoreModal.finalizeDisabledTitle') : t('bracket.scoreModal.finalizeTitle')"
               @click="handleSubmit"
             >
               <CheckCircle :size="16" />
-              <span>Finalize Match & Advance</span>
+              <span>{{ t('bracket.scoreModal.finalizeMatch') }}</span>
             </button>
           </div>
         </div>

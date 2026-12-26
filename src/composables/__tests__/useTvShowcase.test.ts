@@ -16,6 +16,8 @@ describe('useTvShowcase Composable', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 

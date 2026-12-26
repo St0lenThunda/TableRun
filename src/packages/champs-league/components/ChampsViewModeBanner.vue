@@ -10,24 +10,15 @@
  */
 
 import { computed, ref } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import { useChampsSession } from '../composables/useChampsSession';
-import {
-  ShieldCheck,
-  Eye,
-  User,
-  RotateCcw,
-  Users,
-  ArrowLeft,
-  Zap,
-  Pencil,
-} from 'lucide-vue-next';
+import { ShieldCheck, Eye, User, RotateCcw, Users, ArrowLeft, Zap, Pencil } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-const emit = defineEmits<{
-  (e: 'openTeamPicker'): void;
-}>();
+const emit = defineEmits<{ (e: 'openTeamPicker'): void }>();
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const {
   hasSession,
@@ -64,12 +55,12 @@ const myTeamName = computed(() => {
 const headerText = computed(() => {
   const roleLabel =
     viewState.value === 'captain'
-      ? '🛡️ Captain View'
+      ? t('league.champs.viewBanner.captainShort')
       : viewState.value === 'player'
-      ? '👤 Player View'
+      ? t('league.champs.viewBanner.playerShort')
       : viewState.value === 'historical'
-      ? '📜 Historical View'
-      : '👁️ Spectator View';
+      ? t('league.champs.viewBanner.historicalShort')
+      : t('league.champs.viewBanner.spectatorShort');
   const parts = [roleLabel];
   if (myTeamName.value) parts.push(myTeamName.value);
   if (sessionPlayerName.value) parts.push(sessionPlayerName.value);
@@ -104,7 +95,7 @@ function handleReturnToMyTable(): void {
       <span class="banner-collapsed-title">{{ headerText }}</span>
       <span class="banner-collapsed-right">
         <span class="auth-pill" :class="viewState === 'captain' || store.isScorebookEditUnlocked ? 'authorized' : 'locked'">
-          {{ store.isScorebookEditUnlocked ? 'Edit Unlocked' : viewState === 'captain' ? 'Authorized' : 'Read-Only' }}
+          {{ store.isScorebookEditUnlocked ? t('league.champs.viewBanner.editUnlocked') : viewState === 'captain' ? t('league.champs.viewBanner.authorized') : t('league.champs.viewBanner.readOnly') }}
         </span>
         <span class="banner-chevron" aria-hidden="true">{{ isExpanded ? '▼' : '▶' }}</span>
       </span>
@@ -119,7 +110,7 @@ function handleReturnToMyTable(): void {
         @click="store.unlockSheetForEditing()"
       >
         <Pencil :size="14" />
-        <span>Edit Sheet</span>
+        <span>{{ t('league.champs.viewBanner.editSheet') }}</span>
       </button>
       <button
         type="button"
@@ -127,7 +118,7 @@ function handleReturnToMyTable(): void {
         @click="store.exitHistoricalView"
       >
         <RotateCcw :size="14" />
-        <span>Return to Live Match</span>
+        <span>{{ t('league.champs.viewBanner.returnLiveMatch') }}</span>
       </button>
     </div>
 
@@ -141,12 +132,12 @@ function handleReturnToMyTable(): void {
           </div>
           <div class="banner-text-block">
             <div class="banner-headline">
-              <span class="role-pill-badge captain">🛡️ CAPTAIN VIEW</span>
+              <span class="role-pill-badge captain">{{ t('league.champs.viewBanner.captainUpper') }}</span>
               <strong class="headline-entity">{{ myTeamName }} ({{ sessionPlayerName }})</strong>
-              <span class="auth-pill authorized">Scoring Authorized</span>
+              <span class="auth-pill authorized">{{ t('league.champs.viewBanner.scoringAuthorized') }}</span>
             </div>
             <p class="banner-explainer">
-              Authorized for Table {{ currentTable }}: Tap any rack row below to open the quick-score pad.
+              {{ t('league.champs.viewBanner.captainExplainer', { table: currentTable }) }}
             </p>
           </div>
         </template>
@@ -158,12 +149,12 @@ function handleReturnToMyTable(): void {
           </div>
           <div class="banner-text-block">
             <div class="banner-headline">
-              <span class="role-pill-badge spectator">👁️ SPECTATOR VIEW</span>
-              <strong class="headline-entity">Viewing Table {{ currentTable }} (Read-Only)</strong>
-              <span class="auth-pill locked">Scoring Locked</span>
+              <span class="role-pill-badge spectator">{{ t('league.champs.viewBanner.spectatorUpper') }}</span>
+              <strong class="headline-entity">{{ t('league.champs.viewBanner.viewingTableReadOnly', { table: currentTable }) }}</strong>
+              <span class="auth-pill locked">{{ t('league.champs.viewBanner.scoringLocked') }}</span>
             </div>
             <p class="banner-explainer">
-              You are Captain of {{ myTeamName }} on Table {{ myCaptainTableNumber }}. Only captains of Table {{ currentTable }} can score this match.
+              {{ t('league.champs.viewBanner.crossTableExplainer', { team: myTeamName, myTable: myCaptainTableNumber, table: currentTable }) }}
             </p>
           </div>
         </template>
@@ -175,12 +166,12 @@ function handleReturnToMyTable(): void {
           </div>
           <div class="banner-text-block">
             <div class="banner-headline">
-              <span class="role-pill-badge player">👤 PLAYER VIEW</span>
+              <span class="role-pill-badge player">{{ t('league.champs.viewBanner.playerUpper') }}</span>
               <strong class="headline-entity">{{ sessionPlayerName }} • {{ myTeamName }}</strong>
-              <span class="auth-pill locked">Read-Only</span>
+              <span class="auth-pill locked">{{ t('league.champs.viewBanner.readOnly') }}</span>
             </div>
             <p class="banner-explainer">
-              Viewing Table {{ currentTable }} scorecard. Individual schedule & lineup stats update in real time.
+              {{ t('league.champs.viewBanner.playerExplainer', { table: currentTable }) }}
             </p>
           </div>
         </template>
@@ -192,12 +183,12 @@ function handleReturnToMyTable(): void {
           </div>
           <div class="banner-text-block">
             <div class="banner-headline">
-              <span class="role-pill-badge historical">📜 HISTORICAL ARCHIVE</span>
-              <strong class="headline-entity">Week {{ activeSheet.weekNumber || 'Archive' }} · Table {{ currentTable }}</strong>
-              <span class="auth-pill locked">Finalized</span>
+              <span class="role-pill-badge historical">{{ t('league.champs.viewBanner.historicalUpper') }}</span>
+              <strong class="headline-entity">{{ t('league.champs.viewBanner.weekArchiveTitle', { week: activeSheet.weekNumber || t('league.champs.viewBanner.archiveLabel'), table: currentTable }) }}</strong>
+              <span class="auth-pill locked">{{ t('league.champs.viewBanner.finalized') }}</span>
             </div>
             <p class="banner-explainer">
-              Official signed scoresheet archive. Scores and signatures are sealed.
+              {{ t('league.champs.viewBanner.historicalExplainer') }}
             </p>
           </div>
         </template>
@@ -209,12 +200,12 @@ function handleReturnToMyTable(): void {
           </div>
           <div class="banner-text-block">
             <div class="banner-headline">
-              <span class="role-pill-badge unassigned">👁️ SPECTATOR VIEW</span>
-              <strong class="headline-entity">Table {{ currentTable }}: {{ activeSheet.homeTeam.name }} vs {{ activeSheet.awayTeam.name }}</strong>
-              <span class="auth-pill locked">Unassigned Device</span>
+              <span class="role-pill-badge unassigned">{{ t('league.champs.viewBanner.spectatorUpper') }}</span>
+              <strong class="headline-entity">{{ t('league.champs.matrix.tableOption', { table: currentTable }) }}: {{ activeSheet.homeTeam.name }} vs {{ activeSheet.awayTeam.name }}</strong>
+              <span class="auth-pill locked">{{ t('league.champs.viewBanner.unassignedDevice') }}</span>
             </div>
             <p class="banner-explainer">
-              Scores update live from Table {{ currentTable }}. Tap <em>Pick Team</em> to claim captaincy and score this match.
+              {{ t('league.champs.viewBanner.unassignedExplainerPre', { table: currentTable }) }}<em>{{ t('league.champs.roles.pickTeam') }}</em>{{ t('league.champs.viewBanner.unassignedExplainerPost') }}
             </p>
           </div>
         </template>
@@ -226,55 +217,55 @@ function handleReturnToMyTable(): void {
           v-if="viewState === 'captain' || store.isScorebookEditUnlocked"
           type="button"
           class="banner-action-btn outline"
-          title="Auto-fill inferred opponent scores across entered racks (<10 -> 10, 10 -> 0)"
+          :title="t('league.champs.viewBanner.autoFillTitle')"
           @click="store.autoFillOpponentScores(sessionTeam || 'home')"
         >
           <Zap :size="14" class="text-amber-400" />
-          <span>Auto-Fill Opp</span>
+          <span>{{ t('league.champs.viewBanner.autoFillOpp') }}</span>
         </button>
 
         <button
           v-if="viewState !== 'captain' && !store.isScorebookEditUnlocked"
           type="button"
           class="banner-action-btn outline"
-          title="Unlock this past week or other team scoresheet for editing & cross-device sync"
+          :title="t('league.champs.viewBanner.editSheetTitle')"
           @click="store.unlockSheetForEditing()"
         >
           <Pencil :size="14" />
-          <span>Edit Sheet</span>
+          <span>{{ t('league.champs.viewBanner.editSheet') }}</span>
         </button>
 
         <button
           v-if="viewState === 'historical' || store.historicalReturnSheet"
           type="button"
           class="banner-action-btn primary"
-          title="Return to tonight's live match scorecard"
+          :title="t('league.champs.viewBanner.returnLiveTitle')"
           @click="store.exitHistoricalView"
         >
           <RotateCcw :size="14" />
-          <span>Return to Live Match</span>
+          <span>{{ t('league.champs.viewBanner.returnLiveMatch') }}</span>
         </button>
 
         <button
           v-else-if="viewState === 'cross-table-spectator'"
           type="button"
           class="banner-action-btn primary"
-          title="Return to your assigned table match"
+          :title="t('league.champs.viewBanner.backToMyTableTitle')"
           @click="handleReturnToMyTable"
         >
           <ArrowLeft :size="14" />
-          <span>Back to My Table {{ myCaptainTableNumber }}</span>
+          <span>{{ t('league.champs.viewBanner.backToMyTable', { table: myCaptainTableNumber }) }}</span>
         </button>
 
         <button
           v-else
           type="button"
           class="banner-action-btn outline"
-          :title="hasSession ? 'Switch team or captain role' : 'Select your team & claim captain scoring authority'"
+          :title="hasSession ? t('league.champs.viewBanner.switchRoleTitle') : t('league.champs.viewBanner.claimCaptainTitle')"
           @click="emit('openTeamPicker')"
         >
           <Users :size="14" />
-          <span>{{ hasSession ? 'Switch Role' : 'Claim Captain' }}</span>
+          <span>{{ hasSession ? t('league.champs.roles.switchRole') : t('league.champs.roles.claimCaptain') }}</span>
         </button>
       </div>
     </div>
@@ -283,10 +274,10 @@ function handleReturnToMyTable(): void {
     <div v-show="isExpanded" class="banner-scoring-hint-ribbon">
       <Zap :size="13" class="text-amber-400" />
       <span v-if="viewState === 'captain'">
-        <strong>Poolside Scoring:</strong> Tap any rack row below with the dashed <strong>[+ Score]</strong> box or pencil <strong>[✎ Edit]</strong> to enter points. Official captain signatures unlock at the end of the match after Round 4.
+        <strong>{{ t('league.champs.viewBanner.hintCaptainStrong') }}</strong> {{ t('league.champs.viewBanner.hintCaptainPre') }} <strong>{{ t('league.champs.viewBanner.hintCaptainScore') }}</strong> {{ t('league.champs.viewBanner.hintCaptainMid') }} <strong>{{ t('league.champs.viewBanner.hintCaptainEdit') }}</strong> {{ t('league.champs.viewBanner.hintCaptainPost') }}
       </span>
       <span v-else>
-        <strong>Live Scorecard:</strong> Real-time match scores sync automatically from poolside devices. Scoring is locked to Table {{ currentTable }}'s active team captains.
+        <strong>{{ t('league.champs.viewBanner.hintLiveStrong') }}</strong> {{ t('league.champs.viewBanner.hintLiveText', { table: currentTable }) }}
       </span>
     </div>
   </div>

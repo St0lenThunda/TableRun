@@ -7,7 +7,9 @@
 
 import { useDisplayStore } from '../../stores/displayStore'
 import { hapticKeyTap } from '../../utils/hapticFeedback'
+import { useAppI18n } from '../../i18n'
 
+const { t } = useAppI18n()
 const displayStore = useDisplayStore()
 
 function handleClick(): void {
@@ -21,9 +23,9 @@ function handleClick(): void {
     type="button"
     class="eight-ball-trigger"
     :class="{ 'is-open': displayStore.isMobileMenuOpen }"
-    aria-label="Toggle tournament navigation menu"
+    :aria-label="t('commonModals.mobileTrigger.ariaLabel')"
     :aria-expanded="displayStore.isMobileMenuOpen"
-    title="Toggle Tournament Navigation Menu"
+    :title="t('commonModals.mobileTrigger.title')"
     @click="handleClick"
   >
     <div class="eight-ball-sphere">

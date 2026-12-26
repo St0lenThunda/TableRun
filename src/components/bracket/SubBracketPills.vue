@@ -8,7 +8,9 @@
 import { Swords, ShieldAlert, Layers, Trophy } from 'lucide-vue-next';
 import { useBracketStore } from '../../stores/bracketStore';
 import type { BracketTab } from '../../types/bracket';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 
 /**
@@ -23,7 +25,7 @@ function setBracketTab(tab: BracketTab): void {
   <div
     class="sub-bracket-pills-bar"
     role="tablist"
-    aria-label="Tournament sub-bracket navigation"
+    :aria-label="t('bracket.controls.winnersTitle')"
   >
     <!-- Winners Bracket Pill -->
     <button
@@ -32,11 +34,11 @@ function setBracketTab(tab: BracketTab): void {
       :aria-selected="bracketStore.activeBracketTab === 'WINNERS'"
       class="sub-pill-btn btn-winners"
       :class="{ active: bracketStore.activeBracketTab === 'WINNERS' }"
-      title="View Winners Bracket"
+      :title="t('bracket.controls.winnersTitle')"
       @click="setBracketTab('WINNERS')"
     >
       <Swords :size="14" class="pill-icon" />
-      <span class="pill-text">Winners</span>
+      <span class="pill-text">{{ t('bracket.controls.winners') }}</span>
       <span class="pill-count">{{ bracketStore.winnersRounds.length }}</span>
     </button>
 
@@ -47,12 +49,12 @@ function setBracketTab(tab: BracketTab): void {
       :aria-selected="bracketStore.activeBracketTab === 'BOTH'"
       class="sub-pill-btn btn-both"
       :class="{ active: bracketStore.activeBracketTab === 'BOTH' }"
-      title="View Both Winners & Losers Brackets Simultaneously"
+      :title="t('bracket.controls.bothTitle')"
       @click="setBracketTab('BOTH')"
     >
       <Layers :size="14" class="pill-icon" />
-      <span class="pill-text">Both</span>
-      <span class="pill-count dual-count">Dual</span>
+      <span class="pill-text">{{ t('bracket.controls.both') }}</span>
+      <span class="pill-count dual-count">{{ t('bracket.dualLanes.dual') }}</span>
     </button>
 
     <!-- Losers Bracket Pill -->
@@ -62,11 +64,11 @@ function setBracketTab(tab: BracketTab): void {
       :aria-selected="bracketStore.activeBracketTab === 'LOSERS'"
       class="sub-pill-btn btn-losers"
       :class="{ active: bracketStore.activeBracketTab === 'LOSERS' }"
-      title="View Losers Bracket"
+      :title="t('bracket.controls.losersTitle')"
       @click="setBracketTab('LOSERS')"
     >
       <ShieldAlert :size="14" class="pill-icon" />
-      <span class="pill-text">Losers</span>
+      <span class="pill-text">{{ t('bracket.controls.losers') }}</span>
       <span class="pill-count">{{ bracketStore.losersRounds.length }}</span>
     </button>
 
@@ -78,11 +80,11 @@ function setBracketTab(tab: BracketTab): void {
       :aria-selected="bracketStore.activeBracketTab === 'FINALS'"
       class="sub-pill-btn btn-finals"
       :class="{ active: bracketStore.activeBracketTab === 'FINALS' }"
-      title="View Grand Finals Arena"
+      :title="t('bracket.controls.finalsTitle')"
       @click="setBracketTab('FINALS')"
     >
       <Trophy :size="14" class="pill-icon icon-gold" />
-      <span class="pill-text">Finals</span>
+      <span class="pill-text">{{ t('bracket.controls.finals') }}</span>
       <span v-if="bracketStore.champion" class="champion-dot"></span>
     </button>
   </div>

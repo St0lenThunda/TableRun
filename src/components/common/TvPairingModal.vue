@@ -11,7 +11,10 @@
 import { computed } from 'vue';
 import { useTvPairing } from '../../composables/useTvPairing';
 import { getActiveChannelId } from '../../services/syncChannel';
+import { useAppI18n } from '../../i18n';
 import { X, Tv, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const {
   inputCode,
@@ -127,11 +130,11 @@ async function handleSubmit(): Promise<void> {
                 <Tv :size="18" />
               </div>
               <div>
-                <h3 id="pair-modal-title" class="title">Pair Bar TV Screen</h3>
-                <p class="subtitle">Connect an overhead TV scoreboard to this tournament</p>
+                <h3 id="pair-modal-title" class="title">{{ t('commonModals.tvPair.title') }}</h3>
+                <p class="subtitle">{{ t('commonModals.tvPair.subtitle') }}</p>
               </div>
             </div>
-            <button type="button" class="btn-close" aria-label="Close" @click="closePairModal">
+            <button type="button" class="btn-close" :aria-label="t('common.close')" @click="closePairModal">
               <X :size="18" />
             </button>
           </div>
@@ -140,13 +143,13 @@ async function handleSubmit(): Promise<void> {
           <div class="modal-body">
             <!-- Channel Info Ribbon -->
             <div class="channel-ribbon">
-              <span class="ribbon-label">Broadcasting Channel:</span>
+              <span class="ribbon-label">{{ t('commonModals.tvPair.channelLabel') }}</span>
               <span class="ribbon-slug">{{ activeChannel }}</span>
             </div>
 
             <!-- Instructions -->
             <p class="instructions">
-              Enter the <strong>6-digit code</strong> currently displayed on the television screen:
+              {{ t('commonModals.tvPair.instructionsPre') }}<strong>{{ t('commonModals.tvPair.instructionsStrong') }}</strong>{{ t('commonModals.tvPair.instructionsPost') }}
             </p>
 
             <!-- Code Input with ###-### Mask -->
@@ -179,13 +182,13 @@ async function handleSubmit(): Promise<void> {
               <!-- Success State -->
               <div v-if="claimSuccess" class="status-msg success">
                 <CheckCircle2 :size="14" />
-                <span>Screen paired! Scoreboard is launching on the TV.</span>
+                <span>{{ t('commonModals.tvPair.pairedSuccess') }}</span>
               </div>
 
               <!-- Actions -->
               <div class="modal-actions">
                 <button type="button" class="btn-cancel" @click="closePairModal">
-                  Cancel
+                  {{ t('common.cancel') }}
                 </button>
                 <button
                   type="submit"
@@ -195,7 +198,7 @@ async function handleSubmit(): Promise<void> {
                   <RefreshCw v-if="isClaiming" :size="14" class="spin-icon" />
                   <CheckCircle2 v-else-if="claimSuccess" :size="14" />
                   <Tv v-else :size="14" />
-                  <span>{{ isClaiming ? 'Pairing...' : claimSuccess ? 'Paired!' : 'Pair TV Screen' }}</span>
+                  <span>{{ isClaiming ? t('commonModals.tvPair.pairing') : claimSuccess ? t('commonModals.tvPair.pairedBtn') : t('commonModals.tvPair.pairBtn') }}</span>
                 </button>
               </div>
             </form>

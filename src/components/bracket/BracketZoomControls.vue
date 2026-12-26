@@ -6,6 +6,9 @@
  */
 
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   scale: number;
@@ -20,12 +23,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="bracket-zoom-dock" role="group" aria-label="Bracket Zoom Controls">
+  <div class="bracket-zoom-dock" role="group" :aria-label="t('bracket.zoom.ariaGroup')">
     <button
       type="button"
       class="zoom-btn"
-      title="Zoom Out"
-      aria-label="Zoom Out"
+      :title="t('bracket.zoom.zoomOut')"
+      :aria-label="t('bracket.zoom.zoomOut')"
       @click="emit('zoom-out')"
     >
       <ZoomOut :size="16" />
@@ -34,7 +37,7 @@ const emit = defineEmits<{
     <button
       type="button"
       class="zoom-btn zoom-readout"
-      title="Reset Zoom to 100%"
+      :title="t('bracket.zoom.resetZoom')"
       @click="emit('reset')"
     >
       {{ Math.round(scale * 100) }}%
@@ -43,8 +46,8 @@ const emit = defineEmits<{
     <button
       type="button"
       class="zoom-btn"
-      title="Zoom In"
-      aria-label="Zoom In"
+      :title="t('bracket.zoom.zoomIn')"
+      :aria-label="t('bracket.zoom.zoomIn')"
       @click="emit('zoom-in')"
     >
       <ZoomIn :size="16" />
@@ -53,8 +56,8 @@ const emit = defineEmits<{
     <button
       type="button"
       class="zoom-btn"
-      title="Fit Bracket to Screen"
-      aria-label="Fit Bracket to Screen"
+      :title="t('bracket.zoom.fitScreen')"
+      :aria-label="t('bracket.zoom.fitScreen')"
       @click="emit('fit')"
     >
       <Maximize2 :size="15" />

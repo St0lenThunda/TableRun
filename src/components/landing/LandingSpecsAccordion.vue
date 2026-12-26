@@ -11,8 +11,17 @@
  * "Find in page" (Ctrl+F / Cmd+F) and accessible to screen readers without custom JS traps.
  */
 
+import { computed } from 'vue'
 import { Cpu, CheckCircle2 } from 'lucide-vue-next'
 import { LANDING_SPEC_MODULES } from '../../data/landingFeatures'
+import { useAppI18n } from '../../i18n'
+import { localizeSpecModule } from './landingI18n'
+
+const { t } = useAppI18n()
+
+const localizedModules = computed(() =>
+  LANDING_SPEC_MODULES.map((mod) => localizeSpecModule(mod, t))
+)
 </script>
 
 <template>
@@ -25,25 +34,25 @@ import { LANDING_SPEC_MODULES } from '../../data/landingFeatures'
             <Cpu :size="20" />
           </div>
           <div class="master-summary-text">
-            <span class="master-eyebrow">UNDER THE HOOD • TECHNICAL ARCHITECTURE</span>
+            <span class="master-eyebrow">{{ t('landing.specs.eyebrow') }}</span>
             <span class="master-title">
-              Full System Specifications &amp; Rulebook Matrix ({{ LANDING_SPEC_MODULES.length }} Modules)
+              {{ t('landing.specs.title', { count: localizedModules.length }) }}
             </span>
           </div>
         </div>
-        <span class="master-pill-closed">Expand Full Spec Sheet</span>
-        <span class="master-pill-open">Collapse Spec Sheet</span>
+        <span class="master-pill-closed">{{ t('landing.specs.expandPill') }}</span>
+        <span class="master-pill-open">{{ t('landing.specs.collapsePill') }}</span>
       </summary>
 
       <div class="specs-master-body">
         <p class="specs-intro">
-          Tap any module below to inspect the exact tournament math, hardware protocols, payout rounding rules, and offline persistence guarantees built into TableRun.
+          {{ t('landing.specs.intro') }}
         </p>
 
         <!-- Mutually Exclusive Native <details name="landing-spec-module"> Accordion Group -->
         <div class="spec-modules-list">
           <details
-            v-for="(mod, idx) in LANDING_SPEC_MODULES"
+            v-for="(mod, idx) in localizedModules"
             :key="mod.id"
             class="spec-module-item"
             :class="`mod-accent-${mod.accentColor}`"

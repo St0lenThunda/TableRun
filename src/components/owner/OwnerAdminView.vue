@@ -10,6 +10,7 @@ import { onMounted } from 'vue';
 import { useOwnerStore } from '../../stores/ownerStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import { setOwnerTvPreview } from '../../composables/useStickRuntime';
+import { useAppI18n } from '../../i18n';
 import OwnerPinModal from './OwnerPinModal.vue';
 import OwnerVenuesTab from './OwnerVenuesTab.vue';
 import OwnerHardwareTab from './OwnerHardwareTab.vue';
@@ -20,6 +21,7 @@ import OwnerStickClaimModal from './OwnerStickClaimModal.vue';
 import { Building2, Tv, DollarSign, Shield, Lock, ArrowLeft, Briefcase } from 'lucide-vue-next';
 import './ownerAdmin.css';
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 const displayStore = useDisplayStore();
 
@@ -63,22 +65,22 @@ function handleVenueChange(event: Event): void {
           <button
             type="button"
             class="owner-btn owner-btn-secondary"
-            style="min-height: 38px; padding: 0 12px;"
+            style="min-height: 44px; padding: 0 12px;"
             @click="handleExit"
-            aria-label="Back to App"
+            :aria-label="t('owner.admin.backToApp')"
           >
-            <ArrowLeft :size="16" /> Back to App
+            <ArrowLeft :size="16" /> {{ t('owner.admin.backToApp') }}
           </button>
 
           <div style="display: flex; align-items: center; gap: 8px;">
-            <h1 class="owner-title">TableRun</h1>
-            <span class="owner-brand-badge">OWNER ADMIN</span>
+            <h1 class="owner-title">{{ t('owner.admin.brandName') }}</h1>
+            <span class="owner-brand-badge">{{ t('owner.admin.badge') }}</span>
           </div>
         </div>
 
         <!-- Venue Selector Dropdown -->
         <div class="venue-selector-container">
-          <span class="venue-selector-label">Venue:</span>
+          <span class="venue-selector-label">{{ t('owner.admin.venueLabel') }}</span>
           <select
             :value="ownerStore.activeVenueId"
             class="venue-select-dropdown"
@@ -100,10 +102,10 @@ function handleVenueChange(event: Event): void {
             type="button"
             class="owner-btn owner-btn-secondary"
             style="min-height: 44px; padding: 0 12px;"
-            title="Preview Bar TV (#display) from this authenticated owner session"
+            :title="t('owner.admin.previewTvTitle')"
             @click="handlePreviewTv"
           >
-            <Tv :size="15" /> Preview TV
+            <Tv :size="15" /> {{ t('owner.admin.previewTv') }}
           </button>
 
           <button
@@ -112,7 +114,7 @@ function handleVenueChange(event: Event): void {
             style="min-height: 44px; padding: 0 12px;"
             @click="handleLock"
           >
-            <Lock :size="14" /> Lock Session
+            <Lock :size="14" /> {{ t('owner.admin.lockSession') }}
           </button>
         </div>
       </header>
@@ -125,7 +127,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'VENUES' }"
           @click="ownerStore.activeOwnerTab = 'VENUES'"
         >
-          <Building2 :size="16" /> 🏢 Venues & CRM
+          <Building2 :size="16" /> {{ t('owner.admin.tabVenues') }}
         </button>
 
         <button
@@ -134,7 +136,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'HARDWARE' }"
           @click="ownerStore.activeOwnerTab = 'HARDWARE'"
         >
-          <Tv :size="16" /> 📺 Hardware &amp; Stock ({{ ownerStore.activeVenueHardware.length }} Deployed • {{ ownerStore.inStockHardware.length }} Stock)
+          <Tv :size="16" /> {{ t('owner.admin.tabHardware', { deployed: ownerStore.activeVenueHardware.length, stock: ownerStore.inStockHardware.length }) }}
         </button>
 
         <button
@@ -143,7 +145,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'BILLING' }"
           @click="ownerStore.activeOwnerTab = 'BILLING'"
         >
-          <DollarSign :size="16" /> 💵 Commercial & Billing
+          <DollarSign :size="16" /> {{ t('owner.admin.tabBilling') }}
         </button>
 
         <button
@@ -152,7 +154,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'SALES' }"
           @click="ownerStore.activeOwnerTab = 'SALES'"
         >
-          <Briefcase :size="16" /> 💼 Sales Kit
+          <Briefcase :size="16" /> {{ t('owner.admin.tabSales') }}
         </button>
 
         <button
@@ -161,7 +163,7 @@ function handleVenueChange(event: Event): void {
           :class="{ active: ownerStore.activeOwnerTab === 'SECURITY' }"
           @click="ownerStore.activeOwnerTab = 'SECURITY'"
         >
-          <Shield :size="16" /> ⚙️ Security & Backup
+          <Shield :size="16" /> {{ t('owner.admin.tabSecurity') }}
         </button>
       </nav>
 

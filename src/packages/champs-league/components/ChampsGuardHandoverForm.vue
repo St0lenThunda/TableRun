@@ -16,6 +16,7 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import type { LeaguePlayer } from '../types';
 import { RefreshCw, User } from 'lucide-vue-next';
 
@@ -47,10 +48,11 @@ const emit = defineEmits<{
   }): void;
 }>();
 
+const { t } = useAppI18n();
 // Proposal form reactive state
 const targetTeam = ref<'home' | 'away'>('home');
 const newCaptainName = ref<string>('');
-const guardReason = ref<string>('Has to go home early');
+const guardReason = ref<string>(t('league.champs.guard.defaultReason'));
 
 // Computes active roster based on whichever team captain is stepping down
 const activeRoster = computed<LeaguePlayer[]>(() =>
@@ -75,11 +77,11 @@ function handleSubmit(): void {
 <template>
   <div class="guard-form-section">
     <p class="section-subtext">
-      If a captain must leave early, designate a replacement. Both current captains will be required to approve the handover before control transfers.
+      {{ t('league.champs.guard.formDesc') }}
     </p>
 
     <div class="form-field-group">
-      <label>Which Captain is Being Replaced?</label>
+      <label>{{ t('league.champs.guard.whichReplaced') }}</label>
       <div class="team-toggle-row">
         <button
           type="button"
@@ -87,7 +89,7 @@ function handleSubmit(): void {
           :class="{ active: targetTeam === 'home' }"
           @click="targetTeam = 'home'"
         >
-          Home ({{ homeTeamName }})
+          {{ t('league.champs.guard.homeOption', { team: homeTeamName }) }}
         </button>
         <button
           type="button"
@@ -95,13 +97,13 @@ function handleSubmit(): void {
           :class="{ active: targetTeam === 'away' }"
           @click="targetTeam = 'away'"
         >
-          Away ({{ awayTeamName }})
+          {{ t('league.champs.guard.awayOption', { team: awayTeamName }) }}
         </button>
       </div>
     </div>
 
     <div class="form-field-group">
-      <label>Select Incoming Replacement Captain:</label>
+      <label>{{ t('league.champs.guard.selectIncoming') }}</label>
       <div class="roster-quick-pick">
         <button
           v-for="p in activeRoster"
@@ -118,16 +120,16 @@ function handleSubmit(): void {
       <input
         v-model="newCaptainName"
         class="custom-name-input"
-        placeholder="Or enter replacement name..."
+        :placeholder="t('league.champs.guard.customPlaceholder')"
       />
     </div>
 
     <div class="form-field-group">
-      <label>Reason for Replacement:</label>
+      <label>{{ t('league.champs.guard.reasonLabel') }}</label>
       <input
         v-model="guardReason"
         class="custom-name-input"
-        placeholder="e.g. Has to go home early, work emergency"
+        :placeholder="t('league.champs.guard.reasonPlaceholder')"
       />
     </div>
 
@@ -139,7 +141,7 @@ function handleSubmit(): void {
         @click="handleSubmit"
       >
         <RefreshCw :size="14" />
-        <span>Request Dual Captain Approval</span>
+        <span>{{ t('league.champs.guard.submitRequest') }}</span>
       </button>
     </div>
   </div>

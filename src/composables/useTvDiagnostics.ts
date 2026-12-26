@@ -18,9 +18,13 @@ import { getSyncTelemetry, fetchRemoteTournamentState, type SyncTelemetry } from
 import { useBracketStore } from '../stores/bracketStore';
 import { useTableStore } from '../stores/tableStore';
 import { useDisplayStore } from '../stores/displayStore';
+import { useAppI18n } from '../i18n';
 import { db } from '../db';
 import { logger } from '../utils/logger';
 
+/**
+ * Counts of local-first Dexie IndexedDB records displayed in the diagnostic storage card.
+ */
 export interface DexieRecordCounts {
   tournaments: number;
   matches: number;
@@ -28,13 +32,20 @@ export interface DexieRecordCounts {
   tables: number;
 }
 
+/**
+ * Composable providing live sync telemetry, tournament summary metrics,
+ * hardware environment info, and diagnostic report actions for `#display`.
+ *
+ * @returns Reactive telemetry state and diagnostic action handlers
+ */
 export function useTvDiagnostics() {
   const bracketStore = useBracketStore();
   const tableStore = useTableStore();
   const displayStore = useDisplayStore();
+  const { t } = useAppI18n();
 
   const syncTelemetry = ref<SyncTelemetry>(getSyncTelemetry());
-  const networkIp = ref<string>('Detecting...');
+  const networkIp = ref<string>(t('display.diagDetecting'));
   const isRefreshing = ref<boolean>(false);
   const copyFeedback = ref<string | null>(null);
   const dexieCounts = ref<DexieRecordCounts>({
@@ -66,43 +77,44 @@ export function useTvDiagnostics() {
   }>(() => {
     if (syncTelemetry.value.hasSseConnection) {
       return {
-        label: 'SSE STREAM ACTIVE',
+        label: t('display.diagSseActive'),
         variant: 'success',
-        detail: 'Persistent Server-Sent Events push feed connected with zero polling overhead',
+        detail: t('display.diagSseDetail'),
       };
     }
     if (syncTelemetry.value.isPollingActive) {
       return {
-        label: 'HTTP DELTA POLLING (1.5s)',
+        label: t('display.diagPollingActive'),
         variant: 'info',
-        detail: 'Adaptive HTTP polling active (standard fallback for serverless or proxy networks)',
+        detail: t('display.diagPollingDetail'),
       };
     }
     if (syncTelemetry.value.isInitialized) {
       return {
-        label: 'INITIALIZING',
+        label: t('display.diagInitializing'),
         variant: 'warning',
-        detail: 'Sync listener is registered; waiting for relay stream connection',
+        detail: t('display.diagInitDetail'),
       };
     }
     return {
-      label: 'STANDALONE / OFFLINE',
+      label: t('display.diagOffline'),
       variant: 'danger',
-      detail: 'Running in offline PWA mode without active network relay connection',
+      detail: t('display.diagOfflineDetail'),
     };
   });
 
   /** Structured summary of the active tournament and bracket state */
   const tournamentSummary = computed(() => {
-    const t = bracketStore.activeTournament;
+    const active = bracketStore.activeTournament;
+    const na = t('display.diagNa');
     return {
-      hasActiveTournament: !!t,
-      name: t?.name ?? 'No active tournament loaded',
-      id: t?.id ?? 'N/A',
-      discipline: t?.discipline ?? 'N/A',
-      format: t?.format ?? 'N/A',
-      raceTo: t?.defaultRaceTo ?? 'N/A',
-      handicapType: t?.handicapType ?? 'NONE',
+      hasActiveTournament: !!active,
+      name: active?.name ?? t('display.diagNoTournament'),
+      id: active?.id ?? na,
+      discipline: active?.discipline ?? na,
+      format: active?.format ?? na,
+      raceTo: active?.defaultRaceTo ?? na,
+      handicapType: active?.handicapType ?? 'NONE',
       totalMatches: bracketStore.matches.length,
       completedMatches: bracketStore.completedMatchesCount,
       inProgressMatches: bracketStore.inProgressMatches.length,
@@ -174,10 +186,10 @@ export function useTvDiagnostics() {
         const data = (await res.json()) as { ip: string };
         networkIp.value = data.ip;
       } else {
-        networkIp.value = 'localhost (Dev Server)';
+        networkIp.value = t('display.diagLocalhost');
       }
     } catch {
-      networkIp.value = typeof window !== 'undefined' ? window.location.hostname : 'offline';
+      networkIp.value = typeof window !== 'undefined' ? window.location.hostname : t('common.offline');
     }
   }
 
@@ -221,13 +233,13 @@ export function useTvDiagnostics() {
 
     try {
       await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-      copyFeedback.value = 'Diagnostic JSON copied to clipboard!';
+      copyFeedback.value = t('display.diagCopiedFeedback');
       setTimeout(() => {
         copyFeedback.value = null;
       }, 3000);
       return true;
     } catch {
-      copyFeedback.value = 'Unable to access clipboard.';
+      copyFeedback.value = t('display.diagClipboardError');
       setTimeout(() => {
         copyFeedback.value = null;
       }, 3000);

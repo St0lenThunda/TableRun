@@ -31,8 +31,10 @@ import {
   Minus,
   Plus,
 } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 import './mobileFloorView.css';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 const tableStore = useTableStore();
 const shotClockStore = useShotClockStore();
@@ -150,10 +152,10 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
           class="mode-btn is-active"
           role="tab"
           aria-selected="true"
-          title="Live Floor Commander View"
+          :title="t('bracket.floorView.roomFloorTitle')"
         >
           <LayoutGrid :size="15" />
-          <span>Room Floor</span>
+          <span>{{ t('bracket.floorView.roomFloor') }}</span>
         </button>
 
         <button
@@ -161,11 +163,11 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
           class="mode-btn"
           role="tab"
           aria-selected="false"
-          title="Switch to Visual Knockout Tree Canvas"
+          :title="t('bracket.floorView.bracketTreeTitle')"
           @click="displayStore.setMobileDirectorMode('BRACKET')"
         >
           <GitBranch :size="15" />
-          <span>Bracket Tree</span>
+          <span>{{ t('bracket.floorView.bracketTree') }}</span>
         </button>
       </div>
     </div>
@@ -174,15 +176,15 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
     <div class="floor-metrics-row">
       <div class="metric-chip in-play">
         <span class="metric-num">{{ activeInMatchTables.length }}</span>
-        <span class="metric-lbl">In Match</span>
+        <span class="metric-lbl">{{ t('bracket.floorView.inMatch') }}</span>
       </div>
       <div class="metric-chip available">
         <span class="metric-num">{{ activeOpenTables.length }}</span>
-        <span class="metric-lbl">Open Tables</span>
+        <span class="metric-lbl">{{ t('bracket.floorView.openTables') }}</span>
       </div>
       <div class="metric-chip queue">
         <span class="metric-num">{{ readyQueueMatches.length }}</span>
-        <span class="metric-lbl">On Deck</span>
+        <span class="metric-lbl">{{ t('bracket.floorView.onDeck') }}</span>
       </div>
     </div>
 
@@ -190,7 +192,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
     <section class="floor-section">
       <div class="section-title-bar">
         <h2 class="section-heading">
-          <span>Active Venue Tables</span>
+          <span>{{ t('bracket.floorView.activeTables') }}</span>
           <span class="section-badge">{{ venueTables.length }}</span>
         </h2>
       </div>
@@ -205,13 +207,13 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
           <div class="table-card-top">
             <div class="table-identity">
               <span class="table-pill">#{{ table.tableNumber }}</span>
-              <span class="table-label">{{ table.name || `Table ${table.tableNumber} (${table.size})` }}</span>
+              <span class="table-label">{{ table.name || t('bracket.floorView.tableLabel', { number: table.tableNumber, size: table.size }) }}</span>
             </div>
 
             <div class="match-code-capsule">
               <span class="code-pill">{{ getMatchForTable(table.currentMatchId)?.code }}</span>
               <span class="race-pill">
-                Race to {{ getMatchForTable(table.currentMatchId)?.player1.raceTo ?? 3 }}
+                {{ t('bracket.floorView.raceTo', { count: getMatchForTable(table.currentMatchId)?.player1.raceTo ?? 3 }) }}
               </span>
             </div>
           </div>
@@ -236,7 +238,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                     #{{ getMatchForTable(table.currentMatchId)?.player1.player?.seed }}
                   </span>
                   <span class="player-name">
-                    {{ getMatchForTable(table.currentMatchId)?.player1.player?.name ?? 'Player 1' }}
+                    {{ getMatchForTable(table.currentMatchId)?.player1.player?.name ?? t('bracket.floorView.player1') }}
                   </span>
                 </div>
                 <div class="player-meta-line">
@@ -255,7 +257,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                   type="button"
                   class="btn-rack-stepper"
                   :disabled="(getMatchForTable(table.currentMatchId)?.player1.score ?? 0) <= 0"
-                  aria-label="Subtract rack Player 1"
+                  :aria-label="t('bracket.floorView.subP1Aria')"
                   @click="handleDecrement(getMatchForTable(table.currentMatchId)!, 1)"
                 >
                   <Minus :size="20" />
@@ -266,7 +268,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                 <button
                   type="button"
                   class="btn-rack-stepper"
-                  aria-label="Add rack Player 1"
+                  :aria-label="t('bracket.floorView.addP1Aria')"
                   @click="handleIncrement(getMatchForTable(table.currentMatchId)!, 1)"
                 >
                   <Plus :size="20" />
@@ -292,7 +294,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                     #{{ getMatchForTable(table.currentMatchId)?.player2.player?.seed }}
                   </span>
                   <span class="player-name">
-                    {{ getMatchForTable(table.currentMatchId)?.player2.player?.name ?? 'Player 2' }}
+                    {{ getMatchForTable(table.currentMatchId)?.player2.player?.name ?? t('bracket.floorView.player2') }}
                   </span>
                 </div>
                 <div class="player-meta-line">
@@ -311,7 +313,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                   type="button"
                   class="btn-rack-stepper"
                   :disabled="(getMatchForTable(table.currentMatchId)?.player2.score ?? 0) <= 0"
-                  aria-label="Subtract rack Player 2"
+                  :aria-label="t('bracket.floorView.subP2Aria')"
                   @click="handleDecrement(getMatchForTable(table.currentMatchId)!, 2)"
                 >
                   <Minus :size="20" />
@@ -322,7 +324,7 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                 <button
                   type="button"
                   class="btn-rack-stepper"
-                  aria-label="Add rack Player 2"
+                  :aria-label="t('bracket.floorView.addP2Aria')"
                   @click="handleIncrement(getMatchForTable(table.currentMatchId)!, 2)"
                 >
                   <Plus :size="20" />
@@ -336,27 +338,27 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
             <button
               type="button"
               class="btn-card-action clock"
-              title="Launch 30s BCA/WPA Shot Clock"
+              :title="t('bracket.floorView.clockTitle')"
               @click="handleLaunchClock(getMatchForTable(table.currentMatchId)!, table.name)"
             >
               <Timer :size="15" />
-              <span>30s Clock</span>
+              <span>{{ t('bracket.floorView.clockBtn') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-card-action scorekeeper"
-              title="Open full Scorekeeper to finalize and advance winner"
+              :title="t('bracket.floorView.scoreFinalizeTitle')"
               @click="handleOpenScorekeeper(getMatchForTable(table.currentMatchId)!)"
             >
               <Trophy :size="15" />
-              <span>Score / Finalize</span>
+              <span>{{ t('bracket.floorView.scoreFinalizeBtn') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-card-action release"
-              title="Release table back to Available"
+              :title="t('bracket.floorView.releaseTitle')"
               @click="handleReleaseTable(table.id)"
             >
               <XCircle :size="16" />
@@ -369,11 +371,11 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
           <div class="table-card-top">
             <div class="table-identity">
               <span class="table-pill">#{{ table.tableNumber }}</span>
-              <span class="table-label">{{ table.name || `Table ${table.tableNumber} (${table.size})` }}</span>
+              <span class="table-label">{{ table.name || t('bracket.floorView.tableLabel', { number: table.tableNumber, size: table.size }) }}</span>
             </div>
             <div class="open-status-lead">
               <Sparkles :size="14" />
-              <span>AVAILABLE</span>
+              <span>{{ t('bracket.floorView.available') }}</span>
             </div>
           </div>
 
@@ -386,13 +388,13 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                 @click="toggleDispatchPicker(table.id)"
               >
                 <Zap :size="15" />
-                <span>Dispatch Match ({{ readyQueueMatches.length }} Waiting)</span>
+                <span>{{ t('bracket.floorView.dispatchMatch', { count: readyQueueMatches.length }) }}</span>
                 <ChevronDown :size="16" />
               </button>
 
               <!-- 1-Tap Ready Match Picker Drawer -->
               <div v-if="activeDispatchTableId === table.id" class="dispatch-picker-drawer">
-                <span class="picker-label">Choose Match to Dispatch:</span>
+                <span class="picker-label">{{ t('bracket.floorView.chooseMatch') }}</span>
                 <div
                   v-for="qm in readyQueueMatches"
                   :key="qm.id"
@@ -400,15 +402,15 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
                   @click="handleAssignMatch(table.id, qm.id)"
                 >
                   <span class="code-pill">{{ qm.code }}</span>
-                  <span class="option-names">{{ qm.player1.player?.name ?? 'Player 1' }} vs {{ qm.player2.player?.name ?? 'Player 2' }}</span>
-                  <button type="button" class="option-btn">Assign</button>
+                  <span class="option-names">{{ qm.player1.player?.name ?? t('bracket.floorView.player1') }} {{ t('common.vs') }} {{ qm.player2.player?.name ?? t('bracket.floorView.player2') }}</span>
+                  <button type="button" class="option-btn">{{ t('bracket.floorView.assign') }}</button>
                 </div>
               </div>
             </template>
 
             <!-- If no matches waiting -->
             <p v-else class="empty-queue-msg">
-              Table open. Waiting for active matches to finish and advance winners.
+              {{ t('bracket.floorView.emptyQueue') }}
             </p>
           </div>
         </article>
@@ -419,15 +421,15 @@ async function handleAssignMatch(tableId: string, matchId: string): Promise<void
     <section v-if="readyQueueMatches.length > 0" class="floor-section">
       <div class="section-title-bar">
         <h2 class="section-heading">
-          <span>On Deck / Waiting Queue</span>
+          <span>{{ t('bracket.floorView.waitingQueue') }}</span>
           <span class="section-badge">{{ readyQueueMatches.length }}</span>
         </h2>
       </div>
 
       <div v-for="qm in readyQueueMatches" :key="qm.id" class="queue-card">
         <span class="queue-match-code">{{ qm.code }}</span>
-        <span class="queue-names">{{ qm.player1.player?.name ?? 'Player 1' }} vs {{ qm.player2.player?.name ?? 'Player 2' }}</span>
-        <span class="queue-status-tag">Waiting for table</span>
+        <span class="queue-names">{{ qm.player1.player?.name ?? t('bracket.floorView.player1') }} {{ t('common.vs') }} {{ qm.player2.player?.name ?? t('bracket.floorView.player2') }}</span>
+        <span class="queue-status-tag">{{ t('bracket.floorView.waitingForTable') }}</span>
       </div>
     </section>
   </div>

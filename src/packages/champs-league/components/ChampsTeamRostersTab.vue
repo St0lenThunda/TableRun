@@ -6,8 +6,10 @@
  */
 
 import { computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const stats = computed(() => store.seasonStats);
 </script>
@@ -15,8 +17,8 @@ const stats = computed(() => store.seasonStats);
 <template>
   <div class="tab-content">
     <div class="section-header">
-      <h3 class="section-title">Team Rosters & Special Feats (All 7 Teams)</h3>
-      <span class="subtitle-hint">ERO (Table Runs), 8-on-Break, 10-0 Shutouts & Sub Rates</span>
+      <h3 class="section-title">{{ t('league.champs.stats.rostersTitle') }}</h3>
+      <span class="subtitle-hint">{{ t('league.champs.stats.rostersSub') }}</span>
     </div>
 
     <div class="rosters-stack">
@@ -26,24 +28,24 @@ const stats = computed(() => store.seasonStats);
         class="team-roster-card"
       >
         <div class="roster-card-header">
-          <span class="roster-number">Team {{ roster.teamNumber }}</span>
+          <span class="roster-number">{{ t('league.champs.stats.teamNumber', { number: roster.teamNumber }) }}</span>
           <span class="roster-title">{{ roster.teamName }}</span>
-          <span v-if="roster.members.length === 3" class="iron-trio-tag">★ Pure Iron Trio (0 Subs)</span>
+          <span v-if="roster.members.length === 3" class="iron-trio-tag">{{ t('league.champs.stats.ironTrioTag') }}</span>
         </div>
 
         <table class="stats-table roster-table">
           <thead>
             <tr>
-              <th>Player</th>
-              <th class="text-right">Points</th>
-              <th class="text-right">Games</th>
-              <th class="text-right">Wins</th>
-              <th class="text-center">ERO</th>
-              <th class="text-center">8OB</th>
-              <th class="text-center">10-0</th>
-              <th class="text-center">Feats</th>
-              <th class="text-center">Hdcp</th>
-              <th class="text-right">Win %</th>
+              <th>{{ t('league.champs.stats.colPlayer') }}</th>
+              <th class="text-right">{{ t('league.champs.stats.colPoints') }}</th>
+              <th class="text-right">{{ t('league.champs.stats.colGames') }}</th>
+              <th class="text-right">{{ t('league.champs.stats.colWins') }}</th>
+              <th class="text-center">{{ t('league.champs.stats.colEro') }}</th>
+              <th class="text-center">{{ t('league.champs.stats.col8ob') }}</th>
+              <th class="text-center">{{ t('league.champs.stats.col10_0') }}</th>
+              <th class="text-center">{{ t('league.champs.stats.colFeats') }}</th>
+              <th class="text-center">{{ t('league.champs.stats.colHdcp') }}</th>
+              <th class="text-right">{{ t('league.champs.stats.colWinPct') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -53,7 +55,7 @@ const stats = computed(() => store.seasonStats);
             >
               <td class="font-bold text-white">
                 {{ member.playerName }}
-                <span v-if="member.eightOnBreak > 0" class="break-king-badge">8OB!</span>
+                <span v-if="member.eightOnBreak > 0" class="break-king-badge">{{ t('league.champs.stats.breakKingBadge') }}</span>
               </td>
               <td class="text-right font-mono">{{ member.totalPoints }}</td>
               <td class="text-right font-mono text-slate-400">{{ member.totalGamesPlayed }}</td>

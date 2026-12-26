@@ -11,7 +11,9 @@ import { useBracketStore } from '../../stores/bracketStore';
 import type { Match } from '../../types/bracket';
 import RoundColumn from './RoundColumn.vue';
 import { Swords, ShieldAlert, Sparkles, Maximize2 } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const bracketStore = useBracketStore();
 
 const emit = defineEmits<{
@@ -79,7 +81,7 @@ watch(focusedLane, (val) => {
       }"
       tabindex="0"
       role="region"
-      aria-label="Winners Elimination Bracket"
+      :aria-label="t('bracket.dualLanes.winnersAria')"
       @click="setFocus('WINNERS', $event)"
       @keydown.enter="setFocus('WINNERS')"
     >
@@ -88,27 +90,27 @@ watch(focusedLane, (val) => {
         <div class="lane-title-group">
           <div class="lane-badge badge-winners">
             <Swords :size="14" />
-            <span>WINNERS BRACKET</span>
+            <span>{{ t('bracket.dualLanes.winnersBadge') }}</span>
           </div>
-          <span class="lane-rounds-count">{{ bracketStore.winnersRounds.length }} Rounds</span>
+          <span class="lane-rounds-count">{{ t('bracket.dualLanes.roundsCount', { count: bracketStore.winnersRounds.length }) }}</span>
 
           <span v-if="focusedLane === 'WINNERS'" class="spotlight-pill spotlight-winners">
             <Sparkles :size="11" />
-            <span>SPOTLIGHT ACTIVE</span>
+            <span>{{ t('bracket.dualLanes.spotlightActive') }}</span>
           </span>
           <span v-else-if="focusedLane === 'LOSERS'" class="hint-tap-pill">
-            Tap to focus Winners
+            {{ t('bracket.dualLanes.tapWinners') }}
           </span>
         </div>
 
         <button
           type="button"
           class="btn-lane-solo btn-solo-winners"
-          title="Solo Winners Bracket full-screen"
+          :title="t('bracket.dualLanes.soloWinnersTitle')"
           @click.stop="soloBracket('WINNERS')"
         >
           <Maximize2 :size="12" />
-          <span>Solo</span>
+          <span>{{ t('bracket.dualLanes.solo') }}</span>
         </button>
       </div>
 
@@ -126,7 +128,7 @@ watch(focusedLane, (val) => {
     <!-- Visual Lane Separator -->
     <div class="lanes-divider" aria-hidden="true">
       <div class="divider-line"></div>
-      <span class="divider-label">DOUBLE ELIMINATION DUAL CANVAS</span>
+      <span class="divider-label">{{ t('bracket.dualLanes.dualCanvasLabel') }}</span>
       <div class="divider-line"></div>
     </div>
 
@@ -141,7 +143,7 @@ watch(focusedLane, (val) => {
       }"
       tabindex="0"
       role="region"
-      aria-label="Losers Redemption Bracket"
+      :aria-label="t('bracket.dualLanes.losersAria')"
       @click="setFocus('LOSERS', $event)"
       @keydown.enter="setFocus('LOSERS')"
     >
@@ -150,27 +152,27 @@ watch(focusedLane, (val) => {
         <div class="lane-title-group">
           <div class="lane-badge badge-losers">
             <ShieldAlert :size="14" />
-            <span>LOSERS BRACKET</span>
+            <span>{{ t('bracket.dualLanes.losersBadge') }}</span>
           </div>
-          <span class="lane-rounds-count">{{ bracketStore.losersRounds.length }} Rounds</span>
+          <span class="lane-rounds-count">{{ t('bracket.dualLanes.roundsCount', { count: bracketStore.losersRounds.length }) }}</span>
 
           <span v-if="focusedLane === 'LOSERS'" class="spotlight-pill spotlight-losers">
             <Sparkles :size="11" />
-            <span>SPOTLIGHT ACTIVE</span>
+            <span>{{ t('bracket.dualLanes.spotlightActive') }}</span>
           </span>
           <span v-else-if="focusedLane === 'WINNERS'" class="hint-tap-pill">
-            Tap to focus Losers
+            {{ t('bracket.dualLanes.tapLosers') }}
           </span>
         </div>
 
         <button
           type="button"
           class="btn-lane-solo btn-solo-losers"
-          title="Solo Losers Bracket full-screen"
+          :title="t('bracket.dualLanes.soloLosersTitle')"
           @click.stop="soloBracket('LOSERS')"
         >
           <Maximize2 :size="12" />
-          <span>Solo</span>
+          <span>{{ t('bracket.dualLanes.solo') }}</span>
         </button>
       </div>
 

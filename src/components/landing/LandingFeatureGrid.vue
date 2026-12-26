@@ -22,8 +22,12 @@ import {
   type LandingFeatureItem,
   type LandingFeatureAction,
 } from '../../data/landingFeatures'
+import { useAppI18n } from '../../i18n'
+import { localizeCategoryTab, localizeFeatureItem } from './landingI18n'
 import LandingFeatureCard from './LandingFeatureCard.vue'
 import { useStickyStuckObserver } from '../../composables/useStickyStuckObserver'
+
+const { t } = useAppI18n()
 
 const emit = defineEmits<{
   (e: 'createTournament'): void
@@ -45,13 +49,17 @@ const TAB_ICON_MAP: Record<string, any> = {
   sparkles: Sparkles,
 }
 
+const localizedTabs = computed(() =>
+  LANDING_CATEGORY_TABS.map((tab) => localizeCategoryTab(tab, t))
+)
+
 /**
  * Returns the active category metadata object for the subtitle banner.
  */
 const activeTabMeta = computed(() => {
   return (
-    LANDING_CATEGORY_TABS.find((t) => t.id === activeCategory.value) ??
-    LANDING_CATEGORY_TABS[0]!
+    localizedTabs.value.find((tab) => tab.id === activeCategory.value) ??
+    localizedTabs.value[0]!
   )
 })
 
@@ -59,10 +67,11 @@ const activeTabMeta = computed(() => {
  * Filters the 12 features down to the selected 3-card domain (or all 12 when 'all' is chosen).
  */
 const visibleFeatures = computed<LandingFeatureItem[]>(() => {
-  if (activeCategory.value === 'all') {
-    return LANDING_FEATURES
-  }
-  return LANDING_FEATURES.filter((item) => item.category === activeCategory.value)
+  const list =
+    activeCategory.value === 'all'
+      ? LANDING_FEATURES
+      : LANDING_FEATURES.filter((item) => item.category === activeCategory.value)
+  return list.map((item) => localizeFeatureItem(item, t))
 })
 
 /**
@@ -97,10 +106,10 @@ function handleFeatureAction(action: LandingFeatureAction) {
 <template>
   <section id="features" class="features-section">
     <div class="section-header">
-      <div class="section-tag">PROGRESSIVE CAPABILITY EXPLORER</div>
-      <h2 class="section-title">Everything Needed to Run High-Stakes Events</h2>
+      <div class="section-tag">{{ t('landing.features.tag') }}</div>
+      <h2 class="section-title">{{ t('landing.features.title') }}</h2>
       <p class="section-desc">
-        Choose a domain below to explore focused capabilities, then tap any card to reveal its technical specifications and rulebook mechanics.
+        {{ t('landing.features.desc') }}
       </p>
     </div>
 
@@ -116,10 +125,10 @@ function handleFeatureAction(action: LandingFeatureAction) {
             <div class="category-prompt-left">
               <span class="category-prompt-badge" :class="`badge-${activeTabMeta.accentColor}`">
                 <Sparkles :size="11" aria-hidden="true" />
-                <span>PICK YOUR DOMAIN</span>
+                <span>{{ t('landing.features.pickDomain') }}</span>
               </span>
               <span class="category-prompt-hint">
-                Tap a category pill to filter capabilities ({{ visibleFeatures.length }} shown)
+                {{ t('landing.features.filterHint', { count: visibleFeatures.length }) }}
               </span>
             </div>
 
@@ -130,9 +139,9 @@ function handleFeatureAction(action: LandingFeatureAction) {
           </div>
         </div>
 
-        <div class="category-tabs-wrap" role="tablist" aria-label="Feature Domains">
+        <div class="category-tabs-wrap" role="tablist" :aria-label="t('landing.features.tabsAria')">
           <button
-            v-for="tab in LANDING_CATEGORY_TABS"
+            v-for="tab in localizedTabs"
             :key="tab.id"
             type="button"
             role="tab"

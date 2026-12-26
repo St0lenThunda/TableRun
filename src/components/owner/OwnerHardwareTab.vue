@@ -17,8 +17,10 @@ import OwnerStickLabelSheet from './OwnerStickLabelSheet.vue';
 import OwnerStickSecurityModal from './OwnerStickSecurityModal.vue';
 import OwnerStickAddModal from './OwnerStickAddModal.vue';
 import type { HardwareDevice, HardwareStockStatus } from '../../types/owner';
+import { useAppI18n } from '../../i18n';
 import { Tv, Package, Plus, Trash2, RefreshCw, ArrowUpRight, RotateCcw, Sparkles } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 // Polls the relay while this tab is open so sticks show live ONLINE / boot / resolution info
 const stickSync = useOwnerStickSync({ poll: true });
@@ -47,14 +49,14 @@ async function togglePreconfigured(device: HardwareDevice): Promise<void> {
   const nextState = !device.preconfigured;
   await ownerStore.updateHardwareDevice(device.id, {
     preconfigured: nextState,
-    assignedScreen: nextState ? 'Trunk Kit / Ready to Deploy' : 'Warehouse Shelf (Factory Sealed)',
+    assignedScreen: nextState ? t('owner.hardware.trunkReady') : t('owner.hardware.factoryShelf'),
   });
 }
 
 async function handleDeployToActiveVenue(device: HardwareDevice): Promise<void> {
   // assignStickToVenue also arms the 35-day lease; pushControl beams the venue to the stick
   await ownerStore.assignStickToVenue(device.id, ownerStore.activeVenueId, {
-    screenName: `${ownerStore.activeVenue?.name || 'Venue'} Overhead TV`,
+    screenName: t('owner.hardware.overheadTvSuffix', { venue: ownerStore.activeVenue?.name || 'Venue' }),
     defaultFeed: device.defaultFeed,
     overscanMode: device.overscanMode,
   });
@@ -101,12 +103,12 @@ async function removeDevice(deviceId: string): Promise<void> {
     <!-- Top Inventory KPI Strip -->
     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
       <label style="font-size: 12px; color: #94a3b8; font-weight: 600;">
-        Owner Relay Secret
+        {{ t('owner.hardware.relaySecretLabel') }}
         <input
           v-model="ownerRelayToken"
           type="password"
           class="owner-input"
-          placeholder="TABLERUN_OWNER_SECRET (session only)"
+          :placeholder="t('owner.hardware.relaySecretPlaceholder')"
           style="margin-left: 6px; min-width: 240px;"
           @change="saveOwnerRelayToken"
         />
@@ -114,24 +116,24 @@ async function removeDevice(deviceId: string): Promise<void> {
     </div>
     <div class="owner-kpi-grid">
       <div class="owner-kpi-card">
-        <span class="owner-kpi-label">In Stock (Unassigned)</span>
-        <span class="owner-kpi-value emerald">{{ metrics.inStockCount }} Units</span>
-        <span class="owner-kpi-sub">{{ metrics.preconfiguredStockCount }} pre-flashed &amp; ready in trunk</span>
+        <span class="owner-kpi-label">{{ t('owner.hardware.kpiInStock') }}</span>
+        <span class="owner-kpi-value emerald">{{ t('owner.hardware.unitsCount', { count: metrics.inStockCount }) }}</span>
+        <span class="owner-kpi-sub">{{ t('owner.hardware.preFlashedSub', { count: metrics.preconfiguredStockCount }) }}</span>
       </div>
       <div class="owner-kpi-card">
-        <span class="owner-kpi-label">Deployed at {{ ownerStore.activeVenue?.name }}</span>
-        <span class="owner-kpi-value blue">{{ activeVenueHardware.length }} Units</span>
-        <span class="owner-kpi-sub">{{ metrics.deployedCount }} deployed across all venues</span>
+        <span class="owner-kpi-label">{{ t('owner.hardware.kpiDeployedAt', { venue: ownerStore.activeVenue?.name || '' }) }}</span>
+        <span class="owner-kpi-value blue">{{ t('owner.hardware.unitsCount', { count: activeVenueHardware.length }) }}</span>
+        <span class="owner-kpi-sub">{{ t('owner.hardware.deployedAcrossAll', { count: metrics.deployedCount }) }}</span>
       </div>
       <div class="owner-kpi-card">
-        <span class="owner-kpi-label">Total Hardware Fleet</span>
-        <span class="owner-kpi-value">{{ metrics.totalUnits }} Sticks</span>
-        <span class="owner-kpi-sub">Walmart onn. 4K &amp; Fire TV fleet</span>
+        <span class="owner-kpi-label">{{ t('owner.hardware.kpiTotalFleet') }}</span>
+        <span class="owner-kpi-value">{{ t('owner.hardware.sticksCount', { count: metrics.totalUnits }) }}</span>
+        <span class="owner-kpi-sub">{{ t('owner.hardware.fleetSub') }}</span>
       </div>
       <div class="owner-kpi-card">
-        <span class="owner-kpi-label">Stock Hardware Value</span>
+        <span class="owner-kpi-label">{{ t('owner.hardware.kpiStockValue') }}</span>
         <span class="owner-kpi-value amber">${{ metrics.stockValue }}</span>
-        <span class="owner-kpi-sub">~$20 unit acquisition cost</span>
+        <span class="owner-kpi-sub">{{ t('owner.hardware.stockValueSub') }}</span>
       </div>
     </div>
 
@@ -140,10 +142,10 @@ async function removeDevice(deviceId: string): Promise<void> {
       <div class="owner-card-header">
         <div>
           <h3 class="owner-card-title">
-            <Package :size="18" color="#34d399" /> Warehouse &amp; Trunk Stock ({{ inStockHardware.length }} Available)
+            <Package :size="18" color="#34d399" /> {{ t('owner.hardware.stockTitle', { count: inStockHardware.length }) }}
           </h3>
           <p style="font-size: 12px; color: #94a3b8; margin: 4px 0 0 0;">
-            Unassigned media sticks on hand in warehouse or trunk inventory, ready for venue deployment.
+            {{ t('owner.hardware.stockDesc') }}
           </p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -152,20 +154,20 @@ async function removeDevice(deviceId: string): Promise<void> {
             class="owner-btn owner-btn-amber"
             @click="showBatchModal = true"
           >
-            <Sparkles :size="16" /> Batch Mint
+            <Sparkles :size="16" /> {{ t('owner.hardware.batchMint') }}
           </button>
           <button
             type="button"
             class="owner-btn owner-btn-primary"
             @click="openModal('IN_STOCK')"
           >
-            <Plus :size="16" /> + Add Stick to Stock
+            <Plus :size="16" /> {{ t('owner.hardware.addStickStock') }}
           </button>
         </div>
       </div>
 
       <div v-if="inStockHardware.length === 0" style="text-align: center; padding: 24px 16px; color: #94a3b8; font-size: 13px;">
-        No media sticks currently in unassigned stock. Click <strong>+ Add Stick to Stock</strong> when you pick up a new batch.
+        {{ t('owner.hardware.emptyStockPre') }} <strong>{{ t('owner.hardware.addStickStock') }}</strong> {{ t('owner.hardware.emptyStockPost') }}
       </div>
 
       <div v-else style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px;">
@@ -187,15 +189,15 @@ async function removeDevice(deviceId: string): Promise<void> {
                   </span>
                 </div>
                 <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
-                  {{ stick.deviceType }} • Cost: ${{ stick.unitCost ?? 20 }}
+                  {{ stick.deviceType }} • {{ t('owner.hardware.costEach', { cost: stick.unitCost ?? 20 }) }}
                 </div>
               </div>
               <button
                 type="button"
                 class="owner-tab-btn"
-                style="min-height: 32px; padding: 0 6px; color: #ef4444;"
+                style="min-height: 44px; min-width: 44px; padding: 0 6px; color: #ef4444;"
                 @click="removeDevice(stick.id)"
-                aria-label="Delete stock stick"
+                :aria-label="t('owner.hardware.deleteStockAria')"
               >
                 <Trash2 :size="14" />
               </button>
@@ -203,26 +205,26 @@ async function removeDevice(deviceId: string): Promise<void> {
 
             <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(30, 41, 59, 0.55); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px;">
               <div>
-                <span style="color: #94a3b8;">Pre-Configured Status:</span>
+                <span style="color: #94a3b8;">{{ t('owner.hardware.preConfiguredStatus') }}</span>
                 <div style="font-weight: 700; margin-top: 2px;" :style="{ color: stick.preconfigured ? '#34d399' : '#fbbf24' }">
-                  {{ stick.preconfigured ? '✓ Flashed & Ready' : '• Factory Sealed Box' }}
+                  {{ stick.preconfigured ? t('owner.hardware.flashedReady') : t('owner.hardware.factorySealed') }}
                 </div>
               </div>
               <button
                 type="button"
                 class="owner-btn owner-btn-secondary"
-                style="min-height: 32px; padding: 0 10px; font-size: 11px;"
+                style="min-height: 44px; padding: 0 10px; font-size: 11px;"
                 @click="togglePreconfigured(stick)"
               >
-                {{ stick.preconfigured ? 'Mark Sealed' : 'Mark Flashed' }}
+                {{ stick.preconfigured ? t('owner.hardware.markSealed') : t('owner.hardware.markFlashed') }}
               </button>
             </div>
 
             <OwnerStickStatusStrip :device="stick" @security="securityDeviceId = $event.id" @label="labelDevices = [$event]" />
 
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
-              <span>Pre-Assigned PIN: <strong style="font-family: monospace; color: #f59e0b;">{{ stick.pairingPin || 'None' }}</strong></span>
-              <span>Browser: <strong style="color: #e2e8f0;">{{ stick.kioskBrowser }}</strong></span>
+              <span>{{ t('owner.hardware.preAssignedPin') }} <strong style="font-family: monospace; color: #f59e0b;">{{ stick.pairingPin || t('owner.common.none') }}</strong></span>
+              <span>{{ t('owner.hardware.browser') }} <strong style="color: #e2e8f0;">{{ stick.kioskBrowser }}</strong></span>
             </div>
 
             <div v-if="stick.notes" style="font-size: 12px; color: #94a3b8; margin-bottom: 10px;">
@@ -236,7 +238,7 @@ async function removeDevice(deviceId: string): Promise<void> {
             style="width: 100%; justify-content: center; margin-top: 6px;"
             @click="handleDeployToActiveVenue(stick)"
           >
-            <ArrowUpRight :size="16" /> Deploy to {{ ownerStore.activeVenue?.name }}
+            <ArrowUpRight :size="16" /> {{ t('owner.hardware.deployTo', { venue: ownerStore.activeVenue?.name || '' }) }}
           </button>
         </div>
       </div>
@@ -246,10 +248,10 @@ async function removeDevice(deviceId: string): Promise<void> {
     <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 14px 0; flex-wrap: wrap; gap: 12px;">
       <div>
         <h2 style="font-size: 18px; font-weight: 800; margin: 0;">
-          Deployed at {{ ownerStore.activeVenue?.name }} ({{ activeVenueHardware.length }})
+          {{ t('owner.hardware.deployedHeading', { venue: ownerStore.activeVenue?.name || '', count: activeVenueHardware.length }) }}
         </h2>
         <p style="font-size: 12px; color: #94a3b8; margin: 2px 0 0 0;">
-          Active streaming sticks plugged into overhead TVs at this venue.
+          {{ t('owner.hardware.deployedDesc') }}
         </p>
       </div>
 
@@ -258,7 +260,7 @@ async function removeDevice(deviceId: string): Promise<void> {
         class="owner-btn owner-btn-secondary"
         @click="openModal('DEPLOYED')"
       >
-        <Plus :size="16" /> + Provision Directly to Venue
+        <Plus :size="16" /> {{ t('owner.hardware.provisionDirect') }}
       </button>
     </div>
 
@@ -268,9 +270,11 @@ async function removeDevice(deviceId: string): Promise<void> {
       style="text-align: center; padding: 36px 20px;"
     >
       <Tv :size="40" color="#64748b" style="margin-bottom: 10px;" />
-      <h3 style="font-size: 15px; font-weight: 700; margin: 0 0 6px 0;">No TV Sticks Deployed at {{ ownerStore.activeVenue?.name }}</h3>
+      <h3 style="font-size: 15px; font-weight: 700; margin: 0 0 6px 0;">
+        {{ t('owner.hardware.emptyDeployedTitle', { venue: ownerStore.activeVenue?.name || '' }) }}
+      </h3>
       <p style="font-size: 13px; color: #94a3b8; max-width: 420px; margin: 0 auto;">
-        Click <strong>Deploy to {{ ownerStore.activeVenue?.name }}</strong> on any warehouse stock unit above, or provision a new stick directly.
+        {{ t('owner.hardware.emptyDeployedPre') }} <strong>{{ t('owner.hardware.deployTo', { venue: ownerStore.activeVenue?.name || '' }) }}</strong> {{ t('owner.hardware.emptyDeployedPost') }}
       </p>
     </div>
 
@@ -304,16 +308,16 @@ async function removeDevice(deviceId: string): Promise<void> {
             <button
               type="button"
               class="owner-tab-btn"
-              style="min-height: 32px; padding: 0 6px; color: #ef4444;"
+              style="min-height: 44px; min-width: 44px; padding: 0 6px; color: #ef4444;"
               @click="removeDevice(device.id)"
-              aria-label="Remove hardware device"
+              :aria-label="t('owner.hardware.removeHardwareAria')"
             >
               <Trash2 :size="14" />
             </button>
           </div>
 
           <div style="background: rgba(30, 41, 59, 0.5); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px;">
-            <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">Assigned TV</div>
+            <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">{{ t('owner.hardware.assignedTv') }}</div>
             <div style="font-size: 13px; font-weight: 600; color: #f1f5f9; margin-top: 2px;">
               {{ device.assignedScreen }}
             </div>
@@ -321,14 +325,14 @@ async function removeDevice(deviceId: string): Promise<void> {
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; margin-bottom: 12px;">
             <div>
-              <span style="color: #94a3b8;">Pairing PIN:</span>
+              <span style="color: #94a3b8;">{{ t('owner.hardware.pairingPin') }}</span>
               <div style="font-family: monospace; font-size: 14px; font-weight: 800; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
-                <span>{{ device.pairingPin || 'None' }}</span>
+                <span>{{ device.pairingPin || t('owner.common.none') }}</span>
                 <button
                   type="button"
-                  style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 0;"
+                  style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 0; min-width: 32px; min-height: 32px;"
                   @click="regeneratePairingPin(device)"
-                  title="Generate new PIN"
+                  :title="t('owner.hardware.generatePinTitle')"
                 >
                   <RefreshCw :size="12" />
                 </button>
@@ -336,7 +340,7 @@ async function removeDevice(deviceId: string): Promise<void> {
             </div>
 
             <div>
-              <span style="color: #94a3b8;">Kiosk Browser:</span>
+              <span style="color: #94a3b8;">{{ t('owner.hardware.kioskBrowser') }}</span>
               <div style="font-weight: 700; color: #e2e8f0;">{{ device.kioskBrowser }}</div>
             </div>
           </div>
@@ -344,7 +348,7 @@ async function removeDevice(deviceId: string): Promise<void> {
           <OwnerStickStatusStrip :device="device" @security="securityDeviceId = $event.id" @label="labelDevices = [$event]" />
 
           <div v-if="device.notes" style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">
-            <strong>Notes:</strong> {{ device.notes }}
+            <strong>{{ t('owner.hardware.notesLabel') }}</strong> {{ device.notes }}
           </div>
         </div>
 
@@ -352,27 +356,27 @@ async function removeDevice(deviceId: string): Promise<void> {
           <button
             type="button"
             class="owner-btn owner-btn-secondary"
-            style="flex: 1; min-height: 36px; font-size: 11px; padding: 0 8px;"
+            style="flex: 1; min-height: 44px; font-size: 11px; padding: 0 8px;"
             @click="cycleDeviceFeed(device)"
           >
-            Feed: <strong style="color: #60a5fa; margin-left: 4px;">{{ device.defaultFeed }}</strong>
+            {{ t('owner.hardware.feedLabel') }} <strong style="color: #60a5fa; margin-left: 4px;">{{ device.defaultFeed }}</strong>
           </button>
           <button
             type="button"
             class="owner-btn owner-btn-secondary"
-            style="flex: 1; min-height: 36px; font-size: 11px; padding: 0 8px;"
+            style="flex: 1; min-height: 44px; font-size: 11px; padding: 0 8px;"
             @click="cycleDeviceOverscan(device)"
           >
-            Safe: <strong style="color: #34d399; margin-left: 4px;">{{ device.overscanMode }}</strong>
+            {{ t('owner.hardware.safeLabel') }} <strong style="color: #34d399; margin-left: 4px;">{{ device.overscanMode }}</strong>
           </button>
           <button
             type="button"
             class="owner-btn owner-btn-secondary"
-            style="min-height: 36px; font-size: 11px; padding: 0 10px; color: #fbbf24;"
+            style="min-height: 44px; font-size: 11px; padding: 0 10px; color: #fbbf24;"
             @click="handleReturnToStock(device)"
-            title="Recall stick to warehouse stock"
+            :title="t('owner.hardware.toStockTitle')"
           >
-            <RotateCcw :size="13" /> To Stock
+            <RotateCcw :size="13" /> {{ t('owner.hardware.toStock') }}
           </button>
         </div>
       </div>
@@ -383,7 +387,7 @@ async function removeDevice(deviceId: string): Promise<void> {
     <OwnerStickLabelSheet
       v-if="labelDevices"
       :devices="labelDevices"
-      :title="labelDevices.length > 1 ? `Box Labels (${labelDevices.length} sticks)` : 'Box Label'"
+      :title="labelDevices.length > 1 ? t('owner.hardware.boxLabelsPlural', { count: labelDevices.length }) : t('owner.hardware.boxLabelSingle')"
       @close="labelDevices = null"
     />
     <OwnerStickSecurityModal v-if="securityDeviceId" :device-id="securityDeviceId" @close="securityDeviceId = null" />

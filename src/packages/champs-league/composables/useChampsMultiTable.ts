@@ -24,6 +24,7 @@ import { db } from '../../../db';
 import { getActiveChannelId } from '../../../services/syncChannel';
 import { getNamespacedSheetKey, sheetBelongsToChannel } from '../../../leagues/storageKey';
 import { useBracketStore } from '../../../stores/bracketStore';
+import { t } from '../../../i18n';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('ChampsMultiTable');
@@ -362,9 +363,17 @@ export function useChampsMultiTable(
   }
 
   function notifyCaptainLogin(side: 'home' | 'away', captainName: string, teamName: string): void {
-    const roleLabel = side === 'home' ? 'Home Captain' : 'Away Captain';
+    const roleLabel =
+      side === 'home' ? t('league.champs.roles.homeCaptain') : t('league.champs.roles.awayCaptain');
     try {
-      useBracketStore().showNotification(`🛡️ ${roleLabel} ${captainName} (${teamName}) logged in!`, 5000);
+      useBracketStore().showNotification(
+        t('league.champs.notifications.captainLoggedIn', {
+          role: roleLabel,
+          name: captainName,
+          team: teamName,
+        }),
+        5000,
+      );
     } catch {
       // Safe fallback in isolated environments without bracketStore
     }

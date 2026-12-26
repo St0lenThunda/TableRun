@@ -8,8 +8,17 @@
  * `<details name="landing-faq-item">` disclosures.
  */
 
+import { computed } from 'vue'
 import { HelpCircle, CheckCircle2 } from 'lucide-vue-next'
 import { LANDING_FAQ_ITEMS } from '../../data/landingFeatures'
+import { useAppI18n } from '../../i18n'
+import { localizeFaqItem } from './landingI18n'
+
+const { t } = useAppI18n()
+
+const localizedFaqItems = computed(() =>
+  LANDING_FAQ_ITEMS.map((item) => localizeFaqItem(item, t))
+)
 </script>
 
 <template>
@@ -21,20 +30,20 @@ import { LANDING_FAQ_ITEMS } from '../../data/landingFeatures'
             <HelpCircle :size="20" />
           </div>
           <div class="faq-summary-text">
-            <span class="faq-eyebrow">BAR OWNER &amp; DIRECTOR FAQ • OBJECTION KILLERS</span>
+            <span class="faq-eyebrow">{{ t('landing.faq.eyebrow') }}</span>
             <span class="faq-title">
-              Common Questions on Offline Wi-Fi, Bar TVs, Player QR Paging &amp; League Rules ({{ LANDING_FAQ_ITEMS.length }} Q&amp;As)
+              {{ t('landing.faq.title', { count: localizedFaqItems.length }) }}
             </span>
           </div>
         </div>
-        <span class="faq-pill-closed">Expand FAQ Answers</span>
-        <span class="faq-pill-open">Collapse FAQ</span>
+        <span class="faq-pill-closed">{{ t('landing.faq.expandPill') }}</span>
+        <span class="faq-pill-open">{{ t('landing.faq.collapsePill') }}</span>
       </summary>
 
       <div class="faq-master-body">
         <div class="faq-items-list">
           <details
-            v-for="(item, idx) in LANDING_FAQ_ITEMS"
+            v-for="(item, idx) in localizedFaqItems"
             :key="item.id"
             class="faq-item"
             name="landing-faq-item"

@@ -17,6 +17,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { Play, Pause, StepForward, RotateCcw, Zap, Clock } from 'lucide-vue-next';
 import { useSwarmStore } from '../../stores/swarmStore';
 import { VALID_SPEED_MULTIPLIERS, type ValidSpeedMultiplier } from '../../engine/swarm/runners';
+import { useAppI18n } from '../../i18n';
 import SwarmControlUtilityRow from './SwarmControlUtilityRow.vue';
 
 const props = withDefaults(
@@ -80,22 +81,24 @@ onBeforeUnmount(() => {
   if (resetTimer) clearTimeout(resetTimer);
 });
 
-const SWARM_FORMATS = [
-  { id: 'single_elimination', label: 'Single', title: 'Single Knockout' },
-  { id: 'double_elimination', label: 'Double', title: 'Double Knockout' },
-  { id: 'champs_8ball', label: 'League', title: "Champ's 8-Ball" },
-  { id: 'rotation_9ball', label: '9-Ball', title: '9-Ball Rotation' },
-  { id: 'rotation_10ball', label: '10-Ball', title: '10-Ball Rotation' },
-  { id: 'scotch_doubles', label: 'Scotch', title: 'Scotch Doubles' },
-  { id: 'calcutta', label: 'Calcutta', title: 'Calcutta Auction' },
-] as const;
+const { t } = useAppI18n();
+
+const swarmFormats = computed(() => [
+  { id: 'single_elimination', label: t('swarm.deck.formats.singleLabel'), title: t('swarm.deck.formats.singleTitle') },
+  { id: 'double_elimination', label: t('swarm.deck.formats.doubleLabel'), title: t('swarm.deck.formats.doubleTitle') },
+  { id: 'champs_8ball', label: t('swarm.deck.formats.champsLabel'), title: t('swarm.deck.formats.champsTitle', { eightBall: t('glossary.eightBall') }) },
+  { id: 'rotation_9ball', label: t('swarm.deck.formats.nineBallLabel', { nineBall: t('glossary.nineBall') }), title: t('swarm.deck.formats.nineBallTitle', { nineBall: t('glossary.nineBall') }) },
+  { id: 'rotation_10ball', label: t('swarm.deck.formats.tenBallLabel', { tenBall: t('glossary.tenBall') }), title: t('swarm.deck.formats.tenBallTitle', { tenBall: t('glossary.tenBall') }) },
+  { id: 'scotch_doubles', label: t('swarm.deck.formats.scotchLabel'), title: t('swarm.deck.formats.scotchTitle') },
+  { id: 'calcutta', label: t('swarm.deck.formats.calcuttaLabel', { calcutta: t('glossary.calcutta') }), title: t('swarm.deck.formats.calcuttaTitle', { calcutta: t('glossary.calcutta') }) },
+]);
 
 const store = useSwarmStore();
 
 /** Human-readable format badge label translated from internal format slug. */
 const humanReadableFormat = computed<string>(() => {
   const fmt = store.simulationFormat;
-  return SWARM_FORMATS.find((f) => f.id === fmt)?.title ?? fmt.replace(/_/g, ' ').toUpperCase();
+  return swarmFormats.value.find((f) => f.id === fmt)?.title ?? fmt.replace(/_/g, ' ').toUpperCase();
 });
 
 /**
@@ -170,22 +173,22 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
 </script>
 
 <template>
-  <aside class="swarm-control-deck" aria-label="Swarm Simulation Control Deck">
+  <aside class="swarm-control-deck" :aria-label="t('swarm.deck.ariaLabel')">
     <!-- Top HUD Strip: ASTP Badge, Format, Virtual Clock, Status & FPS -->
     <header class="deck-hud-strip">
       <div class="deck-hud-left">
         <!-- ASTP Provenance Badge -->
-        <div class="astp-badge" title="ASTP — Another Stolen Thunda Product">
+        <div class="astp-badge" :title="t('swarm.deck.astpTitle')">
           <Zap :size="12" class="astp-bolt" aria-hidden="true" />
-          <span class="astp-code">ASTP</span>
+          <span class="astp-code">{{ t('swarm.deck.astpCode') }}</span>
           <span class="astp-divider" aria-hidden="true">•</span>
-          <span class="astp-label">Another Stolen Thunda Product</span>
+          <span class="astp-label">{{ t('swarm.deck.astpLabel') }}</span>
         </div>
 
         <!-- Format Tag -->
         <div class="deck-format-badge">
           <span class="deck-format-label">{{ humanReadableFormat }}</span>
-          <span class="deck-table-count">{{ store.activeTables.length }}T</span>
+          <span class="deck-table-count">{{ t('swarm.deck.tableCountShort', { count: store.activeTables.length }) }}</span>
         </div>
       </div>
 
@@ -201,14 +204,16 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
           <span class="status-pulse-dot" aria-hidden="true" />
           <span class="status-name">{{ store.playbackState }}</span>
           <span class="status-fps-sep" aria-hidden="true">|</span>
-          <span class="status-fps">{{ executionFps }} FPS</span>
+          <span class="status-fps">{{ t('swarm.deck.fps', { fps: executionFps }) }}</span>
         </div>
       </div>
     </header>
 
     <!-- Main Controls Deck: Play/Pause, Step, Rewind/Reset, Speed Chips -->
     <div style="font-size: 11px; color: #94a3b8; margin-bottom: 6px; padding: 0 2px;">
-      Pick a format below, press <strong style="color: #e2e8f0;">Play</strong> to run live, <strong style="color: #e2e8f0;">Step +1</strong> to advance one event, or open <strong style="color: #7dd3fc;">Report &amp; Debug</strong>.
+      {{ t('swarm.deck.instructionPre') }} <strong style="color: #e2e8f0;">{{ t('swarm.deck.instructionPlay') }}</strong>
+      {{ t('swarm.deck.instructionMid') }} <strong style="color: #e2e8f0;">{{ t('swarm.deck.instructionStep') }}</strong>
+      {{ t('swarm.deck.instructionPost') }} <strong style="color: #7dd3fc;">{{ t('swarm.deck.instructionReport') }}</strong>.
     </div>
     <div class="deck-main-row">
       <div class="deck-playback-group">
@@ -217,27 +222,27 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
           type="button"
           class="deck-btn deck-btn--primary"
           :class="{ 'is-running': store.playbackState === 'RUNNING' }"
-          :aria-label="store.playbackState === 'RUNNING' ? 'Pause simulation' : 'Play simulation'"
+          :aria-label="store.playbackState === 'RUNNING' ? t('swarm.deck.pauseAria') : t('swarm.deck.playAria')"
           :disabled="store.isLoading"
           style="gap: 6px; padding: 0 14px;"
           @click="handlePlayPause"
         >
           <Pause v-if="store.playbackState === 'RUNNING'" :size="18" class="btn-icon" />
           <Play v-else :size="18" class="btn-icon" />
-          <span style="font-size: 12px; font-weight: 700;">{{ store.playbackState === 'RUNNING' ? 'Pause' : 'Play' }}</span>
+          <span style="font-size: 12px; font-weight: 700;">{{ store.playbackState === 'RUNNING' ? t('swarm.deck.pauseLabel') : t('swarm.deck.playLabel') }}</span>
         </button>
 
         <!-- Step Forward (Min 44x44px hit target) -->
         <button
           type="button"
           class="deck-btn deck-btn--step"
-          aria-label="Step simulation forward 1 event"
+          :aria-label="t('swarm.deck.stepAria')"
           :disabled="store.playbackState === 'RUNNING' || store.isLoading"
           style="gap: 5px; padding: 0 12px;"
           @click="handleStepForward"
         >
           <StepForward :size="16" class="btn-icon" />
-          <span style="font-size: 12px; font-weight: 700;">Step +1</span>
+          <span style="font-size: 12px; font-weight: 700;">{{ t('swarm.deck.stepLabel') }}</span>
         </button>
 
         <!-- Rewind / Reset with Two-Tap Inline Confirmation (Min 44x44px) -->
@@ -245,17 +250,17 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
           type="button"
           class="deck-btn deck-btn--reset"
           :class="{ 'is-confirming': confirmingReset }"
-          :aria-label="confirmingReset ? 'Confirm reset simulation' : 'Reset simulation'"
+          :aria-label="confirmingReset ? t('swarm.deck.confirmResetAria') : t('swarm.deck.resetAria')"
           style="gap: 5px; padding: 0 12px;"
           @click="handleRewindReset"
         >
           <RotateCcw :size="16" class="btn-icon" />
-          <span style="font-size: 12px; font-weight: 700;">{{ confirmingReset ? 'Confirm?' : 'Reset' }}</span>
+          <span style="font-size: 12px; font-weight: 700;">{{ confirmingReset ? t('swarm.deck.confirmLabel') : t('swarm.deck.resetLabel') }}</span>
         </button>
       </div>
 
       <!-- Playback Speed Multipliers (All >=44x44px WCAG 2.5.5) -->
-      <nav class="deck-speed-strip" aria-label="Playback speed multipliers">
+      <nav class="deck-speed-strip" :aria-label="t('swarm.deck.speedAria')">
         <button
           v-for="mult in VALID_SPEED_MULTIPLIERS"
           :key="mult"
@@ -281,9 +286,9 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
     />
 
     <!-- Variation Format Switcher Strip (>=44x44px hit targets) -->
-    <nav class="deck-format-strip" aria-label="Simulation format variations">
+    <nav class="deck-format-strip" :aria-label="t('swarm.deck.formatsAria')">
       <button
-        v-for="fmt in SWARM_FORMATS"
+        v-for="fmt in swarmFormats"
         :key="fmt.id"
         type="button"
         class="deck-format-chip"
@@ -309,8 +314,8 @@ function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
           <div class="progress-fill" :style="{ width: `${store.monteCarloProgress.percent}%` }" />
         </div>
         <div class="progress-meta">
-          <span>Batch Sweep: {{ store.monteCarloProgress.completedIterations }} / {{ store.monteCarloProgress.totalIterations }} ({{ store.monteCarloProgress.percent }}%)</span>
-          <span v-if="store.monteCarloProgress.estimatedTimeRemainingMs > 0">ETA: {{ Math.round(store.monteCarloProgress.estimatedTimeRemainingMs / 1000) }}s</span>
+          <span>{{ t('swarm.deck.batchSweep', { completed: store.monteCarloProgress.completedIterations, total: store.monteCarloProgress.totalIterations, percent: store.monteCarloProgress.percent }) }}</span>
+          <span v-if="store.monteCarloProgress.estimatedTimeRemainingMs > 0">{{ t('swarm.deck.eta', { seconds: Math.round(store.monteCarloProgress.estimatedTimeRemainingMs / 1000) }) }}</span>
         </div>
       </div>
     </Transition>

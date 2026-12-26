@@ -18,6 +18,7 @@ import { useBracketStore } from './bracketStore';
 import { usePayoutStore } from './payoutStore';
 import { useOwnerStore } from './ownerStore';
 import { logger } from '../utils/logger';
+import { t as translate } from '../i18n';
 
 const STORAGE_KEY = 'tablerun_calcutta_state';
 
@@ -144,7 +145,7 @@ export const useCalcuttaStore = defineStore('calcutta', () => {
 
     const currentLot = activeLot.value;
     currentLot.highestBid = Math.max(0, bid);
-    currentLot.highestBidderName = bidderName.trim() || 'Anonymous Bidder';
+    currentLot.highestBidderName = bidderName.trim() || translate('calcutta.auctioneer.anonymousBidder');
     currentLot.playerEquity = playerTook50 ? 0.5 : 0;
     currentLot.status = 'SOLD';
 

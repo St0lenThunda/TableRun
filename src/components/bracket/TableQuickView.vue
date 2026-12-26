@@ -13,7 +13,9 @@ import { useShotClockStore } from '../../stores/shotClockStore';
 import type { BilliardTable } from '../../db';
 import type { Match } from '../../types/bracket';
 import { X, Target, ArrowRightLeft, XCircle, Radio, Sparkles, Zap, Timer, Minus, Plus } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const tableStore = useTableStore();
 const bracketStore = useBracketStore();
 const shotClockStore = useShotClockStore();
@@ -98,13 +100,13 @@ function handleOpenShotClock(): void {
             :class="activeTable.status === 'IN_MATCH' ? 'status-live' : 'status-open'"
           >
             <Radio v-if="activeTable.status === 'IN_MATCH'" :size="10" class="pulse-icon" />
-            {{ activeTable.status === 'IN_MATCH' ? 'IN MATCH' : 'AVAILABLE' }}
+            {{ activeTable.status === 'IN_MATCH' ? t('bracket.tableQuickView.inMatch') : t('bracket.tableQuickView.available') }}
           </span>
 
           <button
             type="button"
             class="btn-close-qv"
-            title="Close Quick View"
+            :title="t('bracket.tableQuickView.closeTitle')"
             @click="tableStore.closeTableQuickView()"
           >
             <X :size="14" />
@@ -118,7 +120,7 @@ function handleOpenShotClock(): void {
         <div v-if="activeTable.status === 'IN_MATCH' && activeMatch" class="qv-match-details">
           <div class="match-meta-bar">
             <span class="match-code-badge">{{ activeMatch.code }}</span>
-            <span class="bracket-tag">{{ activeMatch.bracketType }} BRACKET • ROUND {{ activeMatch.round }}</span>
+            <span class="bracket-tag">{{ t('bracket.tableQuickView.bracketRound', { bracket: activeMatch.bracketType, round: activeMatch.round }) }}</span>
           </div>
 
           <!-- Head-to-Head Competitor Matchup -->
@@ -128,13 +130,13 @@ function handleOpenShotClock(): void {
               <span v-if="activeMatch.player1.player?.seed" class="h2h-seed">
                 #{{ activeMatch.player1.player.seed }}
               </span>
-              <span class="h2h-name">{{ activeMatch.player1.player?.name ?? 'Player 1' }}</span>
+              <span class="h2h-name">{{ activeMatch.player1.player?.name ?? t('bracket.floorView.player1') }}</span>
               <div v-if="bracketStore.canEditMatches" class="h2h-rack-stepper">
                 <button
                   type="button"
                   class="btn-rack-mini"
                   :disabled="activeMatch.player1.score <= 0"
-                  title="Minus 1 rack"
+                  :title="t('bracket.tableQuickView.minusRackTitle')"
                   @click.stop="handleQuickDecrement(1)"
                 >
                   <Minus :size="9" />
@@ -143,7 +145,7 @@ function handleOpenShotClock(): void {
                 <button
                   type="button"
                   class="btn-rack-mini"
-                  title="Plus 1 rack"
+                  :title="t('bracket.tableQuickView.plusRackTitle')"
                   @click.stop="handleQuickIncrement(1)"
                 >
                   <Plus :size="9" />
@@ -152,20 +154,20 @@ function handleOpenShotClock(): void {
               <span v-else class="h2h-score">{{ activeMatch.player1.score }}</span>
             </div>
 
-            <div class="h2h-vs">VS</div>
+            <div class="h2h-vs">{{ t('common.vs') }}</div>
 
             <!-- Player 2 -->
             <div class="h2h-player" :class="{ leading: activeMatch.player2.score > activeMatch.player1.score }">
               <span v-if="activeMatch.player2.player?.seed" class="h2h-seed">
                 #{{ activeMatch.player2.player.seed }}
               </span>
-              <span class="h2h-name">{{ activeMatch.player2.player?.name ?? 'Player 2' }}</span>
+              <span class="h2h-name">{{ activeMatch.player2.player?.name ?? t('bracket.floorView.player2') }}</span>
               <div v-if="bracketStore.canEditMatches" class="h2h-rack-stepper">
                 <button
                   type="button"
                   class="btn-rack-mini"
                   :disabled="activeMatch.player2.score <= 0"
-                  title="Minus 1 rack"
+                  :title="t('bracket.tableQuickView.minusRackTitle')"
                   @click.stop="handleQuickDecrement(2)"
                 >
                   <Minus :size="9" />
@@ -174,7 +176,7 @@ function handleOpenShotClock(): void {
                 <button
                   type="button"
                   class="btn-rack-mini"
-                  title="Plus 1 rack"
+                  :title="t('bracket.tableQuickView.plusRackTitle')"
                   @click.stop="handleQuickIncrement(2)"
                 >
                   <Plus :size="9" />
@@ -187,50 +189,50 @@ function handleOpenShotClock(): void {
           <!-- Quick Action Buttons -->
           <div class="qv-actions">
             <template v-if="bracketStore.canEditMatches">
-              <button type="button" class="qv-btn btn-score" title="Record scores" @click="handleOpenScorekeeper">
+              <button type="button" class="qv-btn btn-score" :title="t('bracket.tableQuickView.scoreTitle')" @click="handleOpenScorekeeper">
                 <Target :size="13" />
-                <span>Score</span>
+                <span>{{ t('bracket.tableQuickView.scoreBtn') }}</span>
               </button>
               <button
                 type="button"
                 class="qv-btn btn-clock"
-                title="Open 30s/60s Match Shot Clock"
+                :title="t('bracket.tableQuickView.clockTitle')"
                 @click="handleOpenShotClock"
               >
                 <Timer :size="13" />
-                <span>Clock</span>
+                <span>{{ t('bracket.tableQuickView.clockBtn') }}</span>
               </button>
               <button
                 type="button"
                 class="qv-btn btn-move"
                 :disabled="alternateOpenTables.length === 0"
-                title="Move to another table"
+                :title="t('bracket.tableQuickView.moveTitle')"
                 @click="isMoveSelectOpen = !isMoveSelectOpen"
               >
                 <ArrowRightLeft :size="13" />
-                <span>Move</span>
+                <span>{{ t('bracket.tableQuickView.moveBtn') }}</span>
               </button>
-              <button type="button" class="qv-btn btn-release" title="Release table" @click="handleReleaseTable">
+              <button type="button" class="qv-btn btn-release" :title="t('bracket.tableQuickView.freeTitle')" @click="handleReleaseTable">
                 <XCircle :size="13" />
-                <span>Free</span>
+                <span>{{ t('bracket.tableQuickView.freeBtn') }}</span>
               </button>
             </template>
             <template v-else>
               <button
                 type="button"
                 class="qv-btn btn-clock"
-                title="Open 30s/60s Match Shot Clock"
+                :title="t('bracket.tableQuickView.clockTitle')"
                 @click="handleOpenShotClock"
               >
                 <Timer :size="13" />
-                <span>View Match Clock</span>
+                <span>{{ t('bracket.tableQuickView.viewClockBtn') }}</span>
               </button>
             </template>
           </div>
 
           <!-- Move Table Dropdown Options -->
           <div v-if="isMoveSelectOpen && alternateOpenTables.length > 0" class="move-drawer">
-            <span class="move-drawer-label">Transfer match to:</span>
+            <span class="move-drawer-label">{{ t('bracket.tableQuickView.transferTo') }}</span>
             <div class="move-options">
               <button
                 v-for="alt in alternateOpenTables"
@@ -250,8 +252,8 @@ function handleOpenShotClock(): void {
           <div class="open-status-banner">
             <Sparkles :size="15" class="sparkle-icon" />
             <div>
-              <p class="open-lead">Table is open and ready for play.</p>
-              <p class="open-sub">Click a queued match below to assign it immediately:</p>
+              <p class="open-lead">{{ t('bracket.tableQuickView.openReadyLead') }}</p>
+              <p class="open-sub">{{ t('bracket.tableQuickView.openReadySub') }}</p>
             </div>
           </div>
 
@@ -260,21 +262,21 @@ function handleOpenShotClock(): void {
             <div v-for="rm in bracketStore.readyQueue" :key="rm.id" class="ready-match-item">
               <div class="rm-info">
                 <span class="rm-code">{{ rm.code }}</span>
-                <span class="rm-names">{{ rm.player1.player?.name }} vs {{ rm.player2.player?.name }}</span>
+                <span class="rm-names">{{ rm.player1.player?.name }} {{ t('common.vs') }} {{ rm.player2.player?.name }}</span>
               </div>
               <button
                 type="button"
                 class="btn-assign-direct"
-                title="Assign to this table"
+                :title="t('bracket.tableQuickView.assignTitle')"
                 @click="handleAssignQueuedMatch(rm.id)"
               >
                 <Zap :size="11" />
-                <span>Assign</span>
+                <span>{{ t('bracket.tableQuickView.assign') }}</span>
               </button>
             </div>
           </div>
           <div v-else class="no-queue-msg">
-            No queued matches waiting. All available matches are currently assigned.
+            {{ t('bracket.tableQuickView.noQueue') }}
           </div>
         </div>
       </div>

@@ -305,7 +305,7 @@ describe("Champ's 8-Ball League Suite — Comprehensive E2E Specification Suite"
       } else {
         const modalPath = path.resolve(CHAMPS_DIR, 'components/ChampsChangingOfTheGuardModal.vue');
         const content = fs.readFileSync(modalPath, 'utf-8');
-        expect(content).toContain('Changing of the Guard');
+        expect(content).toContain('league.champs.guard.title');
       }
     });
 

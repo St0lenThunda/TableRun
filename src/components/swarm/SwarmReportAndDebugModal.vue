@@ -14,6 +14,8 @@ import {
   type EdgeCasePreset,
 } from '../../engine/swarm/swarmReportEngine';
 import type { SimulationContextSnapshot } from '../../engine/swarm/core/contracts/context';
+import { formatSwarmStatus } from './swarmFormatting';
+import { useAppI18n } from '../../i18n';
 import { X, FileBarChart, Bug, Download, Copy, RotateCcw, Bookmark, Zap } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useAppI18n();
 const store = useSwarmStore();
 const activeTab = ref<'REPORT' | 'DEBUG'>(props.initialTab || 'REPORT');
 const eventFilter = ref<string>('ALL');
@@ -83,20 +86,20 @@ function injectEdgeCase(preset: EdgeCasePreset): void {
     payload: { ...preset.payload, tableId: targetId },
   });
   store.step(1);
-  debugStatusMsg.value = `Injected & stepped: ${preset.label}`;
+  debugStatusMsg.value = t('swarm.report.injectedToast', { label: preset.label });
 }
 
 function saveCheckpoint(): void {
   if (!store.context) return;
   savedCheckpoint.value = store.context.createSnapshot({ label: 'debug-checkpoint' });
-  debugStatusMsg.value = `Saved checkpoint at ${store.formattedVirtualClock}`;
+  debugStatusMsg.value = t('swarm.report.savedToast', { time: store.formattedVirtualClock });
 }
 
 function rewindCheckpoint(): void {
   if (!store.context || !savedCheckpoint.value) return;
   store.pause();
   store.context.restoreSnapshot(savedCheckpoint.value);
-  debugStatusMsg.value = `Rewound simulation to ${store.formattedVirtualClock}`;
+  debugStatusMsg.value = t('swarm.report.rewoundToast', { time: store.formattedVirtualClock });
 }
 </script>
 
@@ -107,21 +110,21 @@ function rewindCheckpoint(): void {
       class="swarm-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Simulation Report and Edge-Case Debugger"
+      :aria-label="t('swarm.report.dialogAria')"
       @click.self="emit('close')"
     >
       <div class="swarm-modal-card">
         <header class="swarm-modal-header">
           <div>
-            <h2 class="swarm-modal-title">Simulation Report &amp; Edge-Case Debugger</h2>
+            <h2 class="swarm-modal-title">{{ t('swarm.report.title') }}</h2>
             <p class="swarm-modal-sub">
-              Format: <strong>{{ report.format }}</strong> · Replay Seed: <strong>{{ report.seed }}</strong>
+              {{ t('swarm.report.subtitleFormat') }} <strong>{{ report.format }}</strong> · {{ t('swarm.report.subtitleSeed') }} <strong>{{ report.seed }}</strong>
             </p>
           </div>
           <button
             type="button"
             class="swarm-close-btn"
-            aria-label="Close Report and Debugger"
+            :aria-label="t('swarm.report.closeAria')"
             @click="emit('close')"
           >
             <X :size="18" />
@@ -135,7 +138,7 @@ function rewindCheckpoint(): void {
             :class="{ active: activeTab === 'REPORT' }"
             @click="activeTab = 'REPORT'"
           >
-            <FileBarChart :size="16" /> Ending Report
+            <FileBarChart :size="16" /> {{ t('swarm.report.tabReport') }}
           </button>
           <button
             type="button"
@@ -143,7 +146,7 @@ function rewindCheckpoint(): void {
             :class="{ active: activeTab === 'DEBUG' }"
             @click="activeTab = 'DEBUG'"
           >
-            <Bug :size="16" /> Edge-Case Debugger
+            <Bug :size="16" /> {{ t('swarm.report.tabDebug') }}
           </button>
         </nav>
 
@@ -151,49 +154,49 @@ function rewindCheckpoint(): void {
         <section v-if="activeTab === 'REPORT'" class="swarm-modal-body">
           <div class="report-kpi-grid">
             <div class="kpi-box">
-              <span class="kpi-label">Status</span>
-              <strong class="kpi-value">{{ report.status }}</strong>
+              <span class="kpi-label">{{ t('swarm.report.status') }}</span>
+              <strong class="kpi-value">{{ formatSwarmStatus(report.status, t) }}</strong>
             </div>
             <div class="kpi-box">
-              <span class="kpi-label">Virtual Time</span>
+              <span class="kpi-label">{{ t('swarm.report.virtualTime') }}</span>
               <strong class="kpi-value">{{ report.virtualDurationLabel }}</strong>
             </div>
             <div class="kpi-box">
-              <span class="kpi-label">Events Processed</span>
-              <strong class="kpi-value">{{ report.eventsProcessed }} ({{ report.pendingQueueCount }} queued)</strong>
+              <span class="kpi-label">{{ t('swarm.report.eventsProcessed') }}</span>
+              <strong class="kpi-value">{{ t('swarm.report.eventsQueued', { processed: report.eventsProcessed, queued: report.pendingQueueCount }) }}</strong>
             </div>
             <div class="kpi-box">
-              <span class="kpi-label">Matches / Racks</span>
+              <span class="kpi-label">{{ t('swarm.report.matchesRacks', { racks: t('glossary.racks') }) }}</span>
               <strong class="kpi-value">{{ report.matchesCompleted }} / {{ report.racksSimulated }}</strong>
             </div>
             <div class="kpi-box">
-              <span class="kpi-label">Tables Ready</span>
+              <span class="kpi-label">{{ t('swarm.report.tablesReady') }}</span>
               <strong class="kpi-value">{{ report.availableTableCount }} / {{ report.tableCount }}</strong>
             </div>
             <div class="kpi-box">
-              <span class="kpi-label">Edge Incidents</span>
+              <span class="kpi-label">{{ t('swarm.report.edgeIncidents') }}</span>
               <strong class="kpi-value">{{ report.disputesArbitrated + report.shotClockFouls + report.maintenanceCount }}</strong>
             </div>
           </div>
 
           <div class="report-section">
-            <h3 class="section-title">Event Breakdown</h3>
+            <h3 class="section-title">{{ t('swarm.report.eventBreakdown') }}</h3>
             <div class="event-chips">
               <span v-for="(count, type) in report.eventTypeCounts" :key="type" class="event-chip">
                 {{ type }}: <strong>{{ count }}</strong>
               </span>
               <span v-if="Object.keys(report.eventTypeCounts).length === 0" class="muted">
-                No events executed yet. Press Play or Step +1 first.
+                {{ t('swarm.report.noEvents') }}
               </span>
             </div>
           </div>
 
           <div class="report-actions">
             <button type="button" class="action-btn secondary" @click="copySeed">
-              <Copy :size="15" /> {{ copiedSeed ? 'Seed Copied!' : `Copy Seed (${report.seed})` }}
+              <Copy :size="15" /> {{ copiedSeed ? t('swarm.report.seedCopied') : t('swarm.report.copySeed', { seed: report.seed }) }}
             </button>
             <button type="button" class="action-btn primary" @click="downloadReportJson">
-              <Download :size="15" /> Export Report JSON
+              <Download :size="15" /> {{ t('swarm.report.exportJson') }}
             </button>
           </div>
         </section>
@@ -201,7 +204,7 @@ function rewindCheckpoint(): void {
         <!-- TAB 2: EDGE-CASE DEBUGGER -->
         <section v-else class="swarm-modal-body">
           <div class="report-section">
-            <h3 class="section-title">1. Inject Edge Case Now</h3>
+            <h3 class="section-title">{{ t('swarm.report.injectTitle') }}</h3>
             <div class="edge-grid">
               <button
                 v-for="preset in EDGE_CASE_PRESETS"
@@ -217,10 +220,10 @@ function rewindCheckpoint(): void {
           </div>
 
           <div class="report-section">
-            <h3 class="section-title">2. Checkpoint &amp; Time-Travel</h3>
+            <h3 class="section-title">{{ t('swarm.report.checkpointTitle') }}</h3>
             <div class="report-actions">
               <button type="button" class="action-btn secondary" @click="saveCheckpoint">
-                <Bookmark :size="15" /> Save Checkpoint
+                <Bookmark :size="15" /> {{ t('swarm.report.saveCheckpoint') }}
               </button>
               <button
                 type="button"
@@ -228,7 +231,7 @@ function rewindCheckpoint(): void {
                 :disabled="!savedCheckpoint"
                 @click="rewindCheckpoint"
               >
-                <RotateCcw :size="15" /> Rewind to Checkpoint
+                <RotateCcw :size="15" /> {{ t('swarm.report.rewindCheckpoint') }}
               </button>
             </div>
             <p v-if="debugStatusMsg" class="debug-toast">{{ debugStatusMsg }}</p>
@@ -236,8 +239,8 @@ function rewindCheckpoint(): void {
 
           <div class="report-section">
             <div class="history-head">
-              <h3 class="section-title">3. Event History Inspector</h3>
-              <select v-model="eventFilter" class="filter-select" aria-label="Filter event history">
+              <h3 class="section-title">{{ t('swarm.report.historyTitle') }}</h3>
+              <select v-model="eventFilter" class="filter-select" :aria-label="t('swarm.report.filterAria')">
                 <option v-for="t in eventTypes" :key="t" :value="t">{{ t }}</option>
               </select>
             </div>
@@ -247,7 +250,7 @@ function rewindCheckpoint(): void {
                 <span class="hist-type">{{ ev.type }}</span>
                 <code class="hist-payload">{{ JSON.stringify(ev.payload) }}</code>
               </div>
-              <div v-if="filteredHistory.length === 0" class="muted">No matching events in history.</div>
+              <div v-if="filteredHistory.length === 0" class="muted">{{ t('swarm.report.noMatchingHistory') }}</div>
             </div>
           </div>
         </section>

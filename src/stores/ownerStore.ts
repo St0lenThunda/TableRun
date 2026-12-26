@@ -30,6 +30,8 @@ import {
   evaluateVenueCalcuttaEntitlement,
 } from '../engine/license/licenseGuard';
 import { useLeagueStore } from './leagueStore';
+import { useDisplayStore } from './displayStore';
+import { t } from '../i18n';
 
 /** Most sticks one "Batch Mint" click may create (a trunk-load; keeps label sheets printable). */
 export const MAX_BATCH_MINT = 20;
@@ -126,7 +128,7 @@ export const useOwnerStore = defineStore('owner', () => {
    */
   const isLeagueEntitled = computed<boolean>(() => {
     let channelSlug: string | null = null;
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && Boolean(window.location)) {
       channelSlug = new URLSearchParams(window.location.search).get('channel');
     }
     return evaluateVenueLeagueEntitlement({
@@ -143,7 +145,7 @@ export const useOwnerStore = defineStore('owner', () => {
    */
   const isCalcuttaEntitled = computed<boolean>(() => {
     let channelSlug: string | null = null;
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && Boolean(window.location)) {
       channelSlug = new URLSearchParams(window.location.search).get('channel');
     }
     return evaluateVenueCalcuttaEntitlement({
@@ -331,10 +333,12 @@ export const useOwnerStore = defineStore('owner', () => {
       }
 
       isStoreInitialized.value = true;
+      syncVenueDisplayLocale(activeVenue.value);
       logger.info('OwnerStore initialized from Dexie.js database');
     } catch (err) {
       logger.warn('Failed to load OwnerStore from Dexie, operating in-memory', err);
       isStoreInitialized.value = true;
+      syncVenueDisplayLocale(activeVenue.value);
     }
   }
 
@@ -350,6 +354,14 @@ export const useOwnerStore = defineStore('owner', () => {
     }
   }
 
+  function syncVenueDisplayLocale(venue: VenueProfile | null | undefined): void {
+    try {
+      useDisplayStore().setSyncedVenueDisplayLocale(venue?.defaultDisplayLocale ?? null);
+    } catch {
+      // Ignore if Pinia context or displayStore is unavailable in isolated tests
+    }
+  }
+
   /**
    * Switches the active venue in focus.
    */
@@ -361,6 +373,7 @@ export const useOwnerStore = defineStore('owner', () => {
       localStorage.setItem(STORAGE_KEY_ACTIVE_VENUE, venueId);
     }
     syncVenueLeagueKit(target);
+    syncVenueDisplayLocale(target);
   }
 
   /**
@@ -369,7 +382,7 @@ export const useOwnerStore = defineStore('owner', () => {
   async function createVenue(data: Partial<VenueProfile>): Promise<VenueProfile> {
     const newVenue: VenueProfile = {
       id: data.id || `venue-${Date.now().toString(36)}`,
-      name: data.name || 'New Pool Hall',
+      name: data.name || t('owner.store.newPoolHall'),
       slug: data.slug || 'pool-hall',
       address: data.address || '',
       contactName: data.contactName || '',
@@ -394,6 +407,7 @@ export const useOwnerStore = defineStore('owner', () => {
       tdAdminFeeDefault: data.tdAdminFeeDefault ?? 5,
       adRevSharePercent: data.adRevSharePercent ?? 50,
       isPrimary: data.isPrimary ?? false,
+      defaultDisplayLocale: data.defaultDisplayLocale ?? 'en',
       notes: data.notes || '',
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -426,6 +440,9 @@ export const useOwnerStore = defineStore('owner', () => {
     };
     if (venueId === activeVenueId.value && updates.leagueKitId) {
       syncVenueLeagueKit(venues.value[index]);
+    }
+    if (venueId === activeVenueId.value) {
+      syncVenueDisplayLocale(venues.value[index]);
     }
 
     try {
@@ -584,7 +601,7 @@ export const useOwnerStore = defineStore('owner', () => {
    */
   async function importOwnerBackup(backup: OwnerExportData): Promise<{ success: boolean; message: string }> {
     if (!backup || !Array.isArray(backup.venues)) {
-      return { success: false, message: 'Invalid backup file structure: missing venues list' };
+      return { success: false, message: t('owner.store.invalidBackup') };
     }
 
     try {
@@ -594,6 +611,7 @@ export const useOwnerStore = defineStore('owner', () => {
 
       if (venues.value.length > 0) {
         activeVenueId.value = venues.value[0].id;
+        syncVenueDisplayLocale(venues.value[0]);
       }
 
       // Sync to Dexie if storage is available
@@ -612,10 +630,16 @@ export const useOwnerStore = defineStore('owner', () => {
       }
 
       logger.info('Successfully imported Owner Admin Suite backup');
-      return { success: true, message: `Imported ${venues.value.length} venues and ${hardwareList.value.length} hardware devices` };
+      return {
+        success: true,
+        message: t('owner.store.importedBackup', {
+          venues: venues.value.length,
+          hardware: hardwareList.value.length,
+        }),
+      };
     } catch (err) {
       logger.error('Failed to parse Owner Admin backup', err);
-      return { success: false, message: 'Invalid backup data format' };
+      return { success: false, message: t('owner.store.invalidFormat') };
     }
   }
 

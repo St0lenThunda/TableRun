@@ -11,6 +11,7 @@ import { isWinnersPreFinalReached } from '../../engine/bracket';
 import { useBracketStore } from '../../stores/bracketStore';
 import { usePayoutStore } from '../../stores/payoutStore';
 import MatchCard from './MatchCard.vue';
+import { useAppI18n, formatRoundName } from '../../i18n';
 
 const props = defineProps<{
   round: BracketRound;
@@ -19,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'select-match', match: Match): void;
 }>();
+
+const { t } = useAppI18n();
 
 const bracketStore = useBracketStore();
 const payoutStore = usePayoutStore();
@@ -36,8 +39,8 @@ function handleOpenPayouts(): void {
   <div class="round-column">
     <!-- Round Header -->
     <div class="round-header" :class="{ 'is-losers': round.bracketType === 'LOSERS' }">
-      <h4 class="round-title">{{ round.name }}</h4>
-      <span class="match-count">{{ round.matches.length }} matches</span>
+      <h4 class="round-title">{{ formatRoundName(round.name, t) }}</h4>
+      <span class="match-count">{{ t('bracket.roundColumn.matchesCount', { count: round.matches.length }) }}</span>
     </div>
     <button
       v-if="showWinnersPayoutsBtn"
@@ -45,7 +48,7 @@ function handleOpenPayouts(): void {
       class="round-payouts-btn"
       @click="handleOpenPayouts"
     >
-      Payouts
+      {{ t('bracket.roundColumn.payouts') }}
     </button>
 
     <!-- Matches List -->

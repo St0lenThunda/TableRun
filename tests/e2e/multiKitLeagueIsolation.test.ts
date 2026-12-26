@@ -5,7 +5,7 @@
  * isolated Dexie keys, Pinia leagueStore state, and server sync rooms.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { db } from '../../src/db';
 import { useLeagueStore } from '../../src/stores/leagueStore';
@@ -72,6 +72,12 @@ describe('Multi-Kit League Isolation E2E', () => {
     vi.stubGlobal('localStorage', mockLocalStorage);
     setActivePinia(createPinia());
     await db.leagueMatchSheets.clear();
+  });
+
+  afterEach(() => {
+    storageMap.clear();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('isolates W1-T1 Dexie rows and server rooms across Champs 8-Ball and BCA 8-Ball', async () => {

@@ -3,7 +3,7 @@
  * @description Extra branch coverage for useShotClock keyboard hotkeys, stopwatch, and cleanup.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useShotClock } from '../useShotClock';
 
 vi.mock('vue', async () => {
@@ -18,6 +18,11 @@ describe('useShotClock extra hotkeys & lifecycle coverage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('registers and handles keyboard hotkeys (Space, KeyR, KeyB, KeyE) and ignores inputs', () => {

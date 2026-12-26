@@ -10,6 +10,7 @@
 import { ref, computed, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import { useSponsorStore, PRESET_DEMO_SPONSORS } from '../stores/sponsorStore';
 import { useLeagueStore } from '../stores/leagueStore';
+import { useAppI18n } from '../i18n';
 import type { VenueSponsor } from '../types/sponsor';
 
 /**
@@ -40,7 +41,7 @@ export interface ShowcaseSlide {
   iconName?: string;
   /** Optional sponsor payload for custom logos */
   sponsorData?: VenueSponsor;
-  /** Display duration in milliseconds (default: 9000ms) */
+  /** Display duration in milliseconds (default: 6500ms) */
   durationMs: number;
   /** Whether this slide should render the live TableRun tournament QR connect matrix */
   showTournamentQr?: boolean;
@@ -54,10 +55,17 @@ export interface UseTvShowcaseOptions {
   context?: 'TV' | 'PORTAL';
 }
 
+/**
+ * Composable driving the localized 3D showcase marquee for Bar TVs and the Player Portal.
+ *
+ * @param options - Display context configuration (`'TV'` or `'PORTAL'`)
+ * @returns Reactive showcase slides, active slide state, progress percentage, and controls
+ */
 export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
   const context = options.context ?? 'TV';
   const sponsorStore = useSponsorStore();
   const champsStore = useLeagueStore();
+  const { t } = useAppI18n();
 
   const currentIndex = ref<number>(0);
   const isPaused = ref<boolean>(false);
@@ -83,12 +91,19 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       highlightSlides.push({
         id: 'league-shooter-of-week',
         type: 'LEAGUE_AWARD',
-        badge: 'LEAGUE HIGHLIGHT · SHOOTER OF THE WEEK',
+        badge: t('display.showcaseShooterBadge'),
         badgeColor: 'gold',
         title: awards.shooterOfTheWeek.recipients.join(' & '),
-        subtitle: `${champsStore.seasonStats.leagueTitle} · ${awards.shooterOfTheWeek.weekLabel}`,
-        description: `${awards.shooterOfTheWeek.points} Pts Scored · ${awards.shooterOfTheWeek.gamesPlayed} Games Played · ${awards.shooterOfTheWeek.percentage}% Win Rate`,
-        tag: '👑 MVP',
+        subtitle: t('display.showcaseShooterSub', {
+          league: champsStore.seasonStats.leagueTitle,
+          week: awards.shooterOfTheWeek.weekLabel,
+        }),
+        description: t('display.showcaseShooterDesc', {
+          points: awards.shooterOfTheWeek.points,
+          games: awards.shooterOfTheWeek.gamesPlayed,
+          pct: awards.shooterOfTheWeek.percentage,
+        }),
+        tag: t('display.showcaseShooterTag'),
         iconName: 'Crown',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -102,12 +117,22 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       highlightSlides.push({
         id: 'league-standings-spotlight',
         type: 'STANDINGS',
-        badge: 'LEAGUE HIGHLIGHT · STANDINGS',
+        badge: t('display.showcaseStandingsBadge'),
         badgeColor: 'emerald',
-        title: `1st: ${leader.teamName} (${leader.roundPoints} Pts)`,
-        subtitle: `${champsStore.seasonStats.seasonName} · Week ${champsStore.seasonStats.currentWeek}`,
-        description: `2nd: ${runnerUp.teamName} (${runnerUp.roundPoints} Pts) · ${standings.length} Teams Competing`,
-        tag: '🏆 Leaders',
+        title: t('display.showcaseStandingsTitle', {
+          team: leader.teamName,
+          points: leader.roundPoints,
+        }),
+        subtitle: t('display.showcaseStandingsSub', {
+          season: champsStore.seasonStats.seasonName,
+          week: champsStore.seasonStats.currentWeek,
+        }),
+        description: t('display.showcaseStandingsDesc', {
+          team: runnerUp.teamName,
+          points: runnerUp.roundPoints,
+          count: standings.length,
+        }),
+        tag: t('display.showcaseStandingsTag'),
         iconName: 'Trophy',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -121,12 +146,20 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       highlightSlides.push({
         id: 'league-top-gun',
         type: 'TOP_GUN',
-        badge: 'LEAGUE HIGHLIGHT · TOP GUN MVP',
+        badge: t('display.showcaseTopGunBadge'),
         badgeColor: 'gold',
-        title: `${topGun.playerName} (${topGun.teamName})`,
-        subtitle: 'Highest Points Per Game (PPG) Average',
-        description: `${topGun.pointsPerGame.toFixed(2)} PPG · ${topGun.winPercentage.toFixed(1)}% Win Rate (${topGun.totalWins}-${losses})`,
-        tag: '⚡ 8-Ball Ace',
+        title: t('display.showcaseTopGunTitle', {
+          player: topGun.playerName,
+          team: topGun.teamName,
+        }),
+        subtitle: t('display.showcaseTopGunSub'),
+        description: t('display.showcaseTopGunDesc', {
+          ppg: topGun.pointsPerGame.toFixed(2),
+          pct: topGun.winPercentage.toFixed(1),
+          wins: topGun.totalWins,
+          losses,
+        }),
+        tag: t('display.showcaseTopGunTag'),
         iconName: 'Target',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -137,12 +170,18 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       highlightSlides.push({
         id: 'league-super-sub',
         type: 'LEAGUE_AWARD',
-        badge: 'LEAGUE HIGHLIGHT · SUPER SUB',
+        badge: t('display.showcaseSuperSubBadge'),
         badgeColor: 'gold',
-        title: `${awards.superSub.playerName} (${awards.superSub.teamName})`,
-        subtitle: 'Top Scoring Substitute Player',
-        description: `${awards.superSub.winPct}% Win Rate · ${awards.superSub.gamesPlayed} Games Played as Roster Sub`,
-        tag: '⭐ Super Sub',
+        title: t('display.showcaseSuperSubTitle', {
+          player: awards.superSub.playerName,
+          team: awards.superSub.teamName,
+        }),
+        subtitle: t('display.showcaseSuperSubSub'),
+        description: t('display.showcaseSuperSubDesc', {
+          pct: awards.superSub.winPct,
+          games: awards.superSub.gamesPlayed,
+        }),
+        tag: t('display.showcaseSuperSubTag'),
         iconName: 'Trophy',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -153,12 +192,15 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       highlightSlides.push({
         id: 'league-feat-king',
         type: 'LEAGUE_AWARD',
-        badge: 'LEAGUE HIGHLIGHT · FEAT KING',
+        badge: t('display.showcaseFeatKingBadge'),
         badgeColor: 'purple',
-        title: `${awards.featKing.playerName} (${awards.featKing.teamName})`,
-        subtitle: 'Most Special Racks (8OB & Skunks)',
+        title: t('display.showcaseFeatKingTitle', {
+          player: awards.featKing.playerName,
+          team: awards.featKing.teamName,
+        }),
+        subtitle: t('display.showcaseFeatKingSub'),
         description: awards.featKing.detail,
-        tag: '⚡ 3 Feats',
+        tag: t('display.showcaseFeatKingTag'),
         iconName: 'Zap',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -166,21 +208,26 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
 
     // --- B. CONFIGURED SPONSOR ADS LIST ---
     const sponsorSlides: ShowcaseSlide[] = [];
-    const activeAds = sponsorStore.activeSponsors.length > 0
-      ? sponsorStore.activeSponsors
-      : PRESET_DEMO_SPONSORS;
+    const activeAds =
+      sponsorStore.activeSponsors.length > 0 ? sponsorStore.activeSponsors : PRESET_DEMO_SPONSORS;
 
     activeAds.forEach((sponsor, idx) => {
       sponsorSlides.push({
         id: `sponsor-${sponsor.businessName}-${idx}`,
         type: 'SPONSOR',
-        badge: sponsor.category === 'VENUE_SPECIALS' ? 'VENUE SPECIAL' : 'OFFICIAL SPONSOR',
+        badge:
+          sponsor.category === 'VENUE_SPECIALS'
+            ? t('display.showcaseVenueSpecialBadge')
+            : t('display.showcaseOfficialSponsorBadge'),
         badgeColor: sponsor.category === 'FOOD_DRINK' ? 'amber' : 'cyan',
         title: sponsor.businessName,
         subtitle: sponsor.tagline,
         description: sponsor.promoCode
-          ? `Mention promo code "${sponsor.promoCode}" · ${sponsor.contactInfo || 'Ask staff'}`
-          : sponsor.contactInfo || 'Official Cue-Sports Partner',
+          ? t('display.showcaseSponsorPromoDesc', {
+              code: sponsor.promoCode,
+              contact: sponsor.contactInfo || t('display.showcaseAskStaff'),
+            })
+          : sponsor.contactInfo || t('display.showcasePartnerFallback'),
         tag: sponsor.promoCode,
         contactInfo: sponsor.contactInfo,
         targetUrl: sponsor.targetUrl,
@@ -207,12 +254,12 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       list.push({
         id: 'shoutout-table-alerts',
         type: 'SHOUTOUT',
-        badge: 'PLAYER TIP',
+        badge: t('display.showcasePortalTipBadge'),
         badgeColor: 'purple',
-        title: 'Haptic Table Call Alerts',
-        subtitle: 'Keep this browser tab open on your phone',
-        description: 'Your phone will buzz with continuous haptic vibrations the second your match is assigned to an open table.',
-        tag: '⚡ Live Alerts',
+        title: t('display.showcasePortalTipTitle'),
+        subtitle: t('display.showcasePortalTipSub'),
+        description: t('display.showcasePortalTipDesc'),
+        tag: t('display.showcasePortalTipTag'),
         iconName: 'Megaphone',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       });
@@ -220,12 +267,12 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       list.push({
         id: 'shoutout-player-portal',
         type: 'SHOUTOUT',
-        badge: '⚡ OFFICIAL PLATFORM · TABLERUN',
+        badge: t('display.showcaseTvPlatformBadge'),
         badgeColor: 'cyan',
-        title: "Connect Your Phone to Tonight's Tournament",
-        subtitle: 'Scan the live QR code on screen · Powered by TableRun',
-        description: 'Follow live bracket scores, table calls, and on-deck queues in real time from your seat without downloading any app.',
-        tag: '📱 100% App-Free PWA',
+        title: t('display.showcaseTvPlatformTitle'),
+        subtitle: t('display.showcaseTvPlatformSub'),
+        description: t('display.showcaseTvPlatformDesc'),
+        tag: t('display.showcaseTvPlatformTag'),
         iconName: 'Megaphone',
         durationMs: DEFAULT_SLIDE_DURATION_MS,
         showTournamentQr: true,
@@ -240,11 +287,11 @@ export function useTvShowcase(options: UseTvShowcaseOptions = {}) {
       return {
         id: 'fallback-welcome',
         type: 'SHOUTOUT',
-        badge: 'TABLERUN KIOSK',
+        badge: t('display.showcaseFallbackBadge'),
         badgeColor: 'cyan',
-        title: 'TableRun Tournament Scoreboard',
-        subtitle: 'Connect your screen using the 6-digit code',
-        description: 'Real-time cue-sports tournament management.',
+        title: t('display.showcaseFallbackTitle'),
+        subtitle: t('display.showcaseFallbackSub'),
+        description: t('display.showcaseFallbackDesc'),
         durationMs: DEFAULT_SLIDE_DURATION_MS,
       };
     }

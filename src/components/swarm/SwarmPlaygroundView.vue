@@ -17,12 +17,14 @@ import BracketTree from '../bracket/BracketTree.vue';
 import ChampsMatrixView from '../../packages/champs-league/components/ChampsMatrixView.vue';
 import BarTvDisplay from '../display/BarTvDisplay.vue';
 import { ArrowLeft, Sparkles, LayoutGrid, Columns, Tv, Radio } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 import './swarmPlaygroundView.css';
 
 const emit = defineEmits<{
   (e: 'exit'): void;
 }>();
 
+const { t } = useAppI18n();
 const store = useSwarmStore();
 const { startWatchableSimulation } = useLiveVenueSwarm();
 
@@ -47,7 +49,7 @@ onMounted(async () => {
       format: store.simulationFormat || 'single_elimination',
       tableCount: simTableCount.value,
       playerCount: simPlayerCount.value,
-      name: 'Autonomous Pool Hall Simulation',
+      name: t('swarm.playground.defaultName'),
     });
   }
 });
@@ -119,21 +121,21 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
         <button
           type="button"
           class="swarm-exit-btn"
-          aria-label="Exit Simulator"
+          :aria-label="t('swarm.playground.exitAria')"
           @click="emit('exit')"
         >
           <ArrowLeft :size="18" />
-          <span>Back to Tournament</span>
+          <span>{{ t('swarm.playground.backToTournament') }}</span>
         </button>
         <div class="swarm-title-group">
-          <span class="swarm-brand-badge"><Sparkles :size="12" /> Swarm Simulator</span>
+          <span class="swarm-brand-badge"><Sparkles :size="12" /> {{ t('swarm.playground.brandBadge') }}</span>
           <h1 class="swarm-heading">{{ store.simulationName }}</h1>
         </div>
       </div>
 
       <div class="top-bar-right">
         <!-- Watch Mode Segmented Switcher (>=44x44px hit targets) -->
-        <nav class="watch-mode-tabs" aria-label="Swarm Watch Mode">
+        <nav class="watch-mode-tabs" :aria-label="t('swarm.playground.watchModeAria')">
           <button
             type="button"
             class="watch-mode-btn"
@@ -141,7 +143,7 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
             @click="watchMode = 'FLOOR'"
           >
             <LayoutGrid :size="14" />
-            <span>2D Floorplan</span>
+            <span>{{ t('swarm.playground.modeFloor') }}</span>
           </button>
           <button
             type="button"
@@ -150,7 +152,7 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
             @click="watchMode = 'SPLIT'"
           >
             <Columns :size="14" />
-            <span>Split: Floor + Live UI</span>
+            <span>{{ t('swarm.playground.modeSplit') }}</span>
           </button>
           <button
             type="button"
@@ -159,7 +161,7 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
             @click="watchMode = 'TV'"
           >
             <Tv :size="14" />
-            <span>Live Bar TV</span>
+            <span>{{ t('swarm.playground.modeTv') }}</span>
           </button>
         </nav>
 
@@ -169,7 +171,7 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
 
     <!-- Live Play-By-Play Activity Ticker -->
     <div v-if="recentLogs.length > 0" class="swarm-ticker-strip" aria-live="polite">
-      <span class="ticker-lead"><Radio :size="12" class="text-cyan" /> LIVE FEED</span>
+      <span class="ticker-lead"><Radio :size="12" class="text-cyan" /> {{ t('swarm.playground.liveFeed') }}</span>
       <div class="ticker-items">
         <span v-for="item in recentLogs" :key="item.id" class="ticker-pill">
           <strong class="ticker-time">{{ item.time }}</strong> {{ item.text }}
@@ -213,14 +215,14 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
       v-if="store.playbackState === 'COMPLETED'"
       style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: rgba(16, 185, 129, 0.16); border-bottom: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 13px;"
     >
-      <span><strong>Simulation Complete</strong> — All scheduled events finished.</span>
+      <span><strong>{{ t('swarm.playground.simComplete') }}</strong> — {{ t('swarm.playground.allFinished') }}</span>
       <button
         type="button"
         class="watch-mode-btn is-active"
         style="min-height: 44px; padding: 0 14px;"
         @click="openReportModal('REPORT')"
       >
-        View Ending Report
+        {{ t('swarm.playground.viewEndingReport') }}
       </button>
     </div>
 
@@ -247,7 +249,7 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
 
     <!-- ASTP Provenance Footer -->
     <footer class="swarm-footer">
-      <span>⚡ ASTP • Another Stolen Thunda Product</span>
+      <span>{{ t('swarm.playground.astpFooter') }}</span>
     </footer>
   </div>
 </template>

@@ -11,7 +11,9 @@ import { X } from 'lucide-vue-next';
 import StickCodeEntry from './StickCodeEntry.vue';
 import { useStickRuntime, runStickCheckin } from '../../composables/useStickRuntime';
 import { useDisplayStore } from '../../stores/displayStore';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const stick = useStickRuntime();
 const display = useDisplayStore();
 const checkingIn = ref(false);
@@ -45,18 +47,27 @@ function armAutoClose(): void {
 /** Human-readable license line with a colour class. */
 const licenseLine = computed(() => {
   const ev = stick.evaluation.value;
-  if (ev.status === 'LOCKED') return { text: 'LOCKED', cls: 'stick-danger' };
-  if (ev.daysRemaining === null) return { text: 'ACTIVE (lifetime)', cls: 'stick-ok' };
-  if (ev.status === 'EXPIRING') return { text: `EXPIRES IN ${ev.daysRemaining}d`, cls: 'stick-warn' };
-  return { text: `ACTIVE (${ev.daysRemaining}d lease)`, cls: 'stick-ok' };
+  if (ev.status === 'LOCKED') return { text: t('display.stickLicenseLocked'), cls: 'stick-danger' };
+  if (ev.daysRemaining === null) return { text: t('display.stickLicenseLifetime'), cls: 'stick-ok' };
+  if (ev.status === 'EXPIRING') {
+    return { text: t('display.stickLicenseExpiring', { days: ev.daysRemaining }), cls: 'stick-warn' };
+  }
+  return { text: t('display.stickLicenseLease', { days: ev.daysRemaining }), cls: 'stick-ok' };
 });
 
 /** "12s ago" style relative time for the last successful check-in. */
 const lastSeenText = computed(() => {
-  if (!stick.lastCheckinAt.value) return 'not yet (offline?)';
+  if (!stick.lastCheckinAt.value) return t('display.stickLastSeenNotYet');
   const seconds = Math.max(0, Math.round((tick.value - stick.lastCheckinAt.value) / 1000));
-  return seconds < 60 ? `${seconds}s ago` : `${Math.round(seconds / 60)}m ago`;
+  return seconds < 60
+    ? t('display.stickLastSeenSeconds', { count: seconds })
+    : t('display.stickLastSeenMinutes', { count: Math.round(seconds / 60) });
 });
+
+/** Localized feed label. */
+const feedLabel = computed(() =>
+  display.effectiveTvFeed === 'LEAGUE' ? t('display.feedLeague') : t('display.feedTourney'),
+);
 
 /** Verifies a service code typed into the HUD. */
 async function handleSubmit(code: string): Promise<void> {
@@ -92,26 +103,26 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <aside v-if="stick.hudVisible.value && stick.identity.value" class="stick-hud" aria-label="Stick information">
+  <aside v-if="stick.hudVisible.value && stick.identity.value" class="stick-hud" :aria-label="t('display.stickHudAria')">
     <div class="stick-hud-head">
       <span class="stick-id" style="font-size: 20px">{{ stick.identity.value.stickId }}</span>
-      <button type="button" class="stick-btn" aria-label="Close stick info" @click="stick.closeHud()">
+      <button type="button" class="stick-btn" :aria-label="t('display.stickHudCloseAria')" @click="stick.closeHud()">
         <X :size="18" />
       </button>
     </div>
 
     <dl class="stick-hud-rows">
-      <dt>Venue</dt>
-      <dd>{{ stick.assignment.value?.venueName ?? 'Unassigned' }}</dd>
-      <dt>Screen</dt>
+      <dt>{{ t('display.stickHudVenue') }}</dt>
+      <dd>{{ stick.assignment.value?.venueName ?? t('display.stickHudUnassigned') }}</dd>
+      <dt>{{ t('display.stickHudScreen') }}</dt>
       <dd>{{ stick.assignment.value?.screenName ?? '—' }}</dd>
-      <dt>Feed</dt>
-      <dd>{{ display.effectiveTvFeed }}</dd>
-      <dt>License</dt>
+      <dt>{{ t('display.stickHudFeed') }}</dt>
+      <dd>{{ feedLabel }}</dd>
+      <dt>{{ t('display.stickHudLicense') }}</dt>
       <dd :class="licenseLine.cls">{{ licenseLine.text }}</dd>
-      <dt>Last check-in</dt>
+      <dt>{{ t('display.stickHudLastCheckin') }}</dt>
       <dd>{{ lastSeenText }}</dd>
-      <dt>Boot count</dt>
+      <dt>{{ t('display.stickHudBootCount') }}</dt>
       <dd>#{{ stick.identity.value.bootCount }}</dd>
     </dl>
 
@@ -123,7 +134,7 @@ onUnmounted(() => {
         :disabled="checkingIn"
         @click="handleManualCheckin"
       >
-        {{ checkingIn ? 'Checking In...' : 'Check In Now' }}
+        {{ checkingIn ? t('display.stickHudCheckingIn') : t('display.stickHudCheckInNow') }}
       </button>
       <button
         type="button"
@@ -131,7 +142,7 @@ onUnmounted(() => {
         style="flex: 1; justify-content: center;"
         @click="stick.reopenClaim()"
       >
-        Show Venue Assign QR
+        {{ t('display.stickHudShowAssignQr') }}
       </button>
     </div>
 
@@ -144,4 +155,3 @@ onUnmounted(() => {
     />
   </aside>
 </template>
-

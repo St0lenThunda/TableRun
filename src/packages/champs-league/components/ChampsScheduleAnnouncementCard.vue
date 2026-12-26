@@ -8,14 +8,11 @@
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { ScheduleCalendarAnnouncement } from '../engine/champsScheduleCalendarEngine';
-import {
-  Sparkles,
-  Clock,
-  Calendar,
-  Coffee,
-  Target,
-} from 'lucide-vue-next';
+import { Sparkles, Clock, Calendar, Coffee, Target } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 defineProps<{
   calendarStatus: ScheduleCalendarAnnouncement;
@@ -43,7 +40,7 @@ const emit = defineEmits<{
         <Calendar v-else class="w-4 h-4 text-sky-400" />
         <span class="announcement-badge-text">{{ calendarStatus.statusPillText }}</span>
       </div>
-      <span class="today-date-text">Today: {{ calendarStatus.todayLabel }}</span>
+      <span class="today-date-text">{{ t('league.champs.schedule.todayLabel', { date: calendarStatus.todayLabel }) }}</span>
     </div>
 
     <div class="announcement-headline">
@@ -66,11 +63,11 @@ const emit = defineEmits<{
         v-if="calendarStatus.activeWeek"
         type="button"
         class="btn-jump-active"
-        title="Jump to current / upcoming week"
+        :title="t('league.champs.schedule.jumpToWeekTitle')"
         @click="emit('jump-to-current-week')"
       >
         <Target class="w-3.5 h-3.5 text-sky-400" />
-        <span>Jump to Week {{ calendarStatus.activeWeekNumber }}</span>
+        <span>{{ t('league.champs.schedule.jumpToWeek', { week: calendarStatus.activeWeekNumber }) }}</span>
       </button>
     </div>
   </div>

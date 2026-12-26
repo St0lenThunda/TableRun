@@ -7,6 +7,7 @@
 
 import { computed } from 'vue';
 import type { VenueSponsor } from '../../types/sponsor';
+import { useAppI18n } from '../../i18n';
 import {
   Wrench,
   Pizza,
@@ -22,6 +23,8 @@ import {
 const props = defineProps<{
   sponsor: VenueSponsor;
 }>();
+
+const { t } = useAppI18n();
 
 const iconComponent = computed(() => {
   switch (props.sponsor.presetIcon) {
@@ -43,17 +46,17 @@ const iconComponent = computed(() => {
 const categoryLabel = computed(() => {
   switch (props.sponsor.category) {
     case 'CUE_REPAIR':
-      return 'CUE REPAIR & SERVICE';
+      return t('display.sponsorCatCueRepair');
     case 'CUSTOM_CUES':
-      return 'CUSTOM CUES & GEAR';
+      return t('display.sponsorCatCustomCues');
     case 'FOOD_DRINK':
-      return 'FOOD & DINING';
+      return t('display.sponsorCatFoodDrink');
     case 'VENUE_SPECIALS':
-      return 'HOUSE SPECIAL';
+      return t('display.sponsorCatVenueSpecials');
     case 'TRADES_AUTO':
-      return 'LOCAL SERVICES';
+      return t('display.sponsorCatTradesAuto');
     default:
-      return 'COMMUNITY PARTNER';
+      return t('display.sponsorCatDefault');
   }
 });
 </script>
@@ -64,7 +67,7 @@ const categoryLabel = computed(() => {
     <div class="card-top-bar">
       <div class="sponsor-pill">
         <ShieldCheck :size="12" class="shield-icon" />
-        <span>OFFICIAL SPONSOR</span>
+        <span>{{ t('display.officialSponsor') }}</span>
       </div>
       <span class="category-tag">{{ categoryLabel }}</span>
     </div>
@@ -100,12 +103,12 @@ const categoryLabel = computed(() => {
 
       <div v-if="sponsor.promoCode" class="promo-pill">
         <Tag :size="12" />
-        <span>CODE: {{ sponsor.promoCode }}</span>
+        <span>{{ t('display.promoCodePill', { code: sponsor.promoCode }) }}</span>
       </div>
 
       <div v-if="sponsor.addedMoneyContribution" class="added-money-pill">
         <Trophy :size="12" />
-        <span>+${{ sponsor.addedMoneyContribution }} ADDED</span>
+        <span>{{ t('display.addedMoneyBadge', { amount: sponsor.addedMoneyContribution }) }}</span>
       </div>
     </div>
   </div>

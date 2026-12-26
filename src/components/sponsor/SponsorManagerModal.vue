@@ -10,6 +10,7 @@ import { ref } from 'vue';
 import { useSponsorStore } from '../../stores/sponsorStore';
 import { useDisplayStore } from '../../stores/displayStore';
 import type { VenueSponsor, SponsorZone, SponsorCategory } from '../../types/sponsor';
+import { useAppI18n } from '../../i18n';
 import {
   X,
   Plus,
@@ -29,6 +30,7 @@ import {
   Phone,
 } from 'lucide-vue-next';
 
+const { t } = useAppI18n();
 const sponsorStore = useSponsorStore();
 const displayStore = useDisplayStore();
 
@@ -133,6 +135,27 @@ function previewPlayerPortal() {
   sponsorStore.closeManager();
   displayStore.togglePlayerMode(true);
 }
+
+function formatZoneLabel(z: string): string {
+  switch (z) {
+    case 'ALL':
+      return t('sponsor.zones.ALL');
+    case 'TV_HEADER':
+      return t('sponsor.zones.TV_HEADER');
+    case 'TV_GRID_CARD':
+      return t('sponsor.zones.TV_GRID_CARD');
+    case 'TV_TICKER':
+      return t('sponsor.zones.TV_TICKER');
+    case 'TV_BANNER':
+      return t('sponsor.zones.TV_BANNER');
+    case 'PLAYER_PORTAL':
+      return t('sponsor.zones.PLAYER_PORTAL');
+    case 'BRACKET_SIDEBAR':
+      return t('sponsor.zones.BRACKET_SIDEBAR');
+    default:
+      return z;
+  }
+}
 </script>
 
 <template>
@@ -145,8 +168,8 @@ function previewPlayerPortal() {
             <Sparkles :size="18" class="text-cyan" />
           </div>
           <div>
-            <h2 class="modal-title">Sponsor & Ad Asset Manager</h2>
-            <p class="modal-subtitle">Configure overhead Bar TV and Mobile Player Portal advertising</p>
+            <h2 class="modal-title">{{ t('sponsor.title') }}</h2>
+            <p class="modal-subtitle">{{ t('sponsor.subtitle') }}</p>
           </div>
         </div>
 
@@ -156,14 +179,14 @@ function previewPlayerPortal() {
             type="button"
             class="demo-mode-toggle"
             :class="{ active: sponsorStore.isDemoMode }"
-            :title="sponsorStore.isDemoMode ? 'Click to turn Demo Mode OFF' : 'Click to turn Demo Mode ON'"
+            :title="sponsorStore.isDemoMode ? t('sponsor.demoToggleTitleOn') : t('sponsor.demoToggleTitleOff')"
             @click="sponsorStore.toggleDemoMode()"
           >
             <Sparkles :size="13" />
-            <span>Demo Mode: {{ sponsorStore.isDemoMode ? 'ON' : 'OFF' }}</span>
+            <span>{{ t('sponsor.demoModeStatus', { state: sponsorStore.isDemoMode ? t('common.on') : t('common.off') }) }}</span>
           </button>
 
-          <button type="button" class="btn-close" aria-label="Close" @click="sponsorStore.closeManager">
+          <button type="button" class="btn-close" :aria-label="t('sponsor.closeAria')" @click="sponsorStore.closeManager">
             <X :size="18" />
           </button>
         </div>
@@ -179,7 +202,7 @@ function previewPlayerPortal() {
             @click="sponsorStore.activeManagerTab = 'inventory'"
           >
             <Layers :size="13" />
-            <span>Sponsors ({{ sponsorStore.sponsors.length }})</span>
+            <span>{{ t('sponsor.tabSponsors', { count: sponsorStore.sponsors.length }) }}</span>
           </button>
           <button
             type="button"
@@ -188,7 +211,7 @@ function previewPlayerPortal() {
             @click="() => { resetForm(); sponsorStore.activeManagerTab = 'create'; }"
           >
             <Plus :size="13" />
-            <span>{{ isEditing ? 'Edit Sponsor' : '+ Add Sponsor' }}</span>
+            <span>{{ isEditing ? t('sponsor.tabEdit') : t('sponsor.tabAdd') }}</span>
           </button>
         </div>
 
@@ -196,31 +219,31 @@ function previewPlayerPortal() {
           <button
             type="button"
             class="btn-action btn-load-demo"
-            title="Load 5 realistic cue-sports sponsors"
+            :title="t('sponsor.loadDemoTitle')"
             @click="sponsorStore.loadDemoSponsors"
           >
             <Sparkles :size="12" />
-            <span>Load Demo Presets</span>
+            <span>{{ t('sponsor.loadDemoBtn') }}</span>
           </button>
 
           <button
             type="button"
             class="btn-action"
-            title="Preview on Overhead Bar TV (#display)"
+            :title="t('sponsor.previewTvTitle')"
             @click="previewBarTv"
           >
             <Tv :size="12" />
-            <span>Preview TV</span>
+            <span>{{ t('sponsor.previewTv') }}</span>
           </button>
 
           <button
             type="button"
             class="btn-action"
-            title="Preview on Mobile Player Portal (#player)"
+            :title="t('sponsor.previewPortalTitle')"
             @click="previewPlayerPortal"
           >
             <Smartphone :size="12" />
-            <span>Preview Portal</span>
+            <span>{{ t('sponsor.previewPortal') }}</span>
           </button>
         </div>
       </div>
@@ -231,11 +254,11 @@ function previewPlayerPortal() {
         <div v-if="sponsorStore.activeManagerTab === 'inventory'" class="inventory-view">
           <div v-if="sponsorStore.sponsors.length === 0" class="empty-state">
             <Sparkles :size="36" class="text-muted" />
-            <h3>No Sponsors Added Yet</h3>
-            <p>Add custom local sponsors or click below to load ready-to-demo presets.</p>
+            <h3>{{ t('sponsor.emptyTitle') }}</h3>
+            <p>{{ t('sponsor.emptyDesc') }}</p>
             <button type="button" class="btn-primary" @click="sponsorStore.loadDemoSponsors">
               <Sparkles :size="14" />
-              <span>Load Demo Sponsors</span>
+              <span>{{ t('sponsor.loadDemoSponsors') }}</span>
             </button>
           </div>
 
@@ -258,12 +281,12 @@ function previewPlayerPortal() {
                   </div>
                   <div>
                     <h4 class="item-title">{{ item.businessName }}</h4>
-                    <span class="zone-badge">{{ item.zone }}</span>
+                    <span class="zone-badge">{{ formatZoneLabel(item.zone) }}</span>
                   </div>
                 </div>
 
                 <div class="item-actions">
-                  <label class="toggle-switch" title="Toggle active status">
+                  <label class="toggle-switch" :title="t('sponsor.toggleActiveTitle')">
                     <input
                       type="checkbox"
                       :checked="item.isActive"
@@ -271,13 +294,13 @@ function previewPlayerPortal() {
                     />
                     <span class="slider"></span>
                   </label>
-                  <button type="button" class="btn-icon" title="Edit Sponsor" @click="editSponsor(item)">
+                  <button type="button" class="btn-icon" :title="t('sponsor.editTitle')" @click="editSponsor(item)">
                     ✏️
                   </button>
                   <button
                     type="button"
                     class="btn-icon text-red"
-                    title="Delete Sponsor"
+                    :title="t('sponsor.deleteTitle')"
                     @click="sponsorStore.deleteSponsor(item.id)"
                   >
                     <Trash2 :size="13" />
@@ -290,7 +313,7 @@ function previewPlayerPortal() {
               <div class="item-footer">
                 <span v-if="item.contactInfo" class="meta-pill"><Phone :size="10" /> {{ item.contactInfo }}</span>
                 <span v-if="item.promoCode" class="meta-pill promo"><Tag :size="10" /> {{ item.promoCode }}</span>
-                <span v-if="item.addedMoneyContribution" class="meta-pill money"><DollarSign :size="10" /> ${{ item.addedMoneyContribution }} Added</span>
+                <span v-if="item.addedMoneyContribution" class="meta-pill money"><DollarSign :size="10" /> {{ t('sponsor.addedBadge', { amount: item.addedMoneyContribution }) }}</span>
               </div>
             </div>
           </div>
@@ -301,81 +324,81 @@ function previewPlayerPortal() {
           <form class="sponsor-form" @submit.prevent="handleSave">
             <div class="form-row">
               <div class="form-group flex-2">
-                <label>Business Name *</label>
+                <label>{{ t('sponsor.businessNameLabel') }}</label>
                 <input
                   v-model="businessName"
                   type="text"
-                  placeholder="e.g. Fast Freddy's Cue Repair"
+                  :placeholder="t('sponsor.businessNamePlaceholder')"
                   required
                 />
               </div>
 
               <div class="form-group flex-1">
-                <label>Category</label>
+                <label>{{ t('sponsor.categoryLabel') }}</label>
                 <select v-model="category">
-                  <option value="CUE_REPAIR">Cue Repair & Service</option>
-                  <option value="CUSTOM_CUES">Custom Cues & Gear</option>
-                  <option value="FOOD_DRINK">Food & Dining</option>
-                  <option value="VENUE_SPECIALS">House / Bar Specials</option>
-                  <option value="TRADES_AUTO">Local Trades & Auto</option>
-                  <option value="COMMUNITY">Community Partner</option>
+                  <option value="CUE_REPAIR">{{ t('sponsor.catCueRepair') }}</option>
+                  <option value="CUSTOM_CUES">{{ t('sponsor.catCustomCues') }}</option>
+                  <option value="FOOD_DRINK">{{ t('sponsor.catFoodDrink') }}</option>
+                  <option value="VENUE_SPECIALS">{{ t('sponsor.catVenueSpecials') }}</option>
+                  <option value="TRADES_AUTO">{{ t('sponsor.catTradesAuto') }}</option>
+                  <option value="COMMUNITY">{{ t('sponsor.catCommunity') }}</option>
                 </select>
               </div>
             </div>
 
             <div class="form-group">
-              <label>Tagline / Promo Offer *</label>
+              <label>{{ t('sponsor.taglineLabel') }}</label>
               <input
                 v-model="tagline"
                 type="text"
-                placeholder="e.g. Tip retipping & shaft cleaning on-site tonight!"
+                :placeholder="t('sponsor.taglinePlaceholder')"
                 required
               />
             </div>
 
             <div class="form-row">
               <div class="form-group flex-1">
-                <label>Display Zone</label>
+                <label>{{ t('sponsor.zoneLabel') }}</label>
                 <select v-model="zone">
-                  <option value="ALL">All Surfaces (TV + Mobile)</option>
-                  <option value="TV_HEADER">Bar TV Title Header</option>
-                  <option value="TV_GRID_CARD">Bar TV Table Grid Card</option>
-                  <option value="TV_TICKER">Bar TV Bottom Ticker</option>
-                  <option value="PLAYER_PORTAL">Mobile Player Portal Only</option>
+                  <option value="ALL">{{ t('sponsor.zoneAll') }}</option>
+                  <option value="TV_HEADER">{{ t('sponsor.zoneTvHeader') }}</option>
+                  <option value="TV_GRID_CARD">{{ t('sponsor.zoneTvGrid') }}</option>
+                  <option value="TV_TICKER">{{ t('sponsor.zoneTvTicker') }}</option>
+                  <option value="PLAYER_PORTAL">{{ t('sponsor.zonePlayerPortal') }}</option>
                 </select>
               </div>
 
               <div class="form-group flex-1">
-                <label>Contact Phone / Text</label>
-                <input v-model="contactInfo" type="text" placeholder="e.g. (555) 234-5678" />
+                <label>{{ t('sponsor.contactLabel') }}</label>
+                <input v-model="contactInfo" type="text" :placeholder="t('sponsor.contactPlaceholder')" />
               </div>
 
               <div class="form-group flex-1">
-                <label>Promo Code</label>
-                <input v-model="promoCode" type="text" placeholder="e.g. RUN15" />
+                <label>{{ t('sponsor.promoLabel') }}</label>
+                <input v-model="promoCode" type="text" :placeholder="t('sponsor.promoPlaceholder')" />
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group flex-2">
-                <label>Website URL (optional)</label>
-                <input v-model="targetUrl" type="url" placeholder="https://example.com" />
+                <label>{{ t('sponsor.urlLabel') }}</label>
+                <input v-model="targetUrl" type="url" :placeholder="t('sponsor.urlPlaceholder')" />
               </div>
 
               <div class="form-group flex-1">
-                <label>Added Money Contribution ($)</label>
+                <label>{{ t('sponsor.addedMoneyLabel') }}</label>
                 <input v-model.number="addedMoney" type="number" min="0" placeholder="0" />
               </div>
             </div>
 
             <!-- Asset Logo / Icon Selection -->
             <div class="form-group">
-              <label>Logo Asset (Offline Base64) or Preset Icon</label>
+              <label>{{ t('sponsor.logoLabel') }}</label>
               <div class="asset-selector">
                 <div class="upload-zone">
                   <label class="btn-upload">
                     <Upload :size="13" />
-                    <span>Upload Image (PNG/SVG)</span>
+                    <span>{{ t('sponsor.uploadBtn') }}</span>
                     <input type="file" accept="image/*" class="sr-only" @change="handleImageUpload" />
                   </label>
                   <span v-if="logoDataUrl" class="logo-preview-badge">
@@ -385,7 +408,7 @@ function previewPlayerPortal() {
                 </div>
 
                 <div class="preset-icons-row">
-                  <span class="icon-label">Or Preset:</span>
+                  <span class="icon-label">{{ t('sponsor.orPreset') }}</span>
                   <button
                     v-for="iconName in ['Wrench', 'Pizza', 'Trophy', 'Beer', 'Car', 'Sparkles']"
                     :key="iconName"
@@ -405,10 +428,10 @@ function previewPlayerPortal() {
 
             <div class="form-actions">
               <button type="button" class="btn-secondary" @click="sponsorStore.activeManagerTab = 'inventory'">
-                Cancel
+                {{ t('common.cancel') }}
               </button>
               <button type="submit" class="btn-primary">
-                {{ isEditing ? 'Update Sponsor' : 'Save Sponsor Asset' }}
+                {{ isEditing ? t('sponsor.updateBtn') : t('sponsor.saveBtn') }}
               </button>
             </div>
           </form>

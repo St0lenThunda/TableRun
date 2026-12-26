@@ -11,6 +11,7 @@
  */
 
 import { ref, computed, watch } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
 import ConfirmModal from '../../../components/common/ConfirmModal.vue';
 import {
@@ -20,22 +21,13 @@ import {
 } from '../engine/champsRosterPopulationEngine';
 import { calculateHandicapPoints } from '../engine/champsLeagueEngine';
 import type { LeaguePlayer } from '../types';
-import {
-  PlusCircle,
-  X,
-  Check,
-  Calendar,
-} from 'lucide-vue-next';
+import { PlusCircle, X, Check, Calendar } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-const props = defineProps<{
-  isOpen: boolean;
-}>();
+const props = defineProps<{ isOpen: boolean }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
 
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
-
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 const venueTableCount = computed(() => store.venueTableCount);
 const leagueRosters = getLeagueTeamRosters();
@@ -84,7 +76,7 @@ function resolvePlayer(pool: SelectableRosterPlayer[], name: string, fallbackIdx
   }
   return {
     id: `player-${fallbackIdx}`,
-    name: name || `Shooter ${fallbackIdx}`,
+    name: name || t('league.champs.newSheet.shooterFallback', { index: fallbackIdx }),
     handicap: 7,
   };
 }
@@ -156,21 +148,21 @@ function executeCreate(): void {
       <div class="guard-modal-header">
         <div class="guard-header-title">
           <PlusCircle :size="18" class="text-emerald-400" />
-          <h3>Start New Match Scoresheet</h3>
+          <h3>{{ t('league.champs.newSheet.title') }}</h3>
         </div>
-        <button type="button" class="btn-close-modal" aria-label="Close" @click="emit('close')">
+        <button type="button" class="btn-close-modal" :aria-label="t('common.close')" @click="emit('close')">
           <X :size="18" />
         </button>
       </div>
 
       <p class="section-subtext">
-        Select the scheduled match teams. All official player rosters, skill handicaps, and round handicap differential points will populate automatically.
+        {{ t('league.champs.newSheet.subtitle') }}
       </p>
 
       <!-- Match Date & Venue Table Selector -->
       <div class="date-table-duo-row">
         <div class="form-field-group">
-          <label>Match Date</label>
+          <label>{{ t('league.champs.newSheet.matchDate') }}</label>
           <div class="date-row">
             <Calendar :size="16" class="text-cyan-400" />
             <input v-model="matchDate" type="date" class="custom-name-input date-input" />
@@ -178,10 +170,10 @@ function executeCreate(): void {
         </div>
 
         <div class="form-field-group table-picker-group">
-          <label>Venue Table</label>
+          <label>{{ t('league.champs.newSheet.venueTable') }}</label>
           <select v-model.number="selectedTable" class="custom-name-input table-picker-select">
-            <option v-for="t in venueTableCount" :key="t" :value="t">
-              Table {{ t }}
+            <option v-for="tNum in venueTableCount" :key="tNum" :value="tNum">
+              {{ t('league.champs.newSheet.tableOption', { table: tNum }) }}
             </option>
           </select>
         </div>
@@ -191,7 +183,7 @@ function executeCreate(): void {
       <div class="new-sheet-grid">
         <!-- Home Team Picker -->
         <div class="team-picker-card">
-          <h4>Home Team</h4>
+          <h4>{{ t('league.champs.newSheet.homeTeam') }}</h4>
           <select v-model="selectedHomeTeam" class="team-dropdown">
             <option
               v-for="team in leagueRosters"
@@ -210,30 +202,30 @@ function executeCreate(): void {
               :key="`home-slot-${slotIdx}`"
               class="roster-preview-item slot-select-item"
             >
-              <span class="slot-mini-label">Slot {{ slotIdx + 1 }}:</span>
+              <span class="slot-mini-label">{{ t('league.champs.newSheet.slotLabel', { slot: slotIdx + 1 }) }}</span>
               <select v-model="homeSlots[slotIdx]" class="slot-select-dropdown">
-                <optgroup label="Official Team Members">
+                <optgroup :label="t('league.champs.newSheet.officialMembers')">
                   <option
                     v-for="m in homePool.members"
                     :key="`h-m-${m.name}`"
                     :value="m.name"
                   >
-                    {{ m.name }} (Hdcp {{ m.handicap }})
+                    {{ t('league.champs.newSheet.memberOption', { name: m.name, hdcp: m.handicap }) }}
                   </option>
                 </optgroup>
-                <optgroup label="Substitutes & Fill-Ins">
+                <optgroup :label="t('league.champs.newSheet.subsFillIns')">
                   <option
                     v-for="s in homePool.subs"
                     :key="`h-s-${s.name}`"
                     :value="s.name"
                   >
-                    {{ s.name }} [SUB] (Hdcp {{ s.handicap }})
+                    {{ t('league.champs.newSheet.subOption', { name: s.name, hdcp: s.handicap }) }}
                   </option>
                 </optgroup>
               </select>
             </div>
             <div class="preview-total-row">
-              <span>Total Handicap:</span>
+              <span>{{ t('league.champs.newSheet.totalHandicap') }}</span>
               <strong>{{ homeTotalHdcp }}</strong>
             </div>
           </div>
@@ -241,7 +233,7 @@ function executeCreate(): void {
 
         <!-- Away Team Picker -->
         <div class="team-picker-card">
-          <h4>Away Team</h4>
+          <h4>{{ t('league.champs.newSheet.awayTeam') }}</h4>
           <select v-model="selectedAwayTeam" class="team-dropdown">
             <option
               v-for="team in leagueRosters"
@@ -260,30 +252,30 @@ function executeCreate(): void {
               :key="`away-slot-${slotIdx}`"
               class="roster-preview-item slot-select-item"
             >
-              <span class="slot-mini-label">Slot {{ slotIdx + 1 }}:</span>
+              <span class="slot-mini-label">{{ t('league.champs.newSheet.slotLabel', { slot: slotIdx + 1 }) }}</span>
               <select v-model="awaySlots[slotIdx]" class="slot-select-dropdown">
-                <optgroup label="Official Team Members">
+                <optgroup :label="t('league.champs.newSheet.officialMembers')">
                   <option
                     v-for="m in awayPool.members"
                     :key="`a-m-${m.name}`"
                     :value="m.name"
                   >
-                    {{ m.name }} (Hdcp {{ m.handicap }})
+                    {{ t('league.champs.newSheet.memberOption', { name: m.name, hdcp: m.handicap }) }}
                   </option>
                 </optgroup>
-                <optgroup label="Substitutes & Fill-Ins">
+                <optgroup :label="t('league.champs.newSheet.subsFillIns')">
                   <option
                     v-for="s in awayPool.subs"
                     :key="`a-s-${s.name}`"
                     :value="s.name"
                   >
-                    {{ s.name }} [SUB] (Hdcp {{ s.handicap }})
+                    {{ t('league.champs.newSheet.subOption', { name: s.name, hdcp: s.handicap }) }}
                   </option>
                 </optgroup>
               </select>
             </div>
             <div class="preview-total-row">
-              <span>Total Handicap:</span>
+              <span>{{ t('league.champs.newSheet.totalHandicap') }}</span>
               <strong>{{ awayTotalHdcp }}</strong>
             </div>
           </div>
@@ -293,33 +285,33 @@ function executeCreate(): void {
       <!-- Handicap Differential Callout -->
       <div class="diff-summary-banner">
         <span v-if="hdcpDiff.homeHandicapPoints > 0">
-          Home receives <strong>+{{ hdcpDiff.homeHandicapPoints }}</strong> handicap points per round.
+          {{ t('league.champs.newSheet.homeDiffPre') }} <strong>+{{ hdcpDiff.homeHandicapPoints }}</strong> {{ t('league.champs.newSheet.diffPost') }}
         </span>
         <span v-else-if="hdcpDiff.awayHandicapPoints > 0">
-          Away receives <strong>+{{ hdcpDiff.awayHandicapPoints }}</strong> handicap points per round.
+          {{ t('league.champs.newSheet.awayDiffPre') }} <strong>+{{ hdcpDiff.awayHandicapPoints }}</strong> {{ t('league.champs.newSheet.diffPost') }}
         </span>
         <span v-else>
-          Even match — No handicap differential awarded.
+          {{ t('league.champs.newSheet.evenMatch') }}
         </span>
       </div>
 
       <div class="guard-modal-actions">
         <button type="button" class="btn-cancel-claim" @click="emit('close')">
-          <span>Cancel</span>
+          <span>{{ t('common.cancel') }}</span>
         </button>
         <button type="button" class="btn-submit-guard" @click="handleCreate">
           <Check :size="14" />
-          <span>Create Official Scoresheet</span>
+          <span>{{ t('league.champs.newSheet.createBtn') }}</span>
         </button>
       </div>
 
       <!-- Overwrite Confirmation Modal -->
       <ConfirmModal
         :is-open="isOverwriteModalOpen"
-        title="Overwrite Active Match Scoresheet?"
-        message="An active match is already in progress with recorded scores on this table. Starting a new scoresheet will overwrite the active match. Do you want to proceed?"
-        confirm-text="Overwrite Match"
-        cancel-text="Keep Active Match"
+        :title="t('league.champs.confirm.overwriteSheetTitle')"
+        :message="t('league.champs.confirm.overwriteSheetMsg')"
+        :confirm-text="t('league.champs.confirm.overwriteSheetConfirm')"
+        :cancel-text="t('league.champs.confirm.overwriteSheetCancel')"
         :is-destructive="true"
         @confirm="executeCreate"
         @cancel="isOverwriteModalOpen = false"
@@ -328,36 +320,4 @@ function executeCreate(): void {
   </div>
 </template>
 
-<style scoped>
-.date-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.date-input {
-  flex: 1;
-  margin-bottom: 0;
-}
-
-.preview-total-row {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 6px;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #f8fafc;
-}
-
-.diff-summary-banner {
-  background: rgba(6, 182, 212, 0.12);
-  border: 1px solid rgba(6, 182, 212, 0.35);
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #67e8f9;
-  text-align: center;
-  margin-bottom: 20px;
-}
-</style>
+<style scoped src="./champsNewSheetModal.css"></style>

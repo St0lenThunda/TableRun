@@ -7,6 +7,7 @@
  */
 
 import { useDisplayStore } from '../../stores/displayStore';
+import { useAppI18n } from '../../i18n';
 import { Play, Pause, ChevronLeft, ChevronRight, LayoutGrid, Columns } from 'lucide-vue-next';
 
 defineProps<{
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   (e: 'go-to', pageIndex: number): void;
 }>();
 
+const { t } = useAppI18n();
 const displayStore = useDisplayStore();
 </script>
 
@@ -34,8 +36,8 @@ const displayStore = useDisplayStore();
         v-if="totalPages > 1 && displayStore.tvTableLayout === 'PAGED_2'"
         type="button"
         class="tv-carousel-nav-btn"
-        title="Previous Tables (Press Left Arrow)"
-        aria-label="Previous Tables"
+        :title="t('display.previousTablesTitle')"
+        :aria-label="t('display.previousTables')"
         @click="emit('prev')"
       >
         <ChevronLeft :size="16" />
@@ -47,8 +49,8 @@ const displayStore = useDisplayStore();
         v-if="totalPages > 1 && displayStore.tvTableLayout === 'PAGED_2'"
         type="button"
         class="tv-carousel-nav-btn"
-        title="Next Tables (Press Right Arrow)"
-        aria-label="Next Tables"
+        :title="t('display.nextTablesTitle')"
+        :aria-label="t('display.nextTables')"
         @click="emit('next')"
       >
         <ChevronRight :size="16" />
@@ -64,7 +66,8 @@ const displayStore = useDisplayStore();
           type="button"
           class="tv-carousel-dot-btn"
           :class="{ active: currentPage === pageIdx - 1 }"
-          :title="`Jump to Page ${pageIdx}`"
+          :title="t('display.jumpToPage', { page: pageIdx })"
+          :aria-label="t('display.jumpToPage', { page: pageIdx })"
           @click="emit('go-to', pageIdx - 1)"
         >
           <span class="tv-dot-indicator"></span>
@@ -88,24 +91,24 @@ const displayStore = useDisplayStore();
         type="button"
         class="tv-carousel-pill-btn"
         :class="{ 'is-paused': displayStore.isTvRotationPaused }"
-        :title="displayStore.isTvRotationPaused ? 'Resume Rotation (Press Spacebar)' : 'Pause Rotation (Press Spacebar)'"
+        :title="displayStore.isTvRotationPaused ? t('display.resumeRotationTitle') : t('display.pauseRotationTitle')"
         @click="displayStore.toggleTvRotationPause()"
       >
         <Play v-if="displayStore.isTvRotationPaused" :size="12" />
         <Pause v-else :size="12" />
-        <span>{{ displayStore.isTvRotationPaused ? 'PAUSED' : '7s' }}</span>
+        <span>{{ displayStore.isTvRotationPaused ? t('common.paused').toUpperCase() : t('display.rotationIntervalShort') }}</span>
       </button>
 
       <!-- Layout Mode Toggle (2-Up vs Grid) -->
       <button
         type="button"
         class="tv-carousel-pill-btn layout-btn"
-        :title="displayStore.tvTableLayout === 'PAGED_2' ? 'Switch to All-Table Grid (Press T)' : 'Switch to 2-Up Jumbo (Press T)'"
+        :title="displayStore.tvTableLayout === 'PAGED_2' ? t('display.switchLayoutToGrid') : t('display.switchLayoutToTwoUp')"
         @click="displayStore.toggleTvTableLayout()"
       >
         <Columns v-if="displayStore.tvTableLayout === 'PAGED_2'" :size="13" />
         <LayoutGrid v-else :size="13" />
-        <span>{{ displayStore.tvTableLayout === 'PAGED_2' ? '2-Up' : 'Grid' }}</span>
+        <span>{{ displayStore.tvTableLayout === 'PAGED_2' ? t('display.layoutTwoUp') : t('display.layoutGrid') }}</span>
       </button>
     </div>
   </div>

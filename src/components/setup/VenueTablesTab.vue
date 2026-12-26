@@ -9,12 +9,14 @@
 import { ref } from 'vue';
 import { useTableStore } from '../../stores/tableStore';
 import { Plus, Trash2 } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
 
+const { t } = useAppI18n();
 const autoAssign = defineModel<boolean>('autoAssign', { default: true });
 const tableStore = useTableStore();
 
 const newTableNumber = ref(tableStore.tables.length + 1);
-const newTableName = ref(`Table ${tableStore.tables.length + 1} (Diamond 9ft)`);
+const newTableName = ref(t('setup.tables.defaultTableName', { number: tableStore.tables.length + 1 }));
 const newTableSize = ref<'7ft' | '8ft' | '9ft'>('9ft');
 
 async function handleAddTable() {
@@ -24,11 +26,30 @@ async function handleAddTable() {
     size: newTableSize.value,
   });
   newTableNumber.value = tableStore.tables.length + 1;
-  newTableName.value = `Table ${newTableNumber.value} (${newTableSize.value})`;
+  newTableName.value = `${t('common.table')} ${newTableNumber.value} (${newTableSize.value})`;
 }
 
 async function handleRemoveTable(tableId: string) {
   await tableStore.removeTable(tableId);
+}
+
+function formatTableStatus(status: string): string {
+  switch (status) {
+    case 'AVAILABLE':
+      return t('setup.tableStatuses.AVAILABLE');
+    case 'OPEN':
+      return t('setup.tableStatuses.OPEN');
+    case 'IN_MATCH':
+      return t('setup.tableStatuses.IN_MATCH');
+    case 'WARMUP':
+      return t('setup.tableStatuses.WARMUP');
+    case 'RESERVED':
+      return t('setup.tableStatuses.RESERVED');
+    case 'MAINTENANCE':
+      return t('setup.tableStatuses.MAINTENANCE');
+    default:
+      return status;
+  }
 }
 </script>
 
@@ -36,14 +57,14 @@ async function handleRemoveTable(tableId: string) {
   <div class="tab-pane">
     <!-- Table Allocation Mode: Automated vs Manual Prompt (Default on Left) -->
     <div class="form-group">
-      <label class="group-label">Table Allocation & Automation</label>
+      <label class="group-label">{{ t('setup.tables.modeLabel') }}</label>
       <div class="radio-cards">
         <!-- DEFAULT ON LEFT: Automated Table Assignment -->
         <label class="radio-card" :class="{ selected: autoAssign === true }">
           <input v-model="autoAssign" type="radio" :value="true" />
           <div class="radio-info">
-            <strong>⚡ Automated Table Assignment (Recommended)</strong>
-            <small>Matches automatically dispatch to open tables as soon as they free up.</small>
+            <strong>{{ t('setup.tables.autoTitle') }}</strong>
+            <small>{{ t('setup.tables.autoDesc') }}</small>
           </div>
         </label>
 
@@ -51,8 +72,8 @@ async function handleRemoveTable(tableId: string) {
         <label class="radio-card" :class="{ selected: autoAssign === false }">
           <input v-model="autoAssign" type="radio" :value="false" />
           <div class="radio-info">
-            <strong>✋ Prompt When Table Opens (Manual)</strong>
-            <small>TableRun prompts you to choose and dispatch matches whenever a table opens.</small>
+            <strong>{{ t('setup.tables.manualTitle') }}</strong>
+            <small>{{ t('setup.tables.manualDesc') }}</small>
           </div>
         </label>
       </div>
@@ -60,7 +81,7 @@ async function handleRemoveTable(tableId: string) {
 
     <!-- Table Configuration Header -->
     <div class="roster-toolbar">
-      <span class="roster-sub">Configure the pool tables in your hall available for allocation.</span>
+      <span class="roster-sub">{{ t('setup.tables.subHeader') }}</span>
     </div>
 
     <!-- Add Table Form -->
@@ -68,23 +89,23 @@ async function handleRemoveTable(tableId: string) {
       <input
         v-model.number="newTableNumber"
         type="number"
-        placeholder="Table #"
+        :placeholder="t('setup.tables.tableNumPlaceholder')"
         class="form-input w-20"
       />
       <input
         v-model="newTableName"
         type="text"
-        placeholder="e.g. Table 7 (Diamond 9ft)"
+        :placeholder="t('setup.tables.tableNamePlaceholder')"
         class="form-input flex-2"
       />
       <select v-model="newTableSize" class="form-select flex-1">
-        <option value="9ft">9ft Pro</option>
-        <option value="8ft">8ft Home</option>
-        <option value="7ft">7ft Bar Box</option>
+        <option value="9ft">{{ t('setup.tables.size9ft') }}</option>
+        <option value="8ft">{{ t('setup.tables.size8ft') }}</option>
+        <option value="7ft">{{ t('setup.tables.size7ft') }}</option>
       </select>
       <button type="button" class="btn-add-table" @click="handleAddTable">
         <Plus :size="16" />
-        <span>Add Table</span>
+        <span>{{ t('setup.tables.addTableBtn') }}</span>
       </button>
     </div>
 
@@ -99,12 +120,12 @@ async function handleRemoveTable(tableId: string) {
         <span class="p-name">{{ tbl.name }}</span>
         <span class="table-size-badge">{{ tbl.size }}</span>
         <span class="table-status-tag" :class="tbl.status.toLowerCase()">
-          {{ tbl.status }}
+          {{ formatTableStatus(tbl.status) }}
         </span>
         <button
           type="button"
           class="btn-delete-item"
-          title="Remove table"
+          :title="t('setup.tables.removeTableTitle')"
           @click="handleRemoveTable(tbl.id)"
         >
           <Trash2 :size="14" />

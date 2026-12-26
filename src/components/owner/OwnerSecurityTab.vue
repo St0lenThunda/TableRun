@@ -11,8 +11,10 @@ import { useOwnerStore } from '../../stores/ownerStore';
 import { ShieldAlert, Download, Upload, Key, CheckCircle2, Trash2 } from 'lucide-vue-next';
 import { triggerHapticFeedback } from '../../utils/hapticFeedback';
 import { purgeAllDevData } from '../../utils/devPurge';
+import { useAppI18n } from '../../i18n';
 import ConfirmModal from '../common/ConfirmModal.vue';
 
+const { t } = useAppI18n();
 const ownerStore = useOwnerStore();
 
 const currentPin = ref('');
@@ -37,14 +39,14 @@ function handleChangePin(): void {
   pinStatusMsg.value = '';
 
   if (newPin.value !== confirmNewPin.value) {
-    pinStatusMsg.value = 'New PIN and Confirm PIN do not match';
+    pinStatusMsg.value = t('owner.security.pinMismatch');
     pinStatusColor.value = '#ef4444';
     triggerHapticFeedback('warning');
     return;
   }
 
   if (newPin.value.length < 4) {
-    pinStatusMsg.value = 'New PIN must be at least 4 digits';
+    pinStatusMsg.value = t('owner.security.pinTooShort');
     pinStatusColor.value = '#ef4444';
     triggerHapticFeedback('warning');
     return;
@@ -52,14 +54,14 @@ function handleChangePin(): void {
 
   const success = ownerStore.updateOwnerPin(currentPin.value, newPin.value);
   if (success) {
-    pinStatusMsg.value = 'Master PIN successfully updated!';
+    pinStatusMsg.value = t('owner.security.pinUpdated');
     pinStatusColor.value = '#34d399';
     currentPin.value = '';
     newPin.value = '';
     confirmNewPin.value = '';
     triggerHapticFeedback('success');
   } else {
-    pinStatusMsg.value = 'Current PIN is incorrect';
+    pinStatusMsg.value = t('owner.security.pinIncorrect');
     pinStatusColor.value = '#ef4444';
     triggerHapticFeedback('warning');
   }
@@ -99,8 +101,8 @@ async function handleFileSelected(event: Event): Promise<void> {
       importStatusMsg.value = result.message;
       triggerHapticFeedback('warning');
     }
-  } catch (err) {
-    importStatusMsg.value = 'Failed to parse JSON backup file';
+  } catch {
+    importStatusMsg.value = t('owner.security.parseBackupFailed');
     triggerHapticFeedback('warning');
   }
 
@@ -111,50 +113,50 @@ async function handleFileSelected(event: Event): Promise<void> {
 <template>
   <div>
     <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 20px; font-weight: 800; margin: 0;">Security & Data Sovereignty</h2>
+      <h2 style="font-size: 20px; font-weight: 800; margin: 0;">{{ t('owner.security.title') }}</h2>
       <p style="font-size: 13px; color: #94a3b8; margin: 4px 0 0 0;">
-        Master credential governance and 100% offline portable JSON data management.
+        {{ t('owner.security.subtitle') }}
       </p>
     </div>
 
     <!-- PIN Rotation Card -->
     <div class="owner-card">
       <div class="owner-card-header">
-        <h3 class="owner-card-title"><Key :size="18" /> Change Master Owner PIN</h3>
+        <h3 class="owner-card-title"><Key :size="18" /> {{ t('owner.security.changePinTitle') }}</h3>
       </div>
 
       <div style="max-width: 440px;">
         <div class="owner-form-group">
-          <label class="owner-label">Current Master PIN</label>
+          <label class="owner-label">{{ t('owner.security.currentPinLabel') }}</label>
           <input
             v-model="currentPin"
             type="password"
             maxlength="8"
             class="owner-input"
-            placeholder="Default is 0415"
+            :placeholder="t('owner.security.currentPinPlaceholder')"
           />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div class="owner-form-group">
-            <label class="owner-label">New PIN</label>
+            <label class="owner-label">{{ t('owner.security.newPinLabel') }}</label>
             <input
               v-model="newPin"
               type="password"
               maxlength="8"
               class="owner-input"
-              placeholder="4-8 digits"
+              :placeholder="t('owner.security.newPinPlaceholder')"
             />
           </div>
 
           <div class="owner-form-group">
-            <label class="owner-label">Confirm New PIN</label>
+            <label class="owner-label">{{ t('owner.security.confirmPinLabel') }}</label>
             <input
               v-model="confirmNewPin"
               type="password"
               maxlength="8"
               class="owner-input"
-              placeholder="Confirm digits"
+              :placeholder="t('owner.security.confirmPinPlaceholder')"
             />
           </div>
         </div>
@@ -168,7 +170,7 @@ async function handleFileSelected(event: Event): Promise<void> {
           class="owner-btn owner-btn-primary"
           @click="handleChangePin"
         >
-          <CheckCircle2 :size="16" /> Update Master PIN
+          <CheckCircle2 :size="16" /> {{ t('owner.security.updatePinBtn') }}
         </button>
       </div>
     </div>
@@ -176,11 +178,11 @@ async function handleFileSelected(event: Event): Promise<void> {
     <!-- Offline Backup & Restore Card -->
     <div class="owner-card">
       <div class="owner-card-header">
-        <h3 class="owner-card-title"><Download :size="18" /> Offline Data Backup & Restore</h3>
+        <h3 class="owner-card-title"><Download :size="18" /> {{ t('owner.security.backupTitle') }}</h3>
       </div>
 
       <p style="font-size: 13px; color: #cbd5e1; max-width: 600px; line-height: 1.5; margin: 0 0 16px 0;">
-        Export all multi-venue CRM profiles, deployed TV stick registries, and financial ledger history into a single portable, human-readable JSON file. Never depend on cloud servers.
+        {{ t('owner.security.backupDesc') }}
       </p>
 
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
@@ -189,7 +191,7 @@ async function handleFileSelected(event: Event): Promise<void> {
           class="owner-btn owner-btn-amber"
           @click="handleDownloadBackup"
         >
-          <Download :size="16" /> Download Complete JSON Backup
+          <Download :size="16" /> {{ t('owner.security.downloadBackup') }}
         </button>
 
         <button
@@ -197,7 +199,7 @@ async function handleFileSelected(event: Event): Promise<void> {
           class="owner-btn owner-btn-secondary"
           @click="triggerFileInput"
         >
-          <Upload :size="16" /> Restore from JSON Backup
+          <Upload :size="16" /> {{ t('owner.security.restoreBackup') }}
         </button>
 
         <input
@@ -218,18 +220,18 @@ async function handleFileSelected(event: Event): Promise<void> {
     <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px;">
       <ShieldAlert :size="20" color="#3b82f6" style="flex-shrink: 0; margin-top: 2px;" />
       <div style="font-size: 12px; color: #94a3b8; line-height: 1.5;">
-        <strong style="color: #cbd5e1;">Zero Spectator Leakage Guarantee:</strong> All venue commercial records, hardware MAC addresses, Wi-Fi keys, and financial revenue transactions reside in isolated local database tables. They are severed before tournament state is synchronized over spectator channels.
+        <strong style="color: #cbd5e1;">{{ t('owner.security.privacyStrong') }}</strong> {{ t('owner.security.privacyDesc') }}
       </div>
     </div>
 
     <!-- Factory Reset & Dev Data Purge Card -->
     <div class="owner-card" style="border-color: rgba(239, 68, 68, 0.3);">
       <div class="owner-card-header">
-        <h3 class="owner-card-title" style="color: #f87171;"><Trash2 :size="18" /> Factory Reset &amp; Dev Data Purge</h3>
+        <h3 class="owner-card-title" style="color: #f87171;"><Trash2 :size="18" /> {{ t('owner.security.purgeTitle') }}</h3>
       </div>
 
       <p style="font-size: 13px; color: #cbd5e1; max-width: 600px; line-height: 1.5; margin: 0 0 16px 0;">
-        Wipe all local tournaments, league match sheets, device session bindings, and paired TV channels from this device (IndexedDB + LocalStorage). Returns TableRun to factory zero-state.
+        {{ t('owner.security.purgeDesc') }}
       </p>
 
       <button
@@ -238,17 +240,17 @@ async function handleFileSelected(event: Event): Promise<void> {
         :disabled="isPurging"
         @click="isPurgeModalOpen = true"
       >
-        <Trash2 :size="16" /> {{ isPurging ? 'Purging Data...' : 'Purge All Dev Data & Reset' }}
+        <Trash2 :size="16" /> {{ isPurging ? t('owner.security.purging') : t('owner.security.purgeBtn') }}
       </button>
     </div>
 
     <!-- Confirmation Modal for Dev Data Purge -->
     <ConfirmModal
       :is-open="isPurgeModalOpen"
-      title="Purge All Dev Data & Reset?"
-      message="This will permanently wipe all local tournaments, league scoresheets, rosters, TV pairings, and cached data from this browser (IndexedDB + LocalStorage). This action cannot be undone."
-      confirm-text="Wipe & Reset"
-      cancel-text="Cancel"
+      :title="t('owner.security.purgeModalTitle')"
+      :message="t('owner.security.purgeModalMsg')"
+      :confirm-text="t('owner.security.purgeModalConfirm')"
+      :cancel-text="t('owner.security.purgeModalCancel')"
       :is-destructive="true"
       @confirm="handlePurgeAllData"
       @cancel="isPurgeModalOpen = false"

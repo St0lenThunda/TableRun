@@ -6,6 +6,9 @@
  */
 
 import { Wifi, RotateCcw } from 'lucide-vue-next';
+import { useAppI18n } from '../../i18n';
+
+const { t } = useAppI18n();
 
 defineProps<{
   isLocalhost: boolean;
@@ -29,9 +32,9 @@ const emit = defineEmits<{
     <!-- Case A: Auto-detected LAN IP is actively in use -->
     <div v-if="isUsingAutoLan && !isEditingHost" class="wifi-content">
       <div class="wifi-status-row">
-        <span class="wifi-badge">Auto LAN IP</span>
+        <span class="wifi-badge">{{ t('commonModals.qrWifi.autoBadge') }}</span>
         <span class="wifi-text">
-          Broadcasting on <strong>{{ autoLanIp }}</strong> for phone testing
+          {{ t('commonModals.qrWifi.autoTextPre') }}<strong>{{ autoLanIp }}</strong>{{ t('commonModals.qrWifi.autoTextPost') }}
         </span>
       </div>
       <button
@@ -39,16 +42,16 @@ const emit = defineEmits<{
         class="btn-text-action"
         @click="emit('update:isEditingHost', true)"
       >
-        Change IP
+        {{ t('commonModals.qrWifi.changeIp') }}
       </button>
     </div>
 
     <!-- Case B: Custom manual override in place -->
     <div v-else-if="overrideHost && !isEditingHost" class="wifi-content">
       <div class="wifi-status-row">
-        <span class="wifi-badge custom">Custom IP</span>
+        <span class="wifi-badge custom">{{ t('commonModals.qrWifi.customBadge') }}</span>
         <span class="wifi-text">
-          Override: <strong>{{ overrideHost }}</strong>
+          {{ t('commonModals.qrWifi.customTextPre') }}<strong>{{ overrideHost }}</strong>
         </span>
       </div>
       <div class="btn-group-inline">
@@ -57,16 +60,16 @@ const emit = defineEmits<{
           class="btn-text-action"
           @click="emit('update:isEditingHost', true)"
         >
-          Edit
+          {{ t('common.edit') }}
         </button>
         <button
           type="button"
           class="btn-text-action highlight"
-          title="Reset to auto-discovered LAN IP"
+          :title="t('commonModals.qrWifi.resetTitle')"
           @click="emit('reset')"
         >
           <RotateCcw :size="11" />
-          <span>Reset</span>
+          <span>{{ t('commonModals.qrWifi.reset') }}</span>
         </button>
       </div>
     </div>
@@ -76,31 +79,31 @@ const emit = defineEmits<{
       <input
         :value="overrideHost"
         type="text"
-        placeholder="e.g. 192.168.1.50"
+        :placeholder="t('commonModals.qrWifi.ipPlaceholder')"
         class="ip-input"
         autofocus
         @input="emit('update:overrideHost', ($event.target as HTMLInputElement).value)"
         @keyup.enter="emit('update:isEditingHost', false)"
       />
       <button type="button" class="btn-action-small primary" @click="emit('update:isEditingHost', false)">
-        Apply
+        {{ t('commonModals.qrWifi.apply') }}
       </button>
       <button type="button" class="btn-action-small" @click="emit('update:isEditingHost', false)">
-        Cancel
+        {{ t('commonModals.qrWifi.cancel') }}
       </button>
     </div>
 
     <!-- Case D: Loopback with no discoverable LAN IP -->
     <div v-else class="wifi-content">
       <span class="wifi-text">
-        Running on localhost. Tap below to enter your Wi-Fi IP for phone testing:
+        {{ t('commonModals.qrWifi.loopbackText') }}
       </span>
       <button
         type="button"
         class="btn-text-action"
         @click="emit('update:isEditingHost', true)"
       >
-        Enter Wi-Fi IP
+        {{ t('commonModals.qrWifi.enterIp') }}
       </button>
     </div>
   </div>

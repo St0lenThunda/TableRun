@@ -16,47 +16,29 @@
  */
 
 import { ref, computed } from 'vue';
+import { useAppI18n } from '../../../i18n';
 import { useChampsLeagueStore } from '../stores/champsLeagueStore';
-import {
-  getTeamRosterSelectionPool,
-  type SelectableRosterPlayer,
-} from '../engine/champsRosterPopulationEngine';
+import { getTeamRosterSelectionPool, type SelectableRosterPlayer } from '../engine/champsRosterPopulationEngine';
 import type { LeaguePlayer } from '../types';
-import {
-  ArrowRightLeft,
-  X,
-  User,
-  Clock,
-  Sparkles,
-} from 'lucide-vue-next';
+import { ArrowRightLeft, X, User, Clock, Sparkles } from 'lucide-vue-next';
 import './champsCaptains.css';
 
-const props = defineProps<{
-  isOpen: boolean;
-  teamSide: 'home' | 'away';
-  teamName: string;
-}>();
-
+const props = defineProps<{ isOpen: boolean; teamSide: 'home' | 'away'; teamName: string }>();
 const emit = defineEmits<{
   (e: 'close'): void;
-  (
-    e: 'substitute',
-    slotIndex: number,
-    player: LeaguePlayer,
-    effectiveRound: number,
-    reason: string,
-  ): void;
+  (e: 'substitute', slotIndex: number, player: LeaguePlayer, effectiveRound: number, reason: string): void;
 }>();
 
+const { t } = useAppI18n();
 const store = useChampsLeagueStore();
 
 // Form states
-const selectedSlotIndex = ref<number>(2); // Default to Slot 3 (most common sub slot)
+const selectedSlotIndex = ref<number>(2);
 const selectedEnteringPlayerName = ref<string>('');
 const selectedEnteringPlayerHdcp = ref<number>(7);
 const isEnteringPlayerSub = ref<boolean>(false);
-const effectiveRoundNumber = ref<number>(3); // Default: Round 3
-const reasonInput = ref<string>('Late arrival relief');
+const effectiveRoundNumber = ref<number>(3);
+const reasonInput = ref<string>(t('league.champs.midSub.defaultReason'));
 
 // Active 3-player lineup for the selected team
 const activeTeamLineup = computed(() => {
@@ -101,7 +83,7 @@ function handleConfirmSubstitution(): void {
     selectedSlotIndex.value,
     entering,
     effectiveRoundNumber.value,
-    reasonInput.value.trim() || 'Mid-match player substitution',
+    reasonInput.value.trim() || t('league.champs.midSub.fallbackReason'),
   );
 
   emit('substitute', selectedSlotIndex.value, entering, effectiveRoundNumber.value, reasonInput.value);
@@ -116,21 +98,20 @@ function handleConfirmSubstitution(): void {
       <div class="guard-modal-header">
         <div class="guard-header-title">
           <ArrowRightLeft :size="18" class="text-amber-400" />
-          <h3>Mid-Match Lineup Substitution</h3>
+          <h3>{{ t('league.champs.midSub.title') }}</h3>
         </div>
-        <button type="button" class="btn-close-modal" aria-label="Close" @click="emit('close')">
+        <button type="button" class="btn-close-modal" :aria-label="t('common.close')" @click="emit('close')">
           <X :size="18" />
         </button>
       </div>
 
       <p class="section-subtext">
-        Substitute a shooter for <strong>{{ teamName }}</strong> mid-match (e.g. late arrival or emergency).
-        Prior rounds remain locked with original scores, while subsequent rounds update automatically.
+        {{ t('league.champs.midSub.subtitlePre') }} <strong>{{ teamName }}</strong> {{ t('league.champs.midSub.subtitlePost') }}
       </p>
 
       <!-- Step 1: Select Exiting Lineup Slot -->
       <div class="form-field-group">
-        <label class="field-label">1. Which shooter is exiting the table?</label>
+        <label class="field-label">{{ t('league.champs.midSub.step1Label') }}</label>
         <div class="slots-choice-row">
           <button
             v-for="(player, idx) in activeTeamLineup"
@@ -140,16 +121,16 @@ function handleConfirmSubstitution(): void {
             :class="{ active: selectedSlotIndex === idx }"
             @click="selectedSlotIndex = idx"
           >
-            <span class="slot-tag">Slot {{ idx + 1 }}</span>
+            <span class="slot-tag">{{ t('league.champs.midSub.slotTag', { slot: idx + 1 }) }}</span>
             <span class="player-name">{{ player.name }}</span>
-            <span class="player-hdcp">Hdcp {{ player.handicap }}</span>
+            <span class="player-hdcp">{{ t('league.champs.midSub.hdcpShort', { hdcp: player.handicap }) }}</span>
           </button>
         </div>
       </div>
 
       <!-- Step 2: Select Entering Replacement Shooter -->
       <div class="form-field-group">
-        <label class="field-label">2. Who is entering to take over this slot?</label>
+        <label class="field-label">{{ t('league.champs.midSub.step2Label') }}</label>
         <div class="candidates-scroll-grid">
           <button
             v-for="cand in candidatePlayers"
@@ -161,15 +142,15 @@ function handleConfirmSubstitution(): void {
           >
             <User :size="14" />
             <span class="cand-name">{{ cand.name }}</span>
-            <span class="cand-role" :class="cand.roleLabel.toLowerCase()">{{ cand.roleLabel }}</span>
-            <span class="cand-hdcp">Hdcp {{ cand.handicap }}</span>
+            <span class="cand-role" :class="cand.roleLabel.toLowerCase()">{{ cand.roleLabel === 'Starter' ? t('league.champs.rosterPicker.roleStarter') : cand.roleLabel === 'Sub' ? t('league.champs.rosterPicker.roleSub') : t('league.champs.rosterPicker.roleRoster') }}</span>
+            <span class="cand-hdcp">{{ t('league.champs.midSub.hdcpShort', { hdcp: cand.handicap }) }}</span>
           </button>
         </div>
       </div>
 
       <!-- Step 3: Effective Round Selection -->
       <div class="form-field-group">
-        <label class="field-label">3. Effective starting from which round?</label>
+        <label class="field-label">{{ t('league.champs.midSub.step3Label') }}</label>
         <div class="rounds-choice-row">
           <button
             v-for="rNum in [2, 3, 4]"
@@ -180,7 +161,7 @@ function handleConfirmSubstitution(): void {
             @click="effectiveRoundNumber = rNum"
           >
             <Clock :size="13" />
-            <span>Round {{ rNum }} Onward</span>
+            <span>{{ t('league.champs.midSub.roundOnward', { round: rNum }) }}</span>
           </button>
         </div>
       </div>
@@ -189,19 +170,19 @@ function handleConfirmSubstitution(): void {
       <div v-if="selectedEnteringPlayerName && exitingPlayer" class="sub-impact-preview-card">
         <div class="preview-badge-row">
           <Sparkles :size="14" class="text-amber-400" />
-          <strong>Substitution Impact Summary</strong>
+          <strong>{{ t('league.champs.midSub.impactTitle') }}</strong>
         </div>
         <div class="preview-schedule-flow">
           <div class="flow-step">
-            <span class="step-label">Rounds 1–{{ effectiveRoundNumber - 1 }}:</span>
+            <span class="step-label">{{ t('league.champs.midSub.roundsPreserved', { end: effectiveRoundNumber - 1 }) }}</span>
             <span class="step-desc">
-              <strong>{{ exitingPlayer.name }}</strong> (Hdcp {{ exitingPlayer.handicap }}) • Completed scores preserved
+              <strong>{{ exitingPlayer.name }}</strong> {{ t('league.champs.midSub.roundsPreservedDesc', { hdcp: exitingPlayer.handicap }) }}
             </span>
           </div>
           <div class="flow-step highlight">
-            <span class="step-label">Rounds {{ effectiveRoundNumber }}–4:</span>
+            <span class="step-label">{{ t('league.champs.midSub.roundsActive', { start: effectiveRoundNumber }) }}</span>
             <span class="step-desc">
-              <strong>{{ selectedEnteringPlayerName }}</strong> (Hdcp {{ selectedEnteringPlayerHdcp }}) • Active shooter
+              <strong>{{ selectedEnteringPlayerName }}</strong> {{ t('league.champs.midSub.roundsActiveDesc', { hdcp: selectedEnteringPlayerHdcp }) }}
             </span>
           </div>
         </div>
@@ -209,12 +190,12 @@ function handleConfirmSubstitution(): void {
 
       <!-- Reason for Audit Log -->
       <div class="form-field-group">
-        <label class="field-label">Reason for substitution (logged for captains):</label>
+        <label class="field-label">{{ t('league.champs.midSub.reasonLabel') }}</label>
         <input
           v-model="reasonInput"
           type="text"
           class="custom-name-input"
-          placeholder="e.g. Late arrival relief, injury, work call..."
+          :placeholder="t('league.champs.midSub.reasonPlaceholder')"
         />
       </div>
 
@@ -226,10 +207,10 @@ function handleConfirmSubstitution(): void {
           :disabled="!selectedEnteringPlayerName"
           @click="handleConfirmSubstitution"
         >
-          Confirm Mid-Match Substitution
+          {{ t('league.champs.midSub.confirmBtn') }}
         </button>
         <button type="button" class="btn-cancel-action" @click="emit('close')">
-          Cancel
+          {{ t('common.cancel') }}
         </button>
       </div>
     </div>

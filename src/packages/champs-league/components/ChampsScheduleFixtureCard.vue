@@ -8,8 +8,11 @@
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
+import { useAppI18n } from '../../../i18n';
 import type { LeagueScheduleFixture, LeagueScheduleWeek } from '../types';
 import { ChevronRight } from 'lucide-vue-next';
+
+const { t } = useAppI18n();
 
 const props = defineProps<{
   fixture: LeagueScheduleFixture;
@@ -64,21 +67,21 @@ function getTableColor(tableNum: number | null): string {
           class="table-pill"
           :class="getTableColor(fixture.tableNumber)"
         >
-          Table {{ fixture.tableNumber }}
+          {{ t('league.champs.schedule.tableLabel', { table: fixture.tableNumber }) }}
         </span>
         <!-- Adjustable Table Picker -->
         <select
           :value="fixture.tableNumber"
           class="table-reassign-select"
-          title="Reassign this match to another pool table"
+          :title="t('league.champs.schedule.reassignTitle')"
           @change="emit('change-table', fixture, Number(($event.target as HTMLSelectElement).value))"
         >
           <option
-            v-for="t in venueTableCount"
-            :key="t"
-            :value="t"
+            v-for="tNum in venueTableCount"
+            :key="tNum"
+            :value="tNum"
           >
-            T{{ t }}
+            {{ t('league.champs.schedule.tableShort', { table: tNum }) }}
           </option>
         </select>
       </div>
@@ -87,12 +90,12 @@ function getTableColor(tableNum: number | null): string {
     <!-- Matchup Details -->
     <div class="fixture-matchup">
       <div class="team-side home-side">
-        <span class="side-badge">HOME</span>
+        <span class="side-badge">{{ t('league.champs.roles.homeUpper') }}</span>
         <span class="team-label">#{{ fixture.homeTeamNumber }} {{ fixture.homeTeamName }}</span>
       </div>
-      <div class="vs-divider">VS</div>
+      <div class="vs-divider">{{ t('common.vs') }}</div>
       <div class="team-side away-side">
-        <span class="side-badge">AWAY</span>
+        <span class="side-badge">{{ t('league.champs.roles.awayUpper') }}</span>
         <span class="team-label">#{{ fixture.awayTeamNumber }} {{ fixture.awayTeamName }}</span>
       </div>
     </div>
@@ -101,10 +104,10 @@ function getTableColor(tableNum: number | null): string {
     <button
       class="load-scorecard-btn"
       :class="{ 'historical-btn': week.isCompleted }"
-      :title="week.isCompleted ? 'Review official signed historical sheet' : 'Open live scorecard'"
+      :title="week.isCompleted ? t('league.champs.schedule.reviewHistTitle') : t('league.champs.schedule.openLiveTitle')"
       @click="emit('select-fixture', fixture, week.date)"
     >
-      <span>{{ week.isCompleted ? 'View Sheet' : 'Scorecard' }}</span>
+      <span>{{ week.isCompleted ? t('league.champs.schedule.viewSheet') : t('league.champs.schedule.scorecard') }}</span>
       <ChevronRight class="w-3.5 h-3.5" />
     </button>
   </div>
