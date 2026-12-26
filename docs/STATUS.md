@@ -1,17 +1,23 @@
 # Project Status — TableRun
 
-**Current Phase**: Phase 15 — Owner Sales Kit, Multi-Venue Ledger & Security Hardening  
-**Current Version**: `v0.26.1`  
+**Current Phase**: Phase 16 — Launch Readiness: Security, Ops Monitoring, Full Backups & Legal Notices  
+**Current Version**: `v0.27.0`  
 **Last Updated**: 2026-12-25  
 
 ---
 
 ## 🎯 Completed Objectives
 
-1. ✅ **Owner Sales Kit, Multi-Venue Ledger, Receipt PDF Fix & PIN `0415` (`v0.26.0`)**:
+1. ✅ **Launch Readiness — Ops Monitoring, Full Backups, Legal Notices & Security Audit (`v0.27.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-25-launch-readiness-security-ops-and-backups.md), `ADR-031`, `ADR-032`)**:
+   - **Legal & Non-Custodial Notices**: Added `LICENSE`, `PRIVACY.md`, `TERMS.md`, `FargoRate®`/`APA®` attribution + npm dependency license audit (`5 MIT`, `1 Apache-2.0`, `1 ISC`) in `README.md`, and score-and-math-only disclaimers in `CalcuttaAuctionModal.vue` and `PayoutLedgerModal.vue`.
+   - **Trusted IP & League Audit (`ADR-031`)**: Hardened `resolveClientIp` in `netlify/functions/sync.ts` (trusted Netlify IP only, `403` fail closed), added `20`-revision league audit buffer (`GET /api/sync/history`, owner-only `POST /api/sync/rollback`), and added `GET /api/sync/health`.
+   - **Ops, Backups & Onboarding (`ADR-032`)**: Added `src/utils/errorReporter.ts`, `docs/vault/10 - Operations & Stewardship/Secret Rotation & Monitoring Runbook.md`, `src/utils/fullBackup.ts` (all 8 Dexie tables + `localStorage`), and `FirstNightGuideModal.vue` in `HelpSupportModal.vue`.
+
+2. ✅ **Owner Sales Kit, Multi-Venue Ledger, Receipt PDF Fix & PIN `0415` (`v0.26.0`–`v0.26.1`)**:
    - **Printable Commercial Sales Collateral (`docs/sales/`, `public/sales/`, `OwnerSalesKitTab.vue`)**: Added `💼 Sales Kit` tab in `#owner` linking to 8 print-ready HTML/SVG packets, ROI calculator, TD agreement, sponsor media kit, battle card, QR table tents/coasters, and cold walk-in scripts.
    - **Multi-Venue Ledger & Overview (`OwnerFinancialsTab.vue`, `OwnerAllVenuesTable.vue`, `ownerFinancialsHelpers.ts`)**: Added **Venue** column, search/category/status/venue filters, dynamic summary cards, editable uniform description auto-fill, 3 sample venues generator, and side-by-side venue table.
    - **Official Receipt PDF Fix & PIN (`OwnerReceiptModal.vue`, `ownerStore.ts`)**: Fixed blank PDF print CSS (`@media print`) with formal receipt copy and updated default Owner Master PIN to `0415`.
+   - **Sync Security, Audit History & CI Hardening (`server/syncCore.ts`, `netlify/functions/sync.ts`, `vitest.config.ts`)**: Added atomic `storage.update` league snapshot merging, shape/size/`30/min` publish guards, trusted-IP fail-closed rate limiting, 20-revision league audit history & owner rollback (`/api/sync/history`, `/api/sync/rollback`), `fake-indexeddb` test setup, ESLint/Prettier, and coverage thresholds.
 
 2. ✅ **Bracket Pinch-Zoom, Dynamic Table Controls, Multi-Venue League Rooms & Sales Packet (`v0.25.0` — see [Walkthrough](file:///Users/thunda/Desktop/Development/TableRun/docs/walkthroughs/2026-12-18-pinch-zoom-dynamic-tables-and-league-rooms.md), `ADR-028`, `ADR-029`, `ADR-030`)**:
    - **Pinch-Zoom & Pan Viewport (`#bracket`)**: Added `usePinchZoom.ts`, `BracketZoomControls.vue`, and transform-aware `useBracketConnectors.ts` SVG path scaling (`0.4x`–`2.0x`).

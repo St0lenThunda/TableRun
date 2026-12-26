@@ -15,8 +15,8 @@ TableRun exposes public serverless endpoints (`/api/sync/*`, `/api/stick/*`) for
 ## Decision
 1. **Strict League Auth Gate**: Restrict unauthenticated co-publishing strictly to `channel === 'champs-billiards-8ball'` and `type === 'STATE_UPDATE'`, rejecting `RESET_TOURNAMENT` and other channels with `403`.
 2. **Owner-Authenticated Stick Control & Clone Gate**: Require `TABLERUN_OWNER_SECRET` for stick registration/control (fail closed if unset), and require matching `deviceFp` once `provisionedFp` is set.
-3. **Per-Client Rate Limiting & Atomic Storage**: Key pairing rate limits by client IP (`context.ip` with global backstop), rate-limit `pair-status`, fail closed with `503` when Blobs storage is unavailable, and use atomic `storage.update` for PIN lockouts.
-4. **Slow KDF & CSPRNG**: Hash channel PINs with PBKDF2 (`hashPinPbkdf2`), generate pairing PINs/IDs with Web Crypto (`crypto.getRandomValues`), and provide a `getRandomValues`-based UUID fallback (`randomUuid`) for HTTP LAN origins.
+3. **Per-Client Rate Limiting & Atomic Storage**: Key pairing and league publish rate limits by trusted Netlify client IP (`context.ip` or signed `x-nf-client-connection-ip`, ignoring spoofable `x-forwarded-for` and failing closed with `403` when absent), rate-limit `pair-status`, fail closed with `503` when Blobs storage is unavailable, and use atomic `storage.update` for PIN lockouts and league snapshot merges.
+4. **Slow KDF, CSPRNG & League Audit Trail**: Hash channel PINs with PBKDF2 (`hashPinPbkdf2`), generate pairing PINs/IDs with Web Crypto (`crypto.getRandomValues`), provide a `getRandomValues`-based UUID fallback (`randomUuid`), validate league sheet shape (`<= 256 KB`, `30/min`), and record a 20-revision league audit buffer (`/api/sync/history`, owner-only `/api/sync/rollback`).
 
 ## Rationale
 - Closing the league payload bypass prevents arbitrary channel overwrites and resets via leaked QR channel IDs.

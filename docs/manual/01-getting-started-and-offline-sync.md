@@ -118,3 +118,11 @@ For best poolside reliability (and fullscreen without browser address bars):
 - Setting up Player Pagers or Bar TVs? → [04 · Players, Haptics & Bar TVs](./04-players-haptics-and-bar-tvs.md)
 - Provisioning Media Sticks or managing Venues? → [05 · Admin, Owner Fleet & Security](./05-admin-owner-fleet-and-security.md)
 - Running multi-venue simulations or diagnostics? → [06 · Swarm Simulator & Internal Diagnostics](./06-swarm-simulator-and-diagnostics.md)
+
+---
+
+## 7. 10-Minute First-Night Guide & 1-Click Full Backup (`v0.27.0`)
+
+- **First-Night Quickstart**: Open **Help & Support** (`?`) and tap **`First-Night Guide & Backup`** to walk through the 4-step setup checklist or launch an **8-Player Demo** bracket.
+- **1-Click Full Backup & Restore**: Inside the same modal, tap **`Export Full Backup`** to save a `.json` snapshot of all 8 local IndexedDB tables (tournaments, league sheets, venues, hardware, financials) and channel settings. Use **`Restore JSON`** to recover onto any browser.
+- **Uptime & Diagnostics**: External monitors can poll `GET /api/sync/health` (`200` healthy / `503` degraded), while `errorReporter.ts` retains the last `50` runtime errors (zero PII) for Friday-night support.

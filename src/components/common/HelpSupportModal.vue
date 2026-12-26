@@ -11,6 +11,7 @@ import { useBracketStore } from '../../stores/bracketStore';
 import { useTableStore } from '../../stores/tableStore';
 import { logger } from '../../utils/logger';
 import TournamentDiagnosticsCard from './TournamentDiagnosticsCard.vue';
+import FirstNightGuideModal from './FirstNightGuideModal.vue';
 import {
   X,
   HelpCircle,
@@ -21,6 +22,7 @@ import {
   Copy,
   Mail,
   Send,
+  BookOpen,
 } from 'lucide-vue-next';
 
 const helpStore = useHelpStore();
@@ -34,6 +36,7 @@ const includeTelemetry = ref(true);
 const isSubmitted = ref(false);
 const copySuccess = ref(false);
 const errorMessage = ref('');
+const isFirstNightOpen = ref(false);
 
 const activeCategory = computed<HelpCategory>({
   get: () => helpStore.selectedCategory,
@@ -319,6 +322,10 @@ function handleClose() {
             <span>Mails to <strong>{{ SUPPORT_EMAIL }}</strong></span>
           </div>
           <div class="footer-btn-group">
+            <button type="button" class="btn-cancel" @click="isFirstNightOpen = true">
+              <BookOpen :size="14" />
+              <span>First-Night Guide &amp; Backup</span>
+            </button>
             <button type="button" class="btn-cancel" @click="handleClose">
               Cancel
             </button>
@@ -335,6 +342,7 @@ function handleClose() {
         </div>
       </div>
     </div>
+    <FirstNightGuideModal :is-open="isFirstNightOpen" @close="isFirstNightOpen = false" />
   </div>
 </template>
 

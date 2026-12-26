@@ -108,6 +108,20 @@ const CHANNEL_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const snapshotKey = (channel: string): string => `ch/${channel}/snapshot`;
 /** Storage key for the private credentials of a channel. */
 export const authKey = (channel: string): string => `ch/${channel}/auth`;
+/** Storage key for the league audit & revision ring buffer. */
+export const historyKey = (channel: string): string => `ch/${channel}/history`;
+
+/** Maximum number of league revision snapshots retained per channel. */
+export const MAX_LEAGUE_HISTORY = 20;
+
+/** Audit log entry recorded for every league snapshot publish. */
+export interface LeagueAuditEntry {
+  revisionId: string;
+  timestamp: string;
+  clientHash: string;
+  fixtureIds: string[];
+  snapshot: Record<string, unknown>;
+}
 
 /**
  * Validates a channel identifier.
@@ -370,6 +384,30 @@ function isValidLeagueDataShape(dataObj: Record<string, unknown>): boolean {
   return true;
 }
 
+async function sha256ShortHex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest.slice(0, 6))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function extractLeagueFixtureIds(snapshot: Record<string, unknown>): string[] {
+  const data =
+    snapshot.data && typeof snapshot.data === 'object' ? (snapshot.data as Record<string, unknown>) : null;
+  if (!data) return [];
+  const ids = new Set<string>();
+  const primary = data.champsSheet as ServerLeagueSheet | undefined;
+  if (primary?.fixtureId || primary?.id) ids.add(String(primary.fixtureId || primary.id));
+  if (Array.isArray(data.liveChampsSheets)) {
+    for (const raw of data.liveChampsSheets) {
+      const s = raw as ServerLeagueSheet;
+      if (s?.fixtureId || s?.id) ids.add(String(s.fixtureId || s.id));
+    }
+  }
+  return Array.from(ids);
+}
+
 /**
  * POST publish — authenticated write of a STATE_UPDATE or RESET_TOURNAMENT.
  *
@@ -377,11 +415,18 @@ function isValidLeagueDataShape(dataObj: Record<string, unknown>): boolean {
  * @param params.bearer - Write secret from the Authorization header
  * @param params.rawBody - Unparsed request body (size-checked before parsing)
  * @param params.clientKey - Optional caller IP/key for league publish rate limiting
+ * @param params.requireClientKey - When true, fails closed (403) if clientKey is absent on league publishes
  * @param params.now - Current epoch ms (injectable for tests)
  */
 export async function handlePublish(
   storage: SyncStorage,
-  params: { bearer: string | null; rawBody: string; clientKey?: string; now?: number }
+  params: {
+    bearer: string | null;
+    rawBody: string;
+    clientKey?: string;
+    requireClientKey?: boolean;
+    now?: number;
+  }
 ): Promise<CoreResponse> {
   if (params.rawBody.length > MAX_PAYLOAD_BYTES) {
     return { status: 413, body: { error: 'Payload too large' } };
@@ -416,6 +461,9 @@ export async function handlePublish(
   );
 
   if (isLeaguePayload) {
+    if (params.requireClientKey && !params.clientKey?.trim()) {
+      return { status: 403, body: { error: 'Trusted client IP required' } };
+    }
     if (params.rawBody.length > MAX_LEAGUE_PAYLOAD_BYTES) {
       return { status: 413, body: { error: 'League payload too large' } };
     }
@@ -536,7 +584,116 @@ export async function handlePublish(
     await storage.set(snapshotKey(channel), publicPayload);
   }
 
+  if (isLeaguePayload && payload.type !== 'RESET_TOURNAMENT') {
+    const nowMs = params.now ?? Date.now();
+    const clientHash = await sha256ShortHex(params.clientKey?.trim() || params.bearer!.slice(0, 16));
+    const entry: LeagueAuditEntry = {
+      revisionId: `rev-${nowMs}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: String(finalSnapshot.timestamp || new Date(nowMs).toISOString()),
+      clientHash,
+      fixtureIds: extractLeagueFixtureIds(finalSnapshot),
+      snapshot: finalSnapshot,
+    };
+    const appendHistory = (cur: LeagueAuditEntry[] | null): LeagueAuditEntry[] => {
+      const list = Array.isArray(cur) ? cur : [];
+      return [entry, ...list].slice(0, MAX_LEAGUE_HISTORY);
+    };
+    if (storage.update) {
+      await storage.update<LeagueAuditEntry[] | null>(historyKey(channel), appendHistory);
+    } else {
+      const cur = (await storage.get(historyKey(channel))) as LeagueAuditEntry[] | null;
+      await storage.set(historyKey(channel), appendHistory(cur));
+    }
+  }
+
   return { status: 200, body: { ok: true }, broadcast: finalSnapshot };
+}
+
+/**
+ * GET history — returns recent league revision audit entries (metadata without full snapshots).
+ */
+export async function handleGetLeagueHistory(
+  storage: SyncStorage,
+  params: { channel: string | null }
+): Promise<CoreResponse> {
+  if (!isValidChannel(params.channel)) {
+    return { status: 400, body: { error: 'Missing or invalid channel' } };
+  }
+  const entries = ((await storage.get(historyKey(params.channel))) as LeagueAuditEntry[] | null) ?? [];
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      channel: params.channel,
+      entries: entries.map((e) => ({
+        revisionId: e.revisionId,
+        timestamp: e.timestamp,
+        clientHash: e.clientHash,
+        fixtureIds: e.fixtureIds,
+      })),
+    },
+  };
+}
+
+/**
+ * POST rollback — restores a prior league revision snapshot (requires channel owner secret).
+ */
+export async function handleRollbackLeagueHistory(
+  storage: SyncStorage,
+  params: { bearer: string | null; rawBody: string }
+): Promise<CoreResponse> {
+  if (!params.bearer || params.bearer.length < 16) {
+    return { status: 401, body: { error: 'Missing write credentials' } };
+  }
+  let body: { channel?: string; revisionId?: string };
+  try {
+    body = JSON.parse(params.rawBody);
+  } catch {
+    return { status: 400, body: { error: 'Invalid JSON payload' } };
+  }
+  if (!isValidChannel(body.channel) || typeof body.revisionId !== 'string' || !body.revisionId.trim()) {
+    return { status: 400, body: { error: 'Channel and revisionId are required' } };
+  }
+  const auth = (await storage.get(authKey(body.channel))) as ChannelAuth | null;
+  if (!auth || !timingSafeEqual(auth.channelSecret, params.bearer)) {
+    return { status: 403, body: { error: 'Only the channel owner may roll back league history' } };
+  }
+  const entries = ((await storage.get(historyKey(body.channel))) as LeagueAuditEntry[] | null) ?? [];
+  const target = entries.find((e) => e.revisionId === body.revisionId!.trim());
+  if (!target) {
+    return { status: 404, body: { error: 'Revision not found' } };
+  }
+  const restored = { ...target.snapshot, timestamp: new Date().toISOString() };
+  await storage.set(snapshotKey(body.channel), restored);
+  return { status: 200, body: { ok: true, restoredRevisionId: target.revisionId }, broadcast: restored };
+}
+
+/**
+ * GET health — lightweight uptime & storage connectivity probe for Friday-night TV alerts.
+ */
+export async function handleGetHealth(storage: SyncStorage): Promise<CoreResponse> {
+  try {
+    await storage.get('health-probe');
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        status: 'healthy',
+        storage: 'ok',
+        timestamp: new Date().toISOString(),
+      },
+    };
+  } catch {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        status: 'degraded',
+        storage: 'unavailable',
+        timestamp: new Date().toISOString(),
+      },
+    };
+  }
 }
 
 /**

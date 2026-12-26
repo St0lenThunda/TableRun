@@ -90,3 +90,11 @@ npm run build
 
 > [!NOTE]
 > Cross-device live sync uses the built-in `/api/sync/*` relay backed by Netlify Blobs in production (`netlify/functions/sync.mts`) and the Vite dev middleware locally (`server/syncCore.ts`), with automatic offline Dexie persistence when signal drops.
+
+---
+
+## ⚖️ Legal, Trademarks & Dependency Audit
+
+- **License & Policies**: See [LICENSE](./LICENSE), [PRIVACY.md](./PRIVACY.md), and [TERMS.md](./TERMS.md). TableRun is a non-custodial scorekeeping and arithmetic utility; it does not hold, transmit, or wager funds.
+- **Trademarks**: `FargoRate®` and `APA®` are trademarks of their respective owners. TableRun is not affiliated with, endorsed by, or sponsored by FargoRate or APA.
+- **Dependency Licenses**: Production dependencies (`@netlify/blobs`, `@netlify/functions`, `dexie`, `lucide-vue-next`, `pinia`, `qrcode`, `vue`) are permissive (`5 MIT`, `1 Apache-2.0`, `1 ISC`).

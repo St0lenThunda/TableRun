@@ -99,10 +99,12 @@ function setTab(tab: 'LEDGER' | 'SETUP' | 'CHOP') {
         </main>
 
         <footer
-          v-if="summary.chopAgreement?.isActive || bracketStore.activeTournament?.status === 'COMPLETED'"
-          style="padding: 12px 24px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; justify-content: flex-end;"
+          style="padding: 10px 24px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;"
         >
-          <VictoryCardButton />
+          <span style="font-size: 11px; color: #94a3b8;">
+            Score &amp; math tracker only — TableRun does not hold, transmit, or wager funds.
+          </span>
+          <VictoryCardButton v-if="summary.chopAgreement?.isActive || bracketStore.activeTournament?.status === 'COMPLETED'" />
         </footer>
       </div>
     </div>

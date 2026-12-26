@@ -19,7 +19,10 @@ import { getStore } from '@netlify/blobs';
 import {
   handleClaim,
   handleGetState,
+  handleGetHealth,
   handlePublish,
+  handleGetLeagueHistory,
+  handleRollbackLeagueHistory,
   handlePairRequest,
   handlePairStatus,
   handlePairClaim,
@@ -117,10 +120,15 @@ function toResponse(result: CoreResponse): Response {
   return Response.json(result.body, { status: result.status, headers: CORS_HEADERS });
 }
 
-function resolveClientIp(req: Request, context: Context): string {
+/**
+ * Resolves a trusted client IP from Netlify runtime context or Netlify's signed edge header.
+ * Ignores client-spoofable `x-forwarded-for` and fails closed (returns null) when absent.
+ */
+export function resolveClientIp(req: Request, context: Partial<Context>): string | null {
+  const ctxIp = typeof context.ip === 'string' ? context.ip.trim() : '';
+  if (ctxIp) return ctxIp;
   const nfIp = req.headers.get('x-nf-client-connection-ip')?.trim();
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return context.ip || nfIp || forwarded || 'anon';
+  return nfIp || null;
 }
 
 /**
@@ -135,6 +143,10 @@ export default async function handler(req: Request, context: Context): Promise<R
     const url = new URL(req.url);
     const storage = createBlobStorage();
 
+  if (url.pathname.endsWith('/health') && req.method === 'GET') {
+    return toResponse(await handleGetHealth(storage));
+  }
+
   if (url.pathname.endsWith('/state') && req.method === 'GET') {
     return toResponse(
       await handleGetState(storage, {
@@ -144,12 +156,31 @@ export default async function handler(req: Request, context: Context): Promise<R
     );
   }
 
+  if (url.pathname.endsWith('/history') && req.method === 'GET') {
+    return toResponse(
+      await handleGetLeagueHistory(storage, {
+        channel: url.searchParams.get('channel'),
+      })
+    );
+  }
+
+  if (url.pathname.endsWith('/rollback') && req.method === 'POST') {
+    return toResponse(
+      await handleRollbackLeagueHistory(storage, {
+        bearer: parseBearer(req.headers.get('authorization')),
+        rawBody: await req.text(),
+      })
+    );
+  }
+
   if (url.pathname.endsWith('/publish') && req.method === 'POST') {
+    const clientIp = resolveClientIp(req, context);
     return toResponse(
       await handlePublish(storage, {
         bearer: parseBearer(req.headers.get('authorization')),
         rawBody: await req.text(),
-        clientKey: resolveClientIp(req, context),
+        clientKey: clientIp ?? undefined,
+        requireClientKey: true,
       })
     );
   }
@@ -163,21 +194,29 @@ export default async function handler(req: Request, context: Context): Promise<R
   }
 
   if (url.pathname.endsWith('/pair-status') && req.method === 'GET') {
+    const clientIp = resolveClientIp(req, context);
+    if (!clientIp) {
+      return toResponse({ status: 403, body: { error: 'Trusted client IP required' } });
+    }
     return toResponse(
       await handlePairStatus(storage, {
         code: url.searchParams.get('code'),
-        clientKey: resolveClientIp(req, context),
+        clientKey: clientIp,
       })
     );
   }
 
   if (url.pathname.endsWith('/pair-claim') && req.method === 'POST') {
+    const clientIp = resolveClientIp(req, context);
+    if (!clientIp) {
+      return toResponse({ status: 403, body: { error: 'Trusted client IP required' } });
+    }
     return toResponse(
       await handlePairClaim(storage, {
         rawBody: await req.text(),
         bearer: parseBearer(req.headers.get('authorization')),
         ownerSecret: process.env.TABLERUN_OWNER_SECRET ?? null,
-        clientKey: resolveClientIp(req, context),
+        clientKey: clientIp,
       })
     );
   }

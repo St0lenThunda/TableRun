@@ -10,7 +10,10 @@ import {
   createMemoryStorage,
   handleClaim,
   handleGetState,
+  handleGetHealth,
   handlePublish,
+  handleGetLeagueHistory,
+  handleRollbackLeagueHistory,
   handlePairRequest,
   handlePairStatus,
   handlePairClaim,
@@ -21,6 +24,7 @@ import {
   CLAIM_LOCKOUT_MS,
   type SyncStorage,
 } from '../syncCore';
+import { resolveClientIp } from '../../netlify/functions/sync';
 
 describe('Sync Core Security & Isolation', () => {
   let storage: SyncStorage;
@@ -792,6 +796,100 @@ describe('Sync Core Security & Isolation', () => {
         rawBody: body,
       });
       expect(throttled.status).toBe(429);
+    });
+
+    it('rejects spoofed x-forwarded-for and fails closed when no trusted IP is present', async () => {
+      const spoofedReq = new Request('https://tablerun.netlify.app/api/sync/publish', {
+        headers: { 'x-forwarded-for': '1.2.3.4' },
+      });
+      expect(resolveClientIp(spoofedReq, {})).toBeNull();
+
+      const nfReq = new Request('https://tablerun.netlify.app/api/sync/publish', {
+        headers: { 'x-nf-client-connection-ip': '203.0.113.44', 'x-forwarded-for': '9.9.9.9' },
+      });
+      expect(resolveClientIp(nfReq, {})).toBe('203.0.113.44');
+
+      const missingIpRes = await handlePublish(storage, {
+        bearer: 'league_test_secret_16chars',
+        requireClientKey: true,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: 'champs-billiards-8ball',
+          data: { champsSheet: { id: 'sheet-ip-1' } },
+        }),
+      });
+      expect(missingIpRes.status).toBe(403);
+    });
+
+    it('records league audit history and allows owner-only rollback of vandalized sheets', async () => {
+      const leagueChannel = 'champs-billiards-8ball';
+      const ownerSecret = 'owner_league_secret_16chars';
+
+      await handlePublish(storage, {
+        bearer: ownerSecret,
+        clientKey: '203.0.113.10',
+        now: 1_766_000_000_000,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-12-25T18:00:00.000Z',
+          data: {
+            champsSheet: { id: 'sheet-W12-T2', fixtureId: 'W12-T2', notes: 'Clean score' },
+          },
+        }),
+      });
+
+      await handlePublish(storage, {
+        bearer: 'vandal_secret_16chars',
+        clientKey: '203.0.113.99',
+        now: 1_766_000_001_000,
+        rawBody: JSON.stringify({
+          type: 'STATE_UPDATE',
+          channel: leagueChannel,
+          timestamp: '2026-12-25T18:01:00.000Z',
+          data: {
+            champsSheet: { id: 'sheet-W12-T2', fixtureId: 'W12-T2', notes: 'Vandalized' },
+          },
+        }),
+      });
+
+      const histRes = await handleGetLeagueHistory(storage, { channel: leagueChannel });
+      expect(histRes.status).toBe(200);
+      const entries = (histRes.body as any).entries;
+      expect(entries.length).toBeGreaterThanOrEqual(2);
+
+      const cleanRevId = entries[1].revisionId;
+      const forbiddenRollback = await handleRollbackLeagueHistory(storage, {
+        bearer: 'vandal_secret_16chars',
+        rawBody: JSON.stringify({ channel: leagueChannel, revisionId: cleanRevId }),
+      });
+      expect(forbiddenRollback.status).toBe(403);
+
+      const okRollback = await handleRollbackLeagueHistory(storage, {
+        bearer: ownerSecret,
+        rawBody: JSON.stringify({ channel: leagueChannel, revisionId: cleanRevId }),
+      });
+      expect(okRollback.status).toBe(200);
+
+      const stateRes = await handleGetState(storage, { channel: leagueChannel, since: null });
+      expect((stateRes.body as any).snapshot.data.champsSheet.notes).toBe('Clean score');
+    });
+
+    it('returns 200 healthy from handleGetHealth when storage succeeds and 503 when unavailable', async () => {
+      const okRes = await handleGetHealth(storage);
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.status).toBe('healthy');
+
+      const brokenStorage: SyncStorage = {
+        get: async () => {
+          throw new Error('Blob offline');
+        },
+        set: async () => {},
+        delete: async () => {},
+      };
+      const failRes = await handleGetHealth(brokenStorage);
+      expect(failRes.status).toBe(503);
+      expect(failRes.body.status).toBe('degraded');
     });
   });
 });

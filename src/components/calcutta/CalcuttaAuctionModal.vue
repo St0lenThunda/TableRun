@@ -91,6 +91,10 @@ function setTab(tab: 'AUCTION' | 'ROSTER' | 'PAYOUTS') {
           <CalcuttaRosterTab v-else-if="activeTab === 'ROSTER'" />
           <CalcuttaPayoutsTab v-else-if="activeTab === 'PAYOUTS'" />
         </main>
+
+        <p style="margin: 0; padding: 8px 20px 12px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+          Score &amp; math tracker only — TableRun does not hold, transmit, or wager funds. Venue/TD is responsible for local compliance.
+        </p>
       </div>
     </div>
   </Transition>
