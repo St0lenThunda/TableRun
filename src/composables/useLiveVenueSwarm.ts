@@ -26,6 +26,7 @@ export interface LiveVenueSwarmOptions {
   format?: string;
   seed?: number;
   tableCount?: number;
+  playerCount?: number;
   speedMultiplier?: ValidSpeedMultiplier;
   name?: string;
 }
@@ -77,15 +78,20 @@ export function useLiveVenueSwarm() {
     swarmStore.liveTableMeta = { ...swarmStore.liveTableMeta, [tableId]: { ...prev, ...patch } };
   }
 
-  function registerFleet(ctx: SimulationContext, defaultCount: number): { primaryId: string; primaryTables: TableEntity[] } {
+  function registerFleet(ctx: SimulationContext, targetTableCount: number): { primaryId: string; primaryTables: TableEntity[] } {
     const activeVenue = ownerStore.activeVenue;
     const primaryId = activeVenue?.id ?? 'v-primary';
     const primaryName = activeVenue?.name ?? "Champ's Billiards & Sports Lounge";
-    const primaryTables = tableStore.tables.length > 0
-      ? tableStore.tables.slice(0, 6).map((t) =>
-          createTableEntity({ id: t.id, venueId: primaryId, tableNumber: t.tableNumber, size: normalizeSize(t.size) }))
-      : Array.from({ length: defaultCount }, (_, i) =>
-          createTableEntity({ id: `table-${i + 1}`, venueId: primaryId, tableNumber: i + 1, size: '9ft' }));
+    const desiredCount = Math.max(1, Math.min(16, targetTableCount));
+    const existing = tableStore.tables.slice(0, desiredCount).map((t) =>
+      createTableEntity({ id: t.id, venueId: primaryId, tableNumber: t.tableNumber, size: normalizeSize(t.size) }),
+    );
+    const primaryTables: TableEntity[] = [...existing];
+    for (let i = existing.length; i < desiredCount; i++) {
+      primaryTables.push(
+        createTableEntity({ id: `table-${i + 1}`, venueId: primaryId, tableNumber: i + 1, size: '9ft' }),
+      );
+    }
     primaryTables.forEach((t) => ctx.registerTable(t));
     ctx.registerVenue(createVenueEnvironment({ id: primaryId, name: primaryName, capacity: 64, tables: primaryTables }));
 
@@ -101,10 +107,17 @@ export function useLiveVenueSwarm() {
     return { primaryId, primaryTables };
   }
 
-  function scheduleTournamentTimeline(ctx: SimulationContext, primaryId: string, primaryTables: TableEntity[], format: string): void {
+  function scheduleTournamentTimeline(
+    ctx: SimulationContext,
+    primaryId: string,
+    primaryTables: TableEntity[],
+    format: string,
+    playerCount: number,
+  ): void {
     const prng = ctx.getPrng('live_timeline');
     let t = 1000;
-    for (let i = 0; i < 6; i++) { ctx.scheduleAt('PLAYER_CHECK_IN', primaryId, t, { count: 4 }); t += 350; }
+    const checkInWaves = Math.max(2, Math.ceil(playerCount / 4));
+    for (let i = 0; i < checkInWaves; i++) { ctx.scheduleAt('PLAYER_CHECK_IN', primaryId, t, { count: 4 }); t += 350; }
     if (primaryTables[0]) {
       ctx.scheduleAt('TABLE_WARMUP_START', primaryTables[0].id, t, { tableId: primaryTables[0].id });
       ctx.scheduleAt('TABLE_WARMUP_END', primaryTables[0].id, t + 900, { tableId: primaryTables[0].id });
@@ -113,8 +126,9 @@ export function useLiveVenueSwarm() {
     ctx.scheduleAt('TABLE_MAINTENANCE_START', 'v-cue-club', t + 600, { tableId: 'club-t4', reason: 'Simonis 860 Brush' });
     t += 1200;
 
-    const pool = primaryTables.slice(0, Math.min(4, primaryTables.length));
-    for (let wave = 0; wave < 5; wave++) {
+    const pool = primaryTables.slice(0, primaryTables.length);
+    const waveCount = Math.max(4, Math.ceil((playerCount * 1.5) / Math.max(1, pool.length)));
+    for (let wave = 0; wave < waveCount; wave++) {
       for (let slot = 0; slot < pool.length; slot++) {
         ctx.scheduleAt('MATCH_START', pool[slot].id, t, { tableId: pool[slot].id, wave, slot, format, fromBracket: true });
         t += 550;
@@ -264,7 +278,8 @@ export function useLiveVenueSwarm() {
   async function startWatchableSimulation(options: LiveVenueSwarmOptions = {}): Promise<void> {
     const format = options.format ?? swarmStore.simulationFormat ?? 'single_elimination';
     const seed = options.seed ?? swarmStore.simulationSeed ?? 42;
-    const tableCount = options.tableCount ?? 4;
+    const tableCount = Math.max(1, Math.min(16, options.tableCount ?? 4));
+    const playerCount = Math.max(4, Math.min(64, options.playerCount ?? 8));
     const simId = `sim_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const isLeague = format === 'champs_8ball';
 
@@ -285,7 +300,7 @@ export function useLiveVenueSwarm() {
       displayStore.setTvDisplayFeed('LEAGUE');
     } else {
       const { bracketFormat, discipline } = resolveBracketConfig(format);
-      await bracketStore.initDemoTournament(bracketFormat, 8, discipline, 3);
+      await bracketStore.initDemoTournament(bracketFormat, playerCount, discipline, 3);
       await tableStore.resetAllTables();
       for (const m of bracketStore.matches) {
         if ((m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS') && m.player1.player && m.player2.player) {
@@ -308,7 +323,7 @@ export function useLiveVenueSwarm() {
     }
 
     if (isLeague) scheduleChampsTimeline(ctx, primaryId, primaryTables);
-    else scheduleTournamentTimeline(ctx, primaryId, primaryTables, format);
+    else scheduleTournamentTimeline(ctx, primaryId, primaryTables, format, playerCount);
 
     attachLiveListeners(ctx, format);
     await swarmStore.attachContext(ctx, {

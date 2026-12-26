@@ -12,6 +12,7 @@ import { useLiveVenueSwarm } from '../../composables/useLiveVenueSwarm';
 import SwarmControlDeck from './SwarmControlDeck.vue';
 import SwarmFloorVisualizer from './SwarmFloorVisualizer.vue';
 import SwarmStatsInspector from './SwarmStatsInspector.vue';
+import SwarmReportAndDebugModal from './SwarmReportAndDebugModal.vue';
 import BracketTree from '../bracket/BracketTree.vue';
 import ChampsMatrixView from '../../packages/champs-league/components/ChampsMatrixView.vue';
 import BarTvDisplay from '../display/BarTvDisplay.vue';
@@ -27,7 +28,16 @@ const { startWatchableSimulation } = useLiveVenueSwarm();
 
 type WatchMode = 'FLOOR' | 'SPLIT' | 'TV';
 const watchMode = ref<WatchMode>('FLOOR');
+const simTableCount = ref<number>(4);
+const simPlayerCount = ref<number>(8);
+const isReportModalOpen = ref(false);
+const reportInitialTab = ref<'REPORT' | 'DEBUG'>('REPORT');
 const isLeagueFormat = computed(() => store.simulationFormat === 'champs_8ball');
+
+function openReportModal(tab: 'REPORT' | 'DEBUG' = 'REPORT'): void {
+  reportInitialTab.value = tab;
+  isReportModalOpen.value = true;
+}
 const recentLogs = computed(() => store.liveActivityLog.slice(0, 4));
 
 onMounted(async () => {
@@ -35,6 +45,8 @@ onMounted(async () => {
     await startWatchableSimulation({
       seed: store.simulationSeed || 42,
       format: store.simulationFormat || 'single_elimination',
+      tableCount: simTableCount.value,
+      playerCount: simPlayerCount.value,
       name: 'Autonomous Pool Hall Simulation',
     });
   }
@@ -56,6 +68,20 @@ async function handleSelectFormat(format: string): Promise<void> {
   await startWatchableSimulation({
     format,
     seed: store.simulationSeed || 42,
+    tableCount: simTableCount.value,
+    playerCount: simPlayerCount.value,
+  });
+}
+
+/** Updates table and player counts and rebuilds simulation. */
+async function handleUpdateScale(payload: { tableCount: number; playerCount: number }): Promise<void> {
+  simTableCount.value = payload.tableCount;
+  simPlayerCount.value = payload.playerCount;
+  await startWatchableSimulation({
+    format: store.simulationFormat,
+    seed: store.simulationSeed || 42,
+    tableCount: simTableCount.value,
+    playerCount: simPlayerCount.value,
   });
 }
 
@@ -64,6 +90,8 @@ async function handleResetOrSeed(): Promise<void> {
   await startWatchableSimulation({
     format: store.simulationFormat,
     seed: store.simulationSeed || 42,
+    tableCount: simTableCount.value,
+    playerCount: simPlayerCount.value,
   });
 }
 
@@ -72,6 +100,8 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
   await startWatchableSimulation({
     format: store.simulationFormat,
     seed: store.simulationSeed || 42,
+    tableCount: simTableCount.value,
+    playerCount: simPlayerCount.value,
   });
   if (action === 'play') {
     store.startRealtime();
@@ -178,15 +208,42 @@ async function handleEnsureTimeline(action: 'play' | 'step' | 'idle'): Promise<v
       </div>
     </main>
 
+    <!-- Simulation Completed Banner -->
+    <div
+      v-if="store.playbackState === 'COMPLETED'"
+      style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: rgba(16, 185, 129, 0.16); border-bottom: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 13px;"
+    >
+      <span><strong>Simulation Complete</strong> — All scheduled events finished.</span>
+      <button
+        type="button"
+        class="watch-mode-btn is-active"
+        style="min-height: 44px; padding: 0 14px;"
+        @click="openReportModal('REPORT')"
+      >
+        View Ending Report
+      </button>
+    </div>
+
     <!-- Floating Glassmorphic Control Deck -->
     <SwarmControlDeck
+      :table-count="simTableCount"
+      :player-count="simPlayerCount"
       @select-format="handleSelectFormat"
       @reset="handleResetOrSeed"
       @ensure-timeline="handleEnsureTimeline"
+      @open-report="openReportModal"
+      @update-scale="handleUpdateScale"
     />
 
     <!-- Slide-Up / Modal Stats Inspector -->
     <SwarmStatsInspector />
+
+    <!-- Ending Report & Edge-Case Debugger Modal -->
+    <SwarmReportAndDebugModal
+      :is-open="isReportModalOpen"
+      :initial-tab="reportInitialTab"
+      @close="isReportModalOpen = false"
+    />
 
     <!-- ASTP Provenance Footer -->
     <footer class="swarm-footer">

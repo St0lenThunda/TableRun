@@ -13,48 +13,35 @@
  * Provenance: ⚡ ASTP • Another Stolen Thunda Product
  */
 
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import {
-  Play, Pause, StepForward, RotateCcw, Zap, Clock, Shuffle, PlayCircle,
-} from 'lucide-vue-next';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { Play, Pause, StepForward, RotateCcw, Zap, Clock } from 'lucide-vue-next';
 import { useSwarmStore } from '../../stores/swarmStore';
 import { VALID_SPEED_MULTIPLIERS, type ValidSpeedMultiplier } from '../../engine/swarm/runners';
-import { createSimulationContext } from '../../engine/swarm/core/simulationContext';
-import { createTableEntity } from '../../engine/swarm/environment/tableEntity';
-import { createPlayerAgent } from '../../engine/swarm/agents';
+import SwarmControlUtilityRow from './SwarmControlUtilityRow.vue';
+
+const props = withDefaults(
+  defineProps<{
+    tableCount?: number;
+    playerCount?: number;
+  }>(),
+  {
+    tableCount: 4,
+    playerCount: 8,
+  },
+);
 
 /** Emitted component events for parent container coordination */
 const emit = defineEmits<{
   (e: 'trigger-monte-carlo', iterations: number): void;
   (e: 'select-format', format: string): void;
   (e: 'ensure-timeline', action: 'play' | 'step' | 'idle'): void;
+  (e: 'open-report', tab: 'REPORT' | 'DEBUG'): void;
+  (e: 'update-scale', payload: { tableCount: number; playerCount: number }): void;
   (e: 'reset'): void;
 }>();
 
-const SWARM_FORMATS = [
-  { id: 'single_elimination', label: 'Single', title: 'Single Knockout' },
-  { id: 'double_elimination', label: 'Double', title: 'Double Knockout' },
-  { id: 'champs_8ball', label: 'League', title: "Champ's 8-Ball" },
-  { id: 'rotation_9ball', label: '9-Ball', title: '9-Ball Rotation' },
-  { id: 'rotation_10ball', label: '10-Ball', title: '10-Ball Rotation' },
-  { id: 'scotch_doubles', label: 'Scotch', title: 'Scotch Doubles' },
-  { id: 'calcutta', label: 'Calcutta', title: 'Calcutta Auction' },
-] as const;
-
-const store = useSwarmStore();
-
-/** Inline confirmation state for non-native two-tap reset */
 const confirmingReset = ref<boolean>(false);
 let resetTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** PRNG seed input binding */
-const manualSeedInput = ref<number>(store.simulationSeed);
-
-/** Keep local manualSeedInput synchronized with store's simulationSeed */
-watch(() => store.simulationSeed, (newSeed) => { manualSeedInput.value = newSeed; });
-
-/** Default iteration count for Monte Carlo batch triggers */
-const mcIterations = ref<number>(100);
 
 /** Presentation-only execution frame rate tracker */
 const executionFps = ref<number>(60);
@@ -76,7 +63,6 @@ onMounted(async () => {
   if (!store.context) {
     await store.initSimulation({ seed: store.simulationSeed || 42, format: store.simulationFormat || 'single_elimination' });
   }
-  manualSeedInput.value = store.simulationSeed;
   lastFpsCheckTime = performance.now();
   rafHandle = requestAnimationFrame(measureFrame);
   fpsIntervalId = setInterval(() => {
@@ -93,6 +79,18 @@ onBeforeUnmount(() => {
   if (rafHandle) cancelAnimationFrame(rafHandle);
   if (resetTimer) clearTimeout(resetTimer);
 });
+
+const SWARM_FORMATS = [
+  { id: 'single_elimination', label: 'Single', title: 'Single Knockout' },
+  { id: 'double_elimination', label: 'Double', title: 'Double Knockout' },
+  { id: 'champs_8ball', label: 'League', title: "Champ's 8-Ball" },
+  { id: 'rotation_9ball', label: '9-Ball', title: '9-Ball Rotation' },
+  { id: 'rotation_10ball', label: '10-Ball', title: '10-Ball Rotation' },
+  { id: 'scotch_doubles', label: 'Scotch', title: 'Scotch Doubles' },
+  { id: 'calcutta', label: 'Calcutta', title: 'Calcutta Auction' },
+] as const;
+
+const store = useSwarmStore();
 
 /** Human-readable format badge label translated from internal format slug. */
 const humanReadableFormat = computed<string>(() => {
@@ -169,51 +167,6 @@ function handleRewindReset(): void {
 function handleSpeedChange(multiplier: ValidSpeedMultiplier): void {
   store.setSpeed(multiplier);
 }
-
-/**
- * Validates and commits manual PRNG seed input.
- */
-function handleSeedSubmit(): void {
-  const parsed = parseInt(String(manualSeedInput.value), 10);
-  if (!isNaN(parsed) && parsed > 0) {
-    store.simulationSeed = parsed;
-    store.initSimulation({ seed: parsed, format: store.simulationFormat });
-    emit('ensure-timeline', 'idle');
-  } else {
-    manualSeedInput.value = store.simulationSeed;
-  }
-}
-
-/** Generates a new random PRNG seed (100,000–999,999) and re-initializes. */
-function handleRandomSeed(): void {
-  const rand = Math.floor(Math.random() * 900000) + 100000;
-  manualSeedInput.value = rand;
-  store.simulationSeed = rand;
-  store.initSimulation({ seed: rand, format: store.simulationFormat });
-  emit('ensure-timeline', 'idle');
-}
-
-/**
- * Triggers Monte Carlo statistical batch sweep.
- * Emits event for external orchestrator and executes turnkey fallback sweep.
- */
-async function handleTriggerMonteCarlo(): Promise<void> {
-  if (store.isLoading) return;
-  emit('trigger-monte-carlo', mcIterations.value);
-
-  await store.runMonteCarlo({
-    iterations: mcIterations.value,
-    rootSeed: store.simulationSeed,
-    setupContext: (iterationIndex, iterationSeed) => {
-      const ctx = createSimulationContext({ seed: iterationSeed, instanceId: `mc_${iterationIndex}` });
-      ctx.registerTable(createTableEntity({ id: 'tbl-1', venueId: 'v1', tableNumber: 1, size: '9ft' }));
-      ctx.registerAgent(createPlayerAgent('p1', 'Player 1', { fargoRate: 700 }));
-      ctx.registerAgent(createPlayerAgent('p2', 'Player 2', { fargoRate: 650 }));
-      ctx.scheduleAt('MATCH_START', 'tbl-1', 100, { iterationIndex });
-      return ctx;
-    },
-  });
-}
 </script>
 
 <template>
@@ -254,6 +207,9 @@ async function handleTriggerMonteCarlo(): Promise<void> {
     </header>
 
     <!-- Main Controls Deck: Play/Pause, Step, Rewind/Reset, Speed Chips -->
+    <div style="font-size: 11px; color: #94a3b8; margin-bottom: 6px; padding: 0 2px;">
+      Pick a format below, press <strong style="color: #e2e8f0;">Play</strong> to run live, <strong style="color: #e2e8f0;">Step +1</strong> to advance one event, or open <strong style="color: #7dd3fc;">Report &amp; Debug</strong>.
+    </div>
     <div class="deck-main-row">
       <div class="deck-playback-group">
         <!-- Play / Pause (Min 50x50px hit target) -->
@@ -263,10 +219,12 @@ async function handleTriggerMonteCarlo(): Promise<void> {
           :class="{ 'is-running': store.playbackState === 'RUNNING' }"
           :aria-label="store.playbackState === 'RUNNING' ? 'Pause simulation' : 'Play simulation'"
           :disabled="store.isLoading"
+          style="gap: 6px; padding: 0 14px;"
           @click="handlePlayPause"
         >
-          <Pause v-if="store.playbackState === 'RUNNING'" :size="20" class="btn-icon" />
-          <Play v-else :size="20" class="btn-icon" />
+          <Pause v-if="store.playbackState === 'RUNNING'" :size="18" class="btn-icon" />
+          <Play v-else :size="18" class="btn-icon" />
+          <span style="font-size: 12px; font-weight: 700;">{{ store.playbackState === 'RUNNING' ? 'Pause' : 'Play' }}</span>
         </button>
 
         <!-- Step Forward (Min 44x44px hit target) -->
@@ -275,9 +233,11 @@ async function handleTriggerMonteCarlo(): Promise<void> {
           class="deck-btn deck-btn--step"
           aria-label="Step simulation forward 1 event"
           :disabled="store.playbackState === 'RUNNING' || store.isLoading"
+          style="gap: 5px; padding: 0 12px;"
           @click="handleStepForward"
         >
-          <StepForward :size="18" class="btn-icon" />
+          <StepForward :size="16" class="btn-icon" />
+          <span style="font-size: 12px; font-weight: 700;">Step +1</span>
         </button>
 
         <!-- Rewind / Reset with Two-Tap Inline Confirmation (Min 44x44px) -->
@@ -286,10 +246,11 @@ async function handleTriggerMonteCarlo(): Promise<void> {
           class="deck-btn deck-btn--reset"
           :class="{ 'is-confirming': confirmingReset }"
           :aria-label="confirmingReset ? 'Confirm reset simulation' : 'Reset simulation'"
+          style="gap: 5px; padding: 0 12px;"
           @click="handleRewindReset"
         >
-          <RotateCcw :size="18" class="btn-icon" />
-          <span v-if="confirmingReset" class="reset-confirm-text">Confirm?</span>
+          <RotateCcw :size="16" class="btn-icon" />
+          <span style="font-size: 12px; font-weight: 700;">{{ confirmingReset ? 'Confirm?' : 'Reset' }}</span>
         </button>
       </div>
 
@@ -309,46 +270,15 @@ async function handleTriggerMonteCarlo(): Promise<void> {
       </nav>
     </div>
 
-    <!-- Secondary Utilities Row: Seed Picker & Monte Carlo Trigger -->
-    <div class="deck-utility-row">
-      <!-- Seed Control Form -->
-      <form class="deck-seed-group" @submit.prevent="handleSeedSubmit">
-        <label for="deck-seed-input" class="deck-seed-label">Seed</label>
-        <input
-          id="deck-seed-input"
-          v-model.number="manualSeedInput"
-          type="number"
-          min="1"
-          step="1"
-          class="deck-input deck-seed-input"
-          aria-label="Simulation PRNG seed"
-          @blur="handleSeedSubmit"
-        />
-        <button
-          type="button"
-          class="deck-btn deck-btn--icon"
-          aria-label="Randomize PRNG seed"
-          title="Roll Random Seed"
-          @click="handleRandomSeed"
-        >
-          <Shuffle :size="16" />
-        </button>
-      </form>
-
-      <!-- Monte Carlo Batch Sweep Trigger -->
-      <div class="deck-mc-group">
-        <button
-          type="button"
-          class="deck-btn deck-btn--mc"
-          :disabled="store.isLoading"
-          aria-label="Trigger Monte Carlo statistical batch sweep"
-          @click="handleTriggerMonteCarlo"
-        >
-          <PlayCircle :size="16" class="btn-icon" />
-          <span>Monte Carlo ({{ mcIterations }})</span>
-        </button>
-      </div>
-    </div>
+    <!-- Secondary Utilities Row: Seed Picker, Scale Controls, Monte Carlo & Report/Debug -->
+    <SwarmControlUtilityRow
+      :table-count="props.tableCount"
+      :player-count="props.playerCount"
+      @trigger-monte-carlo="(n) => emit('trigger-monte-carlo', n)"
+      @ensure-timeline="(a) => emit('ensure-timeline', a)"
+      @open-report="(t) => emit('open-report', t)"
+      @update-scale="(p) => emit('update-scale', p)"
+    />
 
     <!-- Variation Format Switcher Strip (>=44x44px hit targets) -->
     <nav class="deck-format-strip" aria-label="Simulation format variations">

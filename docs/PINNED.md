@@ -46,7 +46,7 @@
   - Added `LICENSE`, `PRIVACY.md`, `TERMS.md`, non-custodial disclaimers in `CalcuttaAuctionModal.vue` and `PayoutLedgerModal.vue`, `FargoRate®`/`APA®` trademark attribution in `README.md`, and audited production npm licenses (`5 MIT`, `1 Apache-2.0`, `1 ISC`).
 - [x] **[P0] [Launch / Ops] Error Monitoring, Uptime Health Check (`/api/sync/health`) & Secret Rotation Runbook** *(Completed 2026-12-25)*:
   - Added `GET /api/sync/health` (`handleGetHealth` returning `200`/`503`), `src/utils/errorReporter.ts` (Vue/`window`/`unhandledrejection` 50-entry zero-PII ring buffer), and `docs/vault/10 - Operations & Stewardship/Secret Rotation & Monitoring Runbook.md`.
-- [ ] **[P0] [Swarm Sim] Milestone 7 — Comprehensive 5-Tier E2E Test Suite & Adversarial Hardening (`tests/e2e/swarm/`)**:
+- [x] **[P0] [Swarm Sim] Milestone 7 — Comprehensive 5-Tier E2E Test Suite & Adversarial Hardening (`tests/e2e/swarm/`)** *(Completed 2026-12-25)*:
   - **Why it matters**: Proves the Discrete-Event Swarm Simulator (Milestones 1–6) holds up under extreme bracket sizes, noisy venues, and out-of-order events before scaling to 100+ player simulations.
   - **Milestones 1–6 Complete**: Core DES Engine, 8 autonomous agents, multi-venue topology, 6 format adapters, 3 runners (`monteCarloRunner`, `stepRunner`, `realtimeRunner`), and touch-first `#swarm` UI (all `.vue` $\le 390$ lines).
   - **Next (Tier 1–5 Suites to Build)**:

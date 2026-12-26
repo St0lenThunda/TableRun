@@ -1,5 +1,6 @@
 # TableRun Walkthroughs
 
+- [2026-12-25: Swarm Simulator — Kid-Friendly Real-World & Developer Guide](./2026-12-25-swarm-simulator-kid-friendly-guide.md)
 - [2026-12-25: Calcutta Auction Addon Gate & Interactive Demo](./2026-12-25-calcutta-addon-gate-and-demo.md)
 - [2026-12-25: TypeScript Coverage Policy & Engine Branch Hardening](./2026-12-25-typescript-coverage-policy-and-hardening.md)
 - [2026-12-25: Agnostic League Extraction & Multi-Venue Isolation (`v0.28.0`)](./2026-12-25-agnostic-league-extraction.md)
